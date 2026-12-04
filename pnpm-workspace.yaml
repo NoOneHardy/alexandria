@@ -5,6 +5,8 @@ packages:
 
 engineStrict: true
 
+saveExact: true
+
 allowBuilds:
   '@parcel/watcher': false
   esbuild: false
