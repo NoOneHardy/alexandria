@@ -156,6 +156,60 @@ describe('dynamic client registration', () => {
     expect(client).not.toHaveProperty('client_name')
     expect(client.grant_types).toEqual(['authorization_code', 'refresh_token'])
   })
+
+  describe('is rate-limited per client IP behind the proxy', () => {
+    const registerFrom = (ip: string) =>
+      app.inject({
+        method: 'POST',
+        url: '/oauth/register?attempt',
+        headers: {'x-forwarded-for': ip},
+        payload: {
+          token_endpoint_auth_method: 'none',
+          redirect_uris: [claudeCallback]
+        }
+      })
+
+    async function exhaustTheLimit(ip: string) {
+      const responses = []
+      for (let attempt = 0; attempt < 31; attempt++) {
+        responses.push(await registerFrom(ip))
+      }
+      return responses
+    }
+
+    it('allows 30 registrations an hour from one IP', async () => {
+      vi.useFakeTimers({toFake: ['Date']})
+      app = buildTestApp()
+
+      const responses = await exhaustTheLimit('203.0.113.1')
+      vi.advanceTimersByTime(60 * 60 * 1000)
+      const nextHour = await registerFrom('203.0.113.1')
+
+      const limited = responses.pop()
+      expect(responses.map(({statusCode}) => statusCode)).toEqual(
+        Array(30).fill(201)
+      )
+      expect(limited?.statusCode).toBe(429)
+      expect(limited?.headers['retry-after']).toBe('3600')
+      expect(limited?.json()).toMatchObject({status: 429})
+      expect(nextHour.statusCode).toBe(201)
+    })
+
+    it('limits neither other IPs nor other endpoints', async () => {
+      app = buildTestApp()
+      await exhaustTheLimit('203.0.113.1')
+
+      const otherIp = await registerFrom('203.0.113.2')
+      const metadata = await app.inject({
+        method: 'GET',
+        url: '/.well-known/oauth-authorization-server',
+        headers: {'x-forwarded-for': '203.0.113.1'}
+      })
+
+      expect(otherIp.statusCode).toBe(201)
+      expect(metadata.statusCode).toBe(200)
+    })
+  })
 })
 
 describe('authorizing an MCP client', () => {
