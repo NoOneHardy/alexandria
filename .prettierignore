@@ -3,3 +3,5 @@ dist/
 coverage/
 .angular/
 .claude/
+test-results/
+playwright-report/

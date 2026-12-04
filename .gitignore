@@ -4,3 +4,5 @@ coverage/
 .angular/
 *.tsbuildinfo
 .env
+test-results/
+playwright-report/

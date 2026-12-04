@@ -15,3 +15,11 @@ updates:
     groups:
       github-actions:
         patterns: ['*']
+
+  - package-ecosystem: docker
+    directories: [/backend, /frontend, /proxy]
+    schedule:
+      interval: weekly
+    groups:
+      docker:
+        patterns: ['*']

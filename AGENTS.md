@@ -13,6 +13,7 @@ Use the Node version in `.nvmrc` and the pnpm version in `package.json` (`packag
 - `pnpm typecheck`: TypeScript in every workspace
 - `pnpm test`: Vitest in every workspace
 - `pnpm build`: build every workspace
+- `pnpm e2e`: Playwright against the running Compose stack at `https://localhost`. Start it first with `cp .env.example .env` and `docker compose up --build --detach --wait`; install the browser once with `pnpm exec playwright install chromium`
 
 `pnpm install` also installs a lefthook pre-commit hook that formats and lint-fixes staged files. A Claude Code hook in `.claude/settings.json` formats and lints every file an agent edits and sends remaining lint errors back as feedback.
 
