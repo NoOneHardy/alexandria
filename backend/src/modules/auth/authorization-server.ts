@@ -11,7 +11,7 @@ import Provider, {
   interactionPolicy,
   type KoaContextWithOIDC,
 } from 'oidc-provider'
-import type {Actor, Agent} from '../../actor.ts'
+import type {AgentActor} from '../../actor.ts'
 import type {Database} from '../../db/database.ts'
 import {oidcModels} from '../../db/schema.ts'
 import {pathOf} from '../../url-path.ts'
@@ -44,7 +44,7 @@ export class InvalidAccessTokenError extends Error {
 
 /** Who a valid access token acts as, and until when. */
 export interface AccessTokenAuthentication {
-  actor: Actor & {agent: Agent}
+  actor: AgentActor
   scopes: string[]
   /** Seconds since the epoch. */
   expiresAt: number

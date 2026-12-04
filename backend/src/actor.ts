@@ -8,3 +8,5 @@ export interface Agent {
   clientId: string
   name: string
 }
+
+export type AgentActor = Actor & {agent: Agent}
