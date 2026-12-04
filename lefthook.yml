@@ -1,0 +1,10 @@
+pre-commit:
+  commands:
+    format:
+      priority: 1
+      run: pnpm exec prettier --write --ignore-unknown {staged_files}
+      stage_fixed: true
+    lint:
+      priority: 2
+      run: pnpm exec eslint --fix --no-warn-ignored {staged_files}
+      stage_fixed: true
