@@ -29,6 +29,7 @@ interface AgentConnection {
 export interface ConnectedAgent {
   client: RegisteredClient
   accessToken: string
+  refreshToken: string
   /** The scope the token endpoint said the access token carries. */
   scope: string
 }
@@ -93,11 +94,17 @@ export async function connectAgent(
   if (token.statusCode !== 200) {
     throw new Error(`The token endpoint answered ${token.body}`)
   }
-  const {access_token, scope} = token.json<{
+  const {access_token, refresh_token, scope} = token.json<{
     access_token: string
+    refresh_token: string
     scope?: string
   }>()
-  return {client, accessToken: access_token, scope: scope ?? ''}
+  return {
+    client,
+    accessToken: access_token,
+    refreshToken: refresh_token,
+    scope: scope ?? '',
+  }
 }
 
 /** An MCP SDK client connected to the app's `/mcp` through inject. */
