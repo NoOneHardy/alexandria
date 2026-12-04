@@ -16,7 +16,7 @@ export {
   createFakeUpstreamProvider,
   fakeLoginPagePath,
 } from './fake-upstream-provider.ts'
-export {deleteExpiredRows, type DeletedRows} from './storage-cleanup.ts'
+export {deleteExpiredRows} from './storage-cleanup.ts'
 export {
   UpstreamLoginFailedError,
   type UpstreamProvider,
