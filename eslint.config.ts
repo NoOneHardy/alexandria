@@ -152,6 +152,14 @@ export default defineConfig(
         'error',
         {allowExplicitOnPush: false},
       ],
+      '@angular-eslint/component-selector': [
+        'error',
+        {type: 'element', prefix: 'alx', style: 'kebab-case'},
+      ],
+      '@angular-eslint/directive-selector': [
+        'error',
+        {type: 'attribute', prefix: 'alx', style: 'camelCase'},
+      ],
     },
   },
   {

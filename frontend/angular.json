@@ -16,7 +16,7 @@
       },
       "root": "",
       "sourceRoot": "src",
-      "prefix": "app",
+      "prefix": "alx",
       "architect": {
         "build": {
           "builder": "@angular/build:application",

@@ -7,7 +7,7 @@ import {
 } from '@alexandria/common/health'
 
 @Component({
-  selector: 'app-root',
+  selector: 'alx-root',
   imports: [MatToolbar],
   templateUrl: './app.html',
 })
