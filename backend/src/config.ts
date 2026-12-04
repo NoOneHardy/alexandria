@@ -7,6 +7,14 @@ const configSchema = z.object({
     .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
     .default('info'),
   DATABASE_PATH: z.string().min(1),
+  PUBLIC_BASE_URL: z
+    .url({protocol: /^https?$/})
+    .transform((url) => url.replace(/\/+$/, '')),
+  ALLOWED_GITHUB_IDS: z
+    .string()
+    .transform((list) => list.split(',').map((id) => id.trim()))
+    .pipe(z.array(z.string().regex(/^\d+$/, 'Expected a numeric GitHub ID'))),
+  AUTH_PROVIDER: z.enum(['github', 'fake']).default('github'),
 })
 
 export type Config = z.infer<typeof configSchema>
