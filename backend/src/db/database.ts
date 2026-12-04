@@ -16,12 +16,6 @@ const migrationsFolder = fileURLToPath(
   new URL('../../drizzle', import.meta.url),
 )
 
-/**
- * Applies every pending migration before returning.
- *
- * @throws {MigrationFailedError} when a migration fails; none of the pending
- * migrations is applied.
- */
 export function openDatabase(path: string): Database {
   const db = drizzle(new BetterSqlite3(path), {schema})
   try {
