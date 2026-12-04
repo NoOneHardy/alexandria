@@ -13,6 +13,7 @@ import Provider, {
 } from 'oidc-provider'
 import type {Database} from '../../db/database.ts'
 import {oidcModels} from '../../db/schema.ts'
+import {pathOf} from '../../url-path.ts'
 import type {Auth} from './index.ts'
 import {createOidcAdapter} from './oidc-adapter.ts'
 
@@ -299,7 +300,7 @@ export function createAuthorizationServer({
 
   return {
     handle({req, res}) {
-      const path = (req.url ?? '').split('?', 1)[0] ?? ''
+      const path = pathOf(req.url)
       if (
         !path.startsWith('/oauth/') &&
         path !== '/.well-known/oauth-authorization-server'
