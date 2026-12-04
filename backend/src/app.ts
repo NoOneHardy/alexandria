@@ -10,6 +10,7 @@ import {
 import {registerConnectRoutes} from './http/connect-routes.ts'
 import {registerFakeLoginPageRoutes} from './http/fake-login-page-routes.ts'
 import {registerHealthRoutes} from './http/health-routes.ts'
+import {registerMcpRoutes} from './http/mcp-routes.ts'
 import {registerMeRoutes} from './http/me-routes.ts'
 import {registerOauthRoutes} from './http/oauth-routes.ts'
 import {registerProblemDetails} from './http/problem-details.ts'
@@ -77,6 +78,7 @@ export function buildApp(
   registerMeRoutes(app, accounts)
   registerOauthRoutes(app, authorizationServer)
   registerConnectRoutes(app, authorizationServer)
+  registerMcpRoutes(app, authorizationServer)
   if (config.AUTH_PROVIDER === 'fake') {
     registerFakeLoginPageRoutes(app)
   }

@@ -11,6 +11,8 @@ import type {UpstreamProvider} from './upstream-provider.ts'
 export {
   createAuthorizationServer,
   InteractionNotFoundError,
+  InvalidAccessTokenError,
+  type AccessTokenAuthentication,
   type AuthorizationServer
 } from './authorization-server.ts'
 export {

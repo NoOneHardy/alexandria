@@ -11,6 +11,7 @@ import Provider, {
   interactionPolicy,
   type KoaContextWithOIDC
 } from 'oidc-provider'
+import type {Actor, Agent} from '../../actor.ts'
 import type {Database} from '../../db/database.ts'
 import {oidcModels} from '../../db/schema.ts'
 import {parsePath} from '../../url-path.ts'
@@ -37,6 +38,18 @@ export class InteractionNotFoundError extends Error {
   override name = 'InteractionNotFoundError'
 }
 
+export class InvalidAccessTokenError extends Error {
+  override name = 'InvalidAccessTokenError'
+}
+
+/** Who a valid access token acts as, and until when. */
+export interface AccessTokenAuthentication {
+  actor: Actor & {agent: Agent}
+  scopes: string[]
+  /** Seconds since the epoch. */
+  expiresAt: number
+}
+
 export interface RawHttp {
   req: IncomingMessage
   res: ServerResponse
@@ -49,6 +62,15 @@ export interface AuthorizationServer {
    */
   serveOidcRequest(http: RawHttp): boolean
   protectedResourceMetadata: ProtectedResourceMetadata
+  /**
+   * Resolves the actor of an access token for `/mcp`. The Agent is the token's
+   * registered client.
+   *
+   * @throws {InvalidAccessTokenError} unless the token exists, is unexpired,
+   * carries the `mcp` scope, has `/mcp` as its audience, and belongs to a live
+   * grant for the same client and an Account on the allow list.
+   */
+  authenticateAccessToken(token: string): Promise<AccessTokenAuthentication>
   /**
    * The step the connect page of interaction `uid` is at. Only the browser
    * that started the authorization holds the interaction's cookie.
@@ -314,6 +336,59 @@ export function createAuthorizationServer({
       authorization_servers: [publicBaseUrl],
       scopes_supported: [mcpScope],
       bearer_methods_supported: ['header']
+    },
+
+    async authenticateAccessToken(token) {
+      const accessToken = await provider.AccessToken.find(token)
+      const {accountId, clientId, grantId, exp, aud} = accessToken ?? {}
+      if (
+        accessToken === undefined ||
+        accountId === undefined ||
+        clientId === undefined ||
+        grantId === undefined ||
+        exp === undefined
+      ) {
+        throw new InvalidAccessTokenError(
+          'The access token is unknown or expired'
+        )
+      }
+      if (!accessToken.scopes.has(mcpScope)) {
+        throw new InvalidAccessTokenError(
+          'The access token lacks the mcp scope'
+        )
+      }
+      if (aud !== mcpResource) {
+        throw new InvalidAccessTokenError(
+          'The access token is not meant for /mcp'
+        )
+      }
+      const grant = await provider.Grant.find(grantId)
+      if (grant?.clientId !== clientId || grant.accountId !== accountId) {
+        throw new InvalidAccessTokenError(
+          "The access token's grant was revoked"
+        )
+      }
+      const account = auth.findAllowedAccount(accountId)
+      if (account === undefined) {
+        throw new InvalidAccessTokenError(
+          "The access token's Account is not allowed"
+        )
+      }
+      const client = await provider.Client.find(clientId)
+      if (client === undefined) {
+        throw new InvalidAccessTokenError(
+          "The access token's Agent is no longer registered"
+        )
+      }
+      return {
+        actor: {
+          accountId,
+          displayName: account.displayName,
+          agent: {clientId, name: client.clientName ?? unnamedAgent}
+        },
+        scopes: [...accessToken.scopes],
+        expiresAt: exp
+      }
     },
 
     async getConnectInteraction(http, uid) {
