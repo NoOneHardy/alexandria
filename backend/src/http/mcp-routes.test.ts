@@ -1,0 +1,159 @@
+import {mkdtemp, rm} from 'node:fs/promises'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {whoamiOutputSchema} from '@alexandria/common/mcp'
+import type {FastifyInstance, LightMyRequestResponse} from 'fastify'
+import {afterEach, describe, expect, it, vi} from 'vitest'
+import {buildTestApp} from '../test-app.ts'
+import {
+  connectAgent,
+  connectMcpClient,
+  forgeAccessTokenScope,
+  listToolsOverHttp,
+} from '../test-mcp.ts'
+
+let app: FastifyInstance
+const temporaryDirectories: string[] = []
+
+afterEach(async () => {
+  vi.useRealTimers()
+  await app.close()
+  for (const directory of temporaryDirectories.splice(0)) {
+    await rm(directory, {recursive: true})
+  }
+})
+
+describe('whoami', () => {
+  it('returns the Account and the Agent the connection acts as', async () => {
+    app = buildTestApp()
+    const {client, accessToken} = await connectAgent(app, {
+      metadata: {client_name: 'Claude'},
+      displayName: 'Ada',
+    })
+    const mcp = await connectMcpClient(app, accessToken)
+
+    const result = await mcp.callTool({name: 'whoami', arguments: {}})
+
+    const {account, agent} = whoamiOutputSchema.parse(result.structuredContent)
+    expect(account.displayName).toBe('Ada')
+    expect(agent).toEqual({clientId: client.client_id, name: 'Claude'})
+    await mcp.close()
+  })
+
+  it('names an Agent registered without a name an unnamed agent', async () => {
+    app = buildTestApp()
+    const {accessToken} = await connectAgent(app, {metadata: {}})
+    const mcp = await connectMcpClient(app, accessToken)
+
+    const result = await mcp.callTool({name: 'whoami', arguments: {}})
+
+    expect(whoamiOutputSchema.parse(result.structuredContent).agent.name).toBe(
+      'Unnamed agent',
+    )
+    await mcp.close()
+  })
+})
+
+describe('/mcp', () => {
+  it('runs statelessly, without an MCP session', async () => {
+    app = buildTestApp()
+    const {accessToken} = await connectAgent(app)
+
+    const response = await listToolsOverHttp(app, `Bearer ${accessToken}`)
+
+    expect(response.statusCode).toBe(200)
+    expect(response.headers['mcp-session-id']).toBeUndefined()
+    expect(response.body).toContain('whoami')
+  })
+
+  it('points a request without a token at the protected resource metadata', async () => {
+    app = buildTestApp()
+
+    const response = await listToolsOverHttp(app)
+
+    expectChallenge(response)
+    await expect(connectMcpClient(app, undefined)).rejects.toThrow()
+  })
+
+  it('rejects an expired token', async () => {
+    app = buildTestApp()
+    const {accessToken} = await connectAgent(app)
+    vi.useFakeTimers({toFake: ['Date'], now: Date.now() + 61 * 60 * 1000})
+
+    expectChallenge(await listToolsOverHttp(app, `Bearer ${accessToken}`))
+    await expect(connectMcpClient(app, accessToken)).rejects.toThrow()
+  })
+
+  it('rejects an unknown token', async () => {
+    app = buildTestApp()
+
+    expectChallenge(await listToolsOverHttp(app, 'Bearer not-a-token'))
+  })
+
+  it('rejects a token without the mcp scope', async () => {
+    const databasePath = await temporaryDatabasePath()
+    app = buildTestApp({DATABASE_PATH: databasePath})
+    const {accessToken} = await connectAgent(app)
+    await app.close()
+    forgeAccessTokenScope(databasePath, accessToken, 'other')
+    app = buildTestApp({DATABASE_PATH: databasePath})
+
+    expectChallenge(await listToolsOverHttp(app, `Bearer ${accessToken}`))
+  })
+
+  it('rejects a token issued for another resource', async () => {
+    const databasePath = await temporaryDatabasePath()
+    app = buildTestApp({DATABASE_PATH: databasePath})
+    const {accessToken} = await connectAgent(app)
+    await app.close()
+    app = buildTestApp({
+      DATABASE_PATH: databasePath,
+      PUBLIC_BASE_URL: 'http://alexandria.example',
+    })
+
+    expectChallenge(
+      await listToolsOverHttp(app, `Bearer ${accessToken}`),
+      'http://alexandria.example',
+    )
+  })
+
+  it('rejects the tokens of an Account removed from the allow list after a restart', async () => {
+    const databasePath = await temporaryDatabasePath()
+    app = buildTestApp({DATABASE_PATH: databasePath, ALLOWED_GITHUB_IDS: '1,2'})
+    const {accessToken} = await connectAgent(app, {accountId: '2'})
+    expect(
+      (await listToolsOverHttp(app, `Bearer ${accessToken}`)).statusCode,
+    ).toBe(200)
+    await app.close()
+    app = buildTestApp({DATABASE_PATH: databasePath, ALLOWED_GITHUB_IDS: '1'})
+
+    expectChallenge(await listToolsOverHttp(app, `Bearer ${accessToken}`))
+  })
+})
+
+async function temporaryDatabasePath(): Promise<string> {
+  const directory = await mkdtemp(join(tmpdir(), 'alexandria-mcp-'))
+  temporaryDirectories.push(directory)
+  return join(directory, 'alexandria.db')
+}
+
+function expectChallenge(
+  response: LightMyRequestResponse,
+  publicBaseUrl = 'http://localhost:8080',
+): void {
+  expect(response.statusCode).toBe(401)
+  const header = String(response.headers['www-authenticate'])
+  expect(header).toMatch(/^Bearer /)
+  expect(challengeParameters(header)).toMatchObject({
+    resource_metadata: `${publicBaseUrl}/.well-known/oauth-protected-resource/mcp`,
+    scope: 'mcp',
+  })
+}
+
+function challengeParameters(header: string): Record<string, string> {
+  return Object.fromEntries(
+    [...header.matchAll(/(\w+)="([^"]*)"/g)].map(
+      ([, name = '', value = '']) => [name, value],
+    ),
+  )
+}
