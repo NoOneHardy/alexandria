@@ -38,11 +38,8 @@ export const loginStates = sqliteTable('login_states', {
   expiresAt: integer('expires_at', {mode: 'timestamp_ms'}).notNull()
 })
 
-/**
- * Everything `oidc-provider` stores (clients, grants, tokens, interactions and
- * its own sessions): one row per model instance with the payload as JSON, and
- * the fields it is looked up by copied into columns.
- */
+// `oidc-provider` hands over each model as an opaque payload; the fields it
+// looks models up by are copied out of it into indexed columns.
 export const oidcModels = sqliteTable(
   'oidc_models',
   {

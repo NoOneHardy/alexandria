@@ -60,7 +60,7 @@ import {Connection} from './connection'
   `,
 })
 export class ConnectPage {
-  /** The authorization's interaction ID, from the URL. */
+  // The `oidc-provider` interaction ID, bound from the route.
   readonly uid = input.required<string>()
   private readonly connection = inject(Connection)
   protected readonly state = this.connection.state
