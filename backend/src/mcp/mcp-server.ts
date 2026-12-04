@@ -1,9 +1,8 @@
 import {type WhoamiOutput, whoamiOutputSchema} from '@alexandria/common/mcp'
 import {McpServer} from '@modelcontextprotocol/server'
-import type {Actor, Agent} from '../actor.ts'
+import type {AgentActor} from '../actor.ts'
 
-/** The MCP server for one request, acting as `actor`. */
-export function buildMcpServer(actor: Actor & {agent: Agent}): McpServer {
+export function buildMcpServer(actor: AgentActor): McpServer {
   const server = new McpServer({name: 'alexandria', version: '1.0.0'})
   server.registerTool(
     'whoami',

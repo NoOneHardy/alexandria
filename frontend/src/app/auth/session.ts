@@ -3,7 +3,6 @@ import {Injectable, inject, signal} from '@angular/core'
 import {type Account, accountSchema} from '@alexandria/common/account'
 import {firstValueFrom} from 'rxjs'
 
-/** The web session: which Account is logged in, if any. */
 @Injectable({providedIn: 'root'})
 export class Session {
   private readonly http = inject(HttpClient)

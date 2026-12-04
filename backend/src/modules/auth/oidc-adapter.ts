@@ -3,7 +3,6 @@ import type {Adapter, AdapterPayload} from 'oidc-provider'
 import type {Database} from '../../db/database.ts'
 import {oidcModels} from '../../db/schema.ts'
 
-/** Stores one `oidc-provider` model (Client, Grant, AccessToken, …) in SQLite. */
 export function createOidcAdapter(db: Database, model: string): Adapter {
   function findWhere(condition: SQL): AdapterPayload | undefined {
     const row = db

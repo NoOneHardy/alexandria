@@ -11,9 +11,10 @@ import Provider, {
   interactionPolicy,
   type KoaContextWithOIDC,
 } from 'oidc-provider'
-import type {Actor, Agent} from '../../actor.ts'
+import type {AgentActor} from '../../actor.ts'
 import type {Database} from '../../db/database.ts'
 import {oidcModels} from '../../db/schema.ts'
+import {pathOf} from '../../url-path.ts'
 import type {Auth} from './index.ts'
 import {createOidcAdapter} from './oidc-adapter.ts'
 
@@ -43,7 +44,7 @@ export class InvalidAccessTokenError extends Error {
 
 /** Who a valid access token acts as, and until when. */
 export interface AccessTokenAuthentication {
-  actor: Actor & {agent: Agent}
+  actor: AgentActor
   scopes: string[]
   /** Seconds since the epoch. */
   expiresAt: number
@@ -160,7 +161,7 @@ export function createAuthorizationServer({
 
   function webSessionAccountId(ctx: KoaContextWithOIDC): string | undefined {
     const token = ctx.cookies.get(webSessionCookieName, {signed: false})
-    return auth.findWebSession(token)?.actor.accountId
+    return auth.resumeWebSession(token)?.actor.accountId
   }
 
   function findGrantId(clientId: string, accountId: string): string | null {
@@ -321,7 +322,7 @@ export function createAuthorizationServer({
 
   return {
     handle({req, res}) {
-      const path = (req.url ?? '').split('?', 1)[0] ?? ''
+      const path = pathOf(req.url)
       if (
         !path.startsWith('/oauth/') &&
         path !== '/.well-known/oauth-authorization-server'
@@ -413,7 +414,7 @@ export function createAuthorizationServer({
 
     async logIn(http, uid, webSessionToken) {
       await findInteraction(http, uid)
-      const session = auth.findWebSession(webSessionToken)
+      const session = auth.resumeWebSession(webSessionToken)
       if (session === null) {
         return auth.startLogin({returnTo: `/connect/${uid}`})
       }
