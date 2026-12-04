@@ -9,4 +9,4 @@ MCP clients such as Claude.ai expect to register themselves with the OAuth autho
 
 ## Consequences
 
-Upstream login sits behind a pluggable provider seam. GitHub is the only implementation for the MVP; a generic OIDC provider gets added when the external identity provider exists.
+Upstream login sits behind a pluggable provider seam. GitHub is the only implementation for the MVP; a generic OIDC provider gets added when the external identity provider exists. The authorization server itself is a certified library rather than our own code ([ADR-0004](0004-certified-oauth-library.md)).
