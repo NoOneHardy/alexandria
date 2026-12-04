@@ -56,8 +56,8 @@ Mechanical rules live only in tool config and are not repeated here: `tsconfig` 
 
 ## Comments
 
-Keep comments to a minimum. A comment must earn its existence: it may only say what neither the code nor its tests can express, such as a non-obvious *why*, an external constraint, or a workaround with its reason. When reviewing, ask whether the comment deserves to exist at all, not whether it is acceptable.
+Keep comments to a minimum. A comment must earn its existence: it may only say what neither the code nor its tests can express, such as a non-obvious _why_, an external constraint, or a workaround with its reason. When reviewing, ask whether the comment deserves to exist at all, not whether it is acceptable.
 
-- Never comment *what* the code does. Rename or restructure the code instead.
+- Never comment _what_ the code does. Rename or restructure the code instead.
 - Never commit commented-out code.
 - Write TSDoc only on a module's public interface, and only where the signature and its name leave something unsaid.

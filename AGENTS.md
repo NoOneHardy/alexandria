@@ -2,6 +2,18 @@
 
 A personal idea collector. It's a web app with an accessible UI for adding and reading ideas by hand, and it serves an MCP server so AI agents can add and read ideas too.
 
+## Commands
+
+Use the Node version in `.nvmrc` and the pnpm version in `package.json` (`packageManager`). Run from the repo root:
+
+- `pnpm install --frozen-lockfile`: install all workspaces (`frontend`, `backend`, `common`)
+- `pnpm check`: all fast checks (format check, lint, typecheck, test); run before pushing
+- `pnpm format:check` / `pnpm format`: check or write Prettier formatting
+- `pnpm lint`: ESLint over the whole repo
+- `pnpm typecheck`: TypeScript in every workspace
+- `pnpm test`: Vitest in every workspace
+- `pnpm build`: build every workspace
+
 ## Agent skills
 
 ### Issue tracker
