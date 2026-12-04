@@ -14,6 +14,8 @@ Use the Node version in `.nvmrc` and the pnpm version in `package.json` (`packag
 - `pnpm test`: Vitest in every workspace
 - `pnpm build`: build every workspace
 
+`pnpm install` also installs a lefthook pre-commit hook that formats and lint-fixes staged files. A Claude Code hook in `.claude/settings.json` formats and lints every file an agent edits and sends remaining lint errors back as feedback.
+
 ## Agent skills
 
 ### Issue tracker
