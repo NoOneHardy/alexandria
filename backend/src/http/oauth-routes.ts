@@ -3,10 +3,6 @@ import type {ProtectedResourceMetadata} from '@alexandria/common/oauth'
 import type {FastifyInstance} from 'fastify'
 import type {AuthorizationServer} from '../modules/auth/index.ts'
 
-/**
- * Mounts `oidc-provider` for `/oauth/*` and its metadata, and serves the
- * protected resource metadata of `/mcp`.
- */
 export function registerOauthRoutes(
   app: FastifyInstance,
   authorizationServer: AuthorizationServer,

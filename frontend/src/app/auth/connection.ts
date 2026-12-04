@@ -13,7 +13,6 @@ export type ConnectionState =
   | {step: 'leaving'}
   | {step: 'failed'}
 
-/** Sends the browser to a URL outside the Angular app. */
 @Injectable({providedIn: 'root'})
 export class Navigation {
   private readonly document = inject(DOCUMENT)
@@ -23,10 +22,6 @@ export class Navigation {
   }
 }
 
-/**
- * An Agent's authorization at `/connect/<uid>`: logs the person in, or asks
- * their consent, and hands the browser back to the authorization server.
- */
 @Injectable({providedIn: 'root'})
 export class Connection {
   private readonly http = inject(HttpClient)
