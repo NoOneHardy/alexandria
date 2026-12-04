@@ -55,7 +55,7 @@ export interface Auth {
    * The live web session for a cookie token, extended to 30 days from now, or
    * null. A session whose Account has left the allow list is not live.
    */
-  findWebSession(token: string | undefined): WebSession | null
+  resumeWebSession(token: string | undefined): WebSession | null
   /** @throws {NotLoggedInError} when there is no live web session. */
   authenticateWebSession(token: string | undefined): WebSession
   logout(token: string | undefined): void
@@ -92,7 +92,7 @@ export function createAuth({
     return {token, expiresAt, actor: webActor(account)}
   }
 
-  function findWebSession(token: string | undefined): WebSession | null {
+  function resumeWebSession(token: string | undefined): WebSession | null {
     if (token === undefined) {
       return null
     }
@@ -159,10 +159,10 @@ export function createAuth({
       return {outcome: 'logged-in', session, returnTo: loginState.returnTo}
     },
 
-    findWebSession,
+    resumeWebSession,
 
     authenticateWebSession(token) {
-      const session = findWebSession(token)
+      const session = resumeWebSession(token)
       if (session === null) {
         throw new NotLoggedInError()
       }
