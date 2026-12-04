@@ -5,6 +5,7 @@ import {whoamiOutputSchema} from '@alexandria/common/mcp'
 import type {FastifyInstance, LightMyRequestResponse} from 'fastify'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 import {buildTestApp} from '../test-app.ts'
+import {refreshTokens, revokeToken} from '../test-browser.ts'
 import {
   connectAgent,
   connectMcpClient,
@@ -82,6 +83,29 @@ describe('/mcp', () => {
 
     expectChallenge(await listToolsOverHttp(app, `Bearer ${accessToken}`))
     await expect(connectMcpClient(app, accessToken)).rejects.toThrow()
+  })
+
+  it('rejects a revoked token', async () => {
+    app = buildTestApp()
+    const {client, accessToken} = await connectAgent(app)
+
+    expect((await revokeToken(app, client, accessToken)).statusCode).toBe(200)
+
+    expectChallenge(await listToolsOverHttp(app, `Bearer ${accessToken}`))
+  })
+
+  it('rejects the tokens of a grant revoked by reusing a refresh token', async () => {
+    app = buildTestApp()
+    const {client, refreshToken} = await connectAgent(app)
+    const refreshed = await refreshTokens(app, client, refreshToken)
+    const {access_token} = refreshed.json<{access_token: string}>()
+    expect(
+      (await listToolsOverHttp(app, `Bearer ${access_token}`)).statusCode
+    ).toBe(200)
+
+    await refreshTokens(app, client, refreshToken)
+
+    expectChallenge(await listToolsOverHttp(app, `Bearer ${access_token}`))
   })
 
   it('rejects an unknown token', async () => {

@@ -179,3 +179,36 @@ export async function exchangeCode(
     }).toString()
   })
 }
+
+export async function refreshTokens(
+  app: FastifyInstance,
+  client: RegisteredClient,
+  refreshToken: string
+): Promise<LightMyRequestResponse> {
+  return app.inject({
+    method: 'POST',
+    url: '/oauth/token',
+    headers: {'content-type': 'application/x-www-form-urlencoded'},
+    payload: new URLSearchParams({
+      grant_type: 'refresh_token',
+      refresh_token: refreshToken,
+      client_id: client.client_id
+    }).toString()
+  })
+}
+
+export async function revokeToken(
+  app: FastifyInstance,
+  client: RegisteredClient,
+  token: string
+): Promise<LightMyRequestResponse> {
+  return app.inject({
+    method: 'POST',
+    url: '/oauth/revoke',
+    headers: {'content-type': 'application/x-www-form-urlencoded'},
+    payload: new URLSearchParams({
+      token,
+      client_id: client.client_id
+    }).toString()
+  })
+}
