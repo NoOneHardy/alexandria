@@ -13,7 +13,7 @@ import {MatButton} from '@angular/material/button'
   `,
 })
 export class LoginPage {
-  /** The page to come back to after logging in, from the query string. */
+  // Bound from the query string by withComponentInputBinding.
   readonly returnTo = input<string>()
   protected readonly loginUrl = computed(
     () =>

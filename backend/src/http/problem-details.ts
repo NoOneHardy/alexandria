@@ -7,7 +7,6 @@ import {
   UpstreamLoginFailedError,
 } from '../modules/auth/index.ts'
 
-/** Answers every failed request with RFC 9457 problem details. */
 export function registerProblemDetails(app: FastifyInstance): void {
   app.setErrorHandler((error, request, reply) => {
     const problem = problemFor(error)
