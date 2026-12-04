@@ -11,7 +11,7 @@ Mechanical rules live only in tool config and are not repeated here: `tsconfig` 
 - **Persistence**: SQLite through Drizzle ORM on `better-sqlite3`, migrations with drizzle-kit.
 - **UI**: Angular Material.
 - **Tests**: Vitest everywhere, Playwright for end-to-end flows.
-- **Deployment**: Docker Compose with a Caddy reverse proxy, the static frontend, and one backend process serving `/api` and `/mcp`. See [ADR-0001](docs/adr/0001-single-backend-process.md) and [ADR-0002](docs/adr/0002-backend-as-oauth-authorization-server.md).
+- **Deployment**: Docker Compose with a Caddy reverse proxy serving plain HTTP (HTTPS is left to the operator's own reverse proxy in front of it), the static frontend, and one backend process serving `/api` and `/mcp`. See [ADR-0001](docs/adr/0001-single-backend-process.md) and [ADR-0002](docs/adr/0002-backend-as-oauth-authorization-server.md).
 
 ## Contracts
 
@@ -45,7 +45,8 @@ Mechanical rules live only in tool config and are not repeated here: `tsconfig` 
 - Test through public interfaces. Backend tests drive the HTTP routes and MCP tools against a real in-memory SQLite database.
 - Never mock our own modules or the database. Fake only external systems (e.g. GitHub).
 - Build backend features test-first. On the frontend, test first where the code holds real logic.
-- Use Playwright for a few key end-to-end flows, not for every screen.
+- Frontend unit tests cover class logic only (signals, computed state, services). Rendering, what the user sees and can do, is tested in the Playwright suite.
+- Use Playwright for the key end-to-end flows and for the rendering behaviour the frontend unit tests leave out, not for every screen.
 - There is no coverage threshold. A test exists to pin down behaviour, not to raise a number.
 
 ## Naming and files
@@ -56,8 +57,8 @@ Mechanical rules live only in tool config and are not repeated here: `tsconfig` 
 
 ## Comments
 
-Keep comments to a minimum. A comment must earn its existence: it may only say what neither the code nor its tests can express, such as a non-obvious *why*, an external constraint, or a workaround with its reason. When reviewing, ask whether the comment deserves to exist at all, not whether it is acceptable.
+Keep comments to a minimum. A comment must earn its existence: it may only say what neither the code nor its tests can express, such as a non-obvious _why_, an external constraint, or a workaround with its reason. When reviewing, ask whether the comment deserves to exist at all, not whether it is acceptable.
 
-- Never comment *what* the code does. Rename or restructure the code instead.
+- Never comment _what_ the code does. Rename or restructure the code instead.
 - Never commit commented-out code.
 - Write TSDoc only on a module's public interface, and only where the signature and its name leave something unsaid.

@@ -2,6 +2,21 @@
 
 A personal idea collector. It's a web app with an accessible UI for adding and reading ideas by hand, and it serves an MCP server so AI agents can add and read ideas too.
 
+## Commands
+
+Use the Node version in `.nvmrc` and the pnpm version in `package.json` (`packageManager`). Run from the repo root:
+
+- `pnpm install --frozen-lockfile`: install all workspaces (`frontend`, `backend`, `common`)
+- `pnpm check`: all fast checks (format check, lint, typecheck, test); run before pushing
+- `pnpm format:check` / `pnpm format`: check or write Prettier formatting
+- `pnpm lint`: ESLint over the whole repo
+- `pnpm typecheck`: TypeScript in every workspace
+- `pnpm test`: Vitest in every workspace
+- `pnpm build`: build every workspace
+- `pnpm e2e`: Playwright against the running Compose stack at `http://localhost:8080`. Start it first with `cp .env.example .env` and `docker compose up --build --detach --wait`; install the browser once with `pnpm exec playwright install chromium`
+
+`pnpm install` also installs a lefthook pre-commit hook that formats and lint-fixes staged files. A Claude Code hook in `.claude/settings.json` formats and lints every file an agent edits and sends remaining lint errors back as feedback.
+
 ## Agent skills
 
 ### Issue tracker

@@ -1,0 +1,15 @@
+packages:
+  - frontend
+  - backend
+  - common
+
+engineStrict: true
+
+saveExact: true
+
+allowBuilds:
+  '@parcel/watcher': false
+  esbuild: false
+  lefthook: false
+  lmdb: false
+  msgpackr-extract: false

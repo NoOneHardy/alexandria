@@ -1,0 +1,16 @@
+{
+	auto_https off
+	servers {
+		# TLS ends at the operator's own reverse proxy in front of Alexandria.
+		# Trusting it keeps the X-Forwarded-Proto and X-Forwarded-Host it sets,
+		# so the backend still sees the public HTTPS origin.
+		trusted_proxies static private_ranges
+	}
+}
+
+:80 {
+	@backend path /api/* /mcp*
+	reverse_proxy @backend backend:3000
+
+	reverse_proxy frontend:80
+}
