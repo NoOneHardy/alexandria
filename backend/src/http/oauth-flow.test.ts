@@ -7,7 +7,7 @@ import {
   type ConnectInteraction
 } from '@alexandria/common/oauth'
 import type {FastifyInstance} from 'fastify'
-import {afterEach, describe, expect, it, vi} from 'vitest'
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {buildTestApp} from '../test-app.ts'
 import {
   authorizationRequest,
@@ -499,5 +499,53 @@ describe('the authorization code', () => {
 
     expect(response.statusCode).toBe(400)
     expect(response.json()).toMatchObject({error: 'invalid_grant'})
+  })
+})
+
+describe('a registered client', () => {
+  const hour = 60 * 60 * 1000
+  const day = 24 * hour
+
+  beforeEach(() => {
+    vi.useFakeTimers({toFake: ['Date', 'setInterval', 'clearInterval']})
+  })
+
+  it('is deleted when no Account granted it access within a day', async () => {
+    app = buildTestApp()
+    const client = await register()
+    const browser = createBrowser(app)
+    await logInOnTheWeb(browser)
+
+    vi.advanceTimersByTime(day + hour)
+    const response = await browser.request(authorizationRequest(client).url)
+
+    expect(response.statusCode).toBe(400)
+    expect(response.body).toContain('invalid_client')
+  })
+
+  it('is kept for its first day', async () => {
+    app = buildTestApp()
+    const client = await register()
+    const browser = createBrowser(app)
+    await logInOnTheWeb(browser)
+
+    vi.advanceTimersByTime(day - hour)
+    const connection = await connect(browser, authorizationRequest(client).url)
+
+    expect(codeFrom(connection)).not.toBe('')
+  })
+
+  it('is kept once an Account granted it access', async () => {
+    app = buildTestApp()
+    const client = await register()
+    const browser = createBrowser(app)
+    await logInOnTheWeb(browser)
+    await connect(browser, authorizationRequest(client).url)
+
+    vi.advanceTimersByTime(2 * day)
+    const connection = await connect(browser, authorizationRequest(client).url)
+
+    expect(connection.prompts).toEqual([{prompt: 'login'}])
+    expect(codeFrom(connection)).not.toBe('')
   })
 })

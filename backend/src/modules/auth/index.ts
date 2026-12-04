@@ -18,6 +18,7 @@ export {
   fakeLoginPagePath
 } from './fake-upstream-provider.ts'
 export {createGitHubUpstreamProvider} from './github-upstream-provider.ts'
+export {deleteExpiredRows, type DeletedRows} from './storage-cleanup.ts'
 export {
   UpstreamLoginFailedError,
   type UpstreamProvider
