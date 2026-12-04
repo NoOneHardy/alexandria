@@ -1,0 +1,30 @@
+# Alexandria
+
+A personal idea collector. It's a web app with an accessible UI for adding and reading ideas by hand, and it serves an MCP server so AI agents can add and read ideas too.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs are GitHub issues, managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default label names: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+### Coding standards
+
+How code should be written in this repo. See `CODING_STANDARDS.md`.
+
+## Git workflow
+
+- **Default branch** is `develop` (there is no `main`). Branch from it and open pull requests against it.
+- **Issues**: always create and update GitHub issues with the global `github-issue` skill, which sets the title format.
+- **Commits**: always commit with the `commit` skill.
+- **Merging pull requests**: always use a merge commit (no squash or rebase). The commit subject is the PR title followed by the PR number in parentheses, with an empty body:
+  `gh pr merge <n> --merge --subject "<PR title> (#<n>)" --body ""`
+- **After merging**: `git checkout develop && git pull` so the working copy is ready for the next change.
