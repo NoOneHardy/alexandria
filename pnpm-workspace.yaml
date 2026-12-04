@@ -6,4 +6,8 @@ packages:
 engineStrict: true
 
 allowBuilds:
+  '@parcel/watcher': false
+  esbuild: false
   lefthook: false
+  lmdb: false
+  msgpackr-extract: false
