@@ -12,16 +12,19 @@ import {createAccounts} from './modules/accounts/index.ts'
 import {
   createAuth,
   createFakeUpstreamProvider,
+  createGitHubUpstreamProvider,
   type UpstreamProvider,
 } from './modules/auth/index.ts'
 
 export interface BuildAppOptions {
   logStream?: {write(line: string): void}
+  /** Reaches the upstream provider's HTTP endpoints; tests fake it. */
+  fetch?: typeof fetch
 }
 
 export function buildApp(
   config: Config,
-  {logStream}: BuildAppOptions = {},
+  {logStream, fetch = globalThis.fetch}: BuildAppOptions = {},
 ): FastifyInstance {
   const db = openDatabase(config.DATABASE_PATH)
   const app = Fastify({
@@ -38,7 +41,7 @@ export function buildApp(
   const auth = createAuth({
     db,
     accounts,
-    upstream: upstreamProvider(config, app),
+    upstream: upstreamProvider(config, app, fetch),
     allowedGithubIds: config.ALLOWED_GITHUB_IDS,
     publicBaseUrl: config.PUBLIC_BASE_URL,
   })
@@ -61,6 +64,7 @@ export function buildApp(
 function upstreamProvider(
   config: Config,
   app: FastifyInstance,
+  fetch: typeof globalThis.fetch,
 ): UpstreamProvider {
   switch (config.AUTH_PROVIDER) {
     case 'fake':
@@ -69,6 +73,12 @@ function upstreamProvider(
       )
       return createFakeUpstreamProvider(config.PUBLIC_BASE_URL)
     case 'github':
-      throw new Error('The GitHub login provider is not available yet')
+      return createGitHubUpstreamProvider(
+        {
+          clientId: config.GITHUB_CLIENT_ID,
+          clientSecret: config.GITHUB_CLIENT_SECRET,
+        },
+        fetch,
+      )
   }
 }
