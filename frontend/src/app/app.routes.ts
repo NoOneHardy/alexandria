@@ -1,5 +1,6 @@
 import type {Routes} from '@angular/router'
 import {authGuard} from './auth/auth-guard'
+import {ConnectPage} from './auth/connect-page'
 import {LoginPage} from './auth/login-page'
 import {NotAllowedPage} from './auth/not-allowed-page'
 import {Shell} from './shell/shell'
@@ -10,6 +11,11 @@ export const routes: Routes = [
     path: 'not-allowed',
     component: NotAllowedPage,
     title: 'Not allowed · Alexandria',
+  },
+  {
+    path: 'connect/:uid',
+    component: ConnectPage,
+    title: 'Connect an Agent · Alexandria',
   },
   {
     path: '',
