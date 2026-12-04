@@ -166,7 +166,7 @@ export default defineConfig(
   ...moduleNestingDepths.map((depth) =>
     restrictImports(
       [moduleFilesAtDepth(depth)],
-      [noFrontend, noSiblingModuleDeepImport(depth)],
+      [noFrontend, noDeepModuleImport, noSiblingModuleDeepImport(depth)],
     ),
   ),
   restrictImports(
