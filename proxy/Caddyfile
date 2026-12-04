@@ -9,8 +9,13 @@
 }
 
 :80 {
-	@backend path /api/* /mcp*
+	@backend path /api/* /mcp* /.well-known/oauth-* /oauth/*
 	reverse_proxy @backend backend:3000
+
+	# The connect page's API sits under the page's own path, where the OAuth
+	# interaction cookie is sent, while the page itself comes from the frontend.
+	@connectApi path_regexp ^/connect/[^/]+/api(/|$)
+	reverse_proxy @connectApi backend:3000
 
 	reverse_proxy frontend:80
 }
