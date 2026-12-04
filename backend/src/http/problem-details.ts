@@ -2,6 +2,7 @@ import type {ProblemDetails} from '@alexandria/common/problem'
 import type {FastifyInstance} from 'fastify'
 import {ZodError} from 'zod'
 import {
+  InteractionNotFoundError,
   LoginStateInvalidError,
   NotLoggedInError,
   UpstreamLoginFailedError,
@@ -27,6 +28,9 @@ function problemFor(error: unknown): ProblemDetails {
   }
   if (error instanceof LoginStateInvalidError) {
     return problem(400, 'Login failed', error.message)
+  }
+  if (error instanceof InteractionNotFoundError) {
+    return problem(400, 'Authorization not found', error.message)
   }
   if (error instanceof UpstreamLoginFailedError) {
     return problem(502, 'Login failed', error.message)
