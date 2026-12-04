@@ -2,7 +2,6 @@ import {fakeLoginPageQuerySchema} from '@alexandria/common/auth'
 import type {FastifyInstance} from 'fastify'
 import {fakeLoginPagePath} from '../modules/auth/index.ts'
 
-/** The login page of the fake upstream provider, which stands in for GitHub's. */
 export function registerFakeLoginPageRoutes(app: FastifyInstance): void {
   app.get(fakeLoginPagePath, (request, reply) => {
     const {state} = fakeLoginPageQuerySchema.parse(request.query)
