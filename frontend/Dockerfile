@@ -14,6 +14,6 @@ COPY common common
 COPY frontend frontend
 RUN pnpm --filter @alexandria/frontend build
 
-FROM caddy:2.11-alpine
+FROM caddy:2.11.9-alpine
 COPY frontend/Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /app/frontend/dist/frontend/browser /srv
