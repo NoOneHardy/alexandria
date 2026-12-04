@@ -1,0 +1,10 @@
+**/node_modules
+**/dist
+**/coverage
+**/.angular
+**/*.tsbuildinfo
+**/test-results
+**/playwright-report
+.git
+.claude
+.env

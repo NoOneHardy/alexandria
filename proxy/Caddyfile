@@ -1,0 +1,7 @@
+{$DOMAIN:localhost} {
+	# One backend process serves both the HTTP API and MCP (ADR 0001).
+	@backend path /api/* /mcp*
+	reverse_proxy @backend backend:3000
+
+	reverse_proxy frontend:80
+}
