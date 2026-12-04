@@ -16,10 +16,6 @@ export interface SessionCookieOptions {
   secure: boolean
 }
 
-/**
- * Resolves the actor of every `/api` request from its web session and rejects
- * the request without one, except for health and the login flow.
- */
 export function registerAuthentication(
   app: FastifyInstance,
   auth: Auth,
@@ -47,7 +43,6 @@ export function registerAuthentication(
   })
 }
 
-/** The actor of a request that passed authentication. */
 export function actorOf(request: FastifyRequest): Actor {
   if (request.actor === null) {
     throw new Error(`No actor was resolved for ${request.url}`)
