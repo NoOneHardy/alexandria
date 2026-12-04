@@ -138,7 +138,7 @@ export function createAuthorizationServer({
 
   function webSessionAccountId(ctx: KoaContextWithOIDC): string | undefined {
     const token = ctx.cookies.get(webSessionCookieName, {signed: false})
-    return auth.findWebSession(token)?.actor.accountId
+    return auth.resumeWebSession(token)?.actor.accountId
   }
 
   function findGrantId(clientId: string, accountId: string): string | null {
@@ -338,7 +338,7 @@ export function createAuthorizationServer({
 
     async logIn(http, uid, webSessionToken) {
       await findInteraction(http, uid)
-      const session = auth.findWebSession(webSessionToken)
+      const session = auth.resumeWebSession(webSessionToken)
       if (session === null) {
         return auth.startLogin({returnTo: `/connect/${uid}`})
       }
