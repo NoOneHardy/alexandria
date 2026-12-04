@@ -24,7 +24,7 @@
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.app.json",
             "inlineStyleLanguage": "scss",
-            "assets": [{ "glob": "**/*", "input": "public" }],
+            "assets": [{"glob": "**/*", "input": "public"}],
             "styles": ["src/styles.scss"]
           },
           "configurations": {
@@ -54,8 +54,8 @@
         "serve": {
           "builder": "@angular/build:dev-server",
           "configurations": {
-            "production": { "buildTarget": "frontend:build:production" },
-            "development": { "buildTarget": "frontend:build:development" }
+            "production": {"buildTarget": "frontend:build:production"},
+            "development": {"buildTarget": "frontend:build:development"}
           },
           "defaultConfiguration": "development"
         },

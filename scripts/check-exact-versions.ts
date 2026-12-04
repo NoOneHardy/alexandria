@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import {readFileSync} from 'node:fs'
+import {resolve} from 'node:path'
 
 const repoRoot = resolve(import.meta.dirname, '..')
 const workspaces = ['.', 'backend', 'common', 'frontend']

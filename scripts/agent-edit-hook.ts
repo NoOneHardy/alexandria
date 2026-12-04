@@ -1,6 +1,6 @@
-import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
-import { isAbsolute, relative, resolve } from 'node:path'
+import {spawnSync} from 'node:child_process'
+import {existsSync, readFileSync} from 'node:fs'
+import {isAbsolute, relative, resolve} from 'node:path'
 
 const repoRoot = resolve(import.meta.dirname, '..')
 const blockingFeedback = 2

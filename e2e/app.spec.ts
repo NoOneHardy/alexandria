@@ -1,9 +1,7 @@
-import { healthResponseSchema } from '@alexandria/common/health'
-import { expect, test } from '@playwright/test'
+import {healthResponseSchema} from '@alexandria/common/health'
+import {expect, test} from '@playwright/test'
 
-test('the proxy serves the app shell and a healthy backend', async ({
-  page,
-}) => {
+test('the proxy serves the app shell and a healthy backend', async ({page}) => {
   const healthResponse = page.waitForResponse((response) =>
     response.url().endsWith('/api/health'),
   )
@@ -12,7 +10,7 @@ test('the proxy serves the app shell and a healthy backend', async ({
 
   await expect(page).toHaveTitle('Alexandria')
   await expect(
-    page.getByRole('heading', { name: 'Alexandria', level: 1 }),
+    page.getByRole('heading', {name: 'Alexandria', level: 1}),
   ).toBeVisible()
 
   const health = await healthResponse

@@ -1,7 +1,7 @@
 import eslint from '@eslint/js'
 import prettier from 'eslint-config-prettier/flat'
-import type { Linter } from 'eslint'
-import { defineConfig, globalIgnores } from 'eslint/config'
+import type {Linter} from 'eslint'
+import {defineConfig, globalIgnores} from 'eslint/config'
 import tseslint from 'typescript-eslint'
 import angular from 'angular-eslint'
 
@@ -97,7 +97,7 @@ function restrictImports({
     files,
     ignores,
     rules: {
-      'no-restricted-imports': ['error', { paths, patterns }],
+      'no-restricted-imports': ['error', {paths, patterns}],
     },
   }
 }
@@ -150,7 +150,7 @@ export default defineConfig(
     rules: {
       '@angular-eslint/prefer-on-push-component-change-detection': [
         'error',
-        { allowExplicitOnPush: false },
+        {allowExplicitOnPush: false},
       ],
     },
   },
@@ -164,8 +164,8 @@ export default defineConfig(
       '@angular-eslint/template/no-positive-tabindex': 'error',
     },
   },
-  restrictImports({ files: ['**/*.ts'], patterns: [] }),
-  restrictImports({ files: ['frontend/**/*.ts'], patterns: [noBackend] }),
+  restrictImports({files: ['**/*.ts'], patterns: []}),
+  restrictImports({files: ['frontend/**/*.ts'], patterns: [noBackend]}),
   restrictImports({
     files: [`${backendSrc}/**/*.ts`],
     patterns: [noFrontend, noDeepModuleImport],
@@ -192,7 +192,7 @@ export default defineConfig(
   ),
   restrictImports({
     files: ['common/src/**/*.ts'],
-    patterns: [{ regex: '^(?!zod(/|$)|\\./)', message: commonStaysPortable }],
+    patterns: [{regex: '^(?!zod(/|$)|\\./)', message: commonStaysPortable}],
     ignores: ['common/src/**/*.test.ts'],
   }),
   restrictImports({

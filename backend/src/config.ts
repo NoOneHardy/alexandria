@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import {z} from 'zod'
 
 const configSchema = z.object({
   HOST: z.string().min(1).default('0.0.0.0'),
