@@ -7,4 +7,16 @@ describe('parseConfig', () => {
       /Invalid configuration:[\s\S]*PORT[\s\S]*LOG_LEVEL/,
     )
   })
+
+  it('requires a database path', () => {
+    expect(() => parseConfig({})).toThrow(
+      /Invalid configuration:[\s\S]*DATABASE_PATH/,
+    )
+  })
+
+  it('accepts a database path', () => {
+    expect(parseConfig({DATABASE_PATH: '/data/alexandria.db'})).toMatchObject({
+      DATABASE_PATH: '/data/alexandria.db',
+    })
+  })
 })
