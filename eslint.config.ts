@@ -15,11 +15,17 @@ interface RestrictedPath {
   message: string
 }
 
+const useConfigModule = 'Read configuration from the backend config module.'
+const noDatabaseAccess =
+  'Adapters may not touch the database. Call a feature module instead.'
+const commonStaysPortable =
+  'common may import only Zod (and its own files via ./) so contracts stay portable.'
+
 const processEnvImports: RestrictedPath[] = ['node:process', 'process'].map(
   (name) => ({
     name,
     importNames: ['env'],
-    message: 'Read configuration from the backend config module.',
+    message: useConfigModule,
   }),
 )
 
@@ -35,7 +41,7 @@ const noBackend: RestrictedPattern = {
     'The frontend may not import from the backend. Share code via common.',
 }
 
-const scriptFiles = ['**/*.ts', '**/*.js', '**/*.mjs', '**/*.cjs']
+const tsAndJsFiles = ['**/*.ts', '**/*.js', '**/*.mjs', '**/*.cjs']
 
 const noDeepModuleImport: RestrictedPattern = {
   regex: '(^|/)modules/[^/]+/(?!index\\.ts$)',
@@ -46,13 +52,11 @@ const noDeepModuleImport: RestrictedPattern = {
 const noDatabaseLayer: RestrictedPattern[] = [
   {
     regex: '^(drizzle-orm|drizzle-kit|better-sqlite3)(/|$)',
-    message:
-      'Adapters may not touch the database. Call a feature module instead.',
+    message: noDatabaseAccess,
   },
   {
     regex: '(^|/)(db|database)(/|\\.ts$|$)',
-    message:
-      'Adapters may not touch the database. Call a feature module instead.',
+    message: noDatabaseAccess,
   },
 ]
 
@@ -73,12 +77,22 @@ function noSiblingModuleDeepImport(depth: number): RestrictedPattern {
 
 const configModule = `${backendSrc}/config.ts`
 
-function restrictImports(
-  files: string[],
-  patterns: RestrictedPattern[],
-  ignores: string[] = [],
-  paths: RestrictedPath[] = processEnvImports,
-): Linter.Config {
+interface ImportRestriction {
+  files: string[]
+  patterns: RestrictedPattern[]
+  ignores?: string[]
+  paths?: RestrictedPath[]
+}
+
+// A later config object's `no-restricted-imports` replaces, not merges with,
+// an earlier one for the same file, so each block repeats the shared
+// restrictions it still needs.
+function restrictImports({
+  files,
+  patterns,
+  ignores = [],
+  paths = processEnvImports,
+}: ImportRestriction): Linter.Config {
   return {
     files,
     ignores,
@@ -91,7 +105,7 @@ function restrictImports(
 export default defineConfig(
   globalIgnores(['**/dist/', '**/coverage/', '**/.angular/', '.claude/']),
   {
-    files: scriptFiles,
+    files: tsAndJsFiles,
     extends: [
       eslint.configs.recommended,
       tseslint.configs.strictTypeChecked,
@@ -120,7 +134,7 @@ export default defineConfig(
         {
           object: 'process',
           property: 'env',
-          message: 'Read configuration from the backend config module.',
+          message: useConfigModule,
         },
       ],
     },
@@ -150,46 +164,46 @@ export default defineConfig(
       '@angular-eslint/template/no-positive-tabindex': 'error',
     },
   },
-  restrictImports(['**/*.ts'], []),
-  restrictImports(['frontend/**/*.ts'], [noBackend]),
-  restrictImports(
-    [`${backendSrc}/**/*.ts`],
-    [noFrontend, noDeepModuleImport],
-    [`${backendSrc}/modules/**`, ...adapterFiles, configModule],
-  ),
-  restrictImports([configModule], [noFrontend, noDeepModuleImport], [], []),
-  restrictImports(adapterFiles, [
-    noFrontend,
-    noDeepModuleImport,
-    ...noDatabaseLayer,
-  ]),
+  restrictImports({ files: ['**/*.ts'], patterns: [] }),
+  restrictImports({ files: ['frontend/**/*.ts'], patterns: [noBackend] }),
+  restrictImports({
+    files: [`${backendSrc}/**/*.ts`],
+    patterns: [noFrontend, noDeepModuleImport],
+    ignores: [`${backendSrc}/modules/**`, ...adapterFiles, configModule],
+  }),
+  restrictImports({
+    files: [configModule],
+    patterns: [noFrontend, noDeepModuleImport],
+    paths: [],
+  }),
+  restrictImports({
+    files: adapterFiles,
+    patterns: [noFrontend, noDeepModuleImport, ...noDatabaseLayer],
+  }),
   ...moduleNestingDepths.map((depth) =>
-    restrictImports(
-      [moduleFilesAtDepth(depth)],
-      [noFrontend, noSiblingModuleDeepImport(depth)],
-    ),
+    restrictImports({
+      files: [moduleFilesAtDepth(depth)],
+      patterns: [
+        noFrontend,
+        noDeepModuleImport,
+        noSiblingModuleDeepImport(depth),
+      ],
+    }),
   ),
-  restrictImports(
-    ['common/src/**/*.ts'],
-    [
-      {
-        regex: '^(?!zod(/|$)|\\./)',
-        message:
-          'common may import only Zod (and its own files via ./) so contracts stay portable.',
-      },
-    ],
-    ['common/src/**/*.test.ts'],
-  ),
-  restrictImports(
-    ['common/src/**/*.test.ts'],
-    [
+  restrictImports({
+    files: ['common/src/**/*.ts'],
+    patterns: [{ regex: '^(?!zod(/|$)|\\./)', message: commonStaysPortable }],
+    ignores: ['common/src/**/*.test.ts'],
+  }),
+  restrictImports({
+    files: ['common/src/**/*.test.ts'],
+    patterns: [
       {
         regex: '^(?!zod(/|$)|vitest(/|$)|\\./)',
-        message:
-          'common may import only Zod (and its own files via ./) so contracts stay portable.',
+        message: commonStaysPortable,
       },
     ],
-  ),
+  }),
   {
     files: [`${backendSrc}/**/*.ts`],
     rules: {
@@ -200,6 +214,20 @@ export default defineConfig(
     files: [configModule],
     rules: {
       'no-restricted-properties': 'off',
+    },
+  },
+  {
+    files: ['common/src/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "ImportDeclaration[source.value='zod'] > ImportSpecifier[imported.name='z']",
+          message:
+            "Use `import * as z from 'zod'`, which lets the frontend bundle tree-shake Zod.",
+        },
+      ],
     },
   },
   prettier,
