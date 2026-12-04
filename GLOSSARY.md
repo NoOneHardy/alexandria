@@ -2,6 +2,16 @@
 
 A personal tool for collecting ideas and helping them mature until they are ready to act on, used by people through the web UI and by AI agents through MCP.
 
+## People and agents
+
+**Account**:
+Someone allowed into the instance, identified by their upstream login. Every Account shares the instance's one collection.
+_Avoid_: User, member
+
+**Agent**:
+An AI client connected over MCP that acts on behalf of an Account; what it does is attributed to both.
+_Avoid_: Bot, assistant, client
+
 ## Ideas
 
 **Idea**:
