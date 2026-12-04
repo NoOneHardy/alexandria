@@ -4,3 +4,6 @@ packages:
   - common
 
 engineStrict: true
+
+allowBuilds:
+  lefthook: false
