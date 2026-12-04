@@ -18,7 +18,7 @@ import {
 
 export interface BuildAppOptions {
   logStream?: {write(line: string): void}
-  /** Reaches the upstream provider's HTTP endpoints; tests fake it. */
+  // Tests fake the upstream provider's HTTP endpoints through it.
   fetch?: typeof fetch
 }
 
