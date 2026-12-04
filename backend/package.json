@@ -1,0 +1,10 @@
+{
+  "name": "@alexandria/backend",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@alexandria/common": "workspace:*",
+    "fastify": "^5.12.8",
+    "zod": "^4.6.7"
+  }
+}
