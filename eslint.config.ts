@@ -3,6 +3,7 @@ import prettier from 'eslint-config-prettier/flat'
 import type { Linter } from 'eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 import tseslint from 'typescript-eslint'
+import angular from 'angular-eslint'
 
 interface RestrictedPattern {
   regex: string
@@ -27,6 +28,14 @@ const noFrontend: RestrictedPattern = {
   message:
     'The backend may not import from the frontend. Share code via common.',
 }
+
+const noBackend: RestrictedPattern = {
+  regex: '(^@alexandria/backend|(^|/)backend/)',
+  message:
+    'The frontend may not import from the backend. Share code via common.',
+}
+
+const scriptFiles = ['**/*.ts', '**/*.js', '**/*.mjs', '**/*.cjs']
 
 const noDeepModuleImport: RestrictedPattern = {
   regex: '(^|/)modules/[^/]+/(?!index\\.ts$)',
@@ -80,11 +89,14 @@ function restrictImports(
 }
 
 export default defineConfig(
-  globalIgnores(['**/dist/', '**/coverage/', '.claude/']),
-  eslint.configs.recommended,
-  tseslint.configs.strictTypeChecked,
-  tseslint.configs.stylisticTypeChecked,
+  globalIgnores(['**/dist/', '**/coverage/', '**/.angular/', '.claude/']),
   {
+    files: scriptFiles,
+    extends: [
+      eslint.configs.recommended,
+      tseslint.configs.strictTypeChecked,
+      tseslint.configs.stylisticTypeChecked,
+    ],
     languageOptions: {
       parserOptions: {
         projectService: true,
@@ -117,7 +129,29 @@ export default defineConfig(
     files: ['**/*.js', '**/*.mjs', '**/*.cjs'],
     extends: [tseslint.configs.disableTypeChecked],
   },
+  {
+    files: ['frontend/**/*.ts'],
+    extends: [angular.configs.tsRecommended],
+    processor: angular.createProcessor(),
+    rules: {
+      '@angular-eslint/prefer-on-push-component-change-detection': [
+        'error',
+        { allowExplicitOnPush: false },
+      ],
+    },
+  },
+  {
+    files: ['frontend/**/*.html'],
+    extends: [
+      angular.configs.templateRecommended,
+      angular.configs.templateAccessibility,
+    ],
+    rules: {
+      '@angular-eslint/template/no-positive-tabindex': 'error',
+    },
+  },
   restrictImports(['**/*.ts'], []),
+  restrictImports(['frontend/**/*.ts'], [noBackend]),
   restrictImports(
     [`${backendSrc}/**/*.ts`],
     [noFrontend, noDeepModuleImport],
