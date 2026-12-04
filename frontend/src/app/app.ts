@@ -1,6 +1,6 @@
 import {httpResource} from '@angular/common/http'
-import {Component, computed, signal} from '@angular/core'
-import {MatToolbar} from '@angular/material/toolbar'
+import {Component, computed} from '@angular/core'
+import {RouterOutlet} from '@angular/router'
 import {
   type HealthResponse,
   healthResponseSchema,
@@ -8,11 +8,10 @@ import {
 
 @Component({
   selector: 'alx-root',
-  imports: [MatToolbar],
+  imports: [RouterOutlet],
   templateUrl: './app.html',
 })
 export class App {
-  protected readonly appName = signal('Alexandria')
   private readonly health = httpResource<HealthResponse>(() => '/api/health', {
     parse: (body) => healthResponseSchema.parse(body),
   })
