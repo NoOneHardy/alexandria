@@ -13,14 +13,12 @@ import {
   verifyBearerToken
 } from '@modelcontextprotocol/server'
 import type {FastifyInstance} from 'fastify'
-import type {Actor, Agent} from '../actor.ts'
+import type {AgentActor} from '../actor.ts'
 import {buildMcpServer} from '../mcp/mcp-server.ts'
 import {
   type AuthorizationServer,
   InvalidAccessTokenError
 } from '../modules/auth/index.ts'
-
-type McpActor = Actor & {agent: Agent}
 
 export function registerMcpRoutes(
   app: FastifyInstance,
@@ -92,10 +90,10 @@ function withAuth(
   return Object.assign(request, {auth}) as NodeIncomingMessageLike
 }
 
-function actorOf(authInfo: AuthInfo | undefined): McpActor {
+function actorOf(authInfo: AuthInfo | undefined): AgentActor {
   const actor = authInfo?.extra?.['actor']
   if (actor === undefined) {
     throw new Error('An MCP request reached the server unauthenticated')
   }
-  return actor as McpActor
+  return actor as AgentActor
 }
