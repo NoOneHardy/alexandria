@@ -1,3 +1,4 @@
+import {createPrivateKey, type webcrypto} from 'node:crypto'
 import {z} from 'zod'
 
 const configSchema = z.object({
@@ -15,6 +16,18 @@ const configSchema = z.object({
     .transform((list) => list.split(',').map((id) => id.trim()))
     .pipe(z.array(z.string().regex(/^\d+$/, 'Expected a numeric GitHub ID'))),
   AUTH_PROVIDER: z.enum(['github', 'fake']).default('github'),
+  COOKIE_SECRET: z.string().min(32),
+  OIDC_SIGNING_KEY: z.string().transform((encoded, context) => {
+    const jwk = rsaPrivateJwk(encoded)
+    if (jwk === undefined) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Expected a base64-encoded PEM RSA private key',
+      })
+      return z.NEVER
+    }
+    return jwk
+  }),
 })
 
 export type Config = z.infer<typeof configSchema>
@@ -42,5 +55,16 @@ export function loadConfig(): Config {
       process.exit(1)
     }
     throw error
+  }
+}
+
+function rsaPrivateJwk(encoded: string): webcrypto.JsonWebKey | undefined {
+  try {
+    const key = createPrivateKey(Buffer.from(encoded, 'base64').toString())
+    return key.asymmetricKeyType === 'rsa'
+      ? key.export({format: 'jwk'})
+      : undefined
+  } catch {
+    return undefined
   }
 }
