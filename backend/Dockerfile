@@ -19,6 +19,7 @@ COPY --from=deps /app/common/node_modules common/node_modules
 COPY package.json ./
 COPY backend/package.json backend/
 COPY backend/src backend/src
+COPY backend/drizzle backend/drizzle
 # Node strips types only outside node_modules. The workspace symlink to `common`
 # resolves to /app/common, so the TypeScript sources run as they do in the repo.
 COPY common/package.json common/
