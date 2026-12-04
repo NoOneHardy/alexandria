@@ -1,5 +1,29 @@
 {
   "name": "@alexandria/frontend",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "scripts": {
+    "start": "ng serve",
+    "build": "ng build",
+    "typecheck": "ngc -p tsconfig.app.json && tsc -p tsconfig.spec.json",
+    "test": "ng test --watch=false"
+  },
+  "dependencies": {
+    "@angular/cdk": "~22.3.2",
+    "@angular/common": "~22.3.2",
+    "@angular/compiler": "~22.3.2",
+    "@angular/core": "~22.3.2",
+    "@angular/material": "~22.3.2",
+    "@angular/platform-browser": "~22.3.2",
+    "rxjs": "~7.8.2",
+    "tslib": "^2.9.1"
+  },
+  "devDependencies": {
+    "@angular/build": "~22.3.0",
+    "@angular/cli": "~22.3.0",
+    "@angular/compiler-cli": "~22.3.2",
+    "jsdom": "^31.0.1",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
 }
