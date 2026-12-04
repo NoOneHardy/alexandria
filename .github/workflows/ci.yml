@@ -49,7 +49,7 @@ jobs:
 
       - name: Start stack
         run: |
-          cp .env.example .env
+          cp .env.e2e .env
           docker compose up --detach --wait
 
       - name: Install Playwright browser
