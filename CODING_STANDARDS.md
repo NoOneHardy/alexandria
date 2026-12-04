@@ -11,7 +11,7 @@ Mechanical rules live only in tool config and are not repeated here: `tsconfig` 
 - **Persistence**: SQLite through Drizzle ORM on `better-sqlite3`, migrations with drizzle-kit.
 - **UI**: Angular Material.
 - **Tests**: Vitest everywhere, Playwright for end-to-end flows.
-- **Deployment**: Docker Compose with a Caddy reverse proxy, the static frontend, and one backend process serving `/api` and `/mcp`. See [ADR-0001](docs/adr/0001-single-backend-process.md) and [ADR-0002](docs/adr/0002-backend-as-oauth-authorization-server.md).
+- **Deployment**: Docker Compose with a Caddy reverse proxy serving plain HTTP (HTTPS is left to the operator's own reverse proxy in front of it), the static frontend, and one backend process serving `/api` and `/mcp`. See [ADR-0001](docs/adr/0001-single-backend-process.md) and [ADR-0002](docs/adr/0002-backend-as-oauth-authorization-server.md).
 
 ## Contracts
 

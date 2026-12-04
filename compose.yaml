@@ -5,14 +5,7 @@ services:
     build: proxy
     restart: unless-stopped
     ports:
-      - '80:80'
-      - '443:443'
-      - '443:443/udp'
-    environment:
-      DOMAIN: ${DOMAIN:-localhost}
-    volumes:
-      - caddy-data:/data
-      - caddy-config:/config
+      - '${HTTP_PORT:-8080}:80'
     depends_on:
       backend:
         condition: service_healthy
@@ -38,7 +31,3 @@ services:
       start_period: 10s
       start_interval: 1s
       retries: 3
-
-volumes:
-  caddy-data:
-  caddy-config:
