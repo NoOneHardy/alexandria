@@ -3,4 +3,8 @@
     <h1>{{ appName() }}</h1>
   </mat-toolbar>
 </header>
-<main></main>
+<main>
+  @if (health.error()) {
+  <p role="alert">The server is unavailable.</p>
+  }
+</main>
