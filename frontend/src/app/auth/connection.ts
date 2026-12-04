@@ -1,6 +1,7 @@
 import {HttpClient} from '@angular/common/http'
 import {DOCUMENT, Injectable, inject, signal} from '@angular/core'
 import {
+  type ConnectInteraction,
   type ConsentDecision,
   connectInteractionSchema,
   connectRedirectSchema,
@@ -9,7 +10,10 @@ import {firstValueFrom} from 'rxjs'
 
 export type ConnectionState =
   | {step: 'loading'}
-  | {step: 'consent'; agentName: string; redirectHost: string}
+  | ({step: 'consent'} & Omit<
+      Extract<ConnectInteraction, {prompt: 'consent'}>,
+      'prompt'
+    >)
   | {step: 'leaving'}
   | {step: 'failed'}
 

@@ -1,5 +1,6 @@
 import {Component, effect, inject, input} from '@angular/core'
 import {MatButton} from '@angular/material/button'
+import type {ConsentDecision} from '@alexandria/common/oauth'
 import {Connection} from './connection'
 
 @Component({
@@ -76,7 +77,7 @@ export class ConnectPage {
     return state.step === 'consent' ? state : null
   }
 
-  protected decide(decision: 'allow' | 'deny'): void {
+  protected decide(decision: ConsentDecision['decision']): void {
     void this.connection.decide(this.uid(), decision)
   }
 }
