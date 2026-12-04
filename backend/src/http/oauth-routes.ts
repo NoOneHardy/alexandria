@@ -3,6 +3,7 @@ import rateLimit from '@fastify/rate-limit'
 import type {ProtectedResourceMetadata} from '@alexandria/common/oauth'
 import type {FastifyInstance} from 'fastify'
 import type {AuthorizationServer} from '../modules/auth/index.ts'
+import {parsePath} from '../url-path.ts'
 
 const registrationsPerHour = 30
 
@@ -27,7 +28,7 @@ export function registerOauthRoutes(
       timeWindow: '1 hour'
     })
     app.addHook('onRequest', async (request, reply) => {
-      const path = request.url.split('?', 1)[0]
+      const path = parsePath(request.url)
       if (request.method !== 'POST' || path !== '/oauth/register') {
         return
       }
