@@ -216,5 +216,19 @@ export default defineConfig(
       'no-restricted-properties': 'off',
     },
   },
+  {
+    files: ['common/src/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "ImportDeclaration[source.value='zod'] > ImportSpecifier[imported.name='z']",
+          message:
+            "Use `import * as z from 'zod'`, which lets the frontend bundle tree-shake Zod.",
+        },
+      ],
+    },
+  },
   prettier,
 )
