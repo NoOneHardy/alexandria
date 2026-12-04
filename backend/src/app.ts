@@ -3,14 +3,20 @@ import Fastify, {type FastifyInstance} from 'fastify'
 import type {Config} from './config.ts'
 import {openDatabase} from './db/database.ts'
 import {registerAuthRoutes} from './http/auth-routes.ts'
-import {registerAuthentication} from './http/authentication.ts'
+import {
+  registerAuthentication,
+  sessionCookieName,
+} from './http/authentication.ts'
+import {registerConnectRoutes} from './http/connect-routes.ts'
 import {registerFakeLoginPageRoutes} from './http/fake-login-page-routes.ts'
 import {registerHealthRoutes} from './http/health-routes.ts'
 import {registerMeRoutes} from './http/me-routes.ts'
+import {registerOauthRoutes} from './http/oauth-routes.ts'
 import {registerProblemDetails} from './http/problem-details.ts'
 import {createAccounts} from './modules/accounts/index.ts'
 import {
   createAuth,
+  createAuthorizationServer,
   createFakeUpstreamProvider,
   createGitHubUpstreamProvider,
   type UpstreamProvider
@@ -45,6 +51,14 @@ export function buildApp(
     allowedGithubIds: config.ALLOWED_GITHUB_IDS,
     publicBaseUrl: config.PUBLIC_BASE_URL
   })
+  const authorizationServer = createAuthorizationServer({
+    db,
+    auth,
+    publicBaseUrl: config.PUBLIC_BASE_URL,
+    cookieSecret: config.COOKIE_SECRET,
+    signingKey: config.OIDC_SIGNING_KEY,
+    webSessionCookieName: sessionCookieName,
+  })
   const cookieOptions = {
     secure: new URL(config.PUBLIC_BASE_URL).protocol === 'https:'
   }
@@ -55,6 +69,8 @@ export function buildApp(
   registerHealthRoutes(app)
   registerAuthRoutes(app, auth, cookieOptions)
   registerMeRoutes(app, accounts)
+  registerOauthRoutes(app, authorizationServer)
+  registerConnectRoutes(app, authorizationServer)
   if (config.AUTH_PROVIDER === 'fake') {
     registerFakeLoginPageRoutes(app)
   }

@@ -8,6 +8,11 @@ import type {Account, Accounts} from '../accounts/index.ts'
 import type {UpstreamProvider} from './upstream-provider.ts'
 
 export {
+  createAuthorizationServer,
+  InteractionNotFoundError,
+  type AuthorizationServer,
+} from './authorization-server.ts'
+export {
   createFakeUpstreamProvider,
   fakeLoginPagePath
 } from './fake-upstream-provider.ts'
@@ -56,6 +61,8 @@ export interface Auth {
     browserState: string | undefined
   ): Promise<LoginResult>
   resumeWebSession(token: string | undefined): WebSession | null
+  /** The Account, if it exists and is on the current allow list. */
+  findAllowedAccount(accountId: string): Account | undefined
   /** @throws {NotLoggedInError} when there is no live web session. */
   authenticateWebSession(token: string | undefined): WebSession
   logout(token: string | undefined): void
@@ -168,6 +175,11 @@ export function createAuth({
     },
 
     resumeWebSession,
+
+    findAllowedAccount(accountId) {
+      const account = accounts.findAccount(accountId)
+      return account !== undefined && isAllowed(account) ? account : undefined
+    },
 
     authenticateWebSession(token) {
       const session = resumeWebSession(token)
