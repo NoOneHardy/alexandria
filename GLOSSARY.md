@@ -1,0 +1,101 @@
+# Alexandria
+
+A personal tool for collecting ideas and helping them mature until they are ready to act on, used by people through the web UI and by AI agents through MCP.
+
+## Ideas
+
+**Idea**:
+A possible thing to make or do, held in the collection so it can mature over time.
+_Avoid_: Note, entry, thought
+
+**Core Statement**:
+The short, rewritable sentence or two that says what an Idea is; the part shown in lists.
+_Avoid_: Title, summary, body
+
+**Contribution**:
+An append-only addition to an Idea, such as a note, Question, answer or critique, attributed to the account that made it and, when it came over MCP, the agent that made it.
+_Avoid_: Comment, edit, log entry
+
+**Proposal**:
+A rewrite of an Idea's Core Statement or a Merge suggested by an agent, which takes effect only once a person approves it; a rejected Proposal stays among the Idea's Contributions.
+_Avoid_: Suggestion, draft
+
+**Idea Type**:
+The kind of thing an Idea would become: Software, Physical Product, Business, Creative Work, or Other for Ideas that stay outside the Lifecycle. An Idea retyped from Other enters the Lifecycle as a Spark; one retyped to Other leaves it and loses its stage.
+_Avoid_: Category, tag
+
+**Merge**:
+Combining two or more Ideas into a new Spark that inherits their Problems, unanswered Questions and Assumptions; the originals stay, frozen at their stage and linked to the new one. Other-type Ideas cannot be merged.
+_Avoid_: Synthesis, combine, fusion
+
+**Link**:
+A typed connection between two Ideas: Builds On, Alternative To, Conflicts With, or Merged Into, which only a Merge creates.
+_Avoid_: Relation, reference, connection
+
+## Maturing
+
+**Lifecycle**:
+The ordered stages an Idea passes through as it gains enough structure to act on: Spark, Explored, Shaped, Ready and Graduated, with Shelved reachable from any of them. An Idea moves forward once it meets the next stage's requirements and someone, person or agent, moves it; it can move back at any time, except from Graduated.
+_Avoid_: Workflow, status, pipeline
+
+**Problem**:
+A need, frustration or observation that Ideas may address, recorded separately from any Idea and with no stages of its own. An Idea needs at least one before it can be Explored.
+_Avoid_: Pain point, issue, opportunity
+
+**Question**:
+Something open about an Idea. A Blocking Question has to be answered before the Idea can be Shaped; others can stay open.
+_Avoid_: Unknown, todo
+
+**Assumption**:
+Something an Idea takes for granted, which is Untested, Confirmed or Refuted. A Refuted Assumption warns that the Idea may need rethinking but does not block any stage.
+_Avoid_: Hypothesis, risk
+
+**Graduated**:
+The final stage, where an Idea leaves the Lifecycle because the work has moved elsewhere, leaving a Hand-off Brief and a link to where it continues.
+_Avoid_: Done, built, completed, archived
+
+**First Step**:
+The one concrete action that starts the work on an Idea; an Idea needs it to become Ready.
+_Avoid_: Next action, task, todo
+
+**Hand-off Brief**:
+A summary of a Graduated Idea assembled from the Idea as it stands: its Core Statement, Problems, answered Questions, Assumptions and First Step. An agent may attach a richer version of its own, which is shown alongside it.
+_Avoid_: Summary, export, report
+
+**Shelved**:
+The stage of an Idea deliberately parked; it can be revived to the stage it left.
+_Avoid_: Archived, abandoned, deleted
+
+## Village
+
+**Village**:
+The main view, which shows every Idea as a Building whose form reflects how far the Idea has matured.
+_Avoid_: Town, city, map
+
+**Building**:
+How an Idea appears in the Village; its form is set by the Idea's stage and Scale, and its colour by its Idea Type.
+_Avoid_: House, model, structure
+
+**Brick**:
+The Building of a Spark: a loose brick in the Brickyard, not yet built on.
+_Avoid_: Seed, block
+
+**Construction Site**:
+The Building of an Explored Idea, the same for every Scale.
+_Avoid_: Plot, foundation
+
+**Scale**:
+Whether an Idea is Small or Large, required from Shaped on, which decides how its Building grows after the Construction Site: hut, house and mansion for Small; supermarket, skyscraper and tower complex for Large.
+_Avoid_: Size, flow, importance
+
+**Custom Building Set**:
+Building models that an agent hands in for one Idea, one each for Shaped, Ready and Graduated, replacing the default forms for those stages.
+_Avoid_: Custom model, skin
+
+**Neighbourhood**:
+The part of the Village where the Ideas that address the same Problem stand together.
+_Avoid_: District, quarter, cluster
+
+**Brickyard**:
+The edge of the Village where Ideas lie until they are linked to a Problem.
+_Avoid_: Inbox, backlog
