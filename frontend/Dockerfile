@@ -1,9 +1,9 @@
 # Build context: the repository root.
 
 FROM node:26.14.0-alpine AS build
-RUN npm install --global pnpm@12.26.0
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN npm install --global "$(node --print "require('./package.json').packageManager")"
 COPY backend/package.json backend/
 COPY common/package.json common/
 COPY frontend/package.json frontend/
