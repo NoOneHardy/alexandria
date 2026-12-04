@@ -12,7 +12,6 @@ export {
   createAuthorizationServer,
   InteractionNotFoundError,
   InvalidAccessTokenError,
-  type AccessTokenAuthentication,
   type AuthorizationServer
 } from './authorization-server.ts'
 export {
