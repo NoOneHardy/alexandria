@@ -5,6 +5,8 @@ const validEnv = {
   DATABASE_PATH: '/data/alexandria.db',
   PUBLIC_BASE_URL: 'https://alexandria.example',
   ALLOWED_GITHUB_IDS: '1',
+  GITHUB_CLIENT_ID: 'Ov23liExampleClientId',
+  GITHUB_CLIENT_SECRET: 'example-client-secret',
 }
 
 describe('parseConfig', () => {
@@ -64,5 +66,28 @@ describe('parseConfig', () => {
     expect(
       parseConfig({...validEnv, PUBLIC_BASE_URL: 'http://localhost:8080/'}),
     ).toMatchObject({PUBLIC_BASE_URL: 'http://localhost:8080'})
+  })
+
+  it('requires the GitHub OAuth app credentials when logging in through GitHub', () => {
+    expect(() =>
+      parseConfig({
+        ...validEnv,
+        GITHUB_CLIENT_ID: undefined,
+        GITHUB_CLIENT_SECRET: '',
+      }),
+    ).toThrow(
+      /Invalid configuration:[\s\S]*GITHUB_CLIENT_ID[\s\S]*GITHUB_CLIENT_SECRET/,
+    )
+  })
+
+  it('does not need GitHub credentials with the fake provider', () => {
+    expect(
+      parseConfig({
+        ...validEnv,
+        AUTH_PROVIDER: 'fake',
+        GITHUB_CLIENT_ID: undefined,
+        GITHUB_CLIENT_SECRET: undefined,
+      }),
+    ).toMatchObject({AUTH_PROVIDER: 'fake'})
   })
 })

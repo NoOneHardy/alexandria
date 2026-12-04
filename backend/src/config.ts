@@ -1,6 +1,6 @@
 import {z} from 'zod'
 
-const configSchema = z.object({
+const commonSettingsSchema = z.object({
   HOST: z.string().min(1).default('0.0.0.0'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   LOG_LEVEL: z
@@ -14,8 +14,18 @@ const configSchema = z.object({
     .string()
     .transform((list) => list.split(',').map((id) => id.trim()))
     .pipe(z.array(z.string().regex(/^\d+$/, 'Expected a numeric GitHub ID'))),
-  AUTH_PROVIDER: z.enum(['github', 'fake']).default('github'),
 })
+
+const authProviderSchema = z.discriminatedUnion('AUTH_PROVIDER', [
+  z.object({
+    AUTH_PROVIDER: z.literal('github').default('github'),
+    GITHUB_CLIENT_ID: z.string().trim().min(1),
+    GITHUB_CLIENT_SECRET: z.string().trim().min(1),
+  }),
+  z.object({AUTH_PROVIDER: z.literal('fake')}),
+])
+
+const configSchema = commonSettingsSchema.and(authProviderSchema)
 
 export type Config = z.infer<typeof configSchema>
 
