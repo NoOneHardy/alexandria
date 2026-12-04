@@ -15,10 +15,6 @@ class TooManyRegistrationsError extends Error {
   }
 }
 
-/**
- * Mounts `oidc-provider` for `/oauth/*` and its metadata, and serves the
- * protected resource metadata of `/mcp`.
- */
 export function registerOauthRoutes(
   app: FastifyInstance,
   authorizationServer: AuthorizationServer,

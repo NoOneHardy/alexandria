@@ -1,6 +1,7 @@
 import type {FastifyInstance, FastifyReply, FastifyRequest} from 'fastify'
 import type {Actor} from '../actor.ts'
 import type {Auth, WebSession} from '../modules/auth/index.ts'
+import {pathOf} from '../url-path.ts'
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -16,10 +17,6 @@ export interface SessionCookieOptions {
   secure: boolean
 }
 
-/**
- * Resolves the actor of every `/api` request from its web session and rejects
- * the request without one, except for health and the login flow.
- */
 export function registerAuthentication(
   app: FastifyInstance,
   auth: Auth,
@@ -27,7 +24,7 @@ export function registerAuthentication(
 ): void {
   app.decorateRequest('actor', null)
   app.addHook('onRequest', (request, reply, done) => {
-    const path = request.url.split('?', 1)[0] ?? ''
+    const path = pathOf(request.url)
     if (
       path.startsWith('/api/') &&
       !publicApiPaths.some((pattern) => pattern.test(path))
@@ -47,7 +44,6 @@ export function registerAuthentication(
   })
 }
 
-/** The actor of a request that passed authentication. */
 export function actorOf(request: FastifyRequest): Actor {
   if (request.actor === null) {
     throw new Error(`No actor was resolved for ${request.url}`)

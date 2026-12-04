@@ -10,11 +10,9 @@ import {sessionCookieName} from './authentication.ts'
 
 const paramsSchema = z.object({uid: z.string()})
 
-/**
- * The JSON API of the connect page at `/connect/<uid>`. It sits under the
- * page's path so that it receives `oidc-provider`'s interaction cookie, which
- * only the browser that started the authorization has.
- */
+// The API sits under the connect page's path so that it receives
+// `oidc-provider`'s interaction cookie, which only the browser that started the
+// authorization has.
 export function registerConnectRoutes(
   app: FastifyInstance,
   authorizationServer: AuthorizationServer,
