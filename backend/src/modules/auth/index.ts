@@ -192,11 +192,14 @@ function hashToken(token: string): string {
 const placeholderOrigin = 'http://alexandria.invalid'
 
 function sameOriginPath(returnTo: string | undefined): string {
-  if (returnTo === undefined || !/^\/(?![/\\])/.test(returnTo)) {
+  if (returnTo?.startsWith('/') !== true) {
     return '/'
   }
   const url = new URL(returnTo, placeholderOrigin)
-  return url.origin === placeholderOrigin
-    ? url.pathname + url.search + url.hash
+  const path = url.pathname + url.search + url.hash
+  // Checked after URL normalization, since dot-segments can turn a path like
+  // `/.//evil.example` into the protocol-relative `//evil.example`.
+  return url.origin === placeholderOrigin && /^\/(?![/\\])/.test(path)
+    ? path
     : '/'
 }
