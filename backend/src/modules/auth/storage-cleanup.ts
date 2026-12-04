@@ -4,8 +4,41 @@ import type {Database} from '../../db/database.ts'
 import {loginStates, oidcModels, webSessions} from '../../db/schema.ts'
 
 const abandonedClientAgeSeconds = 24 * 60 * 60
+const storageCleanupIntervalMs = 60 * 60 * 1000
 
-export interface DeletedRows {
+export interface StorageCleanupLog {
+  info(details: object, message: string): void
+  error(details: object, message: string): void
+}
+
+/**
+ * Deletes expired rows now and then hourly until the returned function is
+ * called.
+ */
+export function startStorageCleanup(
+  db: Database,
+  log: StorageCleanupLog
+): () => void {
+  const cleanUp = () => {
+    const deleted = deleteExpiredRows(db)
+    if (Object.values(deleted).some((count) => count > 0)) {
+      log.info(deleted, 'Deleted expired rows from storage')
+    }
+  }
+  cleanUp()
+  const interval = setInterval(() => {
+    try {
+      cleanUp()
+    } catch (error) {
+      log.error({err: error}, 'Could not delete expired rows from storage')
+    }
+  }, storageCleanupIntervalMs).unref()
+  return () => {
+    clearInterval(interval)
+  }
+}
+
+interface DeletedRows {
   webSessions: number
   loginStates: number
   oidcModels: number
@@ -16,7 +49,7 @@ export interface DeletedRows {
  * Deletes expired web sessions, login states and `oidc-provider` models, and
  * clients registered over a day ago that no Account ever granted access.
  */
-export function deleteExpiredRows(db: Database): DeletedRows {
+function deleteExpiredRows(db: Database): DeletedRows {
   const now = new Date()
   const grants = alias(oidcModels, 'grants')
   const issuedBefore =
