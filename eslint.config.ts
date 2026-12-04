@@ -190,6 +190,7 @@ export default defineConfig(
     ],
     rules: {
       '@angular-eslint/template/no-positive-tabindex': 'error',
+      '@angular-eslint/template/prefer-self-closing-tags': 'error',
     },
   },
   restrictImports({files: ['**/*.ts'], patterns: []}),
