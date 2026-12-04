@@ -6,6 +6,7 @@ const configSchema = z.object({
   LOG_LEVEL: z
     .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
     .default('info'),
+  DATABASE_PATH: z.string().min(1),
 })
 
 export type Config = z.infer<typeof configSchema>

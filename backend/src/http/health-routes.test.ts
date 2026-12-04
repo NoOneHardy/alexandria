@@ -1,11 +1,10 @@
 import {healthResponseSchema} from '@alexandria/common/health'
 import {describe, expect, it} from 'vitest'
-import {buildApp} from '../app.ts'
-import {parseConfig} from '../config.ts'
+import {buildTestApp} from '../test-app.ts'
 
 describe('GET /api/health', () => {
   it('reports a healthy backend in the shape of the health contract', async () => {
-    const app = buildApp(parseConfig({LOG_LEVEL: 'silent'}))
+    const app = buildTestApp()
 
     const response = await app.inject({method: 'GET', url: '/api/health'})
 
