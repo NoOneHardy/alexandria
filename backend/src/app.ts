@@ -18,8 +18,11 @@ import {
   createAuth,
   createAuthorizationServer,
   createFakeUpstreamProvider,
+  deleteExpiredRows,
   type UpstreamProvider,
 } from './modules/auth/index.ts'
+
+const storageCleanupIntervalMs = 60 * 60 * 1000
 
 export interface BuildAppOptions {
   logStream?: {write(line: string): void}
@@ -36,7 +39,22 @@ export function buildApp(
       ...(logStream === undefined ? {} : {stream: logStream}),
     },
   })
+  const cleanUpStorage = () => {
+    const deleted = deleteExpiredRows(db)
+    if (Object.values(deleted).some((count) => count > 0)) {
+      app.log.info(deleted, 'Deleted expired rows from storage')
+    }
+  }
+  cleanUpStorage()
+  const storageCleanup = setInterval(() => {
+    try {
+      cleanUpStorage()
+    } catch (error) {
+      app.log.error({err: error}, 'Could not delete expired rows from storage')
+    }
+  }, storageCleanupIntervalMs).unref()
   app.addHook('onClose', () => {
+    clearInterval(storageCleanup)
     db.$client.close()
   })
 
