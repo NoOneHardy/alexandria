@@ -18,3 +18,23 @@ test('the proxy serves the app shell and a healthy backend', async ({page}) => {
   expect(healthResponseSchema.safeParse(await health.json()).success).toBe(true)
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
+
+test('the shell alerts when the health check fails', async ({page}) => {
+  await page.route('**/api/health', (route) => route.fulfill({status: 503}))
+
+  await page.goto('/')
+
+  await expect(page.getByRole('alert')).toHaveText('The server is unavailable.')
+})
+
+test('the shell alerts when the health response breaks the contract', async ({
+  page,
+}) => {
+  await page.route('**/api/health', (route) =>
+    route.fulfill({json: {status: 'degraded'}}),
+  )
+
+  await page.goto('/')
+
+  await expect(page.getByRole('alert')).toHaveText('The server is unavailable.')
+})

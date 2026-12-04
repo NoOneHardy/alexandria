@@ -4,7 +4,7 @@
   </mat-toolbar>
 </header>
 <main>
-  @if (health.error()) {
+  @if (serverUnavailable()) {
   <p role="alert">The server is unavailable.</p>
   }
 </main>

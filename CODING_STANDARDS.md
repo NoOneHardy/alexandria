@@ -45,7 +45,8 @@ Mechanical rules live only in tool config and are not repeated here: `tsconfig` 
 - Test through public interfaces. Backend tests drive the HTTP routes and MCP tools against a real in-memory SQLite database.
 - Never mock our own modules or the database. Fake only external systems (e.g. GitHub).
 - Build backend features test-first. On the frontend, test first where the code holds real logic.
-- Use Playwright for a few key end-to-end flows, not for every screen.
+- Frontend unit tests cover class logic only (signals, computed state, services). Rendering, what the user sees and can do, is tested in the Playwright suite.
+- Use Playwright for the key end-to-end flows and for the rendering behaviour the frontend unit tests leave out, not for every screen.
 - There is no coverage threshold. A test exists to pin down behaviour, not to raise a number.
 
 ## Naming and files

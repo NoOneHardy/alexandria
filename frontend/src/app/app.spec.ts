@@ -3,55 +3,46 @@ import {
   HttpTestingController,
   provideHttpClientTesting,
 } from '@angular/common/http/testing'
+import {ApplicationRef} from '@angular/core'
 import {TestBed} from '@angular/core/testing'
 import {beforeEach, describe, expect, it} from 'vitest'
 import {App} from './app'
 
-describe('App shell', () => {
+describe('App', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     })
   })
 
-  async function renderWithHealthResponse(
+  async function appAfterHealthResponse(
     body: object | null,
     status = 200,
-  ): Promise<HTMLElement> {
-    const fixture = TestBed.createComponent(App)
+  ): Promise<App> {
+    const app = TestBed.runInInjectionContext(() => new App())
     TestBed.tick()
     TestBed.inject(HttpTestingController)
       .expectOne('/api/health')
       .flush(body, {status, statusText: status === 200 ? 'OK' : 'Error'})
-    await fixture.whenStable()
-    return fixture.nativeElement as HTMLElement
+    await TestBed.inject(ApplicationRef).whenStable()
+    return app
   }
 
-  it('shows the app name as the page heading', async () => {
-    const root = await renderWithHealthResponse({status: 'ok'})
+  it('treats the server as available while it is healthy', async () => {
+    const app = await appAfterHealthResponse({status: 'ok'})
 
-    expect(root.querySelector('h1')?.textContent.trim()).toBe('Alexandria')
+    expect(app.serverUnavailable()).toBe(false)
   })
 
-  it('raises no alert while the server is healthy', async () => {
-    const root = await renderWithHealthResponse({status: 'ok'})
+  it('treats the server as unavailable when the health check fails', async () => {
+    const app = await appAfterHealthResponse(null, 503)
 
-    expect(root.querySelector('[role="alert"]')).toBeNull()
+    expect(app.serverUnavailable()).toBe(true)
   })
 
-  it('alerts that the server is unavailable when the health check fails', async () => {
-    const root = await renderWithHealthResponse(null, 503)
+  it('treats the server as unavailable when the health response breaks the contract', async () => {
+    const app = await appAfterHealthResponse({status: 'degraded'})
 
-    expect(root.querySelector('[role="alert"]')?.textContent.trim()).toBe(
-      'The server is unavailable.',
-    )
-  })
-
-  it('alerts that the server is unavailable when the health response breaks the contract', async () => {
-    const root = await renderWithHealthResponse({status: 'degraded'})
-
-    expect(root.querySelector('[role="alert"]')?.textContent.trim()).toBe(
-      'The server is unavailable.',
-    )
+    expect(app.serverUnavailable()).toBe(true)
   })
 })

@@ -20,6 +20,8 @@ const noDatabaseAccess =
   'Adapters may not touch the database. Call a feature module instead.'
 const commonStaysPortable =
   'common may import only Zod (and its own files via ./) so contracts stay portable.'
+const renderingBelongsInE2e =
+  'Frontend unit tests cover class logic only. Test rendering in the Playwright e2e suite.'
 
 const processEnvImports: RestrictedPath[] = ['node:process', 'process'].map(
   (name) => ({
@@ -159,6 +161,24 @@ export default defineConfig(
       '@angular-eslint/directive-selector': [
         'error',
         {type: 'attribute', prefix: 'alx', style: 'camelCase'},
+      ],
+    },
+  },
+  {
+    files: ['frontend/**/*.spec.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'MemberExpression[property.name=/^(nativeElement|debugElement)$/]',
+          message: renderingBelongsInE2e,
+        },
+        {
+          selector:
+            "CallExpression[callee.object.name='TestBed'][callee.property.name='createComponent']",
+          message: renderingBelongsInE2e,
+        },
       ],
     },
   },
