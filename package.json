@@ -14,10 +14,12 @@
     "typecheck": "tsc --noEmit && pnpm -r --if-present run typecheck",
     "test": "pnpm -r --if-present run test",
     "build": "pnpm -r --if-present run build",
+    "e2e": "playwright test -c e2e/playwright.config.ts",
     "check": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run test"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
     "@types/node": "^26.6.11",
     "angular-eslint": "^22.8.0",
     "eslint": "^10.16.0",
