@@ -22,10 +22,6 @@ import {
 
 type McpActor = Actor & {agent: Agent}
 
-/**
- * Serves `/mcp` statelessly: every request is authenticated by its bearer
- * token and gets its own MCP server acting as the token's actor.
- */
 export function registerMcpRoutes(
   app: FastifyInstance,
   authorizationServer: AuthorizationServer
