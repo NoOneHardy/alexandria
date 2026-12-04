@@ -1,4 +1,5 @@
 import {createHash, randomBytes} from 'node:crypto'
+import type {LoginCallbackQuery, LoginQuery} from '@alexandria/common/auth'
 import {and, eq, gt} from 'drizzle-orm'
 import type {Actor} from '../../actor.ts'
 import type {Database} from '../../db/database.ts'
@@ -46,7 +47,7 @@ export type LoginResult =
 
 export interface Auth {
   /** Starts an upstream login and returns the URL to send the browser to. */
-  startLogin(request: {returnTo: string | undefined}): string
+  startLogin(request: LoginQuery): string
   /**
    * Finishes an upstream login from the callback's query. Only an Account on
    * the allow list is stored and gets a web session.
@@ -56,15 +57,12 @@ export interface Auth {
    * @throws {UpstreamLoginFailedError} when the upstream provider can't tell
    * who logged in.
    */
-  completeLogin(callbackQuery: {
-    state: string
-    [parameter: string]: unknown
-  }): Promise<LoginResult>
+  completeLogin(callbackQuery: LoginCallbackQuery): Promise<LoginResult>
   /**
    * The live web session for a cookie token, extended to 30 days from now, or
    * null. A session whose Account has left the allow list is not live.
    */
-  findWebSession(token: string | undefined): WebSession | null
+  resumeWebSession(token: string | undefined): WebSession | null
   /** The Account, if it exists and is on the current allow list. */
   findAllowedAccount(accountId: string): Account | undefined
   /** @throws {NotLoggedInError} when there is no live web session. */
@@ -103,7 +101,7 @@ export function createAuth({
     return {token, expiresAt, actor: webActor(account)}
   }
 
-  function findWebSession(token: string | undefined): WebSession | null {
+  function resumeWebSession(token: string | undefined): WebSession | null {
     if (token === undefined) {
       return null
     }
@@ -170,7 +168,7 @@ export function createAuth({
       return {outcome: 'logged-in', session, returnTo: loginState.returnTo}
     },
 
-    findWebSession,
+    resumeWebSession,
 
     findAllowedAccount(accountId) {
       const account = accounts.findAccount(accountId)
@@ -178,7 +176,7 @@ export function createAuth({
     },
 
     authenticateWebSession(token) {
-      const session = findWebSession(token)
+      const session = resumeWebSession(token)
       if (session === null) {
         throw new NotLoggedInError()
       }
@@ -206,11 +204,14 @@ function hashToken(token: string): string {
 const placeholderOrigin = 'http://alexandria.invalid'
 
 function sameOriginPath(returnTo: string | undefined): string {
-  if (returnTo === undefined || !/^\/(?![/\\])/.test(returnTo)) {
+  if (returnTo?.startsWith('/') !== true) {
     return '/'
   }
   const url = new URL(returnTo, placeholderOrigin)
-  return url.origin === placeholderOrigin
-    ? url.pathname + url.search + url.hash
+  const path = url.pathname + url.search + url.hash
+  // Checked after URL normalization, since dot-segments can turn a path like
+  // `/.//evil.example` into the protocol-relative `//evil.example`.
+  return url.origin === placeholderOrigin && /^\/(?![/\\])/.test(path)
+    ? path
     : '/'
 }
