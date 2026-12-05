@@ -1,0 +1,45 @@
+import {expect, test} from '@playwright/test'
+import {logInThroughFake} from './log-in.ts'
+
+test('a person logs in, sees their Account and logs out again', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await expect(page).toHaveURL('/login?returnTo=%2F')
+  await expect(
+    page.getByRole('heading', {name: 'Log in to Alexandria'}),
+  ).toBeVisible()
+
+  await logInThroughFake(page, {name: 'Ada Lovelace'})
+
+  await expect(page).toHaveURL('/')
+  await expect(page.getByText('Ada Lovelace')).toBeVisible()
+
+  await page.getByRole('button', {name: 'Log out'}).click()
+
+  await expect(page).toHaveURL('/login')
+  await page.goto('/')
+  await expect(page).toHaveURL(/\/login\?/)
+})
+
+test('an Account off the allow list lands on the "not allowed" page', async ({
+  page,
+}) => {
+  await page.goto('/')
+
+  await logInThroughFake(page, {id: '2', name: 'Mallory'})
+
+  await expect(page).toHaveURL('/not-allowed')
+  await expect(page.getByRole('heading', {name: 'Not allowed'})).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('the login page still alerts when the server is unavailable', async ({
+  page,
+}) => {
+  await page.route('**/api/health', (route) => route.fulfill({status: 503}))
+
+  await page.goto('/login')
+
+  await expect(page.getByRole('alert')).toHaveText('The server is unavailable.')
+})
