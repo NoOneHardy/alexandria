@@ -1,13 +1,30 @@
+import {accountSchema} from '@alexandria/common/account'
 import {problemDetailsSchema} from '@alexandria/common/problem'
 import {afterEach, describe, expect, it} from 'vitest'
 import type {FastifyInstance} from 'fastify'
-import {buildTestApp} from '../test-app.ts'
+import {buildTestApp, logInThroughFake, sessionCookie} from '../test-app.ts'
 
 describe('GET /api/me', () => {
   let app: FastifyInstance
 
   afterEach(async () => {
     await app.close()
+  })
+
+  it('returns the logged-in Account', async () => {
+    app = buildTestApp({ALLOWED_GITHUB_IDS: '1'})
+    const cookies = sessionCookie(
+      await logInThroughFake(app, {id: '1', name: 'Ada Lovelace'}),
+    )
+
+    const response = await app.inject({method: 'GET', url: '/api/me', cookies})
+
+    expect(response.statusCode).toBe(200)
+    expect(response.headers['content-type']).toMatch(/^application\/json/)
+    expect(accountSchema.parse(response.json())).toMatchObject({
+      displayName: 'Ada Lovelace',
+      avatarUrl: null,
+    })
   })
 
   it.each([
