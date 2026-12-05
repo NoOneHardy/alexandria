@@ -8,6 +8,7 @@ import {afterEach, describe, expect, it, vi} from 'vitest'
 import {
   buildTestApp,
   location,
+  loginStateCookie,
   logInThroughFake,
   sessionCookie,
 } from '../test-app.ts'
@@ -93,7 +94,9 @@ describe('web login through the fake upstream provider', () => {
 
     expect(callback.statusCode).toBe(303)
     expect(location(callback)).toBe('/not-allowed')
-    expect(callback.cookies).toEqual([])
+    expect(
+      callback.cookies.find(({name}) => name === 'alexandria_session'),
+    ).toBeUndefined()
   })
 
   it.each([
@@ -143,18 +146,77 @@ describe('web login through the fake upstream provider', () => {
   })
 
   describe('the login state', () => {
-    async function callbackWith(state: string) {
+    async function callbackWith(
+      state: string,
+      cookies: Record<string, string> = {alexandria_login_state: state},
+    ) {
       return app.inject({
         method: 'GET',
         url: '/api/auth/callback',
         query: {state, id: '1', name: ''},
+        cookies,
       })
     }
 
-    async function startedState(): Promise<string> {
+    async function startLogin() {
       const start = await app.inject({method: 'GET', url: '/api/auth/login'})
-      return new URL(location(start)).searchParams.get('state') ?? ''
+      return {
+        start,
+        state: new URL(location(start)).searchParams.get('state') ?? '',
+      }
     }
+
+    async function startedState(): Promise<string> {
+      return (await startLogin()).state
+    }
+
+    it('is kept by the browser in a short-lived HTTP-only cookie for the callback', async () => {
+      app = buildTestApp({PUBLIC_BASE_URL: 'https://alexandria.example'})
+
+      const {start, state} = await startLogin()
+
+      expect(
+        start.cookies.find(({name}) => name === 'alexandria_login_state'),
+      ).toMatchObject({
+        value: state,
+        path: '/api/auth/callback',
+        httpOnly: true,
+        sameSite: 'Lax',
+        secure: true,
+        maxAge: 600,
+      })
+    })
+
+    it.each([
+      ['without the login state cookie', {}],
+      ['with the cookie of another login', 'other'],
+    ] as const)('is refused from a browser %s', async (_case, cookies) => {
+      app = buildTestApp()
+      const state = await startedState()
+      const other = await startLogin()
+
+      const response = await callbackWith(
+        state,
+        cookies === 'other' ? loginStateCookie(other.start) : cookies,
+      )
+
+      expect(response.statusCode).toBe(400)
+      expect(problemDetailsSchema.parse(response.json())).toMatchObject({
+        status: 400,
+        title: 'Login failed',
+      })
+      expect(response.cookies).toEqual([])
+    })
+
+    it('cookie is cleared once the login completes', async () => {
+      app = buildTestApp()
+
+      const callback = await logInThroughFake(app, {id: '1'})
+
+      expect(
+        callback.cookies.find(({name}) => name === 'alexandria_login_state'),
+      ).toMatchObject({value: '', path: '/api/auth/callback'})
+    })
 
     it('is refused when unknown', async () => {
       app = buildTestApp()

@@ -12,6 +12,9 @@ import {
 } from './authentication.ts'
 
 const notAllowedPath = '/not-allowed'
+const loginStateCookieName = 'alexandria_login_state'
+const callbackPath = '/api/auth/callback'
+const loginStateLifetimeSeconds = 10 * 60
 
 export function registerAuthRoutes(
   app: FastifyInstance,
@@ -20,12 +23,22 @@ export function registerAuthRoutes(
 ): void {
   app.get('/api/auth/login', (request, reply) => {
     const {returnTo} = loginQuerySchema.parse(request.query)
-    return reply.redirect(auth.startLogin({returnTo}), 303)
+    const {redirectUrl, state} = auth.startLogin({returnTo})
+    reply.setCookie(loginStateCookieName, state, {
+      ...loginStateCookieAttributes(cookieOptions),
+      maxAge: loginStateLifetimeSeconds,
+    })
+    return reply.redirect(redirectUrl, 303)
   })
 
-  app.get('/api/auth/callback', async (request, reply) => {
+  app.get(callbackPath, async (request, reply) => {
     const result = await auth.completeLogin(
       loginCallbackQuerySchema.parse(request.query),
+      request.cookies[loginStateCookieName],
+    )
+    reply.clearCookie(
+      loginStateCookieName,
+      loginStateCookieAttributes(cookieOptions),
     )
     if (result.outcome === 'not-allowed') {
       return reply.redirect(notAllowedPath, 303)
@@ -39,4 +52,8 @@ export function registerAuthRoutes(
     clearSessionCookie(reply, cookieOptions)
     return reply.status(204).send()
   })
+}
+
+function loginStateCookieAttributes({secure}: SessionCookieOptions) {
+  return {path: callbackPath, httpOnly: true, sameSite: 'lax', secure} as const
 }

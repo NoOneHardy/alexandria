@@ -34,23 +34,33 @@ export interface WebSession {
   actor: Actor
 }
 
+export interface StartedLogin {
+  /** Where to send the browser to log in upstream. */
+  redirectUrl: string
+  /** The `state` the browser keeps for the callback to prove it started this login. */
+  state: string
+}
+
 export type LoginResult =
   | {outcome: 'logged-in'; session: WebSession; returnTo: string}
   | {outcome: 'not-allowed'}
 
 export interface Auth {
-  /** Starts an upstream login and returns the URL to send the browser to. */
-  startLogin(request: LoginQuery): string
+  startLogin(request: LoginQuery): StartedLogin
   /**
-   * Finishes an upstream login from the callback's query. Only an Account on
-   * the allow list is stored and gets a web session.
+   * Finishes an upstream login from the callback's query and the `state` the
+   * browser kept from {@link Auth.startLogin}. Only an Account on the allow
+   * list is stored and gets a web session.
    *
-   * @throws {LoginStateInvalidError} when the `state` is unknown, used or
-   * expired.
+   * @throws {LoginStateInvalidError} when the `state` doesn't match the
+   * browser's, or is unknown, used or expired.
    * @throws {UpstreamLoginFailedError} when the upstream provider can't tell
    * who logged in.
    */
-  completeLogin(callbackQuery: LoginCallbackQuery): Promise<LoginResult>
+  completeLogin(
+    callbackQuery: LoginCallbackQuery,
+    browserState: string | undefined,
+  ): Promise<LoginResult>
   /**
    * The live web session for a cookie token, extended to 30 days from now, or
    * null. A session whose Account has left the allow list is not live.
@@ -132,10 +142,18 @@ export function createAuth({
           expiresAt: new Date(Date.now() + loginStateLifetimeMs),
         })
         .run()
-      return upstream.authorizationUrl({state, callbackUrl})
+      return {
+        redirectUrl: upstream.authorizationUrl({state, callbackUrl}),
+        state,
+      }
     },
 
-    async completeLogin(query) {
+    async completeLogin(query, browserState) {
+      if (browserState !== query.state) {
+        throw new LoginStateInvalidError(
+          'The login was started in another browser',
+        )
+      }
       const loginState = db
         .delete(loginStates)
         .where(
