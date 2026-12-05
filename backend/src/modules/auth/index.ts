@@ -28,16 +28,13 @@ export class LoginStateInvalidError extends Error {
 }
 
 export interface WebSession {
-  /** The opaque value the browser keeps in its session cookie. */
   token: string
   expiresAt: Date
   actor: Actor
 }
 
 export interface StartedLogin {
-  /** Where to send the browser to log in upstream. */
   redirectUrl: string
-  /** The `state` the browser keeps for the callback to prove it started this login. */
   state: string
 }
 
@@ -48,10 +45,6 @@ export type LoginResult =
 export interface Auth {
   startLogin(request: LoginQuery): StartedLogin
   /**
-   * Finishes an upstream login from the callback's query and the `state` the
-   * browser kept from {@link Auth.startLogin}. Only an Account on the allow
-   * list is stored and gets a web session.
-   *
    * @throws {LoginStateInvalidError} when the `state` doesn't match the
    * browser's, or is unknown, used or expired.
    * @throws {UpstreamLoginFailedError} when the upstream provider can't tell
@@ -61,10 +54,6 @@ export interface Auth {
     callbackQuery: LoginCallbackQuery,
     browserState: string | undefined,
   ): Promise<LoginResult>
-  /**
-   * The live web session for a cookie token, extended to 30 days from now, or
-   * null. A session whose Account has left the allow list is not live.
-   */
   resumeWebSession(token: string | undefined): WebSession | null
   /** @throws {NotLoggedInError} when there is no live web session. */
   authenticateWebSession(token: string | undefined): WebSession

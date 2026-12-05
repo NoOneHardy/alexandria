@@ -12,7 +12,6 @@ export interface Account {
   avatarUrl: string | null
 }
 
-/** Who the upstream provider says logged in. */
 export interface UpstreamIdentity {
   provider: string
   subject: string
@@ -22,10 +21,6 @@ export interface UpstreamIdentity {
 }
 
 export interface Accounts {
-  /**
-   * Stores the Account for an identity that is allowed in, creating it on its
-   * first login and refreshing its display name and avatar on every later one.
-   */
   recordLogin(identity: UpstreamIdentity): Account
   findAccount(id: string): Account | undefined
   currentAccount(actor: Actor): Account

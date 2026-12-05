@@ -25,10 +25,6 @@ interface FakeLogin {
   returnTo?: string
 }
 
-/**
- * Walks the web login through the fake upstream provider's page, as a browser
- * would, and returns the callback's response.
- */
 export async function logInThroughFake(
   app: FastifyInstance,
   {id, name = '', returnTo = '/'}: FakeLogin,
@@ -54,7 +50,6 @@ export async function logInThroughFake(
   })
 }
 
-/** The cookie in which `/api/auth/login` hands the browser its login state. */
 export function loginStateCookie(response: LightMyRequestResponse): {
   alexandria_login_state: string
 } {

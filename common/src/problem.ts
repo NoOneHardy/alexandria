@@ -1,6 +1,5 @@
 import * as z from 'zod'
 
-/** An RFC 9457 problem details body. */
 export const problemDetailsSchema = z.object({
   type: z.string(),
   title: z.string(),

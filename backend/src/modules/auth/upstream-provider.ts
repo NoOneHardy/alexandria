@@ -1,10 +1,5 @@
 import type {UpstreamIdentity} from '../accounts/index.ts'
 
-/**
- * The upstream identity provider people log in with. Alexandria sends the
- * browser to `authorizationUrl` and the provider sends it back to
- * `callbackUrl` with our `state` and its own query parameters.
- */
 export interface UpstreamProvider {
   authorizationUrl(request: {state: string; callbackUrl: string}): string
   /**

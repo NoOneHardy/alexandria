@@ -6,10 +6,7 @@ export const loginQuerySchema = z.object({
 
 export type LoginQuery = z.infer<typeof loginQuerySchema>
 
-/**
- * The upstream login callback carries our `state` and whatever else the
- * upstream provider sends back, which the provider itself checks.
- */
+// Loose because the upstream provider checks its own query parameters.
 export const loginCallbackQuerySchema = z.looseObject({
   state: z.string(),
 })
@@ -20,7 +17,6 @@ export const fakeLoginPageQuerySchema = z.object({
   state: z.string(),
 })
 
-/** What the fake upstream provider's login page sends to the callback. */
 export const fakeLoginCallbackQuerySchema = z.object({
   state: z.string(),
   id: z.string().regex(/^\d+$/),
