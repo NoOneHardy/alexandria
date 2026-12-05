@@ -2,7 +2,12 @@ import {accountSchema} from '@alexandria/common/account'
 import {problemDetailsSchema} from '@alexandria/common/problem'
 import type {FastifyInstance} from 'fastify'
 import {afterEach, describe, expect, it} from 'vitest'
-import {buildTestApp, location, sessionCookie} from '../test-app.ts'
+import {
+  buildTestApp,
+  location,
+  loginStateCookie,
+  sessionCookie,
+} from '../test-app.ts'
 
 const githubEnv = {
   AUTH_PROVIDER: 'github',
@@ -103,7 +108,10 @@ describe('web login through GitHub', () => {
     expect(state).toMatch(/^[\w-]{40,}$/)
   })
 
-  async function logInThroughGitHub(code: string, returnTo = '/') {
+  async function logInThroughGitHub(
+    callbackQuery: Record<string, string>,
+    returnTo = '/',
+  ) {
     const start = await app.inject({
       method: 'GET',
       url: '/api/auth/login',
@@ -113,7 +121,8 @@ describe('web login through GitHub', () => {
     return app.inject({
       method: 'GET',
       url: '/api/auth/callback',
-      query: {code, state},
+      query: {...callbackQuery, state},
+      cookies: loginStateCookie(start),
     })
   }
 
@@ -126,7 +135,7 @@ describe('web login through GitHub', () => {
   it('logs an allowed GitHub user in with their name and avatar', async () => {
     app = buildTestApp(githubEnv, {fetch: fakeGitHub({'code-ada': ada})})
 
-    const callback = await logInThroughGitHub('code-ada', '/ideas')
+    const callback = await logInThroughGitHub({code: 'code-ada'}, '/ideas')
 
     expect(callback.statusCode).toBe(303)
     expect(location(callback)).toBe('/ideas')
@@ -141,7 +150,7 @@ describe('web login through GitHub', () => {
       fetch: fakeGitHub({'code-ada': {...ada, name: null}}),
     })
 
-    const callback = await logInThroughGitHub('code-ada')
+    const callback = await logInThroughGitHub({code: 'code-ada'})
 
     expect((await me(sessionCookie(callback))).displayName).toBe('octocat')
   })
@@ -156,10 +165,12 @@ describe('web login through GitHub', () => {
       },
     )
 
-    const callback = await logInThroughGitHub('code-impostor')
+    const callback = await logInThroughGitHub({code: 'code-impostor'})
 
     expect(location(callback)).toBe('/not-allowed')
-    expect(callback.cookies).toEqual([])
+    expect(
+      callback.cookies.find(({name}) => name === 'alexandria_session'),
+    ).toBeUndefined()
   })
 
   it.each([
@@ -168,17 +179,12 @@ describe('web login through GitHub', () => {
     ['no code at all', {}],
   ])('refuses %s', async (_, callbackQuery) => {
     app = buildTestApp(githubEnv, {fetch: fakeGitHub({'code-ada': ada})})
-    const start = await app.inject({method: 'GET', url: '/api/auth/login'})
-    const state = new URL(location(start)).searchParams.get('state') ?? ''
 
-    const callback = await app.inject({
-      method: 'GET',
-      url: '/api/auth/callback',
-      query: {...callbackQuery, state},
-    })
+    const callback = await logInThroughGitHub(callbackQuery)
 
     expect(callback.cookies).toEqual([])
     expect(problemDetailsSchema.parse(callback.json())).toMatchObject({
+      status: 502,
       title: 'Login failed',
     })
   })
@@ -188,7 +194,7 @@ describe('web login through GitHub', () => {
       fetch: () => Promise.reject(new TypeError('fetch failed')),
     })
 
-    const callback = await logInThroughGitHub('code-ada')
+    const callback = await logInThroughGitHub({code: 'code-ada'})
 
     expect(callback.cookies).toEqual([])
     expect(problemDetailsSchema.parse(callback.json())).toMatchObject({
