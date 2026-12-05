@@ -40,9 +40,17 @@ Mechanical rules live only in tool config and are not repeated here: `tsconfig` 
 - Use RxJS only where the data really is a stream (HTTP, events). Expose state as signals.
 - Aim for an app that works with a screen reader and with the keyboard alone. Prefer Angular Material and CDK components over hand-built ones so this comes for free. There is no formal accessibility standard to meet; the angular-eslint accessibility rules are the automated floor.
 
+## Security
+
+- Every OAuth flow, whether Alexandria is the client (login) or the authorization server (MCP), follows the OAuth 2.0 Security Best Current Practice ([RFC 9700](https://www.rfc-editor.org/rfc/rfc9700)):
+  - `state` and PKCE verifiers are bound to the browser that started the flow and are single-use.
+  - Redirect URIs match a registered value exactly.
+  - Authorization codes and tokens are short-lived and stored only as hashes.
+
 ## Testing
 
 - Test through public interfaces. Backend tests drive the HTTP routes and MCP tools against a real in-memory SQLite database.
+- Every route and MCP tool has a test for its success response, not only for its failures.
 - Never mock our own modules or the database. Fake only external systems (e.g. GitHub).
 - Build backend features test-first. On the frontend, test first where the code holds real logic.
 - Frontend unit tests cover class logic only (signals, computed state, services). Rendering, what the user sees and can do, is tested in the Playwright suite.
