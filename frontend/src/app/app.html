@@ -1,10 +1,4 @@
-<header>
-  <mat-toolbar>
-    <h1>{{ appName() }}</h1>
-  </mat-toolbar>
-</header>
-<main>
-  @if (serverUnavailable()) {
-  <p role="alert">The server is unavailable.</p>
-  }
-</main>
+@if (serverUnavailable()) {
+<p role="alert">The server is unavailable.</p>
+}
+<router-outlet />

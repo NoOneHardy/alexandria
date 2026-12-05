@@ -1,12 +1,19 @@
 import {healthResponseSchema} from '@alexandria/common/health'
 import {expect, test} from '@playwright/test'
+import {logInThroughFake} from './log-in.ts'
+
+test.beforeEach(async ({page}) => {
+  await page.goto('/')
+  await logInThroughFake(page)
+  await expect(page).toHaveURL('/')
+})
 
 test('the proxy serves the app shell and a healthy backend', async ({page}) => {
   const healthResponse = page.waitForResponse((response) =>
     response.url().endsWith('/api/health'),
   )
 
-  await page.goto('/')
+  await page.reload()
 
   await expect(page).toHaveTitle('Alexandria')
   await expect(
@@ -22,7 +29,7 @@ test('the proxy serves the app shell and a healthy backend', async ({page}) => {
 test('the shell alerts when the health check fails', async ({page}) => {
   await page.route('**/api/health', (route) => route.fulfill({status: 503}))
 
-  await page.goto('/')
+  await page.reload()
 
   await expect(page.getByRole('alert')).toHaveText('The server is unavailable.')
 })
@@ -34,7 +41,7 @@ test('the shell alerts when the health response breaks the contract', async ({
     route.fulfill({json: {status: 'degraded'}}),
   )
 
-  await page.goto('/')
+  await page.reload()
 
   await expect(page.getByRole('alert')).toHaveText('The server is unavailable.')
 })

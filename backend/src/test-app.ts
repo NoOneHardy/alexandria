@@ -1,11 +1,76 @@
-import type {FastifyInstance} from 'fastify'
-import {buildApp} from './app.ts'
+import type {FastifyInstance, LightMyRequestResponse} from 'fastify'
+import {buildApp, type BuildAppOptions} from './app.ts'
 import {parseConfig} from './config.ts'
 
 export function buildTestApp(
   env: Record<string, string | undefined> = {},
+  options: BuildAppOptions = {},
 ): FastifyInstance {
   return buildApp(
-    parseConfig({LOG_LEVEL: 'silent', DATABASE_PATH: ':memory:', ...env}),
+    parseConfig({
+      LOG_LEVEL: 'silent',
+      DATABASE_PATH: ':memory:',
+      PUBLIC_BASE_URL: 'http://localhost:8080',
+      ALLOWED_GITHUB_IDS: '1',
+      AUTH_PROVIDER: 'fake',
+      ...env,
+    }),
+    options,
   )
+}
+
+interface FakeLogin {
+  id: string
+  name?: string
+  returnTo?: string
+}
+
+/**
+ * Walks the web login through the fake upstream provider's page, as a browser
+ * would, and returns the callback's response.
+ */
+export async function logInThroughFake(
+  app: FastifyInstance,
+  {id, name = '', returnTo = '/'}: FakeLogin,
+): Promise<LightMyRequestResponse> {
+  const start = await app.inject({
+    method: 'GET',
+    url: '/api/auth/login',
+    query: {returnTo},
+  })
+  const fakePage = new URL(location(start))
+  const page = await app.inject({
+    method: 'GET',
+    url: fakePage.pathname + fakePage.search,
+  })
+  if (page.statusCode !== 200) {
+    throw new Error(`The fake login page answered ${String(page.statusCode)}`)
+  }
+  return app.inject({
+    method: 'GET',
+    url: '/api/auth/callback',
+    query: {state: fakePage.searchParams.get('state') ?? '', id, name},
+  })
+}
+
+export function location(response: LightMyRequestResponse): string {
+  const {location} = response.headers
+  if (typeof location !== 'string') {
+    throw new Error(
+      `Expected a redirect, got ${String(response.statusCode)}: ${response.body}`,
+    )
+  }
+  return location
+}
+
+export function sessionCookie(response: LightMyRequestResponse): {
+  alexandria_session: string
+} {
+  const cookie = response.cookies.find(
+    ({name}) => name === 'alexandria_session',
+  )
+  if (cookie === undefined) {
+    throw new Error('The response set no session cookie')
+  }
+  return {alexandria_session: cookie.value}
 }

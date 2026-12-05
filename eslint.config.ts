@@ -150,6 +150,11 @@ export default defineConfig(
     extends: [angular.configs.tsRecommended],
     processor: angular.createProcessor(),
     rules: {
+      // A component with only a template is still an Angular component.
+      '@typescript-eslint/no-extraneous-class': [
+        'error',
+        {allowWithDecorator: true},
+      ],
       '@angular-eslint/prefer-on-push-component-change-detection': [
         'error',
         {allowExplicitOnPush: false},
