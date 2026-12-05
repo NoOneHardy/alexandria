@@ -24,10 +24,8 @@ interface GitHubUser {
   avatar_url: string
 }
 
-/**
- * Stands in for GitHub's OAuth and REST endpoints: each authorization code is
- * issued for one user, and only to the OAuth app in `githubEnv`.
- */
+// Stands in for GitHub's OAuth and REST endpoints: each authorization code is
+// issued for one user, and only to the OAuth app in `githubEnv`.
 function fakeGitHub(usersByCode: Record<string, GitHubUser>): typeof fetch {
   const usersByToken = new Map<string, GitHubUser>()
   return async (input, init) => {
