@@ -2,8 +2,19 @@ import {and, eq, gt, isNull, or, type SQL} from 'drizzle-orm'
 import type {Adapter, AdapterPayload} from 'oidc-provider'
 import type {Database} from '../../db/database.ts'
 import {oidcModels} from '../../db/schema.ts'
+import {hashToken} from './token-hash.ts'
+
+// The id of these models is the code or token the client holds.
+const tokenModels = new Set([
+  'AccessToken',
+  'AuthorizationCode',
+  'RefreshToken'
+])
 
 export function createOidcAdapter(db: Database, model: string): Adapter {
+  const isTokenModel = tokenModels.has(model)
+  const storedId = (id: string) => (isTokenModel ? hashToken(id) : id)
+
   function findWhere(condition: SQL): AdapterPayload | undefined {
     const row = db
       .select()
@@ -28,7 +39,7 @@ export function createOidcAdapter(db: Database, model: string): Adapter {
   return {
     upsert(id, payload, expiresIn) {
       const row = {
-        payload,
+        payload: isTokenModel ? withoutJti(payload) : payload,
         grantId: stringField(payload, 'grantId'),
         uid: stringField(payload, 'uid'),
         clientId: stringField(payload, 'clientId'),
@@ -39,7 +50,7 @@ export function createOidcAdapter(db: Database, model: string): Adapter {
             : new Date(Date.now() + expiresIn * 1000)
       }
       db.insert(oidcModels)
-        .values({model, id, ...row})
+        .values({model, id: storedId(id), ...row})
         .onConflictDoUpdate({
           target: [oidcModels.model, oidcModels.id],
           set: row
@@ -49,7 +60,10 @@ export function createOidcAdapter(db: Database, model: string): Adapter {
     },
 
     find(id) {
-      return Promise.resolve(findWhere(eq(oidcModels.id, id)))
+      const payload = findWhere(eq(oidcModels.id, storedId(id)))
+      return Promise.resolve(
+        isTokenModel && payload !== undefined ? {...payload, jti: id} : payload
+      )
     },
 
     findByUid(uid) {
@@ -67,19 +81,21 @@ export function createOidcAdapter(db: Database, model: string): Adapter {
         .where(
           and(
             eq(oidcModels.model, model),
-            eq(oidcModels.id, id),
+            eq(oidcModels.id, storedId(id)),
             isNull(oidcModels.consumedAt)
           )
         )
         .run()
       return changes === 1
         ? Promise.resolve()
-        : Promise.reject(new Error(`${model} ${id} was already consumed`))
+        : Promise.reject(new Error(`The ${model} was already consumed`))
     },
 
     destroy(id) {
       db.delete(oidcModels)
-        .where(and(eq(oidcModels.model, model), eq(oidcModels.id, id)))
+        .where(
+          and(eq(oidcModels.model, model), eq(oidcModels.id, storedId(id)))
+        )
         .run()
       return Promise.resolve()
     },
@@ -93,6 +109,12 @@ export function createOidcAdapter(db: Database, model: string): Adapter {
       return Promise.resolve()
     }
   }
+}
+
+function withoutJti(payload: AdapterPayload): AdapterPayload {
+  const stored = {...payload}
+  delete stored.jti
+  return stored
 }
 
 function stringField(payload: AdapterPayload, key: string): string | null {

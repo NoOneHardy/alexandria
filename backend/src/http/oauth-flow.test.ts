@@ -1,3 +1,6 @@
+import {mkdtempSync, readdirSync, readFileSync, rmSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
 import {
   connectInteractionSchema,
   connectRedirectSchema,
@@ -213,6 +216,35 @@ describe('authorizing an MCP client', () => {
         )
       ).statusCode
     ).toBe(200)
+  })
+
+  it('stores the authorization code and tokens only as hashes', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'alexandria-'))
+    const DATABASE_PATH = join(directory, 'alexandria.db')
+    try {
+      app = buildTestApp({DATABASE_PATH})
+      const client = await register()
+      const browser = createBrowser(app)
+      await logInOnTheWeb(browser)
+      const request = authorizationRequest(client)
+      const code = codeFrom(await connect(browser, request.url))
+      const {access_token, refresh_token} = (
+        await exchangeCode(app, client, code, request.codeVerifier)
+      ).json<{access_token: string; refresh_token: string}>()
+      await app.close()
+
+      const stored = readdirSync(directory)
+        .map((file) => readFileSync(join(directory, file), 'latin1'))
+        .join('')
+
+      for (const secret of [code, access_token, refresh_token]) {
+        expect(secret).not.toBe('')
+        expect(stored.includes(secret)).toBe(false)
+      }
+    } finally {
+      await app.close()
+      rmSync(directory, {recursive: true, force: true})
+    }
   })
 
   it('names a client registered without a name an unnamed agent', async () => {
