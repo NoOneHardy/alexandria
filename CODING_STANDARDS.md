@@ -59,6 +59,9 @@ Mechanical rules live only in tool config and are not repeated here: `tsconfig` 
 
 ## Naming and files
 
+- A name tells a reader what the thing is or does without opening its definition. Someone who has never seen the code should be able to guess it from the name alone.
+- Function and method names start with a verb and say what they do: `getSecret` or `createSecret`, not `secret`; `parseConfig`, not `config`. Vague verbs that hide the action (`handle`, `process`, `manage`, `do`, `run`) are wrong on their own; name what actually happens (`rejectExpiredSession`, not `handleSession`). Framework hooks whose names are fixed (`ngOnInit`, Fastify's `onRequest`) are exempt.
+- Variables, properties and types are nouns that name their content (`expiredSessions`, not `list` or `data`).
 - File names are kebab-case.
 - Types are PascalCase, with no `I` prefix on interfaces.
 - No barrel files, except each module's `index.ts`, which is its public interface.
