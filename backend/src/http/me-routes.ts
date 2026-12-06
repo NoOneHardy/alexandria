@@ -5,11 +5,11 @@ import {actorOf} from './authentication.ts'
 
 export function registerMeRoutes(
   app: FastifyInstance,
-  accounts: Accounts,
+  accounts: Accounts
 ): void {
   app.get('/api/me', (request): Account => {
     const {id, displayName, avatarUrl} = accounts.currentAccount(
-      actorOf(request),
+      actorOf(request)
     )
     return accountSchema.parse({id, displayName, avatarUrl})
   })

@@ -7,7 +7,7 @@ const dependencyFields = [
   'dependencies',
   'devDependencies',
   'peerDependencies',
-  'optionalDependencies',
+  'optionalDependencies'
 ]
 const exactVersion = /^(\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?|workspace:\*)$/
 
@@ -22,14 +22,14 @@ const ranges = workspaces.flatMap((workspace) => {
       .filter(([, version]) => !exactVersion.test(version))
       .map(
         ([name, version]) =>
-          `${workspace}/package.json ${field}: ${name}@${version}`,
-      ),
+          `${workspace}/package.json ${field}: ${name}@${version}`
+      )
   )
 })
 
 if (ranges.length > 0) {
   process.stderr.write(
-    `Pin dependencies to exact versions, without ^ or ~:\n${ranges.join('\n')}\n`,
+    `Pin dependencies to exact versions, without ^ or ~:\n${ranges.join('\n')}\n`
   )
   process.exit(1)
 }

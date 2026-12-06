@@ -6,31 +6,31 @@ const validEnv = {
   PUBLIC_BASE_URL: 'https://alexandria.example',
   ALLOWED_GITHUB_IDS: '1',
   GITHUB_CLIENT_ID: 'Ov23liExampleClientId',
-  GITHUB_CLIENT_SECRET: 'example-client-secret',
+  GITHUB_CLIENT_SECRET: 'example-client-secret'
 }
 
 describe('parseConfig', () => {
   it('rejects invalid configuration with an error naming the bad setting', () => {
     expect(() =>
-      parseConfig({...validEnv, PORT: 'not-a-port', LOG_LEVEL: 'loud'}),
+      parseConfig({...validEnv, PORT: 'not-a-port', LOG_LEVEL: 'loud'})
     ).toThrow(/Invalid configuration:[\s\S]*PORT[\s\S]*LOG_LEVEL/)
   })
 
   it('requires a database path, a public base URL and an allow list', () => {
     expect(() => parseConfig({})).toThrow(
-      /Invalid configuration:[\s\S]*DATABASE_PATH[\s\S]*PUBLIC_BASE_URL[\s\S]*ALLOWED_GITHUB_IDS/,
+      /Invalid configuration:[\s\S]*DATABASE_PATH[\s\S]*PUBLIC_BASE_URL[\s\S]*ALLOWED_GITHUB_IDS/
     )
   })
 
   it('accepts a database path', () => {
     expect(parseConfig(validEnv)).toMatchObject({
-      DATABASE_PATH: '/data/alexandria.db',
+      DATABASE_PATH: '/data/alexandria.db'
     })
   })
 
   it('reads the allow list as comma-separated numeric GitHub IDs', () => {
     expect(
-      parseConfig({...validEnv, ALLOWED_GITHUB_IDS: ' 1, 583231 ,42'}),
+      parseConfig({...validEnv, ALLOWED_GITHUB_IDS: ' 1, 583231 ,42'})
     ).toMatchObject({ALLOWED_GITHUB_IDS: ['1', '583231', '42']})
   })
 
@@ -38,18 +38,18 @@ describe('parseConfig', () => {
     'rejects the allow list %j',
     (allowList) => {
       expect(() =>
-        parseConfig({...validEnv, ALLOWED_GITHUB_IDS: allowList}),
+        parseConfig({...validEnv, ALLOWED_GITHUB_IDS: allowList})
       ).toThrow(/Invalid configuration:[\s\S]*ALLOWED_GITHUB_IDS/)
-    },
+    }
   )
 
   it('uses GitHub as the upstream provider unless the fake is chosen', () => {
     expect(parseConfig(validEnv)).toMatchObject({AUTH_PROVIDER: 'github'})
     expect(parseConfig({...validEnv, AUTH_PROVIDER: 'fake'})).toMatchObject({
-      AUTH_PROVIDER: 'fake',
+      AUTH_PROVIDER: 'fake'
     })
     expect(() => parseConfig({...validEnv, AUTH_PROVIDER: 'gitlab'})).toThrow(
-      /Invalid configuration:[\s\S]*AUTH_PROVIDER/,
+      /Invalid configuration:[\s\S]*AUTH_PROVIDER/
     )
   })
 
@@ -57,14 +57,14 @@ describe('parseConfig', () => {
     'rejects the public base URL %j',
     (url) => {
       expect(() => parseConfig({...validEnv, PUBLIC_BASE_URL: url})).toThrow(
-        /Invalid configuration:[\s\S]*PUBLIC_BASE_URL/,
+        /Invalid configuration:[\s\S]*PUBLIC_BASE_URL/
       )
-    },
+    }
   )
 
   it('drops a trailing slash from the public base URL', () => {
     expect(
-      parseConfig({...validEnv, PUBLIC_BASE_URL: 'http://localhost:8080/'}),
+      parseConfig({...validEnv, PUBLIC_BASE_URL: 'http://localhost:8080/'})
     ).toMatchObject({PUBLIC_BASE_URL: 'http://localhost:8080'})
   })
 
@@ -73,10 +73,10 @@ describe('parseConfig', () => {
       parseConfig({
         ...validEnv,
         GITHUB_CLIENT_ID: undefined,
-        GITHUB_CLIENT_SECRET: '',
-      }),
+        GITHUB_CLIENT_SECRET: ''
+      })
     ).toThrow(
-      /Invalid configuration:[\s\S]*GITHUB_CLIENT_ID[\s\S]*GITHUB_CLIENT_SECRET/,
+      /Invalid configuration:[\s\S]*GITHUB_CLIENT_ID[\s\S]*GITHUB_CLIENT_SECRET/
     )
   })
 
@@ -86,8 +86,8 @@ describe('parseConfig', () => {
         ...validEnv,
         AUTH_PROVIDER: 'fake',
         GITHUB_CLIENT_ID: undefined,
-        GITHUB_CLIENT_SECRET: undefined,
-      }),
+        GITHUB_CLIENT_SECRET: undefined
+      })
     ).toMatchObject({AUTH_PROVIDER: 'fake'})
   })
 })

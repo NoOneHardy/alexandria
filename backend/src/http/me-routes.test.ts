@@ -14,7 +14,7 @@ describe('GET /api/me', () => {
   it('returns the logged-in Account', async () => {
     app = buildTestApp({ALLOWED_GITHUB_IDS: '1'})
     const cookies = sessionCookie(
-      await logInThroughFake(app, {id: '1', name: 'Ada Lovelace'}),
+      await logInThroughFake(app, {id: '1', name: 'Ada Lovelace'})
     )
 
     const response = await app.inject({method: 'GET', url: '/api/me', cookies})
@@ -23,13 +23,13 @@ describe('GET /api/me', () => {
     expect(response.headers['content-type']).toMatch(/^application\/json/)
     expect(accountSchema.parse(response.json())).toMatchObject({
       displayName: 'Ada Lovelace',
-      avatarUrl: null,
+      avatarUrl: null
     })
   })
 
   it.each([
     ['without a session cookie', {}],
-    ['with an unknown session', {alexandria_session: 'not-a-session'}],
+    ['with an unknown session', {alexandria_session: 'not-a-session'}]
   ])('rejects a request %s as a problem', async (_case, cookies) => {
     app = buildTestApp()
 
@@ -37,11 +37,11 @@ describe('GET /api/me', () => {
 
     expect(response.statusCode).toBe(401)
     expect(response.headers['content-type']).toMatch(
-      /^application\/problem\+json/,
+      /^application\/problem\+json/
     )
     expect(problemDetailsSchema.parse(response.json())).toMatchObject({
       status: 401,
-      title: 'Not logged in',
+      title: 'Not logged in'
     })
   })
 

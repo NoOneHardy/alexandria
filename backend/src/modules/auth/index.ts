@@ -9,12 +9,12 @@ import type {UpstreamProvider} from './upstream-provider.ts'
 
 export {
   createFakeUpstreamProvider,
-  fakeLoginPagePath,
+  fakeLoginPagePath
 } from './fake-upstream-provider.ts'
 export {createGitHubUpstreamProvider} from './github-upstream-provider.ts'
 export {
   UpstreamLoginFailedError,
-  type UpstreamProvider,
+  type UpstreamProvider
 } from './upstream-provider.ts'
 
 const webSessionLifetimeMs = 30 * 24 * 60 * 60 * 1000
@@ -53,7 +53,7 @@ export interface Auth {
    */
   completeLogin(
     callbackQuery: LoginCallbackQuery,
-    browserState: string | undefined,
+    browserState: string | undefined
   ): Promise<LoginResult>
   resumeWebSession(token: string | undefined): WebSession | null
   /** @throws {NotLoggedInError} when there is no live web session. */
@@ -74,7 +74,7 @@ export function createAuth({
   accounts,
   upstream,
   allowedGithubIds,
-  publicBaseUrl,
+  publicBaseUrl
 }: AuthOptions): Auth {
   const allowList = new Set(allowedGithubIds)
   const callbackUrl = `${publicBaseUrl}/api/auth/callback`
@@ -103,8 +103,8 @@ export function createAuth({
       .where(
         and(
           eq(webSessions.tokenHash, tokenHash),
-          gt(webSessions.expiresAt, new Date()),
-        ),
+          gt(webSessions.expiresAt, new Date())
+        )
       )
       .get()
     const account =
@@ -129,19 +129,19 @@ export function createAuth({
         .values({
           state,
           returnTo: sameOriginPath(returnTo),
-          expiresAt: new Date(Date.now() + loginStateLifetimeMs),
+          expiresAt: new Date(Date.now() + loginStateLifetimeMs)
         })
         .run()
       return {
         redirectUrl: upstream.authorizationUrl({state, callbackUrl}),
-        state,
+        state
       }
     },
 
     async completeLogin(query, browserState) {
       if (browserState !== query.state) {
         throw new LoginStateInvalidError(
-          'The login was started in another browser',
+          'The login was started in another browser'
         )
       }
       const loginState = db
@@ -149,14 +149,14 @@ export function createAuth({
         .where(
           and(
             eq(loginStates.state, query.state),
-            gt(loginStates.expiresAt, new Date()),
-          ),
+            gt(loginStates.expiresAt, new Date())
+          )
         )
         .returning()
         .get()
       if (loginState === undefined) {
         throw new LoginStateInvalidError(
-          'The login took too long or was already used',
+          'The login took too long or was already used'
         )
       }
       const identity = await upstream.identify({query, callbackUrl})
@@ -183,7 +183,7 @@ export function createAuth({
           .where(eq(webSessions.tokenHash, hashToken(token)))
           .run()
       }
-    },
+    }
   }
 }
 

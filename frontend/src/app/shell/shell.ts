@@ -15,7 +15,7 @@ import {Session} from '../auth/session'
     h1 {
       flex: 1;
     }
-  `,
+  `
 })
 export class Shell {
   private readonly session = inject(Session)

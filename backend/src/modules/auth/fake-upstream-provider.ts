@@ -1,7 +1,7 @@
 import {fakeLoginCallbackQuerySchema} from '@alexandria/common/auth'
 import {
   UpstreamLoginFailedError,
-  type UpstreamProvider,
+  type UpstreamProvider
 } from './upstream-provider.ts'
 
 export const fakeLoginPagePath = '/api/auth/fake/login'
@@ -11,7 +11,7 @@ export const fakeLoginPagePath = '/api/auth/fake/login'
  * GitHub ID, so it must never run in production.
  */
 export function createFakeUpstreamProvider(
-  publicBaseUrl: string,
+  publicBaseUrl: string
 ): UpstreamProvider {
   return {
     authorizationUrl({state}) {
@@ -23,7 +23,7 @@ export function createFakeUpstreamProvider(
       const result = fakeLoginCallbackQuerySchema.safeParse(query)
       if (!result.success) {
         return Promise.reject(
-          new UpstreamLoginFailedError('The fake login sent no numeric ID'),
+          new UpstreamLoginFailedError('The fake login sent no numeric ID')
         )
       }
       const {id, name} = result.data
@@ -32,8 +32,8 @@ export function createFakeUpstreamProvider(
         subject: id,
         login: `fake-user-${id}`,
         name,
-        avatarUrl: null,
+        avatarUrl: null
       })
-    },
+    }
   }
 }

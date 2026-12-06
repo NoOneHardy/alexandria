@@ -19,7 +19,7 @@ export interface SessionCookieOptions {
 export function registerAuthentication(
   app: FastifyInstance,
   auth: Auth,
-  cookieOptions: SessionCookieOptions,
+  cookieOptions: SessionCookieOptions
 ): void {
   app.decorateRequest('actor', null)
   app.addHook('onRequest', (request, reply, done) => {
@@ -30,7 +30,7 @@ export function registerAuthentication(
     ) {
       try {
         const session = auth.authenticateWebSession(
-          request.cookies[sessionCookieName],
+          request.cookies[sessionCookieName]
         )
         setSessionCookie(reply, session, cookieOptions)
         request.actor = session.actor
@@ -53,25 +53,25 @@ export function actorOf(request: FastifyRequest): Actor {
 export function setSessionCookie(
   reply: FastifyReply,
   session: WebSession,
-  {secure}: SessionCookieOptions,
+  {secure}: SessionCookieOptions
 ): void {
   reply.setCookie(sessionCookieName, session.token, {
     path: '/',
     httpOnly: true,
     sameSite: 'lax',
     secure,
-    expires: session.expiresAt,
+    expires: session.expiresAt
   })
 }
 
 export function clearSessionCookie(
   reply: FastifyReply,
-  {secure}: SessionCookieOptions,
+  {secure}: SessionCookieOptions
 ): void {
   reply.clearCookie(sessionCookieName, {
     path: '/',
     httpOnly: true,
     sameSite: 'lax',
-    secure,
+    secure
   })
 }

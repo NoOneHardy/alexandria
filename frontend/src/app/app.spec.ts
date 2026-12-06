@@ -1,7 +1,7 @@
 import {provideHttpClient} from '@angular/common/http'
 import {
   HttpTestingController,
-  provideHttpClientTesting,
+  provideHttpClientTesting
 } from '@angular/common/http/testing'
 import {ApplicationRef} from '@angular/core'
 import {TestBed} from '@angular/core/testing'
@@ -11,13 +11,13 @@ import {App} from './app'
 describe('App', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting()]
     })
   })
 
   async function appAfterHealthResponse(
     body: object | null,
-    status = 200,
+    status = 200
   ): Promise<App> {
     const app = TestBed.runInInjectionContext(() => new App())
     TestBed.tick()

@@ -13,7 +13,7 @@ import {
   createAuth,
   createFakeUpstreamProvider,
   createGitHubUpstreamProvider,
-  type UpstreamProvider,
+  type UpstreamProvider
 } from './modules/auth/index.ts'
 
 export interface BuildAppOptions {
@@ -24,14 +24,14 @@ export interface BuildAppOptions {
 
 export function buildApp(
   config: Config,
-  {logStream, fetch = globalThis.fetch}: BuildAppOptions = {},
+  {logStream, fetch = globalThis.fetch}: BuildAppOptions = {}
 ): FastifyInstance {
   const db = openDatabase(config.DATABASE_PATH)
   const app = Fastify({
     logger: {
       level: config.LOG_LEVEL,
-      ...(logStream === undefined ? {} : {stream: logStream}),
-    },
+      ...(logStream === undefined ? {} : {stream: logStream})
+    }
   })
   app.addHook('onClose', () => {
     db.$client.close()
@@ -43,10 +43,10 @@ export function buildApp(
     accounts,
     upstream: upstreamProvider(config, app, fetch),
     allowedGithubIds: config.ALLOWED_GITHUB_IDS,
-    publicBaseUrl: config.PUBLIC_BASE_URL,
+    publicBaseUrl: config.PUBLIC_BASE_URL
   })
   const cookieOptions = {
-    secure: new URL(config.PUBLIC_BASE_URL).protocol === 'https:',
+    secure: new URL(config.PUBLIC_BASE_URL).protocol === 'https:'
   }
 
   void app.register(fastifyCookie)
@@ -64,21 +64,21 @@ export function buildApp(
 function upstreamProvider(
   config: Config,
   app: FastifyInstance,
-  fetch: typeof globalThis.fetch,
+  fetch: typeof globalThis.fetch
 ): UpstreamProvider {
   switch (config.AUTH_PROVIDER) {
     case 'fake':
       app.log.warn(
-        'AUTH_PROVIDER=fake: ANYONE CAN LOG IN AS ANY ACCOUNT. The fake login provider is only for tests; never run it in production.',
+        'AUTH_PROVIDER=fake: ANYONE CAN LOG IN AS ANY ACCOUNT. The fake login provider is only for tests; never run it in production.'
       )
       return createFakeUpstreamProvider(config.PUBLIC_BASE_URL)
     case 'github':
       return createGitHubUpstreamProvider(
         {
           clientId: config.GITHUB_CLIENT_ID,
-          clientSecret: config.GITHUB_CLIENT_SECRET,
+          clientSecret: config.GITHUB_CLIENT_SECRET
         },
-        fetch,
+        fetch
       )
   }
 }

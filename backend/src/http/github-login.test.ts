@@ -6,7 +6,7 @@ import {
   buildTestApp,
   location,
   loginStateCookie,
-  sessionCookie,
+  sessionCookie
 } from '../test-app.ts'
 
 const githubEnv = {
@@ -14,7 +14,7 @@ const githubEnv = {
   GITHUB_CLIENT_ID: 'Ov23liTestClient',
   GITHUB_CLIENT_SECRET: 'test-client-secret',
   PUBLIC_BASE_URL: 'https://alexandria.example',
-  ALLOWED_GITHUB_IDS: '583231',
+  ALLOWED_GITHUB_IDS: '583231'
 }
 
 interface GitHubUser {
@@ -46,7 +46,7 @@ function fakeGitHub(usersByCode: Record<string, GitHubUser>): typeof fetch {
       ) {
         return Response.json({
           error: 'bad_verification_code',
-          error_description: 'The code passed is incorrect or expired.',
+          error_description: 'The code passed is incorrect or expired.'
         })
       }
       const accessToken = `gho_${String(user.id)}`
@@ -54,7 +54,7 @@ function fakeGitHub(usersByCode: Record<string, GitHubUser>): typeof fetch {
       return Response.json({
         access_token: accessToken,
         token_type: 'bearer',
-        scope: '',
+        scope: ''
       })
     }
     if (
@@ -78,7 +78,7 @@ const ada: GitHubUser = {
   id: 583231,
   login: 'octocat',
   name: 'Ada Lovelace',
-  avatar_url: 'https://avatars.githubusercontent.com/u/583231?v=4',
+  avatar_url: 'https://avatars.githubusercontent.com/u/583231?v=4'
 }
 
 describe('web login through GitHub', () => {
@@ -96,31 +96,31 @@ describe('web login through GitHub', () => {
     expect(start.statusCode).toBe(303)
     const authorize = new URL(location(start))
     expect(authorize.origin + authorize.pathname).toBe(
-      'https://github.com/login/oauth/authorize',
+      'https://github.com/login/oauth/authorize'
     )
     const {state, ...parameters} = Object.fromEntries(authorize.searchParams)
     expect(parameters).toEqual({
       client_id: 'Ov23liTestClient',
-      redirect_uri: 'https://alexandria.example/api/auth/callback',
+      redirect_uri: 'https://alexandria.example/api/auth/callback'
     })
     expect(state).toMatch(/^[\w-]{40,}$/)
   })
 
   async function logInThroughGitHub(
     callbackQuery: Record<string, string>,
-    returnTo = '/',
+    returnTo = '/'
   ) {
     const start = await app.inject({
       method: 'GET',
       url: '/api/auth/login',
-      query: {returnTo},
+      query: {returnTo}
     })
     const state = new URL(location(start)).searchParams.get('state') ?? ''
     return app.inject({
       method: 'GET',
       url: '/api/auth/callback',
       query: {...callbackQuery, state},
-      cookies: loginStateCookie(start),
+      cookies: loginStateCookie(start)
     })
   }
 
@@ -139,13 +139,13 @@ describe('web login through GitHub', () => {
     expect(location(callback)).toBe('/ideas')
     expect(await me(sessionCookie(callback))).toMatchObject({
       displayName: 'Ada Lovelace',
-      avatarUrl: 'https://avatars.githubusercontent.com/u/583231?v=4',
+      avatarUrl: 'https://avatars.githubusercontent.com/u/583231?v=4'
     })
   })
 
   it('falls back to the GitHub login when the user has no name', async () => {
     app = buildTestApp(githubEnv, {
-      fetch: fakeGitHub({'code-ada': {...ada, name: null}}),
+      fetch: fakeGitHub({'code-ada': {...ada, name: null}})
     })
 
     const callback = await logInThroughGitHub({code: 'code-ada'})
@@ -158,23 +158,23 @@ describe('web login through GitHub', () => {
       {...githubEnv, ALLOWED_GITHUB_IDS: '583231'},
       {
         fetch: fakeGitHub({
-          'code-impostor': {...ada, id: 7, login: '583231'},
-        }),
-      },
+          'code-impostor': {...ada, id: 7, login: '583231'}
+        })
+      }
     )
 
     const callback = await logInThroughGitHub({code: 'code-impostor'})
 
     expect(location(callback)).toBe('/not-allowed')
     expect(
-      callback.cookies.find(({name}) => name === 'alexandria_session'),
+      callback.cookies.find(({name}) => name === 'alexandria_session')
     ).toBeUndefined()
   })
 
   it.each([
     ['a code GitHub does not know', {code: 'code-unknown'}],
     ['a login the person denied', {error: 'access_denied'}],
-    ['no code at all', {}],
+    ['no code at all', {}]
   ])('refuses %s', async (_, callbackQuery) => {
     app = buildTestApp(githubEnv, {fetch: fakeGitHub({'code-ada': ada})})
 
@@ -183,13 +183,13 @@ describe('web login through GitHub', () => {
     expect(callback.cookies).toEqual([])
     expect(problemDetailsSchema.parse(callback.json())).toMatchObject({
       status: 502,
-      title: 'Login failed',
+      title: 'Login failed'
     })
   })
 
   it('refuses the login when GitHub cannot be reached', async () => {
     app = buildTestApp(githubEnv, {
-      fetch: () => Promise.reject(new TypeError('fetch failed')),
+      fetch: () => Promise.reject(new TypeError('fetch failed'))
     })
 
     const callback = await logInThroughGitHub({code: 'code-ada'})
@@ -197,7 +197,7 @@ describe('web login through GitHub', () => {
     expect(callback.cookies).toEqual([])
     expect(problemDetailsSchema.parse(callback.json())).toMatchObject({
       status: 502,
-      title: 'Login failed',
+      title: 'Login failed'
     })
   })
 })

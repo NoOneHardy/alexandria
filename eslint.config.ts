@@ -27,20 +27,20 @@ const processEnvImports: RestrictedPath[] = ['node:process', 'process'].map(
   (name) => ({
     name,
     importNames: ['env'],
-    message: useConfigModule,
-  }),
+    message: useConfigModule
+  })
 )
 
 const noFrontend: RestrictedPattern = {
   regex: '(^@alexandria/frontend|(^|/)frontend/)',
   message:
-    'The backend may not import from the frontend. Share code via common.',
+    'The backend may not import from the frontend. Share code via common.'
 }
 
 const noBackend: RestrictedPattern = {
   regex: '(^@alexandria/backend|(^|/)backend/)',
   message:
-    'The frontend may not import from the backend. Share code via common.',
+    'The frontend may not import from the backend. Share code via common.'
 }
 
 const tsAndJsFiles = ['**/*.ts', '**/*.js', '**/*.mjs', '**/*.cjs']
@@ -48,18 +48,18 @@ const tsAndJsFiles = ['**/*.ts', '**/*.js', '**/*.mjs', '**/*.cjs']
 const noDeepModuleImport: RestrictedPattern = {
   regex: '(^|/)modules/[^/]+/(?!index\\.ts$)',
   message:
-    "Import a feature module only through its public interface (its 'index.ts').",
+    "Import a feature module only through its public interface (its 'index.ts')."
 }
 
 const noDatabaseLayer: RestrictedPattern[] = [
   {
     regex: '^(drizzle-orm|drizzle-kit|better-sqlite3)(/|$)',
-    message: noDatabaseAccess,
+    message: noDatabaseAccess
   },
   {
     regex: '(^|/)(db|database)(/|\\.ts$|$)',
-    message: noDatabaseAccess,
-  },
+    message: noDatabaseAccess
+  }
 ]
 
 const backendSrc = 'backend/src'
@@ -73,7 +73,7 @@ function moduleFilesAtDepth(depth: number): string {
 function noSiblingModuleDeepImport(depth: number): RestrictedPattern {
   return {
     regex: `^(\\.\\./){${String(depth)}}[^./][^/]*/(?!index\\.ts$)`,
-    message: noDeepModuleImport.message,
+    message: noDeepModuleImport.message
   }
 }
 
@@ -93,14 +93,14 @@ function restrictImports({
   files,
   patterns,
   ignores = [],
-  paths = processEnvImports,
+  paths = processEnvImports
 }: ImportRestriction): Linter.Config {
   return {
     files,
     ignores,
     rules: {
-      'no-restricted-imports': ['error', {paths, patterns}],
-    },
+      'no-restricted-imports': ['error', {paths, patterns}]
+    }
   }
 }
 
@@ -111,13 +111,13 @@ export default defineConfig(
     extends: [
       eslint.configs.recommended,
       tseslint.configs.strictTypeChecked,
-      tseslint.configs.stylisticTypeChecked,
+      tseslint.configs.stylisticTypeChecked
     ],
     languageOptions: {
       parserOptions: {
         projectService: true,
-        tsconfigRootDir: import.meta.dirname,
-      },
+        tsconfigRootDir: import.meta.dirname
+      }
     },
     rules: {
       '@typescript-eslint/no-explicit-any': 'error',
@@ -128,22 +128,22 @@ export default defineConfig(
           'ts-ignore': true,
           'ts-nocheck': true,
           'ts-check': false,
-          'ts-expect-error': 'allow-with-description',
-        },
+          'ts-expect-error': 'allow-with-description'
+        }
       ],
       'no-restricted-properties': [
         'error',
         {
           object: 'process',
           property: 'env',
-          message: useConfigModule,
-        },
-      ],
-    },
+          message: useConfigModule
+        }
+      ]
+    }
   },
   {
     files: ['**/*.js', '**/*.mjs', '**/*.cjs'],
-    extends: [tseslint.configs.disableTypeChecked],
+    extends: [tseslint.configs.disableTypeChecked]
   },
   {
     files: ['frontend/**/*.ts'],
@@ -153,21 +153,21 @@ export default defineConfig(
       // A component with only a template is still an Angular component.
       '@typescript-eslint/no-extraneous-class': [
         'error',
-        {allowWithDecorator: true},
+        {allowWithDecorator: true}
       ],
       '@angular-eslint/prefer-on-push-component-change-detection': [
         'error',
-        {allowExplicitOnPush: false},
+        {allowExplicitOnPush: false}
       ],
       '@angular-eslint/component-selector': [
         'error',
-        {type: 'element', prefix: 'alx', style: 'kebab-case'},
+        {type: 'element', prefix: 'alx', style: 'kebab-case'}
       ],
       '@angular-eslint/directive-selector': [
         'error',
-        {type: 'attribute', prefix: 'alx', style: 'camelCase'},
-      ],
-    },
+        {type: 'attribute', prefix: 'alx', style: 'camelCase'}
+      ]
+    }
   },
   {
     files: ['frontend/**/*.spec.ts'],
@@ -177,42 +177,42 @@ export default defineConfig(
         {
           selector:
             'MemberExpression[property.name=/^(nativeElement|debugElement)$/]',
-          message: renderingBelongsInE2e,
+          message: renderingBelongsInE2e
         },
         {
           selector:
             "CallExpression[callee.object.name='TestBed'][callee.property.name='createComponent']",
-          message: renderingBelongsInE2e,
-        },
-      ],
-    },
+          message: renderingBelongsInE2e
+        }
+      ]
+    }
   },
   {
     files: ['frontend/**/*.html'],
     extends: [
       angular.configs.templateRecommended,
-      angular.configs.templateAccessibility,
+      angular.configs.templateAccessibility
     ],
     rules: {
       '@angular-eslint/template/no-positive-tabindex': 'error',
-      '@angular-eslint/template/prefer-self-closing-tags': 'error',
-    },
+      '@angular-eslint/template/prefer-self-closing-tags': 'error'
+    }
   },
   restrictImports({files: ['**/*.ts'], patterns: []}),
   restrictImports({files: ['frontend/**/*.ts'], patterns: [noBackend]}),
   restrictImports({
     files: [`${backendSrc}/**/*.ts`],
     patterns: [noFrontend, noDeepModuleImport],
-    ignores: [`${backendSrc}/modules/**`, ...adapterFiles, configModule],
+    ignores: [`${backendSrc}/modules/**`, ...adapterFiles, configModule]
   }),
   restrictImports({
     files: [configModule],
     patterns: [noFrontend, noDeepModuleImport],
-    paths: [],
+    paths: []
   }),
   restrictImports({
     files: adapterFiles,
-    patterns: [noFrontend, noDeepModuleImport, ...noDatabaseLayer],
+    patterns: [noFrontend, noDeepModuleImport, ...noDatabaseLayer]
   }),
   ...moduleNestingDepths.map((depth) =>
     restrictImports({
@@ -220,35 +220,35 @@ export default defineConfig(
       patterns: [
         noFrontend,
         noDeepModuleImport,
-        noSiblingModuleDeepImport(depth),
-      ],
-    }),
+        noSiblingModuleDeepImport(depth)
+      ]
+    })
   ),
   restrictImports({
     files: ['common/src/**/*.ts'],
     patterns: [{regex: '^(?!zod(/|$)|\\./)', message: commonStaysPortable}],
-    ignores: ['common/src/**/*.test.ts'],
+    ignores: ['common/src/**/*.test.ts']
   }),
   restrictImports({
     files: ['common/src/**/*.test.ts'],
     patterns: [
       {
         regex: '^(?!zod(/|$)|vitest(/|$)|\\./)',
-        message: commonStaysPortable,
-      },
-    ],
+        message: commonStaysPortable
+      }
+    ]
   }),
   {
     files: [`${backendSrc}/**/*.ts`],
     rules: {
-      'no-console': 'error',
-    },
+      'no-console': 'error'
+    }
   },
   {
     files: [configModule],
     rules: {
-      'no-restricted-properties': 'off',
-    },
+      'no-restricted-properties': 'off'
+    }
   },
   {
     files: ['common/src/**/*.ts'],
@@ -259,10 +259,10 @@ export default defineConfig(
           selector:
             "ImportDeclaration[source.value='zod'] > ImportSpecifier[imported.name='z']",
           message:
-            "Use `import * as z from 'zod'`, which lets the frontend bundle tree-shake Zod.",
-        },
-      ],
-    },
+            "Use `import * as z from 'zod'`, which lets the frontend bundle tree-shake Zod."
+        }
+      ]
+    }
   },
-  prettier,
+  prettier
 )

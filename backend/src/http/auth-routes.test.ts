@@ -10,7 +10,7 @@ import {
   location,
   loginStateCookie,
   logInThroughFake,
-  sessionCookie,
+  sessionCookie
 } from '../test-app.ts'
 
 describe('web login through the fake upstream provider', () => {
@@ -33,14 +33,14 @@ describe('web login through the fake upstream provider', () => {
     const callback = await logInThroughFake(app, {
       id: '1',
       name: 'Ada Lovelace',
-      returnTo: '/ideas?view=village',
+      returnTo: '/ideas?view=village'
     })
 
     expect(callback.statusCode).toBe(303)
     expect(location(callback)).toBe('/ideas?view=village')
     expect(await me(sessionCookie(callback))).toMatchObject({
       displayName: 'Ada Lovelace',
-      avatarUrl: null,
+      avatarUrl: null
     })
   })
 
@@ -51,13 +51,13 @@ describe('web login through the fake upstream provider', () => {
     const callback = await logInThroughFake(app, {id: '1'})
 
     const cookie = callback.cookies.find(
-      ({name}) => name === 'alexandria_session',
+      ({name}) => name === 'alexandria_session'
     )
     expect(cookie).toMatchObject({
       path: '/',
       httpOnly: true,
       sameSite: 'Lax',
-      expires: new Date('2026-12-31T12:00:00Z'),
+      expires: new Date('2026-12-31T12:00:00Z')
     })
     expect(cookie?.secure).toBeUndefined()
     expect(cookie?.value).toMatch(/^[\w-]{40,}$/)
@@ -69,7 +69,7 @@ describe('web login through the fake upstream provider', () => {
     const callback = await logInThroughFake(app, {id: '1'})
 
     expect(
-      callback.cookies.find(({name}) => name === 'alexandria_session'),
+      callback.cookies.find(({name}) => name === 'alexandria_session')
     ).toMatchObject({secure: true})
   })
 
@@ -77,10 +77,10 @@ describe('web login through the fake upstream provider', () => {
     app = buildTestApp()
 
     const first = await me(
-      sessionCookie(await logInThroughFake(app, {id: '1'})),
+      sessionCookie(await logInThroughFake(app, {id: '1'}))
     )
     const second = await me(
-      sessionCookie(await logInThroughFake(app, {id: '1', name: 'Ada'})),
+      sessionCookie(await logInThroughFake(app, {id: '1', name: 'Ada'}))
     )
 
     expect(first.displayName).toBe('fake-user-1')
@@ -95,7 +95,7 @@ describe('web login through the fake upstream provider', () => {
     expect(callback.statusCode).toBe(303)
     expect(location(callback)).toBe('/not-allowed')
     expect(
-      callback.cookies.find(({name}) => name === 'alexandria_session'),
+      callback.cookies.find(({name}) => name === 'alexandria_session')
     ).toBeUndefined()
   })
 
@@ -109,7 +109,7 @@ describe('web login through the fake upstream provider', () => {
     ['/./\\evil.example', '/'],
     ['ideas', '/'],
     ['', '/'],
-    ['/ideas/42#notes', '/ideas/42#notes'],
+    ['/ideas/42#notes', '/ideas/42#notes']
   ])('sends returnTo %j back as %j', async (returnTo, expected) => {
     app = buildTestApp()
 
@@ -125,7 +125,7 @@ describe('web login through the fake upstream provider', () => {
 
     const response = await app.inject({
       method: 'GET',
-      url: page.pathname + page.search,
+      url: page.pathname + page.search
     })
 
     expect(page.origin).toBe('http://localhost:8080')
@@ -138,7 +138,7 @@ describe('web login through the fake upstream provider', () => {
     const lines: string[] = []
     app = buildTestApp(
       {LOG_LEVEL: 'warn'},
-      {logStream: {write: (line) => lines.push(line)}},
+      {logStream: {write: (line) => lines.push(line)}}
     )
     await app.ready()
 
@@ -148,13 +148,13 @@ describe('web login through the fake upstream provider', () => {
   describe('the login state', () => {
     async function callbackWith(
       state: string,
-      cookies: Record<string, string> = {alexandria_login_state: state},
+      cookies: Record<string, string> = {alexandria_login_state: state}
     ) {
       return app.inject({
         method: 'GET',
         url: '/api/auth/callback',
         query: {state, id: '1', name: ''},
-        cookies,
+        cookies
       })
     }
 
@@ -162,7 +162,7 @@ describe('web login through the fake upstream provider', () => {
       const start = await app.inject({method: 'GET', url: '/api/auth/login'})
       return {
         start,
-        state: new URL(location(start)).searchParams.get('state') ?? '',
+        state: new URL(location(start)).searchParams.get('state') ?? ''
       }
     }
 
@@ -176,20 +176,20 @@ describe('web login through the fake upstream provider', () => {
       const {start, state} = await startLogin()
 
       expect(
-        start.cookies.find(({name}) => name === 'alexandria_login_state'),
+        start.cookies.find(({name}) => name === 'alexandria_login_state')
       ).toMatchObject({
         value: state,
         path: '/api/auth/callback',
         httpOnly: true,
         sameSite: 'Lax',
         secure: true,
-        maxAge: 600,
+        maxAge: 600
       })
     })
 
     it.each([
       ['without the login state cookie', {}],
-      ['with the cookie of another login', 'other'],
+      ['with the cookie of another login', 'other']
     ] as const)('is refused from a browser %s', async (_case, cookies) => {
       app = buildTestApp()
       const state = await startedState()
@@ -197,13 +197,13 @@ describe('web login through the fake upstream provider', () => {
 
       const response = await callbackWith(
         state,
-        cookies === 'other' ? loginStateCookie(other.start) : cookies,
+        cookies === 'other' ? loginStateCookie(other.start) : cookies
       )
 
       expect(response.statusCode).toBe(400)
       expect(problemDetailsSchema.parse(response.json())).toMatchObject({
         status: 400,
-        title: 'Login failed',
+        title: 'Login failed'
       })
       expect(response.cookies).toEqual([])
     })
@@ -214,7 +214,7 @@ describe('web login through the fake upstream provider', () => {
       const callback = await logInThroughFake(app, {id: '1'})
 
       expect(
-        callback.cookies.find(({name}) => name === 'alexandria_login_state'),
+        callback.cookies.find(({name}) => name === 'alexandria_login_state')
       ).toMatchObject({value: '', path: '/api/auth/callback'})
     })
 
@@ -226,7 +226,7 @@ describe('web login through the fake upstream provider', () => {
       expect(response.statusCode).toBe(400)
       expect(problemDetailsSchema.parse(response.json())).toMatchObject({
         status: 400,
-        title: 'Login failed',
+        title: 'Login failed'
       })
     })
 
@@ -254,7 +254,7 @@ describe('web login through the fake upstream provider', () => {
       const response = await app.inject({
         method: 'GET',
         url: '/api/auth/callback',
-        query: {id: '1'},
+        query: {id: '1'}
       })
 
       expect(response.statusCode).toBe(400)
@@ -291,8 +291,7 @@ describe('the web session', () => {
 
     expect(refreshed.statusCode).toBe(200)
     expect(
-      refreshed.cookies.find(({name}) => name === 'alexandria_session')
-        ?.expires,
+      refreshed.cookies.find(({name}) => name === 'alexandria_session')?.expires
     ).toEqual(new Date(Math.floor((refreshedAt + 30 * day) / 1000) * 1000))
     expect(stillValid).toBe(200)
     expect(expired).toBe(401)
@@ -305,12 +304,12 @@ describe('the web session', () => {
     const logout = await app.inject({
       method: 'POST',
       url: '/api/auth/logout',
-      cookies,
+      cookies
     })
 
     expect(logout.statusCode).toBe(204)
     expect(
-      logout.cookies.find(({name}) => name === 'alexandria_session'),
+      logout.cookies.find(({name}) => name === 'alexandria_session')
     ).toMatchObject({value: '', path: '/'})
     expect(await meStatus(cookies)).toBe(401)
   })

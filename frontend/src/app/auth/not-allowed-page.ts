@@ -14,6 +14,6 @@ import {RouterLink} from '@angular/router'
       </p>
       <a matButton routerLink="/login">Log in with another account</a>
     </main>
-  `,
+  `
 })
 export class NotAllowedPage {}
