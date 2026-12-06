@@ -74,19 +74,13 @@ async function submitFakeLogin(
 }
 
 interface Connection {
-  /** The prompts the connect page showed, in order. */
   prompts: ConnectInteraction[]
-  /** Where the browser left the app for. */
   leftFor: URL
 }
 
 const leavesTheApp = (url: URL) =>
   url.origin !== 'http://localhost:8080' || url.pathname.startsWith('/connect/')
 
-/**
- * Drives an authorization the way the connect page does, logging in through
- * the fake provider with `fakeLogin` when there is no web session.
- */
 async function connect(
   browser: Browser,
   authorizationUrl: string,

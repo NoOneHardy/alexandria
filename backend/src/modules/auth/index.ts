@@ -62,7 +62,6 @@ export interface Auth {
     browserState: string | undefined
   ): Promise<LoginResult>
   resumeWebSession(token: string | undefined): WebSession | null
-  /** The Account, if it exists and is on the current allow list. */
   findAllowedAccount(accountId: string): Account | undefined
   /** @throws {NotLoggedInError} when there is no live web session. */
   authenticateWebSession(token: string | undefined): WebSession

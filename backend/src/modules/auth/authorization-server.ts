@@ -42,10 +42,6 @@ export interface RawHttp {
   res: ServerResponse
 }
 
-/**
- * The OAuth authorization server MCP clients get their access tokens from,
- * built on `oidc-provider` (ADR-0004).
- */
 export interface AuthorizationServer {
   /**
    * Serves the request when it belongs to `oidc-provider` (`/oauth/*` and the

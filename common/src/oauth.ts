@@ -1,6 +1,5 @@
 import * as z from 'zod'
 
-/** RFC 9728 metadata describing the `/mcp` endpoint. */
 export const protectedResourceMetadataSchema = z.object({
   resource: z.url(),
   authorization_servers: z.array(z.url()),
@@ -19,7 +18,6 @@ export const connectInteractionSchema = z.discriminatedUnion('prompt', [
     prompt: z.literal('consent'),
     /** The Agent's registered name, as its Contributions will carry it. */
     agentName: z.string(),
-    /** The host the Agent's redirect URI sends the person back to. */
     redirectHost: z.string()
   })
 ])
@@ -34,7 +32,6 @@ export const consentDecisionSchema = z.object({
   decision: consentChoiceSchema
 })
 
-/** Where the browser goes next to continue the authorization. */
 export const connectRedirectSchema = z.object({
   redirectTo: z.string()
 })

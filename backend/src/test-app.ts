@@ -3,7 +3,6 @@ import type {FastifyInstance, LightMyRequestResponse} from 'fastify'
 import {buildApp, type BuildAppOptions} from './app.ts'
 import {parseConfig} from './config.ts'
 
-/** The signing key every test app is configured with. */
 export const testSigningKey = generateKeyPairSync('rsa', {
   modulusLength: 2048
 }).privateKey

@@ -24,7 +24,6 @@ export interface Browser {
     url: string,
     request?: BrowserRequest
   ): Promise<LightMyRequestResponse>
-  /** Follows redirects inside the app until one leaves for `stopAt`. */
   follow(
     response: LightMyRequestResponse,
     stopAt: (url: URL) => boolean
@@ -140,7 +139,6 @@ export interface AuthorizationRequest {
   codeVerifier: string
 }
 
-/** An authorization request with PKCE S256, as an MCP client sends it. */
 export function authorizationRequest(
   client: RegisteredClient,
   parameters: Record<string, string> = {}
