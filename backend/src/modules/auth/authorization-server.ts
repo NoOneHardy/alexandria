@@ -13,7 +13,7 @@ import Provider, {
 } from 'oidc-provider'
 import type {Database} from '../../db/database.ts'
 import {oidcModels} from '../../db/schema.ts'
-import {pathOf} from '../../url-path.ts'
+import {parsePath} from '../../url-path.ts'
 import type {Auth} from './index.ts'
 import {createOidcAdapter} from './oidc-adapter.ts'
 
@@ -51,7 +51,7 @@ export interface AuthorizationServer {
    * Serves the request when it belongs to `oidc-provider` (`/oauth/*` and the
    * authorization server metadata), and returns whether it did.
    */
-  handle(http: RawHttp): boolean
+  serveOidcRequest(http: RawHttp): boolean
   protectedResourceMetadata: ProtectedResourceMetadata
   /**
    * The step the connect page of interaction `uid` is at. Only the browser
@@ -60,7 +60,7 @@ export interface AuthorizationServer {
    * @throws {InteractionNotFoundError} when the request carries no live
    * interaction with that uid.
    */
-  interaction(http: RawHttp, uid: string): Promise<ConnectInteraction>
+  getConnectInteraction(http: RawHttp, uid: string): Promise<ConnectInteraction>
   /**
    * Logs the interaction in with the web session, or sends the browser through
    * the web login back to the connect page when there is no live one. Returns
@@ -113,7 +113,7 @@ export function createAuthorizationServer({
       'web_session_differs',
       'the web session is for another Account or gone',
       (ctx) =>
-        webSessionAccountId(ctx) === ctx.oidc.session?.accountId
+        findWebSessionAccountId(ctx) === ctx.oidc.session?.accountId
           ? interactionPolicy.Check.NO_NEED_TO_PROMPT
           : interactionPolicy.Check.REQUEST_PROMPT
     )
@@ -137,7 +137,9 @@ export function createAuthorizationServer({
     )
   )
 
-  function webSessionAccountId(ctx: KoaContextWithOIDC): string | undefined {
+  function findWebSessionAccountId(
+    ctx: KoaContextWithOIDC
+  ): string | undefined {
     const token = ctx.cookies.get(webSessionCookieName, {signed: false})
     return auth.resumeWebSession(token)?.actor.accountId
   }
@@ -299,8 +301,8 @@ export function createAuthorizationServer({
   }
 
   return {
-    handle({req, res}) {
-      const path = pathOf(req.url)
+    serveOidcRequest({req, res}) {
+      const path = parsePath(req.url)
       if (
         !path.startsWith('/oauth/') &&
         path !== '/.well-known/oauth-authorization-server'
@@ -322,7 +324,7 @@ export function createAuthorizationServer({
       bearer_methods_supported: ['header']
     },
 
-    async interaction(http, uid) {
+    async getConnectInteraction(http, uid) {
       const interaction = await findInteraction(http, uid)
       if (interaction.prompt.name === 'login') {
         return {prompt: 'login'}

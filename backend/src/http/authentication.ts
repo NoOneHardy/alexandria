@@ -1,7 +1,7 @@
 import type {FastifyInstance, FastifyReply, FastifyRequest} from 'fastify'
 import type {Actor} from '../actor.ts'
 import type {Auth, WebSession} from '../modules/auth/index.ts'
-import {pathOf} from '../url-path.ts'
+import {parsePath} from '../url-path.ts'
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -24,7 +24,7 @@ export function registerAuthentication(
 ): void {
   app.decorateRequest('actor', null)
   app.addHook('onRequest', (request, reply, done) => {
-    const path = pathOf(request.url)
+    const path = parsePath(request.url)
     if (
       path.startsWith('/api/') &&
       !publicApiPaths.some((pattern) => pattern.test(path))

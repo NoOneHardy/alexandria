@@ -20,7 +20,7 @@ export function registerConnectRoutes(
   app.get(
     '/connect/:uid/api/interaction',
     (request, reply): Promise<ConnectInteraction> =>
-      authorizationServer.interaction(
+      authorizationServer.getConnectInteraction(
         {req: request.raw, res: reply.raw},
         paramsSchema.parse(request.params).uid
       )

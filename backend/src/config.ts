@@ -17,7 +17,7 @@ const commonSettingsSchema = z.object({
     .pipe(z.array(z.string().regex(/^\d+$/, 'Expected a numeric GitHub ID'))),
   COOKIE_SECRET: z.string().min(32),
   OIDC_SIGNING_KEY: z.string().transform((encoded, context) => {
-    const jwk = rsaPrivateJwk(encoded)
+    const jwk = parseRsaPrivateJwk(encoded)
     if (jwk === undefined) {
       context.addIssue({
         code: 'custom',
@@ -68,7 +68,7 @@ export function loadConfig(): Config {
   }
 }
 
-function rsaPrivateJwk(encoded: string): webcrypto.JsonWebKey | undefined {
+function parseRsaPrivateJwk(encoded: string): webcrypto.JsonWebKey | undefined {
   try {
     const key = createPrivateKey(Buffer.from(encoded, 'base64').toString())
     return key.asymmetricKeyType === 'rsa'

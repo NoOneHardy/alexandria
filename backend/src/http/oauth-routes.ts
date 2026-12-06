@@ -11,7 +11,7 @@ export function registerOauthRoutes(
   // would put the metadata under /.well-known out of reach.
   void app.register(middie).after(() => {
     app.use((req, res, next) => {
-      if (!authorizationServer.handle({req, res})) {
+      if (!authorizationServer.serveOidcRequest({req, res})) {
         next()
       }
     })

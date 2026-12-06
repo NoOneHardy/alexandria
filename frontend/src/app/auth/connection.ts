@@ -37,7 +37,7 @@ export class Connection {
     this.current.set({step: 'loading'})
     try {
       const interaction = connectInteractionSchema.parse(
-        await firstValueFrom(this.http.get(`${apiPath(uid)}/interaction`))
+        await firstValueFrom(this.http.get(`${buildApiPath(uid)}/interaction`))
       )
       if (interaction.prompt === 'consent') {
         this.current.set({
@@ -47,7 +47,7 @@ export class Connection {
         })
         return
       }
-      await this.leaveThrough(`${apiPath(uid)}/login`, null)
+      await this.leaveThrough(`${buildApiPath(uid)}/login`, null)
     } catch {
       this.current.set({step: 'failed'})
     }
@@ -58,7 +58,7 @@ export class Connection {
     decision: ConsentDecision['decision']
   ): Promise<void> {
     try {
-      await this.leaveThrough(`${apiPath(uid)}/consent`, {decision})
+      await this.leaveThrough(`${buildApiPath(uid)}/consent`, {decision})
     } catch {
       this.current.set({step: 'failed'})
     }
@@ -73,6 +73,6 @@ export class Connection {
   }
 }
 
-function apiPath(uid: string): string {
+function buildApiPath(uid: string): string {
   return `/connect/${encodeURIComponent(uid)}/api`
 }
