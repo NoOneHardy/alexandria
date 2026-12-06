@@ -13,6 +13,3 @@ allowBuilds:
   lefthook: false
   lmdb: false
   msgpackr-extract: false
-
-minimumReleaseAgeExclude:
-  - '@types/oidc-provider@9.16.0'
