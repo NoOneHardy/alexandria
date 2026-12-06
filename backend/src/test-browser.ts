@@ -22,12 +22,12 @@ interface BrowserRequest {
 export interface Browser {
   request(
     url: string,
-    request?: BrowserRequest,
+    request?: BrowserRequest
   ): Promise<LightMyRequestResponse>
   /** Follows redirects inside the app until one leaves for `stopAt`. */
   follow(
     response: LightMyRequestResponse,
-    stopAt: (url: URL) => boolean,
+    stopAt: (url: URL) => boolean
   ): Promise<URL>
 }
 
@@ -43,7 +43,7 @@ export function createBrowser(app: FastifyInstance): Browser {
 
   async function request(
     url: string,
-    {method = 'GET', json, form}: BrowserRequest = {},
+    {method = 'GET', json, form}: BrowserRequest = {}
   ): Promise<LightMyRequestResponse> {
     const target = new URL(url, origin)
     if (target.origin !== origin) {
@@ -56,12 +56,12 @@ export function createBrowser(app: FastifyInstance): Browser {
         cookie: cookieHeader(target.pathname),
         ...(form === undefined
           ? {}
-          : {'content-type': 'application/x-www-form-urlencoded'}),
+          : {'content-type': 'application/x-www-form-urlencoded'})
       },
       ...(json === undefined ? {} : {payload: json as object}),
       ...(form === undefined
         ? {}
-        : {payload: new URLSearchParams(form).toString()}),
+        : {payload: new URLSearchParams(form).toString()})
     })
     for (const cookie of response.cookies as {
       name: string
@@ -89,12 +89,12 @@ export function createBrowser(app: FastifyInstance): Browser {
       let current = response
       for (let hops = 0; hops < 10; hops++) {
         const autoSubmitted = /<form method="post" action="([^"]+)">/.exec(
-          current.body,
+          current.body
         )
         if (current.statusCode === 200 && autoSubmitted?.[1] !== undefined) {
           current = await request(autoSubmitted[1], {
             method: 'POST',
-            form: hiddenInputs(current.body),
+            form: hiddenInputs(current.body)
           })
           continue
         }
@@ -105,15 +105,15 @@ export function createBrowser(app: FastifyInstance): Browser {
         current = await request(next.href)
       }
       throw new Error('Too many redirects')
-    },
+    }
   }
 }
 
 function hiddenInputs(html: string): Record<string, string> {
   return Object.fromEntries(
     [
-      ...html.matchAll(/<input type="hidden" name="([^"]+)" value="([^"]*)"/g),
-    ].map(([, name = '', value = '']) => [name, value]),
+      ...html.matchAll(/<input type="hidden" name="([^"]+)" value="([^"]*)"/g)
+    ].map(([, name = '', value = '']) => [name, value])
   )
 }
 
@@ -126,12 +126,12 @@ export interface RegisteredClient {
 
 export async function registerClient(
   app: FastifyInstance,
-  metadata: Record<string, unknown>,
+  metadata: Record<string, unknown>
 ): Promise<LightMyRequestResponse> {
   return app.inject({
     method: 'POST',
     url: '/oauth/register',
-    payload: {token_endpoint_auth_method: 'none', ...metadata},
+    payload: {token_endpoint_auth_method: 'none', ...metadata}
   })
 }
 
@@ -143,7 +143,7 @@ export interface AuthorizationRequest {
 /** An authorization request with PKCE S256, as an MCP client sends it. */
 export function authorizationRequest(
   client: RegisteredClient,
-  parameters: Record<string, string> = {},
+  parameters: Record<string, string> = {}
 ): AuthorizationRequest {
   const codeVerifier = randomBytes(32).toString('base64url')
   const query = new URLSearchParams({
@@ -157,7 +157,7 @@ export function authorizationRequest(
       .digest('base64url'),
     code_challenge_method: 'S256',
     resource: `${origin}/mcp`,
-    ...parameters,
+    ...parameters
   })
   return {url: `/oauth/authorize?${query.toString()}`, codeVerifier}
 }
@@ -166,7 +166,7 @@ export async function exchangeCode(
   app: FastifyInstance,
   client: RegisteredClient,
   code: string,
-  codeVerifier: string,
+  codeVerifier: string
 ): Promise<LightMyRequestResponse> {
   return app.inject({
     method: 'POST',
@@ -177,7 +177,7 @@ export async function exchangeCode(
       code,
       redirect_uri: client.redirect_uris[0] ?? '',
       code_verifier: codeVerifier,
-      client_id: client.client_id,
-    }).toString(),
+      client_id: client.client_id
+    }).toString()
   })
 }

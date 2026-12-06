@@ -58,7 +58,7 @@ import {Connection} from './connection'
       display: flex;
       gap: 1rem;
     }
-  `,
+  `
 })
 export class ConnectPage {
   // The `oidc-provider` interaction ID, bound from the route.

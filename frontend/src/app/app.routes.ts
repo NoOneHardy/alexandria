@@ -15,7 +15,7 @@ export const routes: Routes = [
   {
     path: 'connect/:uid',
     component: ConnectPage,
-    title: 'Connect an Agent · Alexandria',
+    title: 'Connect an Agent · Alexandria'
   },
   {
     path: '',

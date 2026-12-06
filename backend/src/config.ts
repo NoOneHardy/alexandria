@@ -21,12 +21,12 @@ const commonSettingsSchema = z.object({
     if (jwk === undefined) {
       context.addIssue({
         code: 'custom',
-        message: 'Expected a base64-encoded PEM RSA private key',
+        message: 'Expected a base64-encoded PEM RSA private key'
       })
       return z.NEVER
     }
     return jwk
-  }),
+  })
 })
 
 const authProviderSchema = z.discriminatedUnion('AUTH_PROVIDER', [

@@ -4,7 +4,7 @@ import {parseConfig} from './config.ts'
 
 function encodedPrivateKey(key: KeyObject): string {
   return Buffer.from(key.export({type: 'pkcs8', format: 'pem'})).toString(
-    'base64',
+    'base64'
   )
 }
 
@@ -17,7 +17,7 @@ const validEnv = {
   GITHUB_CLIENT_ID: 'Ov23liExampleClientId',
   GITHUB_CLIENT_SECRET: 'example-client-secret',
   COOKIE_SECRET: 'x'.repeat(32),
-  OIDC_SIGNING_KEY: encodedPrivateKey(rsaKey),
+  OIDC_SIGNING_KEY: encodedPrivateKey(rsaKey)
 }
 
 describe('parseConfig', () => {
@@ -29,13 +29,13 @@ describe('parseConfig', () => {
 
   it('requires a database path, a public base URL, an allow list, a cookie secret and a signing key', () => {
     expect(() => parseConfig({})).toThrow(
-      /Invalid configuration:[\s\S]*DATABASE_PATH[\s\S]*PUBLIC_BASE_URL[\s\S]*ALLOWED_GITHUB_IDS[\s\S]*COOKIE_SECRET[\s\S]*OIDC_SIGNING_KEY/,
+      /Invalid configuration:[\s\S]*DATABASE_PATH[\s\S]*PUBLIC_BASE_URL[\s\S]*ALLOWED_GITHUB_IDS[\s\S]*COOKIE_SECRET[\s\S]*OIDC_SIGNING_KEY/
     )
   })
 
   it('rejects a cookie secret shorter than 32 characters', () => {
     expect(() =>
-      parseConfig({...validEnv, COOKIE_SECRET: 'x'.repeat(31)}),
+      parseConfig({...validEnv, COOKIE_SECRET: 'x'.repeat(31)})
     ).toThrow(/Invalid configuration:[\s\S]*COOKIE_SECRET/)
   })
 
@@ -44,7 +44,7 @@ describe('parseConfig', () => {
 
     expect(OIDC_SIGNING_KEY).toMatchObject({
       kty: 'RSA',
-      n: rsaKey.export({format: 'jwk'}).n,
+      n: rsaKey.export({format: 'jwk'}).n
     })
     expect(OIDC_SIGNING_KEY).toHaveProperty('d')
   })
@@ -56,19 +56,19 @@ describe('parseConfig', () => {
       Buffer.from(
         generateKeyPairSync('rsa', {modulusLength: 2048}).publicKey.export({
           type: 'spki',
-          format: 'pem',
-        }),
-      ).toString('base64'),
+          format: 'pem'
+        })
+      ).toString('base64')
     ],
     [
       'an EC key',
       encodedPrivateKey(
-        generateKeyPairSync('ec', {namedCurve: 'P-256'}).privateKey,
-      ),
-    ],
+        generateKeyPairSync('ec', {namedCurve: 'P-256'}).privateKey
+      )
+    ]
   ])('rejects %s as the signing key', (_description, key) => {
     expect(() => parseConfig({...validEnv, OIDC_SIGNING_KEY: key})).toThrow(
-      /Invalid configuration:[\s\S]*OIDC_SIGNING_KEY/,
+      /Invalid configuration:[\s\S]*OIDC_SIGNING_KEY/
     )
   })
 

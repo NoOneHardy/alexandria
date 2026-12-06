@@ -5,7 +5,7 @@ import type {AuthorizationServer} from '../modules/auth/index.ts'
 
 export function registerOauthRoutes(
   app: FastifyInstance,
-  authorizationServer: AuthorizationServer,
+  authorizationServer: AuthorizationServer
 ): void {
   // Mounted without a prefix: middie strips a mount prefix from the URL, which
   // would put the metadata under /.well-known out of reach.
@@ -19,12 +19,12 @@ export function registerOauthRoutes(
 
   for (const url of [
     '/.well-known/oauth-protected-resource',
-    '/.well-known/oauth-protected-resource/mcp',
+    '/.well-known/oauth-protected-resource/mcp'
   ]) {
     app.get(
       url,
       (): ProtectedResourceMetadata =>
-        authorizationServer.protectedResourceMetadata,
+        authorizationServer.protectedResourceMetadata
     )
   }
 }

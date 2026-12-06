@@ -5,7 +5,7 @@ export const protectedResourceMetadataSchema = z.object({
   resource: z.url(),
   authorization_servers: z.array(z.url()),
   scopes_supported: z.array(z.string()),
-  bearer_methods_supported: z.array(z.string()),
+  bearer_methods_supported: z.array(z.string())
 })
 
 export type ProtectedResourceMetadata = z.infer<
@@ -20,21 +20,21 @@ export const connectInteractionSchema = z.discriminatedUnion('prompt', [
     /** The Agent's registered name, as its Contributions will carry it. */
     agentName: z.string(),
     /** The host the Agent's redirect URI sends the person back to. */
-    redirectHost: z.string(),
-  }),
+    redirectHost: z.string()
+  })
 ])
 
 export type ConnectInteraction = z.infer<typeof connectInteractionSchema>
 
 export const consentDecisionSchema = z.object({
-  decision: z.enum(['allow', 'deny']),
+  decision: z.enum(['allow', 'deny'])
 })
 
 export type ConsentDecision = z.infer<typeof consentDecisionSchema>
 
 /** Where the browser goes next to continue the authorization. */
 export const connectRedirectSchema = z.object({
-  redirectTo: z.string(),
+  redirectTo: z.string()
 })
 
 export type ConnectRedirect = z.infer<typeof connectRedirectSchema>

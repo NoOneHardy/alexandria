@@ -5,11 +5,11 @@ import {parseConfig} from './config.ts'
 
 /** The signing key every test app is configured with. */
 export const testSigningKey = generateKeyPairSync('rsa', {
-  modulusLength: 2048,
+  modulusLength: 2048
 }).privateKey
 
 const encodedTestSigningKey = Buffer.from(
-  testSigningKey.export({type: 'pkcs8', format: 'pem'}),
+  testSigningKey.export({type: 'pkcs8', format: 'pem'})
 ).toString('base64')
 
 export function buildTestApp(
@@ -25,7 +25,7 @@ export function buildTestApp(
       AUTH_PROVIDER: 'fake',
       COOKIE_SECRET: 'test-cookie-secret-that-is-long-enough',
       OIDC_SIGNING_KEY: encodedTestSigningKey,
-      ...env,
+      ...env
     }),
     options
   )

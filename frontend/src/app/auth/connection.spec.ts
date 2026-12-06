@@ -1,7 +1,7 @@
 import {provideHttpClient} from '@angular/common/http'
 import {
   HttpTestingController,
-  provideHttpClientTesting,
+  provideHttpClientTesting
 } from '@angular/common/http/testing'
 import {TestBed} from '@angular/core/testing'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
@@ -18,8 +18,8 @@ describe('Connection', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        {provide: Navigation, useValue: {navigate}},
-      ],
+        {provide: Navigation, useValue: {navigate}}
+      ]
     })
     connection = TestBed.inject(Connection)
     http = TestBed.inject(HttpTestingController)
@@ -50,14 +50,14 @@ describe('Connection', () => {
     answer('/connect/uid-2/api/interaction', {
       prompt: 'consent',
       agentName: 'Claude',
-      redirectHost: 'claude.ai',
+      redirectHost: 'claude.ai'
     })
     await started
 
     expect(connection.state()).toEqual({
       step: 'consent',
       agentName: 'Claude',
-      redirectHost: 'claude.ai',
+      redirectHost: 'claude.ai'
     })
     expect(navigate).not.toHaveBeenCalled()
   })
@@ -73,7 +73,7 @@ describe('Connection', () => {
       expect(request.request.method).toBe('POST')
       expect(request.request.body).toEqual({decision})
       expect(navigate).toHaveBeenCalledWith('/oauth/authorize/uid-2')
-    },
+    }
   )
 
   it('reports an authorization that expired or belongs to another browser', async () => {
@@ -81,7 +81,7 @@ describe('Connection', () => {
     answer(
       '/connect/gone/api/interaction',
       {type: 'about:blank', title: 'Authorization not found', status: 400},
-      400,
+      400
     )
     await started
 

@@ -16,7 +16,7 @@ describe('the authorization server metadata', () => {
   it('describes the server at the RFC 8414 location', async () => {
     const response = await app.inject({
       method: 'GET',
-      url: '/.well-known/oauth-authorization-server',
+      url: '/.well-known/oauth-authorization-server'
     })
 
     expect(response.statusCode).toBe(200)
@@ -30,7 +30,7 @@ describe('the authorization server metadata', () => {
       jwks_uri: 'http://localhost:8080/oauth/jwks',
       response_types_supported: ['code'],
       code_challenge_methods_supported: ['S256'],
-      scopes_supported: ['mcp'],
+      scopes_supported: ['mcp']
     })
     expect(metadata).not.toHaveProperty('dpop_signing_alg_values_supported')
     expect(metadata).not.toHaveProperty('userinfo_endpoint')
@@ -44,14 +44,14 @@ describe('the authorization server metadata', () => {
     expect(keys).toHaveLength(1)
     expect(keys[0]).toMatchObject({
       kty: 'RSA',
-      n: testSigningKey.export({format: 'jwk'}).n,
+      n: testSigningKey.export({format: 'jwk'}).n
     })
     expect(keys[0]).not.toHaveProperty('d')
   })
 
   it.each([
     '/.well-known/oauth-protected-resource',
-    '/.well-known/oauth-protected-resource/mcp',
+    '/.well-known/oauth-protected-resource/mcp'
   ])(
     'describes the MCP endpoint as a protected resource at %s',
     async (url) => {
@@ -62,8 +62,8 @@ describe('the authorization server metadata', () => {
         resource: 'http://localhost:8080/mcp',
         authorization_servers: ['http://localhost:8080'],
         scopes_supported: ['mcp'],
-        bearer_methods_supported: ['header'],
+        bearer_methods_supported: ['header']
       })
-    },
+    }
   )
 })

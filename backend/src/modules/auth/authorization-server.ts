@@ -3,13 +3,13 @@ import type {IncomingMessage, ServerResponse} from 'node:http'
 import type {
   ConnectInteraction,
   ConsentDecision,
-  ProtectedResourceMetadata,
+  ProtectedResourceMetadata
 } from '@alexandria/common/oauth'
 import {and, desc, eq, gt} from 'drizzle-orm'
 import Provider, {
   errors,
   interactionPolicy,
-  type KoaContextWithOIDC,
+  type KoaContextWithOIDC
 } from 'oidc-provider'
 import type {Database} from '../../db/database.ts'
 import {oidcModels} from '../../db/schema.ts'
@@ -71,7 +71,7 @@ export interface AuthorizationServer {
   logIn(
     http: RawHttp,
     uid: string,
-    webSessionToken: string | undefined,
+    webSessionToken: string | undefined
   ): Promise<string>
   /**
    * Records the person's consent decision and returns the URL that resumes the
@@ -82,7 +82,7 @@ export interface AuthorizationServer {
   decide(
     http: RawHttp,
     uid: string,
-    decision: ConsentDecision['decision'],
+    decision: ConsentDecision['decision']
   ): Promise<string>
 }
 
@@ -101,7 +101,7 @@ export function createAuthorizationServer({
   publicBaseUrl,
   cookieSecret,
   signingKey,
-  webSessionCookieName,
+  webSessionCookieName
 }: AuthorizationServerOptions): AuthorizationServer {
   const publicUrl = new URL(publicBaseUrl)
   const mcpResource = `${publicBaseUrl}/mcp`
@@ -115,8 +115,8 @@ export function createAuthorizationServer({
       (ctx) =>
         webSessionAccountId(ctx) === ctx.oidc.session?.accountId
           ? interactionPolicy.Check.NO_NEED_TO_PROMPT
-          : interactionPolicy.Check.REQUEST_PROMPT,
-    ),
+          : interactionPolicy.Check.REQUEST_PROMPT
+    )
   )
   // oidc-provider always supports `openid`. The login checks run on every
   // authorization request, so refusing it here means no ID token is issued.
@@ -129,12 +129,12 @@ export function createAuthorizationServer({
         if (typeof scope === 'string' && scope.split(' ').includes('openid')) {
           throw new errors.InvalidScope(
             'only the mcp scope is supported',
-            'openid',
+            'openid'
           )
         }
         return interactionPolicy.Check.NO_NEED_TO_PROMPT
-      },
-    ),
+      }
+    )
   )
 
   function webSessionAccountId(ctx: KoaContextWithOIDC): string | undefined {
@@ -151,8 +151,8 @@ export function createAuthorizationServer({
           eq(oidcModels.model, 'Grant'),
           eq(oidcModels.clientId, clientId),
           eq(oidcModels.accountId, accountId),
-          gt(oidcModels.expiresAt, new Date()),
-        ),
+          gt(oidcModels.expiresAt, new Date())
+        )
       )
       .orderBy(desc(oidcModels.expiresAt))
       .get()
@@ -176,7 +176,7 @@ export function createAuthorizationServer({
       code_verification: '/oauth/device',
       device_authorization: '/oauth/device/auth',
       backchannel_authentication: '/oauth/backchannel',
-      challenge: '/oauth/challenge',
+      challenge: '/oauth/challenge'
     },
     // `mcp` is a scope of the /mcp resource only, never an OpenID scope.
     scopes: [],
@@ -188,7 +188,7 @@ export function createAuthorizationServer({
       revocation: {
         enabled: true,
         allowedPolicy: (_ctx, client, token) =>
-          token.clientId === client.clientId,
+          token.clientId === client.clientId
       },
       dPoP: {enabled: false},
       userinfo: {enabled: false},
@@ -205,15 +205,15 @@ export function createAuthorizationServer({
           return {
             scope: mcpScope,
             accessTokenFormat: 'opaque',
-            accessTokenTTL: accessTokenLifetime,
+            accessTokenTTL: accessTokenLifetime
           }
-        },
-      },
+        }
+      }
     },
     clientDefaults: {
       grant_types: ['authorization_code', 'refresh_token'],
       response_types: ['code'],
-      token_endpoint_auth_method: 'none',
+      token_endpoint_auth_method: 'none'
     },
     extraClientMetadata: {
       // Not a real property: its validator runs on every registration and
@@ -227,7 +227,7 @@ export function createAuthorizationServer({
         ) {
           metadata.grant_types = [...grantTypes, 'refresh_token']
         }
-      },
+      }
     },
     issueRefreshToken: (_ctx, client) =>
       client.grantTypeAllowed('refresh_token'),
@@ -241,11 +241,11 @@ export function createAuthorizationServer({
       RefreshToken: refreshTokenLifetime,
       Grant: grantLifetime,
       Interaction: interactionLifetime,
-      Session: oidcSessionLifetime,
+      Session: oidcSessionLifetime
     },
     interactions: {
       policy,
-      url: (_ctx, interaction) => `/connect/${interaction.uid}`,
+      url: (_ctx, interaction) => `/connect/${interaction.uid}`
     },
     findAccount: (_ctx, accountId) =>
       auth.findAllowedAccount(accountId) === undefined
@@ -264,7 +264,7 @@ export function createAuthorizationServer({
       return grantId === null
         ? undefined
         : ctx.oidc.provider.Grant.find(grantId)
-    },
+    }
   })
   provider.proxy = true
   provider.use(async (ctx, next) => {
@@ -285,14 +285,14 @@ export function createAuthorizationServer({
       if (error instanceof errors.SessionNotFound) {
         throw new InteractionNotFoundError(
           'This authorization expired or was started in another browser',
-          {cause: error},
+          {cause: error}
         )
       }
       throw error
     }
     if (interaction.uid !== uid) {
       throw new InteractionNotFoundError(
-        'This authorization was started in another browser',
+        'This authorization was started in another browser'
       )
     }
     return interaction
@@ -319,7 +319,7 @@ export function createAuthorizationServer({
       resource: mcpResource,
       authorization_servers: [publicBaseUrl],
       scopes_supported: [mcpScope],
-      bearer_methods_supported: ['header'],
+      bearer_methods_supported: ['header']
     },
 
     async interaction(http, uid) {
@@ -328,12 +328,12 @@ export function createAuthorizationServer({
         return {prompt: 'login'}
       }
       const client = await provider.Client.find(
-        String(interaction.params['client_id']),
+        String(interaction.params['client_id'])
       )
       return {
         prompt: 'consent',
         agentName: client?.clientName ?? unnamedAgent,
-        redirectHost: new URL(String(interaction.params['redirect_uri'])).host,
+        redirectHost: new URL(String(interaction.params['redirect_uri'])).host
       }
     },
 
@@ -347,7 +347,7 @@ export function createAuthorizationServer({
         http.req,
         http.res,
         {login: {accountId: session.actor.accountId}},
-        {mergeWithLastSubmission: false},
+        {mergeWithLastSubmission: false}
       )
     },
 
@@ -363,9 +363,9 @@ export function createAuthorizationServer({
           http.res,
           {
             error: 'access_denied',
-            error_description: 'The person denied the Agent access',
+            error_description: 'The person denied the Agent access'
           },
-          {mergeWithLastSubmission: false},
+          {mergeWithLastSubmission: false}
         )
       }
       const grant =
@@ -374,7 +374,7 @@ export function createAuthorizationServer({
           : await provider.Grant.find(interaction.grantId)) ??
         new provider.Grant({
           accountId,
-          clientId: String(interaction.params['client_id']),
+          clientId: String(interaction.params['client_id'])
         })
       const missing = interaction.prompt.details['missingResourceScopes']
       if (isRecord(missing)) {
@@ -387,9 +387,9 @@ export function createAuthorizationServer({
         http.req,
         http.res,
         {consent: {grantId}},
-        {mergeWithLastSubmission: true},
+        {mergeWithLastSubmission: true}
       )
-    },
+    }
   }
 }
 

@@ -4,7 +4,7 @@ import {
   primaryKey,
   sqliteTable,
   text,
-  uniqueIndex,
+  uniqueIndex
 } from 'drizzle-orm/sqlite-core'
 
 export const accounts = sqliteTable(
@@ -53,7 +53,7 @@ export const oidcModels = sqliteTable(
     clientId: text('client_id'),
     accountId: text('account_id'),
     expiresAt: integer('expires_at', {mode: 'timestamp_ms'}),
-    consumedAt: integer('consumed_at', {mode: 'timestamp_ms'}),
+    consumedAt: integer('consumed_at', {mode: 'timestamp_ms'})
   },
   (table) => [
     primaryKey({columns: [table.model, table.id]}),
@@ -62,8 +62,8 @@ export const oidcModels = sqliteTable(
     index('oidc_models_client_account_index').on(
       table.model,
       table.clientId,
-      table.accountId,
+      table.accountId
     ),
-    index('oidc_models_expires_at_index').on(table.expiresAt),
-  ],
+    index('oidc_models_expires_at_index').on(table.expiresAt)
+  ]
 )

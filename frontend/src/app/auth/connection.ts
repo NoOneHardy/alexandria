@@ -4,7 +4,7 @@ import {
   type ConnectInteraction,
   type ConsentDecision,
   connectInteractionSchema,
-  connectRedirectSchema,
+  connectRedirectSchema
 } from '@alexandria/common/oauth'
 import {firstValueFrom} from 'rxjs'
 
@@ -37,13 +37,13 @@ export class Connection {
     this.current.set({step: 'loading'})
     try {
       const interaction = connectInteractionSchema.parse(
-        await firstValueFrom(this.http.get(`${apiPath(uid)}/interaction`)),
+        await firstValueFrom(this.http.get(`${apiPath(uid)}/interaction`))
       )
       if (interaction.prompt === 'consent') {
         this.current.set({
           step: 'consent',
           agentName: interaction.agentName,
-          redirectHost: interaction.redirectHost,
+          redirectHost: interaction.redirectHost
         })
         return
       }
@@ -55,7 +55,7 @@ export class Connection {
 
   async decide(
     uid: string,
-    decision: ConsentDecision['decision'],
+    decision: ConsentDecision['decision']
   ): Promise<void> {
     try {
       await this.leaveThrough(`${apiPath(uid)}/consent`, {decision})
@@ -66,7 +66,7 @@ export class Connection {
 
   private async leaveThrough(url: string, body: object | null): Promise<void> {
     const {redirectTo} = connectRedirectSchema.parse(
-      await firstValueFrom(this.http.post(url, body)),
+      await firstValueFrom(this.http.post(url, body))
     )
     this.current.set({step: 'leaving'})
     this.navigation.navigate(redirectTo)

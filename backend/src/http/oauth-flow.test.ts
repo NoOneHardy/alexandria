@@ -1,7 +1,7 @@
 import {
   connectInteractionSchema,
   connectRedirectSchema,
-  type ConnectInteraction,
+  type ConnectInteraction
 } from '@alexandria/common/oauth'
 import type {FastifyInstance} from 'fastify'
 import {afterEach, describe, expect, it, vi} from 'vitest'
@@ -12,7 +12,7 @@ import {
   createBrowser,
   exchangeCode,
   type RegisteredClient,
-  registerClient,
+  registerClient
 } from '../test-browser.ts'
 
 const claudeCallback = 'https://claude.ai/api/mcp/auth_callback'
@@ -27,8 +27,8 @@ afterEach(async () => {
 async function register(
   metadata: Record<string, unknown> = {
     client_name: 'Claude',
-    redirect_uris: [claudeCallback],
-  },
+    redirect_uris: [claudeCallback]
+  }
 ): Promise<RegisteredClient> {
   const response = await registerClient(app, metadata)
   expect(response.statusCode).toBe(201)
@@ -38,13 +38,13 @@ async function register(
 async function logInOnTheWeb(
   browser: Browser,
   id = '1',
-  name = 'Ada',
+  name = 'Ada'
 ): Promise<void> {
   await submitFakeLogin(
     browser,
     await startWebLogin(browser, '/api/auth/login'),
     id,
-    name,
+    name
   )
 }
 
@@ -57,7 +57,7 @@ async function submitFakeLogin(
   browser: Browser,
   fakePage: URL,
   id: string,
-  name = '',
+  name = ''
 ) {
   const page = await browser.request(fakePage.href)
   expect(page.statusCode).toBe(200)
@@ -65,8 +65,8 @@ async function submitFakeLogin(
     `/api/auth/callback?${new URLSearchParams({
       state: fakePage.searchParams.get('state') ?? '',
       id,
-      name,
-    }).toString()}`,
+      name
+    }).toString()}`
   )
 }
 
@@ -89,17 +89,17 @@ async function connect(
   authorizationUrl: string,
   {
     decision = 'allow',
-    fakeLogin,
-  }: {decision?: 'allow' | 'deny'; fakeLogin?: string} = {},
+    fakeLogin
+  }: {decision?: 'allow' | 'deny'; fakeLogin?: string} = {}
 ): Promise<Connection> {
   const prompts: ConnectInteraction[] = []
   let next = await browser.follow(
     await browser.request(authorizationUrl),
-    leavesTheApp,
+    leavesTheApp
   )
   while (next.pathname.startsWith('/connect/')) {
     const interaction = await browser.request(
-      `${next.pathname}/api/interaction`,
+      `${next.pathname}/api/interaction`
     )
     expect(interaction.statusCode).toBe(200)
     const prompt = connectInteractionSchema.parse(interaction.json())
@@ -109,12 +109,12 @@ async function connect(
         ? await browser.request(`${next.pathname}/api/login`, {method: 'POST'})
         : await browser.request(`${next.pathname}/api/consent`, {
             method: 'POST',
-            json: {decision},
+            json: {decision}
           })
     expect(answer.statusCode).toBe(200)
     const redirect = new URL(
       connectRedirectSchema.parse(answer.json()).redirectTo,
-      'http://localhost:8080',
+      'http://localhost:8080'
     )
     if (redirect.pathname === '/api/auth/login') {
       if (fakeLogin === undefined) {
@@ -124,15 +124,15 @@ async function connect(
         await submitFakeLogin(
           browser,
           await startWebLogin(browser, redirect.href),
-          fakeLogin,
+          fakeLogin
         ),
-        leavesTheApp,
+        leavesTheApp
       )
       continue
     }
     next = await browser.follow(
       await browser.request(redirect.href),
-      leavesTheApp,
+      leavesTheApp
     )
   }
   return {prompts, leftFor: next}
@@ -150,7 +150,7 @@ describe('dynamic client registration', () => {
 
     const response = await registerClient(app, {
       redirect_uris: ['http://localhost:33418/callback'],
-      grant_types: ['authorization_code'],
+      grant_types: ['authorization_code']
     })
 
     expect(response.statusCode).toBe(201)
@@ -174,12 +174,12 @@ describe('authorizing an MCP client', () => {
       app,
       client,
       codeFrom(connection),
-      request.codeVerifier,
+      request.codeVerifier
     )
 
     expect(connection.prompts).toEqual([
       {prompt: 'login'},
-      {prompt: 'consent', agentName: 'Claude', redirectHost: 'claude.ai'},
+      {prompt: 'consent', agentName: 'Claude', redirectHost: 'claude.ai'}
     ])
     expect(token.statusCode).toBe(200)
     const {access_token, refresh_token, ...rest} =
@@ -201,7 +201,7 @@ describe('authorizing an MCP client', () => {
     expect(connection.prompts.map(({prompt}) => prompt)).toEqual([
       'login',
       'login',
-      'consent',
+      'consent'
     ])
     expect(
       (
@@ -209,16 +209,16 @@ describe('authorizing an MCP client', () => {
           app,
           client,
           codeFrom(connection),
-          request.codeVerifier,
+          request.codeVerifier
         )
-      ).statusCode,
+      ).statusCode
     ).toBe(200)
   })
 
   it('names a client registered without a name an unnamed agent', async () => {
     app = buildTestApp()
     const client = await register({
-      redirect_uris: ['http://127.0.0.1:33418/callback'],
+      redirect_uris: ['http://127.0.0.1:33418/callback']
     })
     const browser = createBrowser(app)
     await logInOnTheWeb(browser)
@@ -228,7 +228,7 @@ describe('authorizing an MCP client', () => {
     expect(prompts).toContainEqual({
       prompt: 'consent',
       agentName: 'Unnamed agent',
-      redirectHost: '127.0.0.1:33418',
+      redirectHost: '127.0.0.1:33418'
     })
   })
 
@@ -238,24 +238,24 @@ describe('authorizing an MCP client', () => {
     const browser = createBrowser(app)
     const first = await browser.follow(
       await browser.request(authorizationRequest(client).url),
-      leavesTheApp,
+      leavesTheApp
     )
     const login = await browser.request(`${first.pathname}/api/login`, {
-      method: 'POST',
+      method: 'POST'
     })
     const fakePage = await startWebLogin(
       browser,
-      connectRedirectSchema.parse(login.json()).redirectTo,
+      connectRedirectSchema.parse(login.json()).redirectTo
     )
 
     const callback = await submitFakeLogin(browser, fakePage, '2')
     const stillLogin = await browser.request(`${first.pathname}/api/login`, {
-      method: 'POST',
+      method: 'POST'
     })
 
     expect(callback.headers.location).toBe('/not-allowed')
     expect(connectRedirectSchema.parse(stillLogin.json()).redirectTo).toMatch(
-      /^\/api\/auth\/login\?/,
+      /^\/api\/auth\/login\?/
     )
   })
 
@@ -263,7 +263,7 @@ describe('authorizing an MCP client', () => {
     app = buildTestApp()
     const client = await register()
     await connect(createBrowser(app), authorizationRequest(client).url, {
-      fakeLogin: '1',
+      fakeLogin: '1'
     })
 
     const laterBrowser = createBrowser(app)
@@ -287,7 +287,7 @@ describe('authorizing an MCP client', () => {
 
     expect(second.prompts.map(({prompt}) => prompt)).toEqual([
       'login',
-      'consent',
+      'consent'
     ])
     expect(codeFrom(second)).not.toBe('')
   })
@@ -299,7 +299,7 @@ describe('authorizing an MCP client', () => {
     await logInOnTheWeb(browser)
 
     const {leftFor} = await connect(browser, authorizationRequest(client).url, {
-      decision: 'deny',
+      decision: 'deny'
     })
 
     expect(leftFor.origin + leftFor.pathname).toBe(claudeCallback)
@@ -314,30 +314,30 @@ describe('authorizing an MCP client', () => {
     await logInOnTheWeb(browser)
     const first = await browser.follow(
       await browser.request(authorizationRequest(client).url),
-      leavesTheApp,
+      leavesTheApp
     )
     const login = await browser.request(`${first.pathname}/api/login`, {
-      method: 'POST',
+      method: 'POST'
     })
     const consentPage = await browser.follow(
       await browser.request(
-        connectRedirectSchema.parse(login.json()).redirectTo,
+        connectRedirectSchema.parse(login.json()).redirectTo
       ),
-      leavesTheApp,
+      leavesTheApp
     )
 
     const forged = await app.inject({
       method: 'POST',
       url: `${consentPage.pathname}/api/consent`,
-      payload: {decision: 'allow'},
+      payload: {decision: 'allow'}
     })
     const stillAsking = await browser.request(
-      `${consentPage.pathname}/api/interaction`,
+      `${consentPage.pathname}/api/interaction`
     )
 
     expect(forged.statusCode).toBe(400)
     expect(forged.headers['content-type']).toMatch(
-      /^application\/problem\+json/,
+      /^application\/problem\+json/
     )
     expect(stillAsking.json()).toMatchObject({prompt: 'consent'})
   })
@@ -348,7 +348,7 @@ describe('authorizing an MCP client', () => {
     const browser = createBrowser(app)
     const first = await browser.follow(
       await browser.request(authorizationRequest(client).url),
-      leavesTheApp,
+      leavesTheApp
     )
 
     const response = await browser.request(`/connect/other-uid/api/interaction`)
@@ -361,14 +361,14 @@ describe('authorizing an MCP client', () => {
 
 describe('the authorization request', () => {
   async function authorizeError(
-    parameters: Record<string, string>,
+    parameters: Record<string, string>
   ): Promise<URL> {
     const client = await register()
     const browser = createBrowser(app)
     await logInOnTheWeb(browser)
     const {leftFor} = await connect(
       browser,
-      authorizationRequest(client, parameters).url,
+      authorizationRequest(client, parameters).url
     )
     return leftFor
   }
@@ -378,7 +378,7 @@ describe('the authorization request', () => {
 
     const leftFor = await authorizeError({
       code_challenge: '',
-      code_challenge_method: '',
+      code_challenge_method: ''
     })
 
     expect(leftFor.searchParams.get('error')).toBe('invalid_request')
@@ -404,7 +404,7 @@ describe('the authorization request', () => {
     app = buildTestApp()
 
     const leftFor = await authorizeError({
-      resource: 'https://evil.example/mcp',
+      resource: 'https://evil.example/mcp'
     })
 
     expect(leftFor.searchParams.get('error')).toBe('invalid_target')
@@ -417,8 +417,8 @@ describe('the authorization request', () => {
     const response = await app.inject({
       method: 'GET',
       url: authorizationRequest(client, {
-        redirect_uri: 'https://evil.example/callback',
-      }).url,
+        redirect_uri: 'https://evil.example/callback'
+      }).url
     })
 
     expect(response.statusCode).toBe(400)
@@ -468,7 +468,7 @@ describe('the authorization code', () => {
       app,
       client,
       code,
-      'wrong-verifier'.repeat(4),
+      'wrong-verifier'.repeat(4)
     )
 
     expect(response.statusCode).toBe(400)

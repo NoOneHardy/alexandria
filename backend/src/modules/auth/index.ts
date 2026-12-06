@@ -10,7 +10,7 @@ import type {UpstreamProvider} from './upstream-provider.ts'
 export {
   createAuthorizationServer,
   InteractionNotFoundError,
-  type AuthorizationServer,
+  type AuthorizationServer
 } from './authorization-server.ts'
 export {
   createFakeUpstreamProvider,

@@ -5,7 +5,7 @@ import {openDatabase} from './db/database.ts'
 import {registerAuthRoutes} from './http/auth-routes.ts'
 import {
   registerAuthentication,
-  sessionCookieName,
+  sessionCookieName
 } from './http/authentication.ts'
 import {registerConnectRoutes} from './http/connect-routes.ts'
 import {registerFakeLoginPageRoutes} from './http/fake-login-page-routes.ts'
@@ -57,7 +57,7 @@ export function buildApp(
     publicBaseUrl: config.PUBLIC_BASE_URL,
     cookieSecret: config.COOKIE_SECRET,
     signingKey: config.OIDC_SIGNING_KEY,
-    webSessionCookieName: sessionCookieName,
+    webSessionCookieName: sessionCookieName
   })
   const cookieOptions = {
     secure: new URL(config.PUBLIC_BASE_URL).protocol === 'https:'

@@ -8,8 +8,8 @@ async function authorizationUrl(request: APIRequestContext): Promise<string> {
     data: {
       client_name: 'E2E Agent',
       redirect_uris: [redirectUri],
-      token_endpoint_auth_method: 'none',
-    },
+      token_endpoint_auth_method: 'none'
+    }
   })
   expect(registration.status()).toBe(201)
   const {client_id} = (await registration.json()) as {client_id: string}
@@ -23,14 +23,14 @@ async function authorizationUrl(request: APIRequestContext): Promise<string> {
       .update(randomBytes(32).toString('base64url'))
       .digest('base64url'),
     code_challenge_method: 'S256',
-    resource: 'http://localhost:8080/mcp',
+    resource: 'http://localhost:8080/mcp'
   })
   return `/oauth/authorize?${query.toString()}`
 }
 
 test('a person logs in and allows an Agent to connect', async ({
   page,
-  request,
+  request
 }) => {
   await page.goto(await authorizationUrl(request))
 
@@ -39,7 +39,7 @@ test('a person logs in and allows an Agent to connect', async ({
   await page.getByRole('button', {name: 'Log in'}).click()
 
   await expect(
-    page.getByRole('heading', {name: 'Connect E2E Agent?'}),
+    page.getByRole('heading', {name: 'Connect E2E Agent?'})
   ).toBeVisible()
   await expect(page.getByText('localhost:8080', {exact: true})).toBeVisible()
   await page.getByRole('button', {name: 'Allow'}).click()
@@ -49,7 +49,7 @@ test('a person logs in and allows an Agent to connect', async ({
 
 test('a person denies an Agent and it gets an error', async ({
   page,
-  request,
+  request
 }) => {
   await page.goto(await authorizationUrl(request))
   await page.getByLabel('GitHub user ID').fill('1')

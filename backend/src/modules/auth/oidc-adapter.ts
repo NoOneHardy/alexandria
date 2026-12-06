@@ -12,11 +12,8 @@ export function createOidcAdapter(db: Database, model: string): Adapter {
         and(
           eq(oidcModels.model, model),
           condition,
-          or(
-            isNull(oidcModels.expiresAt),
-            gt(oidcModels.expiresAt, new Date()),
-          ),
-        ),
+          or(isNull(oidcModels.expiresAt), gt(oidcModels.expiresAt, new Date()))
+        )
       )
       .get()
     if (row === undefined) {
@@ -39,13 +36,13 @@ export function createOidcAdapter(db: Database, model: string): Adapter {
         expiresAt:
           expiresIn === undefined
             ? null
-            : new Date(Date.now() + expiresIn * 1000),
+            : new Date(Date.now() + expiresIn * 1000)
       }
       db.insert(oidcModels)
         .values({model, id, ...row})
         .onConflictDoUpdate({
           target: [oidcModels.model, oidcModels.id],
-          set: row,
+          set: row
         })
         .run()
       return Promise.resolve()
@@ -71,8 +68,8 @@ export function createOidcAdapter(db: Database, model: string): Adapter {
           and(
             eq(oidcModels.model, model),
             eq(oidcModels.id, id),
-            isNull(oidcModels.consumedAt),
-          ),
+            isNull(oidcModels.consumedAt)
+          )
         )
         .run()
       return changes === 1
@@ -90,11 +87,11 @@ export function createOidcAdapter(db: Database, model: string): Adapter {
     revokeByGrantId(grantId) {
       db.delete(oidcModels)
         .where(
-          and(eq(oidcModels.model, model), eq(oidcModels.grantId, grantId)),
+          and(eq(oidcModels.model, model), eq(oidcModels.grantId, grantId))
         )
         .run()
       return Promise.resolve()
-    },
+    }
   }
 }
 

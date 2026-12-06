@@ -1,7 +1,7 @@
 import {
   type ConnectInteraction,
   type ConnectRedirect,
-  consentDecisionSchema,
+  consentDecisionSchema
 } from '@alexandria/common/oauth'
 import type {FastifyInstance} from 'fastify'
 import {z} from 'zod'
@@ -15,15 +15,15 @@ const paramsSchema = z.object({uid: z.string()})
 // authorization has.
 export function registerConnectRoutes(
   app: FastifyInstance,
-  authorizationServer: AuthorizationServer,
+  authorizationServer: AuthorizationServer
 ): void {
   app.get(
     '/connect/:uid/api/interaction',
     (request, reply): Promise<ConnectInteraction> =>
       authorizationServer.interaction(
         {req: request.raw, res: reply.raw},
-        paramsSchema.parse(request.params).uid,
-      ),
+        paramsSchema.parse(request.params).uid
+      )
   )
 
   app.post(
@@ -32,9 +32,9 @@ export function registerConnectRoutes(
       redirectTo: await authorizationServer.logIn(
         {req: request.raw, res: reply.raw},
         paramsSchema.parse(request.params).uid,
-        request.cookies[sessionCookieName],
-      ),
-    }),
+        request.cookies[sessionCookieName]
+      )
+    })
   )
 
   app.post(
@@ -43,8 +43,8 @@ export function registerConnectRoutes(
       redirectTo: await authorizationServer.decide(
         {req: request.raw, res: reply.raw},
         paramsSchema.parse(request.params).uid,
-        consentDecisionSchema.parse(request.body).decision,
-      ),
-    }),
+        consentDecisionSchema.parse(request.body).decision
+      )
+    })
   )
 }
