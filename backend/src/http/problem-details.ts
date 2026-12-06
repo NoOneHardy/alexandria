@@ -4,7 +4,7 @@ import {ZodError} from 'zod'
 import {
   LoginStateInvalidError,
   NotLoggedInError,
-  UpstreamLoginFailedError,
+  UpstreamLoginFailedError
 } from '../modules/auth/index.ts'
 
 export function registerProblemDetails(app: FastifyInstance): void {
@@ -42,18 +42,18 @@ function problemFor(error: unknown): ProblemDetails {
 function problem(
   status: number,
   title: string,
-  detail?: string,
+  detail?: string
 ): ProblemDetails {
   return {
     type: 'about:blank',
     title,
     status,
-    ...(detail === undefined ? {} : {detail}),
+    ...(detail === undefined ? {} : {detail})
   }
 }
 
 function isClientError(
-  error: unknown,
+  error: unknown
 ): error is {statusCode: number; message: string} {
   return (
     error instanceof Error &&

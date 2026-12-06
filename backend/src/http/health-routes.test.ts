@@ -10,7 +10,7 @@ describe('GET /api/health', () => {
 
     expect(response.statusCode).toBe(200)
     expect(healthResponseSchema.parse(response.json())).toEqual({
-      status: 'ok',
+      status: 'ok'
     })
     await app.close()
   })

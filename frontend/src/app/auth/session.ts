@@ -16,7 +16,7 @@ export class Session {
     }
     try {
       const account = accountSchema.parse(
-        await firstValueFrom(this.http.get('/api/me')),
+        await firstValueFrom(this.http.get('/api/me'))
       )
       this.current.set(account)
       return account

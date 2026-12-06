@@ -13,7 +13,7 @@ export class MigrationFailedError extends Error {
 }
 
 const migrationsFolder = fileURLToPath(
-  new URL('../../drizzle', import.meta.url),
+  new URL('../../drizzle', import.meta.url)
 )
 
 export function openDatabase(path: string): Database {
@@ -24,7 +24,7 @@ export function openDatabase(path: string): Database {
     db.$client.close()
     throw new MigrationFailedError(
       `Could not apply database migrations to ${path}: ${rootCauseMessage(error)}`,
-      {cause: error},
+      {cause: error}
     )
   }
   // Foreign keys stay off while migrating, so SQLite table rebuilds in

@@ -2,12 +2,12 @@ import {expect, test} from '@playwright/test'
 import {logInThroughFake} from './log-in.ts'
 
 test('a person logs in, sees their Account and logs out again', async ({
-  page,
+  page
 }) => {
   await page.goto('/')
   await expect(page).toHaveURL('/login?returnTo=%2F')
   await expect(
-    page.getByRole('heading', {name: 'Log in to Alexandria'}),
+    page.getByRole('heading', {name: 'Log in to Alexandria'})
   ).toBeVisible()
 
   await logInThroughFake(page, {name: 'Ada Lovelace'})
@@ -23,7 +23,7 @@ test('a person logs in, sees their Account and logs out again', async ({
 })
 
 test('an Account off the allow list lands on the "not allowed" page', async ({
-  page,
+  page
 }) => {
   await page.goto('/')
 
@@ -35,7 +35,7 @@ test('an Account off the allow list lands on the "not allowed" page', async ({
 })
 
 test('the login page still alerts when the server is unavailable', async ({
-  page,
+  page
 }) => {
   await page.route('**/api/health', (route) => route.fulfill({status: 503}))
 

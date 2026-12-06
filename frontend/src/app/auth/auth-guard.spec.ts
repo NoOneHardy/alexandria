@@ -1,7 +1,7 @@
 import {provideHttpClient} from '@angular/common/http'
 import {
   HttpTestingController,
-  provideHttpClientTesting,
+  provideHttpClientTesting
 } from '@angular/common/http/testing'
 import {TestBed} from '@angular/core/testing'
 import {Router, provideRouter} from '@angular/router'
@@ -16,21 +16,21 @@ describe('authGuard', () => {
         provideHttpClientTesting(),
         provideRouter([
           {path: 'login', children: []},
-          {path: 'ideas/:id', children: [], canActivate: [authGuard]},
-        ]),
-      ],
+          {path: 'ideas/:id', children: [], canActivate: [authGuard]}
+        ])
+      ]
     })
   })
 
   async function navigateAnswering(
     url: string,
     me: object | null,
-    status = 200,
+    status = 200
   ): Promise<string> {
     const router = TestBed.inject(Router)
     const navigation = router.navigateByUrl(url)
     const request = await vi.waitFor(() =>
-      TestBed.inject(HttpTestingController).expectOne('/api/me'),
+      TestBed.inject(HttpTestingController).expectOne('/api/me')
     )
     request.flush(me, {status, statusText: status === 200 ? 'OK' : 'Error'})
     await navigation
@@ -42,14 +42,14 @@ describe('authGuard', () => {
       await navigateAnswering('/ideas/42', {
         id: 'a1',
         displayName: 'Ada',
-        avatarUrl: null,
-      }),
+        avatarUrl: null
+      })
     ).toBe('/ideas/42')
   })
 
   it('sends a logged-out person to login and back to the page asked for', async () => {
     expect(await navigateAnswering('/ideas/42?view=notes', null, 401)).toBe(
-      '/login?returnTo=%2Fideas%2F42%3Fview%3Dnotes',
+      '/login?returnTo=%2Fideas%2F42%3Fview%3Dnotes'
     )
   })
 })

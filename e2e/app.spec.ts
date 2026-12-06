@@ -10,14 +10,14 @@ test.beforeEach(async ({page}) => {
 
 test('the proxy serves the app shell and a healthy backend', async ({page}) => {
   const healthResponse = page.waitForResponse((response) =>
-    response.url().endsWith('/api/health'),
+    response.url().endsWith('/api/health')
   )
 
   await page.reload()
 
   await expect(page).toHaveTitle('Alexandria')
   await expect(
-    page.getByRole('heading', {name: 'Alexandria', level: 1}),
+    page.getByRole('heading', {name: 'Alexandria', level: 1})
   ).toBeVisible()
 
   const health = await healthResponse
@@ -35,10 +35,10 @@ test('the shell alerts when the health check fails', async ({page}) => {
 })
 
 test('the shell alerts when the health response breaks the contract', async ({
-  page,
+  page
 }) => {
   await page.route('**/api/health', (route) =>
-    route.fulfill({json: {status: 'degraded'}}),
+    route.fulfill({json: {status: 'degraded'}})
   )
 
   await page.reload()

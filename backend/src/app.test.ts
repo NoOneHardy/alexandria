@@ -31,7 +31,7 @@ describe('buildApp', () => {
     writeFileSync(databasePath, 'this is not a SQLite database')
 
     expect(() => buildTestApp({DATABASE_PATH: databasePath})).toThrow(
-      /Could not apply database migrations to .*alexandria\.db: file is not a database/,
+      /Could not apply database migrations to .*alexandria\.db: file is not a database/
     )
   })
 })

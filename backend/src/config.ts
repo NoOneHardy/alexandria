@@ -13,16 +13,16 @@ const commonSettingsSchema = z.object({
   ALLOWED_GITHUB_IDS: z
     .string()
     .transform((list) => list.split(',').map((id) => id.trim()))
-    .pipe(z.array(z.string().regex(/^\d+$/, 'Expected a numeric GitHub ID'))),
+    .pipe(z.array(z.string().regex(/^\d+$/, 'Expected a numeric GitHub ID')))
 })
 
 const authProviderSchema = z.discriminatedUnion('AUTH_PROVIDER', [
   z.object({
     AUTH_PROVIDER: z.literal('github').default('github'),
     GITHUB_CLIENT_ID: z.string().trim().min(1),
-    GITHUB_CLIENT_SECRET: z.string().trim().min(1),
+    GITHUB_CLIENT_SECRET: z.string().trim().min(1)
   }),
-  z.object({AUTH_PROVIDER: z.literal('fake')}),
+  z.object({AUTH_PROVIDER: z.literal('fake')})
 ])
 
 const configSchema = commonSettingsSchema.and(authProviderSchema)
@@ -37,7 +37,7 @@ export function parseConfig(env: Record<string, string | undefined>): Config {
   const result = configSchema.safeParse(env)
   if (!result.success) {
     throw new InvalidConfigError(
-      `Invalid configuration:\n${z.prettifyError(result.error)}`,
+      `Invalid configuration:\n${z.prettifyError(result.error)}`
     )
   }
   return result.data

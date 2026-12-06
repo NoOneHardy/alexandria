@@ -28,7 +28,7 @@ function editedFilePath(hookInput: unknown): string | undefined {
 function run(tool: string, args: string[]) {
   return spawnSync(resolve(repoRoot, 'node_modules/.bin', tool), args, {
     cwd: repoRoot,
-    encoding: 'utf8',
+    encoding: 'utf8'
   })
 }
 

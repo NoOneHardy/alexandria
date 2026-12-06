@@ -2,7 +2,7 @@ import {z} from 'zod'
 import type {UpstreamIdentity} from '../accounts/index.ts'
 import {
   UpstreamLoginFailedError,
-  type UpstreamProvider,
+  type UpstreamProvider
 } from './upstream-provider.ts'
 
 export interface GitHubOAuthApp {
@@ -12,29 +12,29 @@ export interface GitHubOAuthApp {
 
 const callbackQuerySchema = z.union([
   z.object({code: z.string().min(1)}),
-  z.object({error: z.string(), error_description: z.string().optional()}),
+  z.object({error: z.string(), error_description: z.string().optional()})
 ])
 
 const accessTokenResponseSchema = z.union([
   z.object({access_token: z.string().min(1)}),
-  z.object({error: z.string(), error_description: z.string().optional()}),
+  z.object({error: z.string(), error_description: z.string().optional()})
 ])
 
 const userSchema = z.object({
   id: z.number().int().positive(),
   login: z.string(),
   name: z.string().nullable(),
-  avatar_url: z.string().nullable(),
+  avatar_url: z.string().nullable()
 })
 
 export function createGitHubUpstreamProvider(
   {clientId, clientSecret}: GitHubOAuthApp,
-  fetch: typeof globalThis.fetch,
+  fetch: typeof globalThis.fetch
 ): UpstreamProvider {
   async function requestJson<T>(
     url: string,
     init: RequestInit,
-    schema: z.ZodType<T>,
+    schema: z.ZodType<T>
   ): Promise<T> {
     let response: Response
     let body: unknown
@@ -43,13 +43,13 @@ export function createGitHubUpstreamProvider(
       body = response.ok ? await response.json() : null
     } catch (error) {
       throw new UpstreamLoginFailedError('GitHub could not be reached', {
-        cause: error,
+        cause: error
       })
     }
     const result = schema.safeParse(body)
     if (!result.success) {
       throw new UpstreamLoginFailedError(
-        `GitHub answered ${url} unexpectedly with ${String(response.status)}`,
+        `GitHub answered ${url} unexpectedly with ${String(response.status)}`
       )
     }
     return result.data
@@ -57,7 +57,7 @@ export function createGitHubUpstreamProvider(
 
   async function exchangeCode(
     code: string,
-    callbackUrl: string,
+    callbackUrl: string
   ): Promise<string> {
     const result = await requestJson(
       'https://github.com/login/oauth/access_token',
@@ -68,14 +68,14 @@ export function createGitHubUpstreamProvider(
           client_id: clientId,
           client_secret: clientSecret,
           code,
-          redirect_uri: callbackUrl,
-        }),
+          redirect_uri: callbackUrl
+        })
       },
-      accessTokenResponseSchema,
+      accessTokenResponseSchema
     )
     if ('error' in result) {
       throw new UpstreamLoginFailedError(
-        `GitHub refused the code: ${result.error_description ?? result.error}`,
+        `GitHub refused the code: ${result.error_description ?? result.error}`
       )
     }
     return result.access_token
@@ -89,17 +89,17 @@ export function createGitHubUpstreamProvider(
           accept: 'application/vnd.github+json',
           authorization: `Bearer ${accessToken}`,
           'user-agent': 'Alexandria',
-          'x-github-api-version': '2022-11-28',
-        },
+          'x-github-api-version': '2022-11-28'
+        }
       },
-      userSchema,
+      userSchema
     )
     return {
       provider: 'github',
       subject: String(user.id),
       login: user.login,
       name: user.name,
-      avatarUrl: user.avatar_url,
+      avatarUrl: user.avatar_url
     }
   }
 
@@ -119,10 +119,10 @@ export function createGitHubUpstreamProvider(
       }
       if ('error' in callback.data) {
         throw new UpstreamLoginFailedError(
-          `GitHub refused the login: ${callback.data.error_description ?? callback.data.error}`,
+          `GitHub refused the login: ${callback.data.error_description ?? callback.data.error}`
         )
       }
       return fetchUser(await exchangeCode(callback.data.code, callbackUrl))
-    },
+    }
   }
 }

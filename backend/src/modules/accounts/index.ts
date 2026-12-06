@@ -36,7 +36,7 @@ export function createAccounts(db: Database): Accounts {
       const name = identity.name?.trim() ?? ''
       const details = {
         displayName: name === '' ? identity.login : name,
-        avatarUrl: identity.avatarUrl,
+        avatarUrl: identity.avatarUrl
       }
       const existing = db
         .select()
@@ -44,8 +44,8 @@ export function createAccounts(db: Database): Accounts {
         .where(
           and(
             eq(accounts.provider, identity.provider),
-            eq(accounts.subject, identity.subject),
-          ),
+            eq(accounts.subject, identity.subject)
+          )
         )
         .get()
       if (existing !== undefined) {
@@ -59,7 +59,7 @@ export function createAccounts(db: Database): Accounts {
         id: randomUUID(),
         provider: identity.provider,
         subject: identity.subject,
-        ...details,
+        ...details
       }
       db.insert(accounts).values(account).run()
       return account
@@ -71,6 +71,6 @@ export function createAccounts(db: Database): Accounts {
         throw new Error(`The actor's Account ${actor.accountId} is gone`)
       }
       return account
-    },
+    }
   }
 }

@@ -9,14 +9,14 @@ export const routes: Routes = [
   {
     path: 'not-allowed',
     component: NotAllowedPage,
-    title: 'Not allowed · Alexandria',
+    title: 'Not allowed · Alexandria'
   },
   {
     path: '',
     component: Shell,
     canActivate: [authGuard],
     title: 'Alexandria',
-    children: [],
+    children: []
   },
-  {path: '**', redirectTo: ''},
+  {path: '**', redirectTo: ''}
 ]

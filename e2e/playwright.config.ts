@@ -6,7 +6,7 @@ export default defineConfig({
   reporter: 'list',
   use: {
     baseURL: 'http://localhost:8080',
-    trace: 'retain-on-failure',
+    trace: 'retain-on-failure'
   },
-  projects: [{name: 'chromium', use: {...devices['Desktop Chrome']}}],
+  projects: [{name: 'chromium', use: {...devices['Desktop Chrome']}}]
 })

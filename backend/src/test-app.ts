@@ -4,7 +4,7 @@ import {parseConfig} from './config.ts'
 
 export function buildTestApp(
   env: Record<string, string | undefined> = {},
-  options: BuildAppOptions = {},
+  options: BuildAppOptions = {}
 ): FastifyInstance {
   return buildApp(
     parseConfig({
@@ -13,9 +13,9 @@ export function buildTestApp(
       PUBLIC_BASE_URL: 'http://localhost:8080',
       ALLOWED_GITHUB_IDS: '1',
       AUTH_PROVIDER: 'fake',
-      ...env,
+      ...env
     }),
-    options,
+    options
   )
 }
 
@@ -27,17 +27,17 @@ interface FakeLogin {
 
 export async function logInThroughFake(
   app: FastifyInstance,
-  {id, name = '', returnTo = '/'}: FakeLogin,
+  {id, name = '', returnTo = '/'}: FakeLogin
 ): Promise<LightMyRequestResponse> {
   const start = await app.inject({
     method: 'GET',
     url: '/api/auth/login',
-    query: {returnTo},
+    query: {returnTo}
   })
   const fakePage = new URL(location(start))
   const page = await app.inject({
     method: 'GET',
-    url: fakePage.pathname + fakePage.search,
+    url: fakePage.pathname + fakePage.search
   })
   if (page.statusCode !== 200) {
     throw new Error(`The fake login page answered ${String(page.statusCode)}`)
@@ -46,7 +46,7 @@ export async function logInThroughFake(
     method: 'GET',
     url: '/api/auth/callback',
     query: {state: fakePage.searchParams.get('state') ?? '', id, name},
-    cookies: loginStateCookie(start),
+    cookies: loginStateCookie(start)
   })
 }
 
@@ -54,7 +54,7 @@ export function loginStateCookie(response: LightMyRequestResponse): {
   alexandria_login_state: string
 } {
   const cookie = response.cookies.find(
-    ({name}) => name === 'alexandria_login_state',
+    ({name}) => name === 'alexandria_login_state'
   )
   if (cookie === undefined) {
     throw new Error('The response set no login state cookie')
@@ -66,7 +66,7 @@ export function location(response: LightMyRequestResponse): string {
   const {location} = response.headers
   if (typeof location !== 'string') {
     throw new Error(
-      `Expected a redirect, got ${String(response.statusCode)}: ${response.body}`,
+      `Expected a redirect, got ${String(response.statusCode)}: ${response.body}`
     )
   }
   return location
@@ -76,7 +76,7 @@ export function sessionCookie(response: LightMyRequestResponse): {
   alexandria_session: string
 } {
   const cookie = response.cookies.find(
-    ({name}) => name === 'alexandria_session',
+    ({name}) => name === 'alexandria_session'
   )
   if (cookie === undefined) {
     throw new Error('The response set no session cookie')
