@@ -1,12 +1,18 @@
-import {createHash, randomBytes} from 'node:crypto'
+import {randomBytes} from 'node:crypto'
 import type {LoginCallbackQuery, LoginQuery} from '@alexandria/common/auth'
 import {and, eq, gt} from 'drizzle-orm'
 import type {Actor} from '../../actor.ts'
 import type {Database} from '../../db/database.ts'
 import {loginStates, webSessions} from '../../db/schema.ts'
 import type {Account, Accounts} from '../accounts/index.ts'
+import {hashToken} from './token-hash.ts'
 import type {UpstreamProvider} from './upstream-provider.ts'
 
+export {
+  createAuthorizationServer,
+  InteractionNotFoundError,
+  type AuthorizationServer
+} from './authorization-server.ts'
 export {
   createFakeUpstreamProvider,
   fakeLoginPagePath
@@ -56,6 +62,7 @@ export interface Auth {
     browserState: string | undefined
   ): Promise<LoginResult>
   resumeWebSession(token: string | undefined): WebSession | null
+  findAllowedAccount(accountId: string): Account | undefined
   /** @throws {NotLoggedInError} when there is no live web session. */
   authenticateWebSession(token: string | undefined): WebSession
   logout(token: string | undefined): void
@@ -169,6 +176,11 @@ export function createAuth({
 
     resumeWebSession,
 
+    findAllowedAccount(accountId) {
+      const account = accounts.findAccount(accountId)
+      return account !== undefined && isAllowed(account) ? account : undefined
+    },
+
     authenticateWebSession(token) {
       const session = resumeWebSession(token)
       if (session === null) {
@@ -189,10 +201,6 @@ export function createAuth({
 
 function webActor(account: Account): Actor {
   return {accountId: account.id, displayName: account.displayName, agent: null}
-}
-
-function hashToken(token: string): string {
-  return createHash('sha256').update(token).digest('hex')
 }
 
 const placeholderOrigin = 'http://alexandria.invalid'

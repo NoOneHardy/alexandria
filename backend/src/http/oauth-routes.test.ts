@@ -1,0 +1,69 @@
+import type {FastifyInstance} from 'fastify'
+import {afterEach, beforeEach, describe, expect, it} from 'vitest'
+import {buildTestApp, testSigningKey} from '../test-app.ts'
+
+describe('the authorization server metadata', () => {
+  let app: FastifyInstance
+
+  beforeEach(() => {
+    app = buildTestApp()
+  })
+
+  afterEach(async () => {
+    await app.close()
+  })
+
+  it('describes the server at the RFC 8414 location', async () => {
+    const response = await app.inject({
+      method: 'GET',
+      url: '/.well-known/oauth-authorization-server'
+    })
+
+    expect(response.statusCode).toBe(200)
+    const metadata: Record<string, unknown> = response.json()
+    expect(metadata).toMatchObject({
+      issuer: 'http://localhost:8080',
+      authorization_endpoint: 'http://localhost:8080/oauth/authorize',
+      token_endpoint: 'http://localhost:8080/oauth/token',
+      registration_endpoint: 'http://localhost:8080/oauth/register',
+      revocation_endpoint: 'http://localhost:8080/oauth/revoke',
+      jwks_uri: 'http://localhost:8080/oauth/jwks',
+      response_types_supported: ['code'],
+      code_challenge_methods_supported: ['S256'],
+      scopes_supported: ['mcp']
+    })
+    expect(metadata).not.toHaveProperty('dpop_signing_alg_values_supported')
+    expect(metadata).not.toHaveProperty('userinfo_endpoint')
+  })
+
+  it('serves only the configured signing key, never development keys', async () => {
+    const response = await app.inject({method: 'GET', url: '/oauth/jwks'})
+
+    expect(response.statusCode).toBe(200)
+    const {keys} = response.json<{keys: {kty: string; n: string}[]}>()
+    expect(keys).toHaveLength(1)
+    expect(keys[0]).toMatchObject({
+      kty: 'RSA',
+      n: testSigningKey.export({format: 'jwk'}).n
+    })
+    expect(keys[0]).not.toHaveProperty('d')
+  })
+
+  it.each([
+    '/.well-known/oauth-protected-resource',
+    '/.well-known/oauth-protected-resource/mcp'
+  ])(
+    'describes the MCP endpoint as a protected resource at %s',
+    async (url) => {
+      const response = await app.inject({method: 'GET', url})
+
+      expect(response.statusCode).toBe(200)
+      expect(response.json()).toEqual({
+        resource: 'http://localhost:8080/mcp',
+        authorization_servers: ['http://localhost:8080'],
+        scopes_supported: ['mcp'],
+        bearer_methods_supported: ['header']
+      })
+    }
+  )
+})
