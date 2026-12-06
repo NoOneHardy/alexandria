@@ -11,6 +11,7 @@ export {
   createFakeUpstreamProvider,
   fakeLoginPagePath,
 } from './fake-upstream-provider.ts'
+export {createGitHubUpstreamProvider} from './github-upstream-provider.ts'
 export {
   UpstreamLoginFailedError,
   type UpstreamProvider,
