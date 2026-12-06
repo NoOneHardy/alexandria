@@ -26,11 +26,13 @@ export const connectInteractionSchema = z.discriminatedUnion('prompt', [
 
 export type ConnectInteraction = z.infer<typeof connectInteractionSchema>
 
-export const consentDecisionSchema = z.object({
-  decision: z.enum(['allow', 'deny'])
-})
+export const consentChoiceSchema = z.enum(['allow', 'deny'])
 
-export type ConsentDecision = z.infer<typeof consentDecisionSchema>
+export type ConsentChoice = z.infer<typeof consentChoiceSchema>
+
+export const consentDecisionSchema = z.object({
+  decision: consentChoiceSchema
+})
 
 /** Where the browser goes next to continue the authorization. */
 export const connectRedirectSchema = z.object({

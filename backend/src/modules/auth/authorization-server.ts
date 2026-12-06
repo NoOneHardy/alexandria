@@ -2,7 +2,7 @@ import type {webcrypto} from 'node:crypto'
 import type {IncomingMessage, ServerResponse} from 'node:http'
 import type {
   ConnectInteraction,
-  ConsentDecision,
+  ConsentChoice,
   ProtectedResourceMetadata
 } from '@alexandria/common/oauth'
 import {and, desc, eq, gt} from 'drizzle-orm'
@@ -79,11 +79,7 @@ export interface AuthorizationServer {
    *
    * @throws {InteractionNotFoundError}
    */
-  decide(
-    http: RawHttp,
-    uid: string,
-    decision: ConsentDecision['decision']
-  ): Promise<string>
+  decide(http: RawHttp, uid: string, decision: ConsentChoice): Promise<string>
 }
 
 export interface AuthorizationServerOptions {

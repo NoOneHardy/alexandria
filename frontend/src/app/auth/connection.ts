@@ -2,7 +2,7 @@ import {HttpClient} from '@angular/common/http'
 import {DOCUMENT, Injectable, inject, signal} from '@angular/core'
 import {
   type ConnectInteraction,
-  type ConsentDecision,
+  type ConsentChoice,
   connectInteractionSchema,
   connectRedirectSchema
 } from '@alexandria/common/oauth'
@@ -53,10 +53,7 @@ export class Connection {
     }
   }
 
-  async decide(
-    uid: string,
-    decision: ConsentDecision['decision']
-  ): Promise<void> {
+  async decide(uid: string, decision: ConsentChoice): Promise<void> {
     try {
       await this.leaveThrough(`${buildApiPath(uid)}/consent`, {decision})
     } catch {
