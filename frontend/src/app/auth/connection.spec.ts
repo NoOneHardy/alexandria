@@ -5,7 +5,8 @@ import {
 } from '@angular/common/http/testing'
 import {TestBed} from '@angular/core/testing'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
-import {Connection, Navigation} from './connection'
+import {Navigation} from '../navigation'
+import {Connection} from './connection'
 
 describe('Connection', () => {
   let connection: Connection

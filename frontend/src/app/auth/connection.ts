@@ -1,5 +1,5 @@
 import {HttpClient} from '@angular/common/http'
-import {DOCUMENT, Injectable, inject, signal} from '@angular/core'
+import {Injectable, inject, signal} from '@angular/core'
 import {
   type ConnectInteraction,
   type ConsentChoice,
@@ -7,6 +7,7 @@ import {
   connectRedirectSchema
 } from '@alexandria/common/oauth'
 import {firstValueFrom} from 'rxjs'
+import {Navigation} from '../navigation'
 
 export type ConnectionState =
   | {step: 'loading'}
@@ -16,15 +17,6 @@ export type ConnectionState =
     >)
   | {step: 'leaving'}
   | {step: 'failed'}
-
-@Injectable({providedIn: 'root'})
-export class Navigation {
-  private readonly document = inject(DOCUMENT)
-
-  navigate(url: string): void {
-    this.document.location.assign(url)
-  }
-}
 
 @Injectable({providedIn: 'root'})
 export class Connection {
