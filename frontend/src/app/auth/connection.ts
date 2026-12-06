@@ -22,34 +22,38 @@ export type ConnectionState =
 export class Connection {
   private readonly http = inject(HttpClient)
   private readonly navigation = inject(Navigation)
-  private readonly current = signal<ConnectionState>({step: 'loading'})
-  readonly state = this.current.asReadonly()
+  private readonly writableState = signal<ConnectionState>({step: 'loading'})
+  readonly state = this.writableState.asReadonly()
 
-  async start(uid: string): Promise<void> {
-    this.current.set({step: 'loading'})
+  async start(interactionUid: string): Promise<void> {
+    this.writableState.set({step: 'loading'})
     try {
       const interaction = connectInteractionSchema.parse(
-        await firstValueFrom(this.http.get(`${buildApiPath(uid)}/interaction`))
+        await firstValueFrom(
+          this.http.get(`${buildApiPath(interactionUid)}/interaction`)
+        )
       )
       if (interaction.prompt === 'consent') {
-        this.current.set({
+        this.writableState.set({
           step: 'consent',
           agentName: interaction.agentName,
           redirectHost: interaction.redirectHost
         })
         return
       }
-      await this.leaveThrough(`${buildApiPath(uid)}/login`, null)
+      await this.leaveThrough(`${buildApiPath(interactionUid)}/login`, null)
     } catch {
-      this.current.set({step: 'failed'})
+      this.writableState.set({step: 'failed'})
     }
   }
 
-  async decide(uid: string, decision: ConsentChoice): Promise<void> {
+  async decide(interactionUid: string, decision: ConsentChoice): Promise<void> {
     try {
-      await this.leaveThrough(`${buildApiPath(uid)}/consent`, {decision})
+      await this.leaveThrough(`${buildApiPath(interactionUid)}/consent`, {
+        decision
+      })
     } catch {
-      this.current.set({step: 'failed'})
+      this.writableState.set({step: 'failed'})
     }
   }
 
@@ -57,11 +61,11 @@ export class Connection {
     const {redirectTo} = connectRedirectSchema.parse(
       await firstValueFrom(this.http.post(url, body))
     )
-    this.current.set({step: 'leaving'})
+    this.writableState.set({step: 'leaving'})
     this.navigation.navigate(redirectTo)
   }
 }
 
-function buildApiPath(uid: string): string {
-  return `/connect/${encodeURIComponent(uid)}/api`
+function buildApiPath(interactionUid: string): string {
+  return `/connect/${encodeURIComponent(interactionUid)}/api`
 }

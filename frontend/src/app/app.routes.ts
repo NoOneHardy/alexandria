@@ -13,7 +13,7 @@ export const routes: Routes = [
     title: 'Not allowed · Alexandria'
   },
   {
-    path: 'connect/:uid',
+    path: 'connect/:interactionUid',
     component: ConnectPage,
     title: 'Connect an Agent · Alexandria'
   },

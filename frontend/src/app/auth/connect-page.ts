@@ -61,14 +61,13 @@ import {Connection} from './connection'
   `
 })
 export class ConnectPage {
-  // The `oidc-provider` interaction ID, bound from the route.
-  readonly uid = input.required<string>()
+  readonly interactionUid = input.required<string>()
   private readonly connection = inject(Connection)
   protected readonly state = this.connection.state
 
   constructor() {
     effect(() => {
-      void this.connection.start(this.uid())
+      void this.connection.start(this.interactionUid())
     })
   }
 
@@ -78,6 +77,6 @@ export class ConnectPage {
   })
 
   protected decide(decision: ConsentChoice): void {
-    void this.connection.decide(this.uid(), decision)
+    void this.connection.decide(this.interactionUid(), decision)
   }
 }
