@@ -5,5 +5,5 @@ import type {UpstreamIdentity} from './upstream-identity.ts'
 export interface Accounts {
   recordLogin(identity: UpstreamIdentity): Account
   findAccount(id: string): Account | undefined
-  currentAccount(actor: Actor): Account
+  getCurrentAccount(actor: Actor): Account
 }

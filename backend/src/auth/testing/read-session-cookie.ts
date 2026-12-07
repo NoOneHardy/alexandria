@@ -1,7 +1,7 @@
 import type {LightMyRequestResponse} from 'fastify'
 import {SESSION_COOKIE_NAME} from '../session-cookie-name.ts'
 
-export function sessionCookie(response: LightMyRequestResponse): {
+export function readSessionCookie(response: LightMyRequestResponse): {
   [SESSION_COOKIE_NAME]: string
 } {
   const cookie = response.cookies.find(({name}) => name === SESSION_COOKIE_NAME)

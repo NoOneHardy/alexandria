@@ -16,7 +16,7 @@ export function openDatabase(path: string): Database {
   } catch (error) {
     db.$client.close()
     throw new MigrationFailedError(
-      `Could not apply database migrations to ${path}: ${rootCauseMessage(error)}`,
+      `Could not apply database migrations to ${path}: ${findRootCauseMessage(error)}`,
       {cause: error}
     )
   }
@@ -27,9 +27,9 @@ export function openDatabase(path: string): Database {
   return db
 }
 
-function rootCauseMessage(error: unknown): string {
+function findRootCauseMessage(error: unknown): string {
   if (!(error instanceof Error)) return String(error)
   return error.cause === undefined
     ? error.message
-    : rootCauseMessage(error.cause)
+    : findRootCauseMessage(error.cause)
 }

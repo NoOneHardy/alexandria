@@ -44,7 +44,7 @@ export function createAccounts(db: Database): Accounts {
       return account
     },
     findAccount,
-    currentAccount(actor) {
+    getCurrentAccount(actor) {
       const account = findAccount(actor.accountId)
       if (account === undefined) {
         throw new Error(`The actor's Account ${actor.accountId} is gone`)

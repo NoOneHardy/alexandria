@@ -5,7 +5,7 @@ import BetterSqlite3 from 'better-sqlite3'
 import type {FastifyInstance} from 'fastify'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {buildTestApp} from '../app/testing/build-test-app.ts'
-import {authorizationRequest} from './authorization-server/testing/authorization-request.ts'
+import {createAuthorizationRequest} from './authorization-server/testing/create-authorization-request.ts'
 import {registerClient} from './authorization-server/testing/register-client.ts'
 import type {RegisteredClient} from './authorization-server/testing/registered-client.ts'
 import {logInThroughFake} from './testing/log-in-through-fake.ts'
@@ -18,7 +18,7 @@ interface LogLine {
   [field: string]: unknown
 }
 
-function capturedLogs() {
+function captureLogs() {
   const lines: LogLine[] = []
   return {
     lines,
@@ -44,7 +44,7 @@ describe('cleaning up storage', () => {
 
   it('deletes expired web sessions and login states hourly', async () => {
     vi.useFakeTimers({toFake: ['Date', 'setInterval', 'clearInterval']})
-    const logs = capturedLogs()
+    const logs = captureLogs()
     app = buildTestApp({LOG_LEVEL: 'info'}, {logStream: logs.stream})
     await logInThroughFake(app, {id: '1'})
     await app.inject({method: 'GET', url: '/api/auth/login'})
@@ -64,14 +64,14 @@ describe('cleaning up storage', () => {
 
   it('deletes expired authorization server rows hourly', async () => {
     vi.useFakeTimers({toFake: ['Date', 'setInterval', 'clearInterval']})
-    const logs = capturedLogs()
+    const logs = captureLogs()
     app = buildTestApp({LOG_LEVEL: 'info'}, {logStream: logs.stream})
     const client = (
       await registerClient(app, {redirect_uris: ['http://localhost/callback']})
     ).json<RegisteredClient>()
     const started = await app.inject({
       method: 'GET',
-      url: authorizationRequest(client).url
+      url: createAuthorizationRequest(client).url
     })
     expect(started.statusCode).toBe(303)
 
@@ -101,7 +101,7 @@ describe('cleaning up storage', () => {
       await before.close()
 
       vi.advanceTimersByTime(31 * DAY)
-      const logs = capturedLogs()
+      const logs = captureLogs()
       app = buildTestApp(
         {DATABASE_PATH: databasePath, LOG_LEVEL: 'info'},
         {logStream: logs.stream}
@@ -123,7 +123,7 @@ describe('cleaning up storage', () => {
         .run()
       corrupted.close()
 
-      const logs = capturedLogs()
+      const logs = captureLogs()
       app = buildTestApp(
         {DATABASE_PATH: databasePath, LOG_LEVEL: 'info'},
         {logStream: logs.stream}

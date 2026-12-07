@@ -22,8 +22,8 @@ export class Shell {
   private readonly router = inject(Router)
   protected readonly account = this.session.account
 
-  protected async logout(): Promise<void> {
-    await this.session.logout()
+  protected async logOut(): Promise<void> {
+    await this.session.logOut()
     await this.router.navigateByUrl('/login')
   }
 }

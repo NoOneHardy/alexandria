@@ -1,6 +1,6 @@
 import type {LightMyRequestResponse} from 'fastify'
 
-export function loginStateCookie(response: LightMyRequestResponse): {
+export function readLoginStateCookie(response: LightMyRequestResponse): {
   alexandria_login_state: string
 } {
   const cookie = response.cookies.find(

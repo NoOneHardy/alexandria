@@ -9,12 +9,14 @@ export const fakeLoginPageRoutes: FastifyPluginCallback = (
 ) => {
   app.get(FAKE_LOGIN_PAGE_PATH, (request, reply) => {
     const {state} = fakeLoginPageQuerySchema.parse(request.query)
-    return reply.type('text/html; charset=utf-8').send(fakeLoginPage(state))
+    return reply
+      .type('text/html; charset=utf-8')
+      .send(renderFakeLoginPage(state))
   })
   done()
 }
 
-function fakeLoginPage(state: string): string {
+function renderFakeLoginPage(state: string): string {
   return `<!doctype html>
 <html lang="en">
   <head>

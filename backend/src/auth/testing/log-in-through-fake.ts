@@ -1,6 +1,6 @@
 import type {FastifyInstance, LightMyRequestResponse} from 'fastify'
-import {location} from '../../shared/testing/location.ts'
-import {loginStateCookie} from './login-state-cookie.ts'
+import {readLocation} from '../../shared/testing/read-location.ts'
+import {readLoginStateCookie} from './read-login-state-cookie.ts'
 
 interface FakeLogin {
   id: string
@@ -17,7 +17,7 @@ export async function logInThroughFake(
     url: '/api/auth/login',
     query: {returnTo}
   })
-  const fakePage = new URL(location(start))
+  const fakePage = new URL(readLocation(start))
   const page = await app.inject({
     method: 'GET',
     url: fakePage.pathname + fakePage.search
@@ -29,6 +29,6 @@ export async function logInThroughFake(
     method: 'GET',
     url: '/api/auth/callback',
     query: {state: fakePage.searchParams.get('state') ?? '', id, name},
-    cookies: loginStateCookie(start)
+    cookies: readLoginStateCookie(start)
   })
 }

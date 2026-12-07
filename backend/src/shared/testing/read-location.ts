@@ -1,6 +1,6 @@
 import type {LightMyRequestResponse} from 'fastify'
 
-export function location(response: LightMyRequestResponse): string {
+export function readLocation(response: LightMyRequestResponse): string {
   const {location} = response.headers
   if (typeof location !== 'string') {
     throw new Error(

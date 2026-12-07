@@ -102,7 +102,7 @@ export function createGitHubUpstreamProvider(
   }
 
   return {
-    authorizationUrl({state, callbackUrl}) {
+    buildAuthorizationUrl({state, callbackUrl}) {
       const url = new URL('https://github.com/login/oauth/authorize')
       url.searchParams.set('client_id', clientId)
       url.searchParams.set('redirect_uri', callbackUrl)

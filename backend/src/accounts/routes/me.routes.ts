@@ -1,6 +1,6 @@
 import {type Account, accountSchema} from '@alexandria/common/account-schema'
 import type {FastifyPluginCallback} from 'fastify'
-import {actorOf} from '../../auth/index.ts'
+import {requireActor} from '../../auth/index.ts'
 import type {Accounts} from '../models/accounts.ts'
 
 export const meRoutes: FastifyPluginCallback<{accounts: Accounts}> = (
@@ -9,8 +9,8 @@ export const meRoutes: FastifyPluginCallback<{accounts: Accounts}> = (
   done
 ) => {
   app.get('/api/me', (request): Account => {
-    const {id, displayName, avatarUrl} = accounts.currentAccount(
-      actorOf(request)
+    const {id, displayName, avatarUrl} = accounts.getCurrentAccount(
+      requireActor(request)
     )
     return accountSchema.parse({id, displayName, avatarUrl})
   })

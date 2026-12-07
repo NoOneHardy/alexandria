@@ -52,7 +52,7 @@ export function buildApp(
   const auth = createAuth({
     db,
     accounts,
-    upstream: upstreamProvider(config, app, fetch),
+    upstream: createUpstreamProvider(config, app, fetch),
     allowedGithubIds: config.ALLOWED_GITHUB_IDS,
     publicBaseUrl: config.PUBLIC_BASE_URL
   })
@@ -82,7 +82,7 @@ export function buildApp(
   return app
 }
 
-function upstreamProvider(
+function createUpstreamProvider(
   config: Config,
   app: FastifyInstance,
   fetch: typeof globalThis.fetch

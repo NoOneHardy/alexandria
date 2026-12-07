@@ -3,7 +3,7 @@ import {TEST_ORIGIN} from '../../../shared/testing/test-origin.ts'
 import {MCP_SCOPE} from '../mcp-scope.ts'
 import type {RegisteredClient} from './registered-client.ts'
 
-export function authorizationRequest(
+export function createAuthorizationRequest(
   client: RegisteredClient,
   parameters: Record<string, string> = {}
 ) {

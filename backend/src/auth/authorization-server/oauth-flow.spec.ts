@@ -10,8 +10,8 @@ import {logInOnTheWeb} from '../testing/log-in-on-the-web.ts'
 import {startWebLogin} from '../testing/start-web-login.ts'
 import {submitFakeLogin} from '../testing/submit-fake-login.ts'
 import {MCP_SCOPE} from './mcp-scope.ts'
-import {authorizationRequest} from './testing/authorization-request.ts'
 import {authorizeInBrowser} from './testing/authorize-in-browser.ts'
+import {createAuthorizationRequest} from './testing/create-authorization-request.ts'
 import {exchangeCode} from './testing/exchange-code.ts'
 import {leavesTheApp} from './testing/leaves-the-app.ts'
 import {registerClient} from './testing/register-client.ts'
@@ -37,7 +37,7 @@ async function register(
   return response.json()
 }
 
-function codeFrom({leftFor}: {leftFor: URL}): string {
+function readCodeFrom({leftFor}: {leftFor: URL}): string {
   expect(leftFor.origin + leftFor.pathname).toBe(CLAUDE_CALLBACK)
   expect(leftFor.searchParams.get('state')).toBe('client-state')
   return leftFor.searchParams.get('code') ?? ''
@@ -132,13 +132,13 @@ describe('authorizing an MCP client', () => {
     const client = await register()
     const browser = createBrowser(app)
     await logInOnTheWeb(browser)
-    const request = authorizationRequest(client)
+    const request = createAuthorizationRequest(client)
 
     const connection = await authorizeInBrowser(browser, request.url)
     const token = await exchangeCode(
       app,
       client,
-      codeFrom(connection),
+      readCodeFrom(connection),
       request.codeVerifier
     )
 
@@ -163,7 +163,7 @@ describe('authorizing an MCP client', () => {
     app = buildTestApp()
     const client = await register()
     const browser = createBrowser(app)
-    const request = authorizationRequest(client)
+    const request = createAuthorizationRequest(client)
 
     const connection = await authorizeInBrowser(browser, request.url, {
       fakeLogin: '1'
@@ -179,7 +179,7 @@ describe('authorizing an MCP client', () => {
         await exchangeCode(
           app,
           client,
-          codeFrom(connection),
+          readCodeFrom(connection),
           request.codeVerifier
         )
       ).statusCode
@@ -194,8 +194,8 @@ describe('authorizing an MCP client', () => {
       const client = await register()
       const browser = createBrowser(app)
       await logInOnTheWeb(browser)
-      const request = authorizationRequest(client)
-      const code = codeFrom(await authorizeInBrowser(browser, request.url))
+      const request = createAuthorizationRequest(client)
+      const code = readCodeFrom(await authorizeInBrowser(browser, request.url))
       const {access_token, refresh_token} = (
         await exchangeCode(app, client, code, request.codeVerifier)
       ).json<{access_token: string; refresh_token: string}>()
@@ -225,7 +225,7 @@ describe('authorizing an MCP client', () => {
 
     const {prompts} = await authorizeInBrowser(
       browser,
-      authorizationRequest(client).url
+      createAuthorizationRequest(client).url
     )
 
     expect(prompts).toContainEqual({
@@ -240,7 +240,7 @@ describe('authorizing an MCP client', () => {
     const client = await register()
     const browser = createBrowser(app)
     const first = await browser.follow(
-      await browser.request(authorizationRequest(client).url),
+      await browser.request(createAuthorizationRequest(client).url),
       leavesTheApp
     )
     const login = await browser.request(`${first.pathname}/api/login`, {
@@ -267,7 +267,7 @@ describe('authorizing an MCP client', () => {
     const client = await register()
     await authorizeInBrowser(
       createBrowser(app),
-      authorizationRequest(client).url,
+      createAuthorizationRequest(client).url,
       {
         fakeLogin: '1'
       }
@@ -277,11 +277,11 @@ describe('authorizing an MCP client', () => {
     await logInOnTheWeb(laterBrowser)
     const later = await authorizeInBrowser(
       laterBrowser,
-      authorizationRequest(client).url
+      createAuthorizationRequest(client).url
     )
 
     expect(later.prompts).toEqual([{prompt: 'login'}])
-    expect(codeFrom(later)).not.toBe('')
+    expect(readCodeFrom(later)).not.toBe('')
   })
 
   it('asks consent again for another Account logged in to the same browser', async () => {
@@ -289,20 +289,20 @@ describe('authorizing an MCP client', () => {
     const client = await register()
     const browser = createBrowser(app)
     await logInOnTheWeb(browser, '1')
-    await authorizeInBrowser(browser, authorizationRequest(client).url)
+    await authorizeInBrowser(browser, createAuthorizationRequest(client).url)
 
     await browser.request('/api/auth/logout', {method: 'POST'})
     await logInOnTheWeb(browser, '2')
     const second = await authorizeInBrowser(
       browser,
-      authorizationRequest(client).url
+      createAuthorizationRequest(client).url
     )
 
     expect(second.prompts.map(({prompt}) => prompt)).toEqual([
       'login',
       'consent'
     ])
-    expect(codeFrom(second)).not.toBe('')
+    expect(readCodeFrom(second)).not.toBe('')
   })
 
   it('ends the flow with an error to the client when the person denies', async () => {
@@ -313,7 +313,7 @@ describe('authorizing an MCP client', () => {
 
     const {leftFor} = await authorizeInBrowser(
       browser,
-      authorizationRequest(client).url,
+      createAuthorizationRequest(client).url,
       {
         decision: 'deny'
       }
@@ -330,7 +330,7 @@ describe('authorizing an MCP client', () => {
     const browser = createBrowser(app)
     await logInOnTheWeb(browser)
     const first = await browser.follow(
-      await browser.request(authorizationRequest(client).url),
+      await browser.request(createAuthorizationRequest(client).url),
       leavesTheApp
     )
     const login = await browser.request(`${first.pathname}/api/login`, {
@@ -364,7 +364,7 @@ describe('authorizing an MCP client', () => {
     const client = await register()
     const browser = createBrowser(app)
     const first = await browser.follow(
-      await browser.request(authorizationRequest(client).url),
+      await browser.request(createAuthorizationRequest(client).url),
       leavesTheApp
     )
 
@@ -377,7 +377,7 @@ describe('authorizing an MCP client', () => {
 })
 
 describe('the authorization request', () => {
-  async function authorizeError(
+  async function authorizeWithParameters(
     parameters: Record<string, string>
   ): Promise<URL> {
     const client = await register()
@@ -385,7 +385,7 @@ describe('the authorization request', () => {
     await logInOnTheWeb(browser)
     const {leftFor} = await authorizeInBrowser(
       browser,
-      authorizationRequest(client, parameters).url
+      createAuthorizationRequest(client, parameters).url
     )
     return leftFor
   }
@@ -393,7 +393,7 @@ describe('the authorization request', () => {
   it('requires PKCE', async () => {
     app = buildTestApp()
 
-    const leftFor = await authorizeError({
+    const leftFor = await authorizeWithParameters({
       code_challenge: '',
       code_challenge_method: ''
     })
@@ -404,7 +404,9 @@ describe('the authorization request', () => {
   it('refuses the plain PKCE method', async () => {
     app = buildTestApp()
 
-    const leftFor = await authorizeError({code_challenge_method: 'plain'})
+    const leftFor = await authorizeWithParameters({
+      code_challenge_method: 'plain'
+    })
 
     expect(leftFor.searchParams.get('error')).toBe('invalid_request')
   })
@@ -412,7 +414,7 @@ describe('the authorization request', () => {
   it('refuses the openid scope, so no ID token is ever issued', async () => {
     app = buildTestApp()
 
-    const leftFor = await authorizeError({scope: 'openid mcp'})
+    const leftFor = await authorizeWithParameters({scope: 'openid mcp'})
 
     expect(leftFor.searchParams.get('error')).toBe('invalid_scope')
   })
@@ -420,7 +422,7 @@ describe('the authorization request', () => {
   it('refuses any resource other than /mcp', async () => {
     app = buildTestApp()
 
-    const leftFor = await authorizeError({
+    const leftFor = await authorizeWithParameters({
       resource: 'https://evil.example/mcp'
     })
 
@@ -433,7 +435,7 @@ describe('the authorization request', () => {
 
     const response = await app.inject({
       method: 'GET',
-      url: authorizationRequest(client, {
+      url: createAuthorizationRequest(client, {
         redirect_uri: 'https://evil.example/callback'
       }).url
     })
@@ -444,18 +446,18 @@ describe('the authorization request', () => {
 })
 
 describe('the authorization code', () => {
-  async function authorized() {
+  async function obtainAuthorizationCode() {
     const client = await register()
     const browser = createBrowser(app)
     await logInOnTheWeb(browser)
-    const request = authorizationRequest(client)
-    const code = codeFrom(await authorizeInBrowser(browser, request.url))
+    const request = createAuthorizationRequest(client)
+    const code = readCodeFrom(await authorizeInBrowser(browser, request.url))
     return {client, code, codeVerifier: request.codeVerifier}
   }
 
   it('can be exchanged only once', async () => {
     app = buildTestApp()
-    const {client, code, codeVerifier} = await authorized()
+    const {client, code, codeVerifier} = await obtainAuthorizationCode()
 
     const first = await exchangeCode(app, client, code, codeVerifier)
     const second = await exchangeCode(app, client, code, codeVerifier)
@@ -468,7 +470,7 @@ describe('the authorization code', () => {
   it('expires after 60 seconds', async () => {
     vi.useFakeTimers({toFake: ['Date']})
     app = buildTestApp()
-    const {client, code, codeVerifier} = await authorized()
+    const {client, code, codeVerifier} = await obtainAuthorizationCode()
 
     vi.advanceTimersByTime(61 * 1000)
     const response = await exchangeCode(app, client, code, codeVerifier)
@@ -479,7 +481,7 @@ describe('the authorization code', () => {
 
   it('needs the PKCE code verifier', async () => {
     app = buildTestApp()
-    const {client, code} = await authorized()
+    const {client, code} = await obtainAuthorizationCode()
 
     const response = await exchangeCode(
       app,
@@ -508,7 +510,9 @@ describe('a registered client', () => {
     await logInOnTheWeb(browser)
 
     vi.advanceTimersByTime(day + hour)
-    const response = await browser.request(authorizationRequest(client).url)
+    const response = await browser.request(
+      createAuthorizationRequest(client).url
+    )
 
     expect(response.statusCode).toBe(400)
     expect(response.body).toContain('invalid_client')
@@ -523,10 +527,10 @@ describe('a registered client', () => {
     vi.advanceTimersByTime(day - hour)
     const connection = await authorizeInBrowser(
       browser,
-      authorizationRequest(client).url
+      createAuthorizationRequest(client).url
     )
 
-    expect(codeFrom(connection)).not.toBe('')
+    expect(readCodeFrom(connection)).not.toBe('')
   })
 
   it('is kept once an Account granted it access', async () => {
@@ -534,15 +538,15 @@ describe('a registered client', () => {
     const client = await register()
     const browser = createBrowser(app)
     await logInOnTheWeb(browser)
-    await authorizeInBrowser(browser, authorizationRequest(client).url)
+    await authorizeInBrowser(browser, createAuthorizationRequest(client).url)
 
     vi.advanceTimersByTime(2 * day)
     const connection = await authorizeInBrowser(
       browser,
-      authorizationRequest(client).url
+      createAuthorizationRequest(client).url
     )
 
     expect(connection.prompts).toEqual([{prompt: 'login'}])
-    expect(codeFrom(connection)).not.toBe('')
+    expect(readCodeFrom(connection)).not.toBe('')
   })
 })

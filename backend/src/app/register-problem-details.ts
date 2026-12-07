@@ -10,7 +10,7 @@ import {
 
 export function registerProblemDetails(app: FastifyInstance): void {
   app.setErrorHandler((error, request, reply) => {
-    const problem = problemFor(error)
+    const problem = mapErrorToProblem(error)
     if (problem.status >= 500) request.log.error({err: error}, 'request failed')
     return reply
       .status(problem.status)
@@ -19,25 +19,27 @@ export function registerProblemDetails(app: FastifyInstance): void {
   })
 }
 
-function problemFor(error: unknown): ProblemDetails {
-  if (error instanceof NotLoggedInError) return problem(401, 'Not logged in')
+function mapErrorToProblem(error: unknown): ProblemDetails {
+  if (error instanceof NotLoggedInError)
+    return createProblem(401, 'Not logged in')
   if (error instanceof LoginStateInvalidError) {
-    return problem(400, 'Login failed', error.message)
+    return createProblem(400, 'Login failed', error.message)
   }
   if (error instanceof InteractionNotFoundError) {
-    return problem(400, 'Authorization not found', error.message)
+    return createProblem(400, 'Authorization not found', error.message)
   }
   if (error instanceof UpstreamLoginFailedError) {
-    return problem(502, 'Login failed', error.message)
+    return createProblem(502, 'Login failed', error.message)
   }
   if (error instanceof ZodError) {
-    return problem(400, 'Bad Request', error.message)
+    return createProblem(400, 'Bad Request', error.message)
   }
-  if (isClientError(error)) return problem(error.statusCode, error.message)
-  return problem(500, 'Internal Server Error')
+  if (isClientError(error))
+    return createProblem(error.statusCode, error.message)
+  return createProblem(500, 'Internal Server Error')
 }
 
-function problem(
+function createProblem(
   status: number,
   title: string,
   detail?: string

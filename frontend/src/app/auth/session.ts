@@ -26,7 +26,7 @@ export class Session {
     }
   }
 
-  async logout(): Promise<void> {
+  async logOut(): Promise<void> {
     await firstValueFrom(this.http.post('/api/auth/logout', null))
     this.current.set(null)
   }

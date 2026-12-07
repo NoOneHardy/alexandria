@@ -6,12 +6,12 @@ import {problemDetailsSchema} from '@alexandria/common/problem-details-schema'
 import type {FastifyInstance} from 'fastify'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'
-import {location} from '../../shared/testing/location.ts'
+import {readLocation} from '../../shared/testing/read-location.ts'
 import {TEST_ORIGIN} from '../../shared/testing/test-origin.ts'
 import {SESSION_COOKIE_NAME} from '../session-cookie-name.ts'
 import {logInThroughFake} from '../testing/log-in-through-fake.ts'
-import {loginStateCookie} from '../testing/login-state-cookie.ts'
-import {sessionCookie} from '../testing/session-cookie.ts'
+import {readLoginStateCookie} from '../testing/read-login-state-cookie.ts'
+import {readSessionCookie} from '../testing/read-session-cookie.ts'
 
 describe('web login through the fake upstream provider', () => {
   let app: FastifyInstance
@@ -21,7 +21,7 @@ describe('web login through the fake upstream provider', () => {
     await app.close()
   })
 
-  async function me(cookies: Record<string, string>) {
+  async function fetchMe(cookies: Record<string, string>) {
     const response = await app.inject({method: 'GET', url: '/api/me', cookies})
     expect(response.statusCode).toBe(200)
     return accountSchema.parse(response.json())
@@ -37,8 +37,8 @@ describe('web login through the fake upstream provider', () => {
     })
 
     expect(callback.statusCode).toBe(303)
-    expect(location(callback)).toBe('/ideas?view=village')
-    expect(await me(sessionCookie(callback))).toMatchObject({
+    expect(readLocation(callback)).toBe('/ideas?view=village')
+    expect(await fetchMe(readSessionCookie(callback))).toMatchObject({
       displayName: 'Ada Lovelace',
       avatarUrl: null
     })
@@ -76,11 +76,11 @@ describe('web login through the fake upstream provider', () => {
   it('falls back to the login as display name and refreshes it on every login', async () => {
     app = buildTestApp()
 
-    const first = await me(
-      sessionCookie(await logInThroughFake(app, {id: '1'}))
+    const first = await fetchMe(
+      readSessionCookie(await logInThroughFake(app, {id: '1'}))
     )
-    const second = await me(
-      sessionCookie(await logInThroughFake(app, {id: '1', name: 'Ada'}))
+    const second = await fetchMe(
+      readSessionCookie(await logInThroughFake(app, {id: '1', name: 'Ada'}))
     )
 
     expect(first.displayName).toBe('fake-user-1')
@@ -93,7 +93,7 @@ describe('web login through the fake upstream provider', () => {
     const callback = await logInThroughFake(app, {id: '3', name: 'Mallory'})
 
     expect(callback.statusCode).toBe(303)
-    expect(location(callback)).toBe('/not-allowed')
+    expect(readLocation(callback)).toBe('/not-allowed')
     expect(
       callback.cookies.find(({name}) => name === SESSION_COOKIE_NAME)
     ).toBeUndefined()
@@ -115,13 +115,13 @@ describe('web login through the fake upstream provider', () => {
 
     const callback = await logInThroughFake(app, {id: '1', returnTo})
 
-    expect(location(callback)).toBe(expected)
+    expect(readLocation(callback)).toBe(expected)
   })
 
   it('serves the fake provider a login page for entering an ID and a name', async () => {
     app = buildTestApp()
     const start = await app.inject({method: 'GET', url: '/api/auth/login'})
-    const page = new URL(location(start))
+    const page = new URL(readLocation(start))
 
     const response = await app.inject({
       method: 'GET',
@@ -146,7 +146,7 @@ describe('web login through the fake upstream provider', () => {
   })
 
   describe('the login state', () => {
-    async function callbackWith(
+    async function requestCallbackWith(
       state: string,
       cookies: Record<string, string> = {alexandria_login_state: state}
     ) {
@@ -162,11 +162,11 @@ describe('web login through the fake upstream provider', () => {
       const start = await app.inject({method: 'GET', url: '/api/auth/login'})
       return {
         start,
-        state: new URL(location(start)).searchParams.get('state') ?? ''
+        state: new URL(readLocation(start)).searchParams.get('state') ?? ''
       }
     }
 
-    async function startedState(): Promise<string> {
+    async function startLoginForState(): Promise<string> {
       return (await startLogin()).state
     }
 
@@ -192,12 +192,12 @@ describe('web login through the fake upstream provider', () => {
       ['with the cookie of another login', 'other']
     ] as const)('is refused from a browser %s', async (_case, cookies) => {
       app = buildTestApp()
-      const state = await startedState()
+      const state = await startLoginForState()
       const other = await startLogin()
 
-      const response = await callbackWith(
+      const response = await requestCallbackWith(
         state,
-        cookies === 'other' ? loginStateCookie(other.start) : cookies
+        cookies === 'other' ? readLoginStateCookie(other.start) : cookies
       )
 
       expect(response.statusCode).toBe(400)
@@ -221,7 +221,7 @@ describe('web login through the fake upstream provider', () => {
     it('is refused when unknown', async () => {
       app = buildTestApp()
 
-      const response = await callbackWith('made-up')
+      const response = await requestCallbackWith('made-up')
 
       expect(response.statusCode).toBe(400)
       expect(problemDetailsSchema.parse(response.json())).toMatchObject({
@@ -232,20 +232,20 @@ describe('web login through the fake upstream provider', () => {
 
     it('can be used only once', async () => {
       app = buildTestApp()
-      const state = await startedState()
+      const state = await startLoginForState()
 
-      expect((await callbackWith(state)).statusCode).toBe(303)
-      expect((await callbackWith(state)).statusCode).toBe(400)
+      expect((await requestCallbackWith(state)).statusCode).toBe(303)
+      expect((await requestCallbackWith(state)).statusCode).toBe(400)
     })
 
     it('expires after ten minutes', async () => {
       vi.useFakeTimers({toFake: ['Date']})
       app = buildTestApp()
-      const state = await startedState()
+      const state = await startLoginForState()
 
       vi.advanceTimersByTime(10 * 60 * 1000 + 1)
 
-      expect((await callbackWith(state)).statusCode).toBe(400)
+      expect((await requestCallbackWith(state)).statusCode).toBe(400)
     })
 
     it('is required by the callback', async () => {
@@ -270,7 +270,9 @@ describe('the web session', () => {
     await app.close()
   })
 
-  async function meStatus(cookies: Record<string, string>): Promise<number> {
+  async function fetchMeStatus(
+    cookies: Record<string, string>
+  ): Promise<number> {
     return (await app.inject({method: 'GET', url: '/api/me', cookies}))
       .statusCode
   }
@@ -278,16 +280,16 @@ describe('the web session', () => {
   it('slides to 30 days from its last use', async () => {
     vi.useFakeTimers({toFake: ['Date']})
     app = buildTestApp()
-    const cookies = sessionCookie(await logInThroughFake(app, {id: '1'}))
+    const cookies = readSessionCookie(await logInThroughFake(app, {id: '1'}))
     const day = 24 * 60 * 60 * 1000
 
     vi.advanceTimersByTime(29 * day)
     const refreshedAt = Date.now()
     const refreshed = await app.inject({method: 'GET', url: '/api/me', cookies})
     vi.advanceTimersByTime(29 * day)
-    const stillValid = await meStatus(cookies)
+    const stillValid = await fetchMeStatus(cookies)
     vi.advanceTimersByTime(30 * day + 1)
-    const expired = await meStatus(cookies)
+    const expired = await fetchMeStatus(cookies)
 
     expect(refreshed.statusCode).toBe(200)
     expect(
@@ -299,7 +301,7 @@ describe('the web session', () => {
 
   it('is revoked by logging out', async () => {
     app = buildTestApp()
-    const cookies = sessionCookie(await logInThroughFake(app, {id: '1'}))
+    const cookies = readSessionCookie(await logInThroughFake(app, {id: '1'}))
 
     const logout = await app.inject({
       method: 'POST',
@@ -311,7 +313,7 @@ describe('the web session', () => {
     expect(
       logout.cookies.find(({name}) => name === SESSION_COOKIE_NAME)
     ).toMatchObject({value: '', path: '/'})
-    expect(await meStatus(cookies)).toBe(401)
+    expect(await fetchMeStatus(cookies)).toBe(401)
   })
 
   it('is rejected once its Account leaves the allow list and the instance restarts', async () => {
@@ -319,14 +321,14 @@ describe('the web session', () => {
     const DATABASE_PATH = join(directory, 'alexandria.db')
     try {
       app = buildTestApp({DATABASE_PATH, ALLOWED_GITHUB_IDS: '1,2'})
-      const removed = sessionCookie(await logInThroughFake(app, {id: '2'}))
-      const kept = sessionCookie(await logInThroughFake(app, {id: '1'}))
+      const removed = readSessionCookie(await logInThroughFake(app, {id: '2'}))
+      const kept = readSessionCookie(await logInThroughFake(app, {id: '1'}))
       await app.close()
 
       app = buildTestApp({DATABASE_PATH, ALLOWED_GITHUB_IDS: '1'})
 
-      expect(await meStatus(removed)).toBe(401)
-      expect(await meStatus(kept)).toBe(200)
+      expect(await fetchMeStatus(removed)).toBe(401)
+      expect(await fetchMeStatus(kept)).toBe(200)
     } finally {
       await app.close()
       rmSync(directory, {recursive: true, force: true})

@@ -21,5 +21,5 @@ export interface Auth {
   findAllowedAccount(accountId: string): Account | undefined
   /** @throws {NotLoggedInError} when there is no live web session. */
   authenticateWebSession(token: string | undefined): WebSession
-  logout(token: string | undefined): void
+  logOut(token: string | undefined): void
 }

@@ -1,8 +1,8 @@
 import type {FastifyInstance} from 'fastify'
 import {createBrowser} from '../../../shared/testing/create-browser.ts'
 import {logInOnTheWeb} from '../../testing/log-in-on-the-web.ts'
-import {authorizationRequest} from './authorization-request.ts'
 import {authorizeInBrowser} from './authorize-in-browser.ts'
+import {createAuthorizationRequest} from './create-authorization-request.ts'
 import {exchangeCode} from './exchange-code.ts'
 import {registerClient} from './register-client.ts'
 import type {RegisteredClient} from './registered-client.ts'
@@ -34,7 +34,7 @@ export async function connectAgent(
   const client = registration.json<RegisteredClient>()
   const browser = createBrowser(app)
   await logInOnTheWeb(browser, accountId, displayName)
-  const request = authorizationRequest(client)
+  const request = createAuthorizationRequest(client)
   const {leftFor} = await authorizeInBrowser(browser, request.url)
   const token = await exchangeCode(
     app,

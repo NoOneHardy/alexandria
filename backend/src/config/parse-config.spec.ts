@@ -2,7 +2,7 @@ import {generateKeyPairSync, type KeyObject} from 'node:crypto'
 import {describe, expect, it} from 'vitest'
 import {parseConfig} from './parse-config.ts'
 
-function encodedPrivateKey(key: KeyObject): string {
+function encodePrivateKey(key: KeyObject): string {
   return Buffer.from(key.export({type: 'pkcs8', format: 'pem'})).toString(
     'base64'
   )
@@ -17,7 +17,7 @@ const validEnv = {
   GITHUB_CLIENT_ID: 'Ov23liExampleClientId',
   GITHUB_CLIENT_SECRET: 'example-client-secret',
   COOKIE_SECRET: 'x'.repeat(32),
-  OIDC_SIGNING_KEY: encodedPrivateKey(rsaKey)
+  OIDC_SIGNING_KEY: encodePrivateKey(rsaKey)
 }
 
 describe('parseConfig', () => {
@@ -62,7 +62,7 @@ describe('parseConfig', () => {
     ],
     [
       'an EC key',
-      encodedPrivateKey(
+      encodePrivateKey(
         generateKeyPairSync('ec', {namedCurve: 'P-256'}).privateKey
       )
     ]

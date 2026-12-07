@@ -1,5 +1,5 @@
 import type {FastifyInstance, LightMyRequestResponse} from 'fastify'
-import {location} from './location.ts'
+import {readLocation} from './read-location.ts'
 import {TEST_ORIGIN} from './test-origin.ts'
 
 interface StoredCookie {
@@ -20,7 +20,7 @@ interface BrowserRequest {
 export function createBrowser(app: FastifyInstance) {
   const jar = new Map<string, StoredCookie>()
 
-  function cookieHeader(pathname: string): string {
+  function buildCookieHeader(pathname: string): string {
     return [...jar]
       .filter(([, {path}]) => pathname.startsWith(path))
       .map(([name, {value}]) => `${name}=${value}`)
@@ -39,7 +39,7 @@ export function createBrowser(app: FastifyInstance) {
       method,
       url: target.pathname + target.search,
       headers: {
-        cookie: cookieHeader(target.pathname),
+        cookie: buildCookieHeader(target.pathname),
         ...(form === undefined
           ? {}
           : {'content-type': 'application/x-www-form-urlencoded'})
@@ -78,11 +78,11 @@ export function createBrowser(app: FastifyInstance) {
       if (current.statusCode === 200 && autoSubmitted?.[1] !== undefined) {
         current = await request(autoSubmitted[1], {
           method: 'POST',
-          form: hiddenInputs(current.body)
+          form: readHiddenInputs(current.body)
         })
         continue
       }
-      const next = new URL(location(current), TEST_ORIGIN)
+      const next = new URL(readLocation(current), TEST_ORIGIN)
       if (stopAt(next)) return next
       current = await request(next.href)
     }
@@ -94,7 +94,7 @@ export function createBrowser(app: FastifyInstance) {
 
 export type Browser = ReturnType<typeof createBrowser>
 
-function hiddenInputs(html: string): Record<string, string> {
+function readHiddenInputs(html: string): Record<string, string> {
   return Object.fromEntries(
     [
       ...html.matchAll(/<input type="hidden" name="([^"]+)" value="([^"]*)"/g)

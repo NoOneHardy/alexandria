@@ -43,7 +43,7 @@ export function createAuth({
     db.insert(webSessions)
       .values({tokenHash: hashToken(token), accountId: account.id, expiresAt})
       .run()
-    return {token, expiresAt, actor: webActor(account)}
+    return {token, expiresAt, actor: createWebActor(account)}
   }
 
   function resumeWebSession(token: string | undefined): WebSession | null {
@@ -69,7 +69,7 @@ export function createAuth({
       .set({expiresAt})
       .where(eq(webSessions.tokenHash, tokenHash))
       .run()
-    return {token, expiresAt, actor: webActor(account)}
+    return {token, expiresAt, actor: createWebActor(account)}
   }
 
   return {
@@ -78,12 +78,12 @@ export function createAuth({
       db.insert(loginStates)
         .values({
           state,
-          returnTo: sameOriginPath(returnTo),
+          returnTo: sanitizeReturnTo(returnTo),
           expiresAt: new Date(Date.now() + LOGIN_STATE_LIFETIME_MS)
         })
         .run()
       return {
-        redirectUrl: upstream.authorizationUrl({state, callbackUrl}),
+        redirectUrl: upstream.buildAuthorizationUrl({state, callbackUrl}),
         state
       }
     },
@@ -128,7 +128,7 @@ export function createAuth({
       return session
     },
 
-    logout(token) {
+    logOut(token) {
       if (token !== undefined) {
         db.delete(webSessions)
           .where(eq(webSessions.tokenHash, hashToken(token)))
@@ -138,13 +138,13 @@ export function createAuth({
   }
 }
 
-function webActor(account: Account): Actor {
+function createWebActor(account: Account): Actor {
   return {accountId: account.id, displayName: account.displayName, agent: null}
 }
 
 const PLACEHOLDER_ORIGIN = 'http://alexandria.invalid'
 
-function sameOriginPath(returnTo: string | undefined): string {
+function sanitizeReturnTo(returnTo: string | undefined): string {
   if (returnTo?.startsWith('/') !== true) return '/'
   const url = new URL(returnTo, PLACEHOLDER_ORIGIN)
   const path = url.pathname + url.search + url.hash

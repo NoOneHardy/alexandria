@@ -20,7 +20,7 @@ export const authRoutes: FastifyPluginCallback<{
     const {returnTo} = loginQuerySchema.parse(request.query)
     const {redirectUrl, state} = auth.startLogin({returnTo})
     reply.setCookie(LOGIN_STATE_COOKIE_NAME, state, {
-      ...loginStateCookieAttributes(cookieOptions),
+      ...createLoginStateCookieAttributes(cookieOptions),
       maxAge: LOGIN_STATE_LIFETIME_SECONDS
     })
     return reply.redirect(redirectUrl, 303)
@@ -33,7 +33,7 @@ export const authRoutes: FastifyPluginCallback<{
     )
     reply.clearCookie(
       LOGIN_STATE_COOKIE_NAME,
-      loginStateCookieAttributes(cookieOptions)
+      createLoginStateCookieAttributes(cookieOptions)
     )
     if (result.outcome === 'not-allowed') {
       return reply.redirect(NOT_ALLOWED_PATH, 303)
@@ -43,13 +43,13 @@ export const authRoutes: FastifyPluginCallback<{
   })
 
   app.post('/api/auth/logout', (request, reply) => {
-    auth.logout(request.cookies[SESSION_COOKIE_NAME])
+    auth.logOut(request.cookies[SESSION_COOKIE_NAME])
     clearSessionCookie(reply, cookieOptions)
     return reply.status(204).send()
   })
   done()
 }
 
-function loginStateCookieAttributes({secure}: SessionCookieOptions) {
+function createLoginStateCookieAttributes({secure}: SessionCookieOptions) {
   return {path: CALLBACK_PATH, httpOnly: true, sameSite: 'lax', secure} as const
 }

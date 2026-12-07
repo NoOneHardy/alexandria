@@ -13,7 +13,7 @@ const tokenModels = new Set([
 
 export function createOidcAdapter(db: Database, model: string): Adapter {
   const isTokenModel = tokenModels.has(model)
-  const storedId = (id: string) => (isTokenModel ? hashToken(id) : id)
+  const toStoredId = (id: string) => (isTokenModel ? hashToken(id) : id)
 
   function findWhere(condition: SQL): AdapterPayload | undefined {
     const row = db
@@ -38,7 +38,9 @@ export function createOidcAdapter(db: Database, model: string): Adapter {
     const grantId = db
       .select({grantId: oidcModels.grantId})
       .from(oidcModels)
-      .where(and(eq(oidcModels.model, model), eq(oidcModels.id, storedId(id))))
+      .where(
+        and(eq(oidcModels.model, model), eq(oidcModels.id, toStoredId(id)))
+      )
       .get()?.grantId
     if (grantId == null) return
     db.delete(oidcModels)
@@ -54,18 +56,18 @@ export function createOidcAdapter(db: Database, model: string): Adapter {
   return {
     upsert(id, payload, expiresIn) {
       const row = {
-        payload: isTokenModel ? withoutJti(payload) : payload,
-        grantId: stringField(payload, 'grantId'),
-        uid: stringField(payload, 'uid'),
-        clientId: stringField(payload, 'clientId'),
-        accountId: stringField(payload, 'accountId'),
+        payload: isTokenModel ? omitJti(payload) : payload,
+        grantId: readStringField(payload, 'grantId'),
+        uid: readStringField(payload, 'uid'),
+        clientId: readStringField(payload, 'clientId'),
+        accountId: readStringField(payload, 'accountId'),
         expiresAt:
           expiresIn === undefined
             ? null
             : new Date(Date.now() + expiresIn * 1000)
       }
       db.insert(oidcModels)
-        .values({model, id: storedId(id), ...row})
+        .values({model, id: toStoredId(id), ...row})
         .onConflictDoUpdate({
           target: [oidcModels.model, oidcModels.id],
           set: row
@@ -75,7 +77,7 @@ export function createOidcAdapter(db: Database, model: string): Adapter {
     },
 
     find(id) {
-      const payload = findWhere(eq(oidcModels.id, storedId(id)))
+      const payload = findWhere(eq(oidcModels.id, toStoredId(id)))
       return Promise.resolve(
         isTokenModel && payload !== undefined ? {...payload, jti: id} : payload
       )
@@ -96,7 +98,7 @@ export function createOidcAdapter(db: Database, model: string): Adapter {
         .where(
           and(
             eq(oidcModels.model, model),
-            eq(oidcModels.id, storedId(id)),
+            eq(oidcModels.id, toStoredId(id)),
             isNull(oidcModels.consumedAt)
           )
         )
@@ -111,7 +113,7 @@ export function createOidcAdapter(db: Database, model: string): Adapter {
     destroy(id) {
       db.delete(oidcModels)
         .where(
-          and(eq(oidcModels.model, model), eq(oidcModels.id, storedId(id)))
+          and(eq(oidcModels.model, model), eq(oidcModels.id, toStoredId(id)))
         )
         .run()
       return Promise.resolve()
@@ -128,13 +130,13 @@ export function createOidcAdapter(db: Database, model: string): Adapter {
   }
 }
 
-function withoutJti(payload: AdapterPayload): AdapterPayload {
+function omitJti(payload: AdapterPayload): AdapterPayload {
   const stored = {...payload}
   delete stored.jti
   return stored
 }
 
-function stringField(
+function readStringField(
   payload: AdapterPayload,
   key: 'grantId' | 'uid' | 'clientId' | 'accountId'
 ): string | null {

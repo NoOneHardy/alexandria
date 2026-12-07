@@ -3,7 +3,9 @@ import {expect, test, type APIRequestContext} from '@playwright/test'
 
 const REDIRECT_URI = 'http://localhost:8080/e2e-agent-callback'
 
-async function authorizationUrl(request: APIRequestContext): Promise<string> {
+async function createAuthorizationUrl(
+  request: APIRequestContext
+): Promise<string> {
   const registration = await request.post('/oauth/register', {
     data: {
       client_name: 'E2E Agent',
@@ -32,7 +34,7 @@ test('a person logs in and allows an Agent to connect', async ({
   page,
   request
 }) => {
-  await page.goto(await authorizationUrl(request))
+  await page.goto(await createAuthorizationUrl(request))
 
   await page.getByLabel('GitHub user ID').fill('1')
   await page.getByLabel('Display name').fill('Ada Lovelace')
@@ -51,7 +53,7 @@ test('a person denies an Agent and it gets an error', async ({
   page,
   request
 }) => {
-  await page.goto(await authorizationUrl(request))
+  await page.goto(await createAuthorizationUrl(request))
   await page.getByLabel('GitHub user ID').fill('1')
   await page.getByRole('button', {name: 'Log in'}).click()
 

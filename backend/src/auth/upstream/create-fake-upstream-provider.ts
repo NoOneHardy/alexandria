@@ -11,7 +11,7 @@ export function createFakeUpstreamProvider(
   publicBaseUrl: string
 ): UpstreamProvider {
   return {
-    authorizationUrl({state}) {
+    buildAuthorizationUrl({state}) {
       const url = new URL(publicBaseUrl + FAKE_LOGIN_PAGE_PATH)
       url.searchParams.set('state', state)
       return url.href

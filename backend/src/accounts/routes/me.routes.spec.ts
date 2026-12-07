@@ -5,7 +5,7 @@ import type {FastifyInstance} from 'fastify'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {SESSION_COOKIE_NAME} from '../../auth/index.ts'
 import {logInThroughFake} from '../../auth/testing/log-in-through-fake.ts'
-import {sessionCookie} from '../../auth/testing/session-cookie.ts'
+import {readSessionCookie} from '../../auth/testing/read-session-cookie.ts'
 
 describe('GET /api/me', () => {
   let app: FastifyInstance
@@ -16,7 +16,7 @@ describe('GET /api/me', () => {
 
   it('returns the logged-in Account', async () => {
     app = buildTestApp({ALLOWED_GITHUB_IDS: '1'})
-    const cookies = sessionCookie(
+    const cookies = readSessionCookie(
       await logInThroughFake(app, {id: '1', name: 'Ada Lovelace'})
     )
 
