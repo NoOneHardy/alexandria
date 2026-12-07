@@ -111,10 +111,14 @@ describe('/mcp', () => {
       PUBLIC_BASE_URL: 'http://alexandria.example'
     })
 
-    expectChallenge(
-      await listToolsOverHttp(app, `Bearer ${accessToken}`),
-      'http://alexandria.example'
-    )
+    const response = await listToolsOverHttp(app, `Bearer ${accessToken}`)
+
+    expectChallenge(response, 'http://alexandria.example')
+    expect(
+      parseChallengeParameters(String(response.headers['www-authenticate']))
+    ).toMatchObject({
+      error_description: 'The access token is not meant for /mcp'
+    })
   })
 
   it('rejects the tokens of an Account removed from the allow list after a restart', async () => {
