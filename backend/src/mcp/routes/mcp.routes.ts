@@ -15,7 +15,8 @@ import {
 import type {FastifyPluginCallback} from 'fastify'
 import {
   type AuthorizationServer,
-  InvalidAccessTokenError
+  InvalidAccessTokenError,
+  MCP_SCOPE
 } from '../../auth/index.ts'
 import type {AgentActor} from '../../shared/models/agent-actor.ts'
 import {buildMcpServer} from '../build-mcp-server.ts'
@@ -66,7 +67,7 @@ export const mcpRoutes: FastifyPluginCallback<{
       })
     } catch (error) {
       const challenge = bearerAuthChallengeResponse(error, {
-        requiredScopes: ['mcp'],
+        requiredScopes: [MCP_SCOPE],
         resourceMetadataUrl
       })
       return reply

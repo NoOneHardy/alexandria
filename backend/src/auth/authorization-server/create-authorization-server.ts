@@ -11,11 +11,11 @@ import type {Auth} from '../models/auth.ts'
 import {createOidcAdapter} from './create-oidc-adapter.ts'
 import {InteractionNotFoundError} from './errors/interaction-not-found.error.ts'
 import {InvalidAccessTokenError} from './errors/invalid-access-token.error.ts'
+import {MCP_SCOPE} from './mcp-scope.ts'
 import type {AuthorizationServer} from './models/authorization-server.ts'
 import type {RawHttp} from './models/raw-http.ts'
 import {oidcModels} from './tables/oidc-models.table.ts'
 
-const mcpScope = 'mcp'
 const unnamedAgent = 'Unnamed agent'
 
 const minute = 60
@@ -148,7 +148,7 @@ export function createAuthorizationServer({
         getResourceServerInfo: (_ctx, resource) => {
           if (resource !== mcpResource) throw new errors.InvalidTarget()
           return {
-            scope: mcpScope,
+            scope: MCP_SCOPE,
             accessTokenFormat: 'opaque',
             accessTokenTTL: accessTokenLifetime
           }
@@ -216,7 +216,7 @@ export function createAuthorizationServer({
     await next()
     const {oidc} = ctx as unknown as Partial<KoaContextWithOIDC>
     if (oidc?.route === 'discovery' && isRecord(ctx.body)) {
-      ctx.body['scopes_supported'] = [mcpScope]
+      ctx.body['scopes_supported'] = [MCP_SCOPE]
     }
   })
 
@@ -263,7 +263,7 @@ export function createAuthorizationServer({
     protectedResourceMetadata: {
       resource: mcpResource,
       authorization_servers: [publicBaseUrl],
-      scopes_supported: [mcpScope],
+      scopes_supported: [MCP_SCOPE],
       bearer_methods_supported: ['header']
     },
 
@@ -281,7 +281,7 @@ export function createAuthorizationServer({
           'The access token is unknown or expired'
         )
       }
-      if (!accessToken.scopes.has(mcpScope)) {
+      if (!accessToken.scopes.has(MCP_SCOPE)) {
         throw new InvalidAccessTokenError(
           'The access token lacks the mcp scope'
         )

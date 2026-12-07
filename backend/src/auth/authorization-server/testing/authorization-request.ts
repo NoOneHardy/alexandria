@@ -1,4 +1,5 @@
 import {createHash, randomBytes} from 'node:crypto'
+import {MCP_SCOPE} from '../mcp-scope.ts'
 import type {RegisteredClient} from './registered-client.ts'
 
 const origin = 'http://localhost:8080'
@@ -12,7 +13,7 @@ export function authorizationRequest(
     client_id: client.client_id,
     response_type: 'code',
     redirect_uri: client.redirect_uris[0] ?? '',
-    scope: 'mcp',
+    scope: MCP_SCOPE,
     state: 'client-state',
     code_challenge: createHash('sha256')
       .update(codeVerifier)
