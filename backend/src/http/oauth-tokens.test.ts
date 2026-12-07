@@ -46,12 +46,19 @@ describe('refreshing', () => {
     const {client, refreshToken} = await connectAgent(app)
 
     let current = refreshToken
+    let accessToken = ''
     for (let refresh = 0; refresh < 3; refresh++) {
       vi.advanceTimersByTime(29 * day)
       const response = await refreshTokens(app, client, current)
       expect(response.statusCode).toBe(200)
-      current = response.json<TokenResponse>().refresh_token
+      const token = response.json<TokenResponse>()
+      current = token.refresh_token
+      accessToken = token.access_token
     }
+
+    expect(
+      (await listToolsOverHttp(app, `Bearer ${accessToken}`)).statusCode
+    ).toBe(200)
   })
 
   it('refuses a refresh token unused for 30 days', async () => {
@@ -105,9 +112,10 @@ describe('revoking', () => {
     const {client, refreshToken} = await connectAgent(app)
     const {client: other} = await connectAgent(app)
 
-    await revokeToken(app, other, refreshToken)
+    const revocation = await revokeToken(app, other, refreshToken)
     const response = await refreshTokens(app, client, refreshToken)
 
+    expect(revocation.statusCode).toBe(200)
     expect(response.statusCode).toBe(200)
   })
 })

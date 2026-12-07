@@ -103,8 +103,10 @@ describe('/mcp', () => {
       (await listToolsOverHttp(app, `Bearer ${access_token}`)).statusCode
     ).toBe(200)
 
-    await refreshTokens(app, client, refreshToken)
+    const reuse = await refreshTokens(app, client, refreshToken)
 
+    expect(reuse.statusCode).toBe(400)
+    expect(reuse.json()).toMatchObject({error: 'invalid_grant'})
     expectChallenge(await listToolsOverHttp(app, `Bearer ${access_token}`))
   })
 
