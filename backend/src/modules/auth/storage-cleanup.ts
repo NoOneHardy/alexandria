@@ -11,10 +11,6 @@ export interface StorageCleanupLog {
   error(details: object, message: string): void
 }
 
-/**
- * Deletes expired rows now and then hourly until the returned function is
- * called.
- */
 export function startStorageCleanup(
   db: Database,
   log: StorageCleanupLog
@@ -45,10 +41,6 @@ interface DeletedRows {
   abandonedClients: number
 }
 
-/**
- * Deletes expired web sessions, login states and `oidc-provider` models, and
- * clients registered over a day ago that no Account ever granted access.
- */
 function deleteExpiredRows(db: Database): DeletedRows {
   const now = new Date()
   const grants = alias(oidcModels, 'grants')
