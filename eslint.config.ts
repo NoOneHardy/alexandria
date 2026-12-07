@@ -154,6 +154,16 @@ export default defineConfig(
     extends: [tseslint.configs.disableTypeChecked]
   },
   {
+    files: ['{backend,frontend,common}/src/**/*.ts'],
+    ignores: ['**/*.spec.ts', '**/testing/**'],
+    rules: {
+      '@typescript-eslint/consistent-type-assertions': [
+        'error',
+        {assertionStyle: 'never'}
+      ]
+    }
+  },
+  {
     files: ['frontend/**/*.ts'],
     extends: [angular.configs.tsRecommended],
     processor: angular.createProcessor(),
