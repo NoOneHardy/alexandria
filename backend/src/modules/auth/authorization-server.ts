@@ -42,11 +42,9 @@ export class InvalidAccessTokenError extends Error {
   override name = 'InvalidAccessTokenError'
 }
 
-/** Who a valid access token acts as, and until when. */
 export interface AccessTokenAuthentication {
   actor: AgentActor
   scopes: string[]
-  /** Seconds since the epoch. */
   expiresAt: number
 }
 
@@ -63,8 +61,7 @@ export interface AuthorizationServer {
   serveOidcRequest(http: RawHttp): boolean
   protectedResourceMetadata: ProtectedResourceMetadata
   /**
-   * Resolves the actor of an access token for `/mcp`. The Agent is the token's
-   * registered client.
+   * The Agent is the token's registered client.
    *
    * @throws {InvalidAccessTokenError} unless the token exists, is unexpired,
    * carries the `mcp` scope, has `/mcp` as its audience, and belongs to a live

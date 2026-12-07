@@ -21,9 +21,7 @@ import {location} from './test-app.ts'
 const origin = 'http://localhost:8080'
 
 interface AgentConnection {
-  /** The Agent's metadata at registration; `client_name` names it. */
   metadata?: Record<string, unknown>
-  /** The GitHub ID the person logs in with. */
   accountId?: string
   displayName?: string
 }
@@ -33,10 +31,6 @@ export interface ConnectedAgent {
   accessToken: string
 }
 
-/**
- * Registers an Agent and walks its authorization as a person on the web would:
- * logs in through the fake provider, allows the Agent and exchanges the code.
- */
 export async function connectAgent(
   app: FastifyInstance,
   {
@@ -96,7 +90,6 @@ export async function connectAgent(
   return {client, accessToken: access_token}
 }
 
-/** An MCP SDK client connected to the app's `/mcp` through inject. */
 export async function connectMcpClient(
   app: FastifyInstance,
   accessToken: string | undefined
@@ -127,7 +120,6 @@ export async function connectMcpClient(
   return client
 }
 
-/** A raw `tools/list` call to `/mcp`, for asserting on the HTTP response. */
 export function listToolsOverHttp(
   app: FastifyInstance,
   authorization?: string
@@ -158,11 +150,9 @@ function toWebResponse(response: LightMyRequestResponse): Response {
   })
 }
 
-/**
- * Rewrites the scope of a stored access token. The authorization server never
- * issues a token without the `mcp` scope, so a test needing one forges it, as
- * a store shared with another resource server might hold it.
- */
+// The authorization server never issues a token without the `mcp` scope, so a
+// test needing one forges it, as a store shared with another resource server
+// might hold it.
 export function forgeAccessTokenScope(
   databasePath: string,
   accessToken: string,
