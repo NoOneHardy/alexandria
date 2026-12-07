@@ -1,5 +1,8 @@
 import {createHash} from 'node:crypto'
-import {connectRedirectSchema} from '@alexandria/common/oauth'
+import {
+  connectInteractionSchema,
+  connectRedirectSchema
+} from '@alexandria/common/oauth'
 import {
   Client,
   StreamableHTTPClientTransport
@@ -76,7 +79,7 @@ export async function connectAgent(
       `${next.pathname}/api/interaction`
     )
     const answer =
-      interaction.json<{prompt: string}>().prompt === 'login'
+      connectInteractionSchema.parse(interaction.json()).prompt === 'login'
         ? await browser.request(`${next.pathname}/api/login`, {method: 'POST'})
         : await browser.request(`${next.pathname}/api/consent`, {
             method: 'POST',
