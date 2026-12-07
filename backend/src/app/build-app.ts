@@ -12,7 +12,7 @@ import {
   oauthRoutes,
   registerOidcProvider,
   registerWebSessionAuthentication,
-  sessionCookieName,
+  SESSION_COOKIE_NAME,
   startStorageCleanup,
   type UpstreamProvider
 } from '../auth/index.ts'
@@ -62,7 +62,7 @@ export function buildApp(
     publicBaseUrl: config.PUBLIC_BASE_URL,
     cookieSecret: config.COOKIE_SECRET,
     signingKey: config.OIDC_SIGNING_KEY,
-    webSessionCookieName: sessionCookieName
+    webSessionCookieName: SESSION_COOKIE_NAME
   })
   const cookieOptions = {
     secure: new URL(config.PUBLIC_BASE_URL).protocol === 'https:'

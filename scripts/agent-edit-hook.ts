@@ -3,7 +3,7 @@ import {existsSync, readFileSync} from 'node:fs'
 import {isAbsolute, relative, resolve} from 'node:path'
 
 const repoRoot = resolve(import.meta.dirname, '..')
-const blockingFeedback = 2
+const BLOCKING_FEEDBACK = 2
 
 function editedFilePath(hookInput: unknown): string | undefined {
   if (
@@ -34,7 +34,7 @@ function run(tool: string, args: string[]) {
 
 function sendBack(feedback: string): never {
   process.stderr.write(feedback)
-  process.exit(blockingFeedback)
+  process.exit(BLOCKING_FEEDBACK)
 }
 
 const filePath = editedFilePath(JSON.parse(readFileSync(0, 'utf8')))

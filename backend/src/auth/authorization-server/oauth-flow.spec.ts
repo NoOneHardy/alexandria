@@ -16,7 +16,7 @@ import {leavesTheApp} from './testing/leaves-the-app.ts'
 import {registerClient} from './testing/register-client.ts'
 import type {RegisteredClient} from './testing/registered-client.ts'
 
-const claudeCallback = 'https://claude.ai/api/mcp/auth_callback'
+const CLAUDE_CALLBACK = 'https://claude.ai/api/mcp/auth_callback'
 
 let app: FastifyInstance
 
@@ -28,7 +28,7 @@ afterEach(async () => {
 async function register(
   metadata: Record<string, unknown> = {
     client_name: 'Claude',
-    redirect_uris: [claudeCallback]
+    redirect_uris: [CLAUDE_CALLBACK]
   }
 ): Promise<RegisteredClient> {
   const response = await registerClient(app, metadata)
@@ -37,7 +37,7 @@ async function register(
 }
 
 function codeFrom({leftFor}: {leftFor: URL}): string {
-  expect(leftFor.origin + leftFor.pathname).toBe(claudeCallback)
+  expect(leftFor.origin + leftFor.pathname).toBe(CLAUDE_CALLBACK)
   expect(leftFor.searchParams.get('state')).toBe('client-state')
   return leftFor.searchParams.get('code') ?? ''
 }
@@ -66,7 +66,7 @@ describe('dynamic client registration', () => {
         headers: {'x-forwarded-for': ip},
         payload: {
           token_endpoint_auth_method: 'none',
-          redirect_uris: [claudeCallback]
+          redirect_uris: [CLAUDE_CALLBACK]
         }
       })
 
@@ -314,7 +314,7 @@ describe('authorizing an MCP client', () => {
       }
     )
 
-    expect(leftFor.origin + leftFor.pathname).toBe(claudeCallback)
+    expect(leftFor.origin + leftFor.pathname).toBe(CLAUDE_CALLBACK)
     expect(leftFor.searchParams.get('error')).toBe('access_denied')
     expect(leftFor.searchParams.get('code')).toBeNull()
   })

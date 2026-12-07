@@ -5,8 +5,8 @@ import {oidcModels} from './authorization-server/tables/oidc-models.table.ts'
 import {loginStates} from './tables/login-states.table.ts'
 import {webSessions} from './tables/web-sessions.table.ts'
 
-const abandonedClientAgeSeconds = 24 * 60 * 60
-const storageCleanupIntervalMs = 60 * 60 * 1000
+const ABANDONED_CLIENT_AGE_SECONDS = 24 * 60 * 60
+const STORAGE_CLEANUP_INTERVAL_MS = 60 * 60 * 1000
 
 interface StorageCleanupLog {
   info(details: object, message: string): void
@@ -31,7 +31,7 @@ export function startStorageCleanup(
     }
   }
   cleanUp()
-  const interval = setInterval(cleanUp, storageCleanupIntervalMs).unref()
+  const interval = setInterval(cleanUp, STORAGE_CLEANUP_INTERVAL_MS).unref()
   return () => {
     clearInterval(interval)
   }
@@ -48,7 +48,7 @@ function deleteExpiredAndAbandonedRows(db: Database): DeletedRows {
   const now = new Date()
   const grants = alias(oidcModels, 'grants')
   const issuedBefore =
-    Math.floor(now.getTime() / 1000) - abandonedClientAgeSeconds
+    Math.floor(now.getTime() / 1000) - ABANDONED_CLIENT_AGE_SECONDS
   return db.transaction((tx) => ({
     webSessions: tx
       .delete(webSessions)

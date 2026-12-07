@@ -17,20 +17,20 @@ import type {AuthorizationServer} from './models/authorization-server.ts'
 import type {RawHttp} from './models/raw-http.ts'
 import {oidcModels} from './tables/oidc-models.table.ts'
 
-const unnamedAgent = 'Unnamed agent'
+const UNNAMED_AGENT = 'Unnamed agent'
 
-const minute = 60
-const day = 24 * 60 * minute
-const accessTokenLifetime = 60 * minute
-const authorizationCodeLifetime = 60
-const refreshTokenLifetime = 30 * day
+const MINUTE = 60
+const DAY = 24 * 60 * MINUTE
+const ACCESS_TOKEN_LIFETIME = 60 * MINUTE
+const AUTHORIZATION_CODE_LIFETIME = 60
+const REFRESH_TOKEN_LIFETIME = 30 * DAY
 // A Grant outlives its refresh tokens: they are refused once it is gone, and
 // saving it again doesn't extend it.
-const grantLifetime = 10 * 365 * day
-const interactionLifetime = 10 * minute
+const GRANT_LIFETIME = 10 * 365 * DAY
+const INTERACTION_LIFETIME = 10 * MINUTE
 // oidc-provider's own browser session only carries an interaction; the web
 // session says who is logged in.
-const oidcSessionLifetime = 10 * minute
+const OIDC_SESSION_LIFETIME = 10 * MINUTE
 
 const missingResourceScopesSchema = z
   .record(z.string(), z.array(z.string()))
@@ -155,7 +155,7 @@ export function createAuthorizationServer({
           return {
             scope: MCP_SCOPE,
             accessTokenFormat: 'opaque',
-            accessTokenTTL: accessTokenLifetime
+            accessTokenTTL: ACCESS_TOKEN_LIFETIME
           }
         }
       }
@@ -184,14 +184,14 @@ export function createAuthorizationServer({
     rotateRefreshToken: true,
     expiresWithSession: () => false,
     ttl: {
-      AccessToken: accessTokenLifetime,
-      AuthorizationCode: authorizationCodeLifetime,
+      AccessToken: ACCESS_TOKEN_LIFETIME,
+      AuthorizationCode: AUTHORIZATION_CODE_LIFETIME,
       // A number, not the default function, so every rotation gets a fresh 30
       // days.
-      RefreshToken: refreshTokenLifetime,
-      Grant: grantLifetime,
-      Interaction: interactionLifetime,
-      Session: oidcSessionLifetime
+      RefreshToken: REFRESH_TOKEN_LIFETIME,
+      Grant: GRANT_LIFETIME,
+      Interaction: INTERACTION_LIFETIME,
+      Session: OIDC_SESSION_LIFETIME
     },
     interactions: {
       policy,
@@ -318,7 +318,7 @@ export function createAuthorizationServer({
         actor: {
           accountId,
           displayName: account.displayName,
-          agent: {clientId, name: client.clientName ?? unnamedAgent}
+          agent: {clientId, name: client.clientName ?? UNNAMED_AGENT}
         },
         scopes: [...accessToken.scopes],
         expiresAt: exp
@@ -333,7 +333,7 @@ export function createAuthorizationServer({
       )
       return {
         prompt: 'consent',
-        agentName: client?.clientName ?? unnamedAgent,
+        agentName: client?.clientName ?? UNNAMED_AGENT,
         redirectHost: new URL(String(interaction.params['redirect_uri'])).host
       }
     },

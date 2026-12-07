@@ -12,8 +12,8 @@ import {loginStates} from './tables/login-states.table.ts'
 import {webSessions} from './tables/web-sessions.table.ts'
 import type {UpstreamProvider} from './upstream/models/upstream-provider.ts'
 
-const webSessionLifetimeMs = 30 * 24 * 60 * 60 * 1000
-const loginStateLifetimeMs = 10 * 60 * 1000
+const WEB_SESSION_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000
+const LOGIN_STATE_LIFETIME_MS = 10 * 60 * 1000
 
 interface AuthOptions {
   db: Database
@@ -39,7 +39,7 @@ export function createAuth({
 
   function startSession(account: Account): WebSession {
     const token = randomBytes(32).toString('base64url')
-    const expiresAt = new Date(Date.now() + webSessionLifetimeMs)
+    const expiresAt = new Date(Date.now() + WEB_SESSION_LIFETIME_MS)
     db.insert(webSessions)
       .values({tokenHash: hashToken(token), accountId: account.id, expiresAt})
       .run()
@@ -64,7 +64,7 @@ export function createAuth({
         ? undefined
         : accounts.findAccount(session.accountId)
     if (account === undefined || !isAllowed(account)) return null
-    const expiresAt = new Date(Date.now() + webSessionLifetimeMs)
+    const expiresAt = new Date(Date.now() + WEB_SESSION_LIFETIME_MS)
     db.update(webSessions)
       .set({expiresAt})
       .where(eq(webSessions.tokenHash, tokenHash))
@@ -79,7 +79,7 @@ export function createAuth({
         .values({
           state,
           returnTo: sameOriginPath(returnTo),
-          expiresAt: new Date(Date.now() + loginStateLifetimeMs)
+          expiresAt: new Date(Date.now() + LOGIN_STATE_LIFETIME_MS)
         })
         .run()
       return {
@@ -142,15 +142,15 @@ function webActor(account: Account): Actor {
   return {accountId: account.id, displayName: account.displayName, agent: null}
 }
 
-const placeholderOrigin = 'http://alexandria.invalid'
+const PLACEHOLDER_ORIGIN = 'http://alexandria.invalid'
 
 function sameOriginPath(returnTo: string | undefined): string {
   if (returnTo?.startsWith('/') !== true) return '/'
-  const url = new URL(returnTo, placeholderOrigin)
+  const url = new URL(returnTo, PLACEHOLDER_ORIGIN)
   const path = url.pathname + url.search + url.hash
   // Checked after URL normalization, since dot-segments can turn a path like
   // `/.//evil.example` into the protocol-relative `//evil.example`.
-  return url.origin === placeholderOrigin && /^\/(?![/\\])/.test(path)
+  return url.origin === PLACEHOLDER_ORIGIN && /^\/(?![/\\])/.test(path)
     ? path
     : '/'
 }

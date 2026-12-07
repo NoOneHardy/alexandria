@@ -6,7 +6,7 @@ import {connectAgent} from './testing/connect-agent.ts'
 import {refreshTokens} from './testing/refresh-tokens.ts'
 import {revokeToken} from './testing/revoke-token.ts'
 
-const day = 24 * 60 * 60 * 1000
+const DAY = 24 * 60 * 60 * 1000
 
 let app: FastifyInstance
 
@@ -50,7 +50,7 @@ describe('refreshing', () => {
     let current = refreshToken
     let accessToken = ''
     for (let refresh = 0; refresh < 3; refresh++) {
-      vi.advanceTimersByTime(29 * day)
+      vi.advanceTimersByTime(29 * DAY)
       const response = await refreshTokens(app, client, current)
       expect(response.statusCode).toBe(200)
       const token = response.json<TokenResponse>()
@@ -67,12 +67,12 @@ describe('refreshing', () => {
     vi.useFakeTimers({toFake: ['Date']})
     app = buildTestApp()
     const {client, refreshToken} = await connectAgent(app)
-    vi.advanceTimersByTime(20 * day)
+    vi.advanceTimersByTime(20 * DAY)
     const rotated = (
       await refreshTokens(app, client, refreshToken)
     ).json<TokenResponse>().refresh_token
 
-    vi.advanceTimersByTime(30 * day - 1000)
+    vi.advanceTimersByTime(30 * DAY - 1000)
     const response = await refreshTokens(app, client, rotated)
 
     expect(response.statusCode).toBe(200)
@@ -82,12 +82,12 @@ describe('refreshing', () => {
     vi.useFakeTimers({toFake: ['Date']})
     app = buildTestApp()
     const {client, refreshToken} = await connectAgent(app)
-    vi.advanceTimersByTime(20 * day)
+    vi.advanceTimersByTime(20 * DAY)
     const rotated = (
       await refreshTokens(app, client, refreshToken)
     ).json<TokenResponse>().refresh_token
 
-    vi.advanceTimersByTime(30 * day + 1000)
+    vi.advanceTimersByTime(30 * DAY + 1000)
     const response = await refreshTokens(app, client, rotated)
 
     expect(response.statusCode).toBe(400)

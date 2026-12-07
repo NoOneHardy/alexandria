@@ -10,8 +10,8 @@ import {registerClient} from './authorization-server/testing/register-client.ts'
 import type {RegisteredClient} from './authorization-server/testing/registered-client.ts'
 import {logInThroughFake} from './testing/log-in-through-fake.ts'
 
-const hour = 60 * 60 * 1000
-const day = 24 * hour
+const HOUR = 60 * 60 * 1000
+const DAY = 24 * HOUR
 
 interface LogLine {
   msg?: string
@@ -49,9 +49,9 @@ describe('cleaning up storage', () => {
     await logInThroughFake(app, {id: '1'})
     await app.inject({method: 'GET', url: '/api/auth/login'})
 
-    vi.advanceTimersByTime(hour)
+    vi.advanceTimersByTime(HOUR)
     const afterAnHour = [...logs.cleanups()]
-    vi.advanceTimersByTime(30 * day)
+    vi.advanceTimersByTime(30 * DAY)
 
     expect(afterAnHour).toEqual([
       expect.objectContaining({loginStates: 1, webSessions: 0})
@@ -75,7 +75,7 @@ describe('cleaning up storage', () => {
     })
     expect(started.statusCode).toBe(303)
 
-    vi.advanceTimersByTime(hour)
+    vi.advanceTimersByTime(HOUR)
 
     expect(logs.cleanups()).toEqual([
       expect.objectContaining({oidcModels: 1, abandonedClients: 0})
@@ -100,7 +100,7 @@ describe('cleaning up storage', () => {
       await logInThroughFake(before, {id: '1'})
       await before.close()
 
-      vi.advanceTimersByTime(31 * day)
+      vi.advanceTimersByTime(31 * DAY)
       const logs = capturedLogs()
       app = buildTestApp(
         {DATABASE_PATH: databasePath, LOG_LEVEL: 'info'},

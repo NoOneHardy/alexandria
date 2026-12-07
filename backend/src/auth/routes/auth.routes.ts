@@ -4,13 +4,13 @@ import type {FastifyPluginCallback} from 'fastify'
 import {clearSessionCookie} from '../clear-session-cookie.ts'
 import type {Auth} from '../models/auth.ts'
 import type {SessionCookieOptions} from '../models/session-cookie-options.ts'
-import {sessionCookieName} from '../session-cookie-name.ts'
+import {SESSION_COOKIE_NAME} from '../session-cookie-name.ts'
 import {setSessionCookie} from '../set-session-cookie.ts'
 
-const notAllowedPath = '/not-allowed'
-const loginStateCookieName = 'alexandria_login_state'
-const callbackPath = '/api/auth/callback'
-const loginStateLifetimeSeconds = 10 * 60
+const NOT_ALLOWED_PATH = '/not-allowed'
+const LOGIN_STATE_COOKIE_NAME = 'alexandria_login_state'
+const CALLBACK_PATH = '/api/auth/callback'
+const LOGIN_STATE_LIFETIME_SECONDS = 10 * 60
 
 export const authRoutes: FastifyPluginCallback<{
   auth: Auth
@@ -19,31 +19,31 @@ export const authRoutes: FastifyPluginCallback<{
   app.get('/api/auth/login', (request, reply) => {
     const {returnTo} = loginQuerySchema.parse(request.query)
     const {redirectUrl, state} = auth.startLogin({returnTo})
-    reply.setCookie(loginStateCookieName, state, {
+    reply.setCookie(LOGIN_STATE_COOKIE_NAME, state, {
       ...loginStateCookieAttributes(cookieOptions),
-      maxAge: loginStateLifetimeSeconds
+      maxAge: LOGIN_STATE_LIFETIME_SECONDS
     })
     return reply.redirect(redirectUrl, 303)
   })
 
-  app.get(callbackPath, async (request, reply) => {
+  app.get(CALLBACK_PATH, async (request, reply) => {
     const result = await auth.completeLogin(
       loginCallbackQuerySchema.parse(request.query),
-      request.cookies[loginStateCookieName]
+      request.cookies[LOGIN_STATE_COOKIE_NAME]
     )
     reply.clearCookie(
-      loginStateCookieName,
+      LOGIN_STATE_COOKIE_NAME,
       loginStateCookieAttributes(cookieOptions)
     )
     if (result.outcome === 'not-allowed') {
-      return reply.redirect(notAllowedPath, 303)
+      return reply.redirect(NOT_ALLOWED_PATH, 303)
     }
     setSessionCookie(reply, result.session, cookieOptions)
     return reply.redirect(result.returnTo, 303)
   })
 
   app.post('/api/auth/logout', (request, reply) => {
-    auth.logout(request.cookies[sessionCookieName])
+    auth.logout(request.cookies[SESSION_COOKIE_NAME])
     clearSessionCookie(reply, cookieOptions)
     return reply.status(204).send()
   })
@@ -51,5 +51,5 @@ export const authRoutes: FastifyPluginCallback<{
 }
 
 function loginStateCookieAttributes({secure}: SessionCookieOptions) {
-  return {path: callbackPath, httpOnly: true, sameSite: 'lax', secure} as const
+  return {path: CALLBACK_PATH, httpOnly: true, sameSite: 'lax', secure} as const
 }

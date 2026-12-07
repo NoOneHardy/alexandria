@@ -3,7 +3,7 @@ import type {Actor} from '../shared/models/actor.ts'
 import {parsePath} from '../shared/parse-path.ts'
 import type {Auth} from './models/auth.ts'
 import type {SessionCookieOptions} from './models/session-cookie-options.ts'
-import {sessionCookieName} from './session-cookie-name.ts'
+import {SESSION_COOKIE_NAME} from './session-cookie-name.ts'
 import {setSessionCookie} from './set-session-cookie.ts'
 
 declare module 'fastify' {
@@ -28,7 +28,7 @@ export function registerWebSessionAuthentication(
     ) {
       try {
         const session = auth.authenticateWebSession(
-          request.cookies[sessionCookieName]
+          request.cookies[SESSION_COOKIE_NAME]
         )
         setSessionCookie(reply, session, cookieOptions)
         request.actor = session.actor

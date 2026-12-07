@@ -5,7 +5,7 @@ import {parsePath} from '../../shared/parse-path.ts'
 import {TooManyRegistrationsError} from './errors/too-many-registrations.error.ts'
 import type {AuthorizationServer} from './models/authorization-server.ts'
 
-const registrationsPerHour = 30
+const REGISTRATIONS_PER_HOUR = 30
 
 export function registerOidcProvider(
   app: FastifyInstance,
@@ -15,7 +15,7 @@ export function registerOidcProvider(
   // limit must be a hook that runs before it.
   void app.register(rateLimit, {global: false}).after(() => {
     const registrationLimit = app.createRateLimit({
-      max: registrationsPerHour,
+      max: REGISTRATIONS_PER_HOUR,
       timeWindow: '1 hour'
     })
     app.addHook('onRequest', async (request, reply) => {

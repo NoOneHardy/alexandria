@@ -3,7 +3,7 @@ import type {ConnectRedirect} from '@alexandria/common/connect-redirect-schema'
 import {consentDecisionSchema} from '@alexandria/common/consent-decision-schema'
 import type {FastifyPluginCallback} from 'fastify'
 import {z} from 'zod'
-import {sessionCookieName} from '../../session-cookie-name.ts'
+import {SESSION_COOKIE_NAME} from '../../session-cookie-name.ts'
 import type {AuthorizationServer} from '../models/authorization-server.ts'
 
 const paramsSchema = z.object({uid: z.string()})
@@ -29,7 +29,7 @@ export const connectRoutes: FastifyPluginCallback<{
       redirectTo: await authorizationServer.logIn(
         {req: request.raw, res: reply.raw},
         paramsSchema.parse(request.params).uid,
-        request.cookies[sessionCookieName]
+        request.cookies[SESSION_COOKIE_NAME]
       )
     })
   )
