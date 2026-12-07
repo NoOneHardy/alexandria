@@ -13,6 +13,7 @@ import {
   verifyBearerToken
 } from '@modelcontextprotocol/server'
 import type {FastifyPluginCallback} from 'fastify'
+import {z} from 'zod'
 import {
   type AuthorizationServer,
   InvalidAccessTokenError,
@@ -20,6 +21,12 @@ import {
 } from '../../auth/index.ts'
 import type {AgentActor} from '../../shared/models/agent-actor.ts'
 import {buildMcpServer} from '../build-mcp-server.ts'
+
+const agentActorSchema = z.object({
+  accountId: z.string(),
+  displayName: z.string(),
+  agent: z.object({clientId: z.string(), name: z.string()})
+})
 
 export const mcpRoutes: FastifyPluginCallback<{
   authorizationServer: AuthorizationServer
@@ -100,5 +107,5 @@ function readAgentActor(authInfo: AuthInfo | undefined): AgentActor {
   if (actor === undefined) {
     throw new Error('An MCP request reached the server unauthenticated')
   }
-  return actor as AgentActor
+  return agentActorSchema.parse(actor)
 }
