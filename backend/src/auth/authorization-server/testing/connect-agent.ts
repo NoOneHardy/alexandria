@@ -1,10 +1,8 @@
-import {connectInteractionSchema} from '@alexandria/common/connect-interaction-schema'
-import {connectRedirectSchema} from '@alexandria/common/connect-redirect-schema'
 import type {FastifyInstance} from 'fastify'
 import {createBrowser} from '../../../shared/testing/create-browser.ts'
-import {location} from '../../../shared/testing/location.ts'
-import {TEST_ORIGIN} from '../../../shared/testing/test-origin.ts'
+import {logInOnTheWeb} from '../../testing/log-in-on-the-web.ts'
 import {authorizationRequest} from './authorization-request.ts'
+import {authorizeInBrowser} from './authorize-in-browser.ts'
 import {exchangeCode} from './exchange-code.ts'
 import {registerClient} from './register-client.ts'
 import type {RegisteredClient} from './registered-client.ts'
@@ -35,42 +33,13 @@ export async function connectAgent(
   })
   const client = registration.json<RegisteredClient>()
   const browser = createBrowser(app)
-  const loginStart = await browser.request('/api/auth/login')
-  const fakePage = new URL(location(loginStart))
-  await browser.request(fakePage.href)
-  await browser.request(
-    `/api/auth/callback?${new URLSearchParams({
-      state: fakePage.searchParams.get('state') ?? '',
-      id: accountId,
-      name: displayName
-    }).toString()}`
-  )
-
+  await logInOnTheWeb(browser, accountId, displayName)
   const request = authorizationRequest(client)
-  const leavesTheApp = (url: URL) =>
-    url.origin !== TEST_ORIGIN || url.pathname.startsWith('/connect/')
-  let next = await browser.follow(
-    await browser.request(request.url),
-    leavesTheApp
-  )
-  while (next.pathname.startsWith('/connect/')) {
-    const interaction = await browser.request(
-      `${next.pathname}/api/interaction`
-    )
-    const answer =
-      connectInteractionSchema.parse(interaction.json()).prompt === 'login'
-        ? await browser.request(`${next.pathname}/api/login`, {method: 'POST'})
-        : await browser.request(`${next.pathname}/api/consent`, {
-            method: 'POST',
-            json: {decision: 'allow'}
-          })
-    const {redirectTo} = connectRedirectSchema.parse(answer.json())
-    next = await browser.follow(await browser.request(redirectTo), leavesTheApp)
-  }
+  const {leftFor} = await authorizeInBrowser(browser, request.url)
   const token = await exchangeCode(
     app,
     client,
-    next.searchParams.get('code') ?? '',
+    leftFor.searchParams.get('code') ?? '',
     request.codeVerifier
   )
   if (token.statusCode !== 200) {

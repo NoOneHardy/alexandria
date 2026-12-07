@@ -1,21 +1,18 @@
 import {mkdtempSync, readdirSync, readFileSync, rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {
-  type ConnectInteraction,
-  connectInteractionSchema
-} from '@alexandria/common/connect-interaction-schema'
 import {connectRedirectSchema} from '@alexandria/common/connect-redirect-schema'
 import type {FastifyInstance} from 'fastify'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'
-import {
-  type Browser,
-  createBrowser
-} from '../../shared/testing/create-browser.ts'
-import {TEST_ORIGIN} from '../../shared/testing/test-origin.ts'
+import {createBrowser} from '../../shared/testing/create-browser.ts'
+import {logInOnTheWeb} from '../testing/log-in-on-the-web.ts'
+import {startWebLogin} from '../testing/start-web-login.ts'
+import {submitFakeLogin} from '../testing/submit-fake-login.ts'
 import {authorizationRequest} from './testing/authorization-request.ts'
+import {authorizeInBrowser} from './testing/authorize-in-browser.ts'
 import {exchangeCode} from './testing/exchange-code.ts'
+import {leavesTheApp} from './testing/leaves-the-app.ts'
 import {registerClient} from './testing/register-client.ts'
 import type {RegisteredClient} from './testing/registered-client.ts'
 
@@ -39,104 +36,7 @@ async function register(
   return response.json()
 }
 
-async function logInOnTheWeb(
-  browser: Browser,
-  id = '1',
-  name = 'Ada'
-): Promise<void> {
-  await submitFakeLogin(
-    browser,
-    await startWebLogin(browser, '/api/auth/login'),
-    id,
-    name
-  )
-}
-
-async function startWebLogin(browser: Browser, loginUrl: string): Promise<URL> {
-  const start = await browser.request(loginUrl)
-  return new URL(start.headers.location ?? '')
-}
-
-async function submitFakeLogin(
-  browser: Browser,
-  fakePage: URL,
-  id: string,
-  name = ''
-) {
-  const page = await browser.request(fakePage.href)
-  expect(page.statusCode).toBe(200)
-  return browser.request(
-    `/api/auth/callback?${new URLSearchParams({
-      state: fakePage.searchParams.get('state') ?? '',
-      id,
-      name
-    }).toString()}`
-  )
-}
-
-interface Connection {
-  prompts: ConnectInteraction[]
-  leftFor: URL
-}
-
-const leavesTheApp = (url: URL) =>
-  url.origin !== TEST_ORIGIN || url.pathname.startsWith('/connect/')
-
-async function connect(
-  browser: Browser,
-  authorizationUrl: string,
-  {
-    decision = 'allow',
-    fakeLogin
-  }: {decision?: 'allow' | 'deny'; fakeLogin?: string} = {}
-): Promise<Connection> {
-  const prompts: ConnectInteraction[] = []
-  let next = await browser.follow(
-    await browser.request(authorizationUrl),
-    leavesTheApp
-  )
-  while (next.pathname.startsWith('/connect/')) {
-    const interaction = await browser.request(
-      `${next.pathname}/api/interaction`
-    )
-    expect(interaction.statusCode).toBe(200)
-    const prompt = connectInteractionSchema.parse(interaction.json())
-    prompts.push(prompt)
-    const answer =
-      prompt.prompt === 'login'
-        ? await browser.request(`${next.pathname}/api/login`, {method: 'POST'})
-        : await browser.request(`${next.pathname}/api/consent`, {
-            method: 'POST',
-            json: {decision}
-          })
-    expect(answer.statusCode).toBe(200)
-    const redirect = new URL(
-      connectRedirectSchema.parse(answer.json()).redirectTo,
-      TEST_ORIGIN
-    )
-    if (redirect.pathname === '/api/auth/login') {
-      if (fakeLogin === undefined) {
-        throw new Error('The flow asked for an upstream login')
-      }
-      next = await browser.follow(
-        await submitFakeLogin(
-          browser,
-          await startWebLogin(browser, redirect.href),
-          fakeLogin
-        ),
-        leavesTheApp
-      )
-      continue
-    }
-    next = await browser.follow(
-      await browser.request(redirect.href),
-      leavesTheApp
-    )
-  }
-  return {prompts, leftFor: next}
-}
-
-function codeFrom({leftFor}: Connection): string {
+function codeFrom({leftFor}: {leftFor: URL}): string {
   expect(leftFor.origin + leftFor.pathname).toBe(claudeCallback)
   expect(leftFor.searchParams.get('state')).toBe('client-state')
   return leftFor.searchParams.get('code') ?? ''
@@ -233,7 +133,7 @@ describe('authorizing an MCP client', () => {
     await logInOnTheWeb(browser)
     const request = authorizationRequest(client)
 
-    const connection = await connect(browser, request.url)
+    const connection = await authorizeInBrowser(browser, request.url)
     const token = await exchangeCode(
       app,
       client,
@@ -260,7 +160,9 @@ describe('authorizing an MCP client', () => {
     const browser = createBrowser(app)
     const request = authorizationRequest(client)
 
-    const connection = await connect(browser, request.url, {fakeLogin: '1'})
+    const connection = await authorizeInBrowser(browser, request.url, {
+      fakeLogin: '1'
+    })
 
     expect(connection.prompts.map(({prompt}) => prompt)).toEqual([
       'login',
@@ -288,7 +190,7 @@ describe('authorizing an MCP client', () => {
       const browser = createBrowser(app)
       await logInOnTheWeb(browser)
       const request = authorizationRequest(client)
-      const code = codeFrom(await connect(browser, request.url))
+      const code = codeFrom(await authorizeInBrowser(browser, request.url))
       const {access_token, refresh_token} = (
         await exchangeCode(app, client, code, request.codeVerifier)
       ).json<{access_token: string; refresh_token: string}>()
@@ -316,7 +218,10 @@ describe('authorizing an MCP client', () => {
     const browser = createBrowser(app)
     await logInOnTheWeb(browser)
 
-    const {prompts} = await connect(browser, authorizationRequest(client).url)
+    const {prompts} = await authorizeInBrowser(
+      browser,
+      authorizationRequest(client).url
+    )
 
     expect(prompts).toContainEqual({
       prompt: 'consent',
@@ -355,13 +260,20 @@ describe('authorizing an MCP client', () => {
   it('remembers consent per client and Account', async () => {
     app = buildTestApp()
     const client = await register()
-    await connect(createBrowser(app), authorizationRequest(client).url, {
-      fakeLogin: '1'
-    })
+    await authorizeInBrowser(
+      createBrowser(app),
+      authorizationRequest(client).url,
+      {
+        fakeLogin: '1'
+      }
+    )
 
     const laterBrowser = createBrowser(app)
     await logInOnTheWeb(laterBrowser)
-    const later = await connect(laterBrowser, authorizationRequest(client).url)
+    const later = await authorizeInBrowser(
+      laterBrowser,
+      authorizationRequest(client).url
+    )
 
     expect(later.prompts).toEqual([{prompt: 'login'}])
     expect(codeFrom(later)).not.toBe('')
@@ -372,11 +284,14 @@ describe('authorizing an MCP client', () => {
     const client = await register()
     const browser = createBrowser(app)
     await logInOnTheWeb(browser, '1')
-    await connect(browser, authorizationRequest(client).url)
+    await authorizeInBrowser(browser, authorizationRequest(client).url)
 
     await browser.request('/api/auth/logout', {method: 'POST'})
     await logInOnTheWeb(browser, '2')
-    const second = await connect(browser, authorizationRequest(client).url)
+    const second = await authorizeInBrowser(
+      browser,
+      authorizationRequest(client).url
+    )
 
     expect(second.prompts.map(({prompt}) => prompt)).toEqual([
       'login',
@@ -391,9 +306,13 @@ describe('authorizing an MCP client', () => {
     const browser = createBrowser(app)
     await logInOnTheWeb(browser)
 
-    const {leftFor} = await connect(browser, authorizationRequest(client).url, {
-      decision: 'deny'
-    })
+    const {leftFor} = await authorizeInBrowser(
+      browser,
+      authorizationRequest(client).url,
+      {
+        decision: 'deny'
+      }
+    )
 
     expect(leftFor.origin + leftFor.pathname).toBe(claudeCallback)
     expect(leftFor.searchParams.get('error')).toBe('access_denied')
@@ -459,7 +378,7 @@ describe('the authorization request', () => {
     const client = await register()
     const browser = createBrowser(app)
     await logInOnTheWeb(browser)
-    const {leftFor} = await connect(
+    const {leftFor} = await authorizeInBrowser(
       browser,
       authorizationRequest(client, parameters).url
     )
@@ -525,7 +444,7 @@ describe('the authorization code', () => {
     const browser = createBrowser(app)
     await logInOnTheWeb(browser)
     const request = authorizationRequest(client)
-    const code = codeFrom(await connect(browser, request.url))
+    const code = codeFrom(await authorizeInBrowser(browser, request.url))
     return {client, code, codeVerifier: request.codeVerifier}
   }
 
@@ -597,7 +516,10 @@ describe('a registered client', () => {
     await logInOnTheWeb(browser)
 
     vi.advanceTimersByTime(day - hour)
-    const connection = await connect(browser, authorizationRequest(client).url)
+    const connection = await authorizeInBrowser(
+      browser,
+      authorizationRequest(client).url
+    )
 
     expect(codeFrom(connection)).not.toBe('')
   })
@@ -607,10 +529,13 @@ describe('a registered client', () => {
     const client = await register()
     const browser = createBrowser(app)
     await logInOnTheWeb(browser)
-    await connect(browser, authorizationRequest(client).url)
+    await authorizeInBrowser(browser, authorizationRequest(client).url)
 
     vi.advanceTimersByTime(2 * day)
-    const connection = await connect(browser, authorizationRequest(client).url)
+    const connection = await authorizeInBrowser(
+      browser,
+      authorizationRequest(client).url
+    )
 
     expect(connection.prompts).toEqual([{prompt: 'login'}])
     expect(codeFrom(connection)).not.toBe('')
