@@ -1,5 +1,5 @@
 import {and, eq, gt, isNull, or, type SQL} from 'drizzle-orm'
-import type {Adapter, AdapterPayload} from 'oidc-provider'
+import {errors, type Adapter, type AdapterPayload} from 'oidc-provider'
 import type {Database} from '../../db/database.ts'
 import {oidcModels} from '../../db/schema.ts'
 import {hashToken} from './token-hash.ts'
@@ -34,6 +34,25 @@ export function createOidcAdapter(db: Database, model: string): Adapter {
     return row.consumedAt === null
       ? row.payload
       : {...row.payload, consumed: Math.floor(row.consumedAt.getTime() / 1000)}
+  }
+
+  function revokeGrantOf(id: string) {
+    const grantId = db
+      .select({grantId: oidcModels.grantId})
+      .from(oidcModels)
+      .where(and(eq(oidcModels.model, model), eq(oidcModels.id, storedId(id))))
+      .get()?.grantId
+    if (grantId == null) {
+      return
+    }
+    db.delete(oidcModels)
+      .where(
+        or(
+          eq(oidcModels.grantId, grantId),
+          and(eq(oidcModels.model, 'Grant'), eq(oidcModels.id, grantId))
+        )
+      )
+      .run()
   }
 
   return {
@@ -86,9 +105,13 @@ export function createOidcAdapter(db: Database, model: string): Adapter {
           )
         )
         .run()
-      return changes === 1
-        ? Promise.resolve()
-        : Promise.reject(new Error(`The ${model} was already consumed`))
+      if (changes === 1) {
+        return Promise.resolve()
+      }
+      // oidc-provider revokes the grant when it reads a consumed token, but a
+      // concurrent request can consume it between that read and this call.
+      revokeGrantOf(id)
+      return Promise.reject(new errors.InvalidGrant(`${model} already used`))
     },
 
     destroy(id) {

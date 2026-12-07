@@ -29,6 +29,7 @@ interface AgentConnection {
 export interface ConnectedAgent {
   client: RegisteredClient
   accessToken: string
+  refreshToken: string
 }
 
 export async function connectAgent(
@@ -86,8 +87,11 @@ export async function connectAgent(
   if (token.statusCode !== 200) {
     throw new Error(`The token endpoint answered ${token.body}`)
   }
-  const {access_token} = token.json<{access_token: string}>()
-  return {client, accessToken: access_token}
+  const {access_token, refresh_token} = token.json<{
+    access_token: string
+    refresh_token: string
+  }>()
+  return {client, accessToken: access_token, refreshToken: refresh_token}
 }
 
 export async function connectMcpClient(
