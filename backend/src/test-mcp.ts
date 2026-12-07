@@ -26,15 +26,11 @@ interface AgentConnection {
   /** The GitHub ID the person logs in with. */
   accountId?: string
   displayName?: string
-  /** Overrides of the authorization request's parameters. */
-  authorization?: Record<string, string>
 }
 
 export interface ConnectedAgent {
   client: RegisteredClient
   accessToken: string
-  /** The scope the token endpoint said the access token carries. */
-  scope: string
 }
 
 /**
@@ -46,8 +42,7 @@ export async function connectAgent(
   {
     metadata = {client_name: 'Claude'},
     accountId = '1',
-    displayName = 'Ada',
-    authorization = {}
+    displayName = 'Ada'
   }: AgentConnection = {}
 ): Promise<ConnectedAgent> {
   const registration = await registerClient(app, {
@@ -67,7 +62,7 @@ export async function connectAgent(
     }).toString()}`
   )
 
-  const request = authorizationRequest(client, authorization)
+  const request = authorizationRequest(client)
   const leavesTheApp = (url: URL) =>
     url.origin !== origin || url.pathname.startsWith('/connect/')
   let next = await browser.follow(
@@ -97,11 +92,8 @@ export async function connectAgent(
   if (token.statusCode !== 200) {
     throw new Error(`The token endpoint answered ${token.body}`)
   }
-  const {access_token, scope} = token.json<{
-    access_token: string
-    scope?: string
-  }>()
-  return {client, accessToken: access_token, scope: scope ?? ''}
+  const {access_token} = token.json<{access_token: string}>()
+  return {client, accessToken: access_token}
 }
 
 /** An MCP SDK client connected to the app's `/mcp` through inject. */
