@@ -146,9 +146,7 @@ export function createAuthorizationServer({
         defaultResource: () => mcpResource,
         useGrantedResource: () => true,
         getResourceServerInfo: (_ctx, resource) => {
-          if (resource !== mcpResource) {
-            throw new errors.InvalidTarget()
-          }
+          if (resource !== mcpResource) throw new errors.InvalidTarget()
           return {
             scope: mcpScope,
             accessTokenFormat: 'opaque',
@@ -324,9 +322,7 @@ export function createAuthorizationServer({
 
     async getConnectInteraction(http, uid) {
       const interaction = await findInteraction(http, uid)
-      if (interaction.prompt.name === 'login') {
-        return {prompt: 'login'}
-      }
+      if (interaction.prompt.name === 'login') return {prompt: 'login'}
       const client = await provider.Client.find(
         String(interaction.params['client_id'])
       )

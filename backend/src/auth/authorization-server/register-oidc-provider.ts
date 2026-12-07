@@ -20,9 +20,7 @@ export function registerOidcProvider(
     })
     app.addHook('onRequest', async (request, reply) => {
       const path = parsePath(request.url)
-      if (request.method !== 'POST' || path !== '/oauth/register') {
-        return
-      }
+      if (request.method !== 'POST' || path !== '/oauth/register') return
       const limit = await registrationLimit(request)
       if (!limit.isAllowed && limit.isExceeded) {
         void reply.header('retry-after', limit.ttlInSeconds)
@@ -35,9 +33,7 @@ export function registerOidcProvider(
   // would put the metadata under /.well-known out of reach.
   void app.register(middie).after(() => {
     app.use((req, res, next) => {
-      if (!authorizationServer.serveOidcRequest({req, res})) {
-        next()
-      }
+      if (!authorizationServer.serveOidcRequest({req, res})) next()
     })
   })
 }

@@ -47,9 +47,7 @@ export function createAuth({
   }
 
   function resumeWebSession(token: string | undefined): WebSession | null {
-    if (token === undefined) {
-      return null
-    }
+    if (token === undefined) return null
     const tokenHash = hashToken(token)
     const session = db
       .select()
@@ -65,9 +63,7 @@ export function createAuth({
       session === undefined
         ? undefined
         : accounts.findAccount(session.accountId)
-    if (account === undefined || !isAllowed(account)) {
-      return null
-    }
+    if (account === undefined || !isAllowed(account)) return null
     const expiresAt = new Date(Date.now() + webSessionLifetimeMs)
     db.update(webSessions)
       .set({expiresAt})
@@ -114,9 +110,7 @@ export function createAuth({
         )
       }
       const identity = await upstream.identify({query, callbackUrl})
-      if (!isAllowed(identity)) {
-        return {outcome: 'not-allowed'}
-      }
+      if (!isAllowed(identity)) return {outcome: 'not-allowed'}
       const session = startSession(accounts.recordLogin(identity))
       return {outcome: 'logged-in', session, returnTo: loginState.returnTo}
     },
@@ -130,9 +124,7 @@ export function createAuth({
 
     authenticateWebSession(token) {
       const session = resumeWebSession(token)
-      if (session === null) {
-        throw new NotLoggedInError()
-      }
+      if (session === null) throw new NotLoggedInError()
       return session
     },
 
@@ -153,9 +145,7 @@ function webActor(account: Account): Actor {
 const placeholderOrigin = 'http://alexandria.invalid'
 
 function sameOriginPath(returnTo: string | undefined): string {
-  if (returnTo?.startsWith('/') !== true) {
-    return '/'
-  }
+  if (returnTo?.startsWith('/') !== true) return '/'
   const url = new URL(returnTo, placeholderOrigin)
   const path = url.pathname + url.search + url.hash
   // Checked after URL normalization, since dot-segments can turn a path like

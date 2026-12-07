@@ -27,9 +27,7 @@ export function createOidcAdapter(db: Database, model: string): Adapter {
         )
       )
       .get()
-    if (row === undefined) {
-      return undefined
-    }
+    if (row === undefined) return undefined
     // oidc-provider detects a reused refresh token or code by `consumed`.
     return row.consumedAt === null
       ? row.payload
@@ -42,9 +40,7 @@ export function createOidcAdapter(db: Database, model: string): Adapter {
       .from(oidcModels)
       .where(and(eq(oidcModels.model, model), eq(oidcModels.id, storedId(id))))
       .get()?.grantId
-    if (grantId == null) {
-      return
-    }
+    if (grantId == null) return
     db.delete(oidcModels)
       .where(
         or(
@@ -105,9 +101,7 @@ export function createOidcAdapter(db: Database, model: string): Adapter {
           )
         )
         .run()
-      if (changes === 1) {
-        return Promise.resolve()
-      }
+      if (changes === 1) return Promise.resolve()
       // oidc-provider revokes the grant when it reads a consumed token, but a
       // concurrent request can consume it between that read and this call.
       revokeGrantOf(id)

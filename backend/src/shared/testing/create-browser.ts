@@ -61,11 +61,8 @@ export function createBrowser(app: FastifyInstance) {
         cookie.value === '' ||
         cookie.maxAge === 0 ||
         (cookie.expires !== undefined && cookie.expires.getTime() <= Date.now())
-      if (expired) {
-        jar.delete(cookie.name)
-      } else {
-        jar.set(cookie.name, {value: cookie.value, path: cookie.path ?? '/'})
-      }
+      if (expired) jar.delete(cookie.name)
+      else jar.set(cookie.name, {value: cookie.value, path: cookie.path ?? '/'})
     }
     return response
   }
@@ -87,9 +84,7 @@ export function createBrowser(app: FastifyInstance) {
         continue
       }
       const next = new URL(location(current), origin)
-      if (stopAt(next)) {
-        return next
-      }
+      if (stopAt(next)) return next
       current = await request(next.href)
     }
     throw new Error('Too many redirects')

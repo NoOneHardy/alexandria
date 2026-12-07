@@ -78,9 +78,7 @@ export function buildApp(
   void app.register(oauthRoutes, {authorizationServer})
   void app.register(connectRoutes, {authorizationServer})
   void app.register(mcpRoutes, {authorizationServer})
-  if (config.AUTH_PROVIDER === 'fake') {
-    void app.register(fakeLoginPageRoutes)
-  }
+  if (config.AUTH_PROVIDER === 'fake') void app.register(fakeLoginPageRoutes)
   return app
 }
 

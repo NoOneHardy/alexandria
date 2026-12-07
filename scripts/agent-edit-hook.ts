@@ -38,21 +38,13 @@ function sendBack(feedback: string): never {
 }
 
 const filePath = editedFilePath(JSON.parse(readFileSync(0, 'utf8')))
-if (filePath === undefined || !existsSync(filePath)) {
-  process.exit(0)
-}
+if (filePath === undefined || !existsSync(filePath)) process.exit(0)
 
 const file = relative(repoRoot, resolve(filePath))
-if (file.startsWith('..') || isAbsolute(file)) {
-  process.exit(0)
-}
+if (file.startsWith('..') || isAbsolute(file)) process.exit(0)
 
 const prettier = run('prettier', ['--write', '--ignore-unknown', file])
-if (prettier.status !== 0) {
-  sendBack(prettier.stderr)
-}
+if (prettier.status !== 0) sendBack(prettier.stderr)
 
 const eslint = run('eslint', ['--no-warn-ignored', file])
-if (eslint.status !== 0) {
-  sendBack(eslint.stdout + eslint.stderr)
-}
+if (eslint.status !== 0) sendBack(eslint.stdout + eslint.stderr)

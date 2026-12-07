@@ -11,9 +11,7 @@ import {
 export function registerProblemDetails(app: FastifyInstance): void {
   app.setErrorHandler((error, request, reply) => {
     const problem = problemFor(error)
-    if (problem.status >= 500) {
-      request.log.error({err: error}, 'request failed')
-    }
+    if (problem.status >= 500) request.log.error({err: error}, 'request failed')
     return reply
       .status(problem.status)
       .type('application/problem+json')
@@ -22,9 +20,7 @@ export function registerProblemDetails(app: FastifyInstance): void {
 }
 
 function problemFor(error: unknown): ProblemDetails {
-  if (error instanceof NotLoggedInError) {
-    return problem(401, 'Not logged in')
-  }
+  if (error instanceof NotLoggedInError) return problem(401, 'Not logged in')
   if (error instanceof LoginStateInvalidError) {
     return problem(400, 'Login failed', error.message)
   }
@@ -37,9 +33,7 @@ function problemFor(error: unknown): ProblemDetails {
   if (error instanceof ZodError) {
     return problem(400, 'Bad Request', error.message)
   }
-  if (isClientError(error)) {
-    return problem(error.statusCode, error.message)
-  }
+  if (isClientError(error)) return problem(error.statusCode, error.message)
   return problem(500, 'Internal Server Error')
 }
 

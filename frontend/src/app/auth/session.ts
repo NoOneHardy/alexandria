@@ -11,9 +11,7 @@ export class Session {
 
   async load(): Promise<Account | null> {
     const known = this.current()
-    if (known !== null) {
-      return known
-    }
+    if (known !== null) return known
     try {
       const account = accountSchema.parse(
         await firstValueFrom(this.http.get('/api/me'))
