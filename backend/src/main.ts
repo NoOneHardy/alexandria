@@ -1,6 +1,6 @@
-import {buildApp} from './app.ts'
-import {loadConfig} from './config.ts'
-import {MigrationFailedError} from './db/database.ts'
+import {buildApp} from './app/build-app.ts'
+import {loadConfig} from './config/load-config.ts'
+import {MigrationFailedError} from './db/errors/migration-failed.error.ts'
 
 const config = loadConfig()
 const app = startApp()

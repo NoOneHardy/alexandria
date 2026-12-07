@@ -45,10 +45,26 @@ const noBackend: RestrictedPattern = {
 
 const tsAndJsFiles = ['**/*.ts', '**/*.js', '**/*.mjs', '**/*.cjs']
 
-const noDeepModuleImport: RestrictedPattern = {
-  regex: '(^|/)modules/[^/]+/(?!index\\.ts$)',
-  message:
-    "Import a feature module only through its public interface (its 'index.ts')."
+// Backend folders with an `index.ts` as their public interface.
+const backendFeatures = ['accounts', 'auth', 'mcp']
+const intoFeature = `(^|/)(${backendFeatures.join('|')})/`
+const deepFeatureImportMessage =
+  "Import a feature only through its public interface (its 'index.ts')."
+
+const noDeepFeatureImport: RestrictedPattern = {
+  regex: `${intoFeature}(?!index\\.ts$)`,
+  message: deepFeatureImportMessage
+}
+
+// Specs and test helpers may also reach into another feature's `testing/`.
+const noDeepFeatureImportButTesting: RestrictedPattern = {
+  regex: `${intoFeature}(?!index\\.ts$|([^/]+/)*testing/)`,
+  message: deepFeatureImportMessage
+}
+
+const noTestingImport: RestrictedPattern = {
+  regex: '(^|/)testing/',
+  message: 'Production code may not import test helpers.'
 }
 
 const noDatabaseLayer: RestrictedPattern[] = [
@@ -57,27 +73,18 @@ const noDatabaseLayer: RestrictedPattern[] = [
     message: noDatabaseAccess
   },
   {
-    regex: '(^|/)(db|database)(/|\\.ts$|$)',
+    regex: '(^|/)db/',
     message: noDatabaseAccess
   }
 ]
 
 const backendSrc = 'backend/src'
-const adapterFiles = [`${backendSrc}/http/**/*.ts`, `${backendSrc}/mcp/**/*.ts`]
-const moduleNestingDepths = [1, 2, 3, 4, 5]
-
-function moduleFilesAtDepth(depth: number): string {
-  return `${backendSrc}/modules/*/${'*/'.repeat(depth - 1)}*.ts`
-}
-
-function noSiblingModuleDeepImport(depth: number): RestrictedPattern {
-  return {
-    regex: `^(\\.\\./){${String(depth)}}[^./][^/]*/(?!index\\.ts$)`,
-    message: noDeepModuleImport.message
-  }
-}
-
-const configModule = `${backendSrc}/config.ts`
+const testFiles = [`${backendSrc}/**/*.spec.ts`, `${backendSrc}/**/testing/**`]
+const adapterFiles = [
+  `${backendSrc}/**/routes/**/*.ts`,
+  `${backendSrc}/**/tools/**/*.ts`
+]
+const configModule = `${backendSrc}/config/load-config.ts`
 
 interface ImportRestriction {
   files: string[]
@@ -202,28 +209,28 @@ export default defineConfig(
   restrictImports({files: ['frontend/**/*.ts'], patterns: [noBackend]}),
   restrictImports({
     files: [`${backendSrc}/**/*.ts`],
-    patterns: [noFrontend, noDeepModuleImport],
-    ignores: [`${backendSrc}/modules/**`, ...adapterFiles, configModule]
+    patterns: [noFrontend, noDeepFeatureImport, noTestingImport],
+    ignores: [...testFiles, ...adapterFiles, configModule]
   }),
   restrictImports({
     files: [configModule],
-    patterns: [noFrontend, noDeepModuleImport],
+    patterns: [noFrontend, noDeepFeatureImport, noTestingImport],
     paths: []
   }),
   restrictImports({
     files: adapterFiles,
-    patterns: [noFrontend, noDeepModuleImport, ...noDatabaseLayer]
+    patterns: [
+      noFrontend,
+      noDeepFeatureImport,
+      noTestingImport,
+      ...noDatabaseLayer
+    ],
+    ignores: testFiles
   }),
-  ...moduleNestingDepths.map((depth) =>
-    restrictImports({
-      files: [moduleFilesAtDepth(depth)],
-      patterns: [
-        noFrontend,
-        noDeepModuleImport,
-        noSiblingModuleDeepImport(depth)
-      ]
-    })
-  ),
+  restrictImports({
+    files: testFiles,
+    patterns: [noFrontend, noDeepFeatureImportButTesting]
+  }),
   restrictImports({
     files: ['common/src/**/*.ts'],
     patterns: [{regex: '^(?!zod(/|$)|\\./)', message: commonStaysPortable}],

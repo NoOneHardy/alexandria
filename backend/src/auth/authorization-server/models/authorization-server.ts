@@ -1,0 +1,51 @@
+import type {
+  ConnectInteraction,
+  ConsentChoice,
+  ProtectedResourceMetadata
+} from '@alexandria/common/oauth'
+import type {AccessTokenAuthentication} from './access-token-authentication.ts'
+import type {RawHttp} from './raw-http.ts'
+
+export interface AuthorizationServer {
+  /**
+   * Serves the request when it belongs to `oidc-provider` (`/oauth/*` and the
+   * authorization server metadata), and returns whether it did.
+   */
+  serveOidcRequest(http: RawHttp): boolean
+  protectedResourceMetadata: ProtectedResourceMetadata
+  /**
+   * The Agent is the token's registered client.
+   *
+   * @throws {InvalidAccessTokenError} unless the token exists, is unexpired,
+   * carries the `mcp` scope, has `/mcp` as its audience, and belongs to a live
+   * grant for the same client and an Account on the allow list.
+   */
+  authenticateAccessToken(token: string): Promise<AccessTokenAuthentication>
+  /**
+   * The step the connect page of interaction `uid` is at. Only the browser
+   * that started the authorization holds the interaction's cookie.
+   *
+   * @throws {InteractionNotFoundError} when the request carries no live
+   * interaction with that uid.
+   */
+  getConnectInteraction(http: RawHttp, uid: string): Promise<ConnectInteraction>
+  /**
+   * Logs the interaction in with the web session, or sends the browser through
+   * the web login back to the connect page when there is no live one. Returns
+   * the URL to send the browser to.
+   *
+   * @throws {InteractionNotFoundError}
+   */
+  logIn(
+    http: RawHttp,
+    uid: string,
+    webSessionToken: string | undefined
+  ): Promise<string>
+  /**
+   * Records the person's consent decision and returns the URL that resumes the
+   * authorization.
+   *
+   * @throws {InteractionNotFoundError}
+   */
+  decide(http: RawHttp, uid: string, decision: ConsentChoice): Promise<string>
+}
