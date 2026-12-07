@@ -12,7 +12,7 @@ import {
   OAuthErrorCode,
   verifyBearerToken
 } from '@modelcontextprotocol/server'
-import type {FastifyInstance} from 'fastify'
+import type {FastifyPluginCallback} from 'fastify'
 import {
   type AuthorizationServer,
   InvalidAccessTokenError
@@ -20,10 +20,9 @@ import {
 import type {AgentActor} from '../../shared/models/agent-actor.ts'
 import {buildMcpServer} from '../build-mcp-server.ts'
 
-export function registerMcpRoutes(
-  app: FastifyInstance,
+export const mcpRoutes: FastifyPluginCallback<{
   authorizationServer: AuthorizationServer
-): void {
+}> = (app, {authorizationServer}, done) => {
   const resourceMetadataUrl = getOAuthProtectedResourceMetadataUrl(
     new URL(authorizationServer.protectedResourceMetadata.resource)
   )
@@ -83,6 +82,7 @@ export function registerMcpRoutes(
     )
     return reply
   })
+  done()
 }
 
 function attachAuth(

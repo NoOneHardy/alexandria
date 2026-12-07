@@ -1,12 +1,17 @@
 import {fakeLoginPageQuerySchema} from '@alexandria/common/auth'
-import type {FastifyInstance} from 'fastify'
+import type {FastifyPluginCallback} from 'fastify'
 import {fakeLoginPagePath} from '../fake-login-page-path.ts'
 
-export function registerFakeLoginPageRoutes(app: FastifyInstance): void {
+export const fakeLoginPageRoutes: FastifyPluginCallback = (
+  app,
+  _options,
+  done
+) => {
   app.get(fakeLoginPagePath, (request, reply) => {
     const {state} = fakeLoginPageQuerySchema.parse(request.query)
     return reply.type('text/html; charset=utf-8').send(fakeLoginPage(state))
   })
+  done()
 }
 
 function fakeLoginPage(state: string): string {

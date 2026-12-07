@@ -1,15 +1,16 @@
 import fastifyCookie from '@fastify/cookie'
 import Fastify, {type FastifyInstance} from 'fastify'
-import {createAccounts, registerMeRoutes} from '../accounts/index.ts'
+import {createAccounts, meRoutes} from '../accounts/index.ts'
 import {
+  authRoutes,
+  connectRoutes,
   createAuth,
   createAuthorizationServer,
   createFakeUpstreamProvider,
   createGitHubUpstreamProvider,
-  registerAuthRoutes,
-  registerConnectRoutes,
-  registerFakeLoginPageRoutes,
-  registerOauthRoutes,
+  fakeLoginPageRoutes,
+  oauthRoutes,
+  registerOidcProvider,
   registerWebSessionAuthentication,
   sessionCookieName,
   startStorageCleanup,
@@ -17,9 +18,9 @@ import {
 } from '../auth/index.ts'
 import type {Config} from '../config/config-schema.ts'
 import {openDatabase} from '../db/open-database.ts'
-import {registerMcpRoutes} from '../mcp/index.ts'
+import {mcpRoutes} from '../mcp/index.ts'
 import {registerProblemDetails} from './register-problem-details.ts'
-import {registerHealthRoutes} from './routes/health.routes.ts'
+import {healthRoutes} from './routes/health.routes.ts'
 
 interface BuildAppOptions {
   logStream?: {write(line: string): void}
@@ -70,14 +71,15 @@ export function buildApp(
   void app.register(fastifyCookie)
   registerProblemDetails(app)
   registerWebSessionAuthentication(app, auth, cookieOptions)
-  registerHealthRoutes(app)
-  registerAuthRoutes(app, auth, cookieOptions)
-  registerMeRoutes(app, accounts)
-  registerOauthRoutes(app, authorizationServer)
-  registerConnectRoutes(app, authorizationServer)
-  registerMcpRoutes(app, authorizationServer)
+  registerOidcProvider(app, authorizationServer)
+  void app.register(healthRoutes)
+  void app.register(authRoutes, {auth, cookieOptions})
+  void app.register(meRoutes, {accounts})
+  void app.register(oauthRoutes, {authorizationServer})
+  void app.register(connectRoutes, {authorizationServer})
+  void app.register(mcpRoutes, {authorizationServer})
   if (config.AUTH_PROVIDER === 'fake') {
-    registerFakeLoginPageRoutes(app)
+    void app.register(fakeLoginPageRoutes)
   }
   return app
 }

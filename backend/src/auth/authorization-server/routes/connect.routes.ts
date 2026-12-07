@@ -3,7 +3,7 @@ import {
   type ConnectRedirect,
   consentDecisionSchema
 } from '@alexandria/common/oauth'
-import type {FastifyInstance} from 'fastify'
+import type {FastifyPluginCallback} from 'fastify'
 import {z} from 'zod'
 import {sessionCookieName} from '../../session-cookie-name.ts'
 import type {AuthorizationServer} from '../models/authorization-server.ts'
@@ -13,10 +13,9 @@ const paramsSchema = z.object({uid: z.string()})
 // The API sits under the connect page's path so that it receives
 // `oidc-provider`'s interaction cookie, which only the browser that started the
 // authorization has.
-export function registerConnectRoutes(
-  app: FastifyInstance,
+export const connectRoutes: FastifyPluginCallback<{
   authorizationServer: AuthorizationServer
-): void {
+}> = (app, {authorizationServer}, done) => {
   app.get(
     '/connect/:uid/api/interaction',
     (request, reply): Promise<ConnectInteraction> =>
@@ -47,4 +46,5 @@ export function registerConnectRoutes(
       )
     })
   )
+  done()
 }

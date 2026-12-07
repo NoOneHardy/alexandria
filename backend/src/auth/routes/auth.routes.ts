@@ -2,7 +2,7 @@ import {
   loginCallbackQuerySchema,
   loginQuerySchema
 } from '@alexandria/common/auth'
-import type {FastifyInstance} from 'fastify'
+import type {FastifyPluginCallback} from 'fastify'
 import {clearSessionCookie} from '../clear-session-cookie.ts'
 import type {Auth} from '../models/auth.ts'
 import type {SessionCookieOptions} from '../models/session-cookie-options.ts'
@@ -14,11 +14,10 @@ const loginStateCookieName = 'alexandria_login_state'
 const callbackPath = '/api/auth/callback'
 const loginStateLifetimeSeconds = 10 * 60
 
-export function registerAuthRoutes(
-  app: FastifyInstance,
-  auth: Auth,
+export const authRoutes: FastifyPluginCallback<{
+  auth: Auth
   cookieOptions: SessionCookieOptions
-): void {
+}> = (app, {auth, cookieOptions}, done) => {
   app.get('/api/auth/login', (request, reply) => {
     const {returnTo} = loginQuerySchema.parse(request.query)
     const {redirectUrl, state} = auth.startLogin({returnTo})
@@ -50,6 +49,7 @@ export function registerAuthRoutes(
     clearSessionCookie(reply, cookieOptions)
     return reply.status(204).send()
   })
+  done()
 }
 
 function loginStateCookieAttributes({secure}: SessionCookieOptions) {

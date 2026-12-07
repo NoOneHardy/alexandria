@@ -1,1 +1,1 @@
-export {registerMcpRoutes} from './routes/mcp.routes.ts'
+export {mcpRoutes} from './routes/mcp.routes.ts'
