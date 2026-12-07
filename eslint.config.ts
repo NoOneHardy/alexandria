@@ -248,10 +248,10 @@ export default defineConfig(
   restrictImports({
     files: ['common/src/**/*.ts'],
     patterns: [{regex: '^(?!zod(/|$)|\\./)', message: COMMON_STAYS_PORTABLE}],
-    ignores: ['common/src/**/*.test.ts']
+    ignores: ['common/src/**/*.spec.ts']
   }),
   restrictImports({
-    files: ['common/src/**/*.test.ts'],
+    files: ['common/src/**/*.spec.ts'],
     patterns: [
       {
         regex: '^(?!zod(/|$)|vitest(/|$)|\\./)',
