@@ -97,9 +97,14 @@ function attachAuth(
   request: IncomingMessage,
   auth: AuthInfo
 ): NodeIncomingMessageLike {
-  // IncomingMessage types `method` as `string | undefined`, which
-  // exactOptionalPropertyTypes won't accept for the SDK's optional `method`.
-  return Object.assign(request, {auth}) as NodeIncomingMessageLike
+  // IncomingMessage types `method` and `url` as `string | undefined`, which
+  // exactOptionalPropertyTypes won't accept for the SDK's optional ones. A
+  // server request always has both.
+  return Object.assign(request, {
+    auth,
+    method: request.method ?? 'GET',
+    url: request.url ?? '/'
+  })
 }
 
 function readAgentActor(authInfo: AuthInfo | undefined): AgentActor {

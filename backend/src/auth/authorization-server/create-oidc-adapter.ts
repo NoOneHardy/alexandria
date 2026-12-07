@@ -134,7 +134,10 @@ function withoutJti(payload: AdapterPayload): AdapterPayload {
   return stored
 }
 
-function stringField(payload: AdapterPayload, key: string): string | null {
-  const value: unknown = (payload as Record<string, unknown>)[key]
+function stringField(
+  payload: AdapterPayload,
+  key: 'grantId' | 'uid' | 'clientId' | 'accountId'
+): string | null {
+  const value: unknown = payload[key]
   return typeof value === 'string' ? value : null
 }

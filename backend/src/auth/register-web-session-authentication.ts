@@ -33,7 +33,7 @@ export function registerWebSessionAuthentication(
         setSessionCookie(reply, session, cookieOptions)
         request.actor = session.actor
       } catch (error) {
-        done(error as Error)
+        done(error instanceof Error ? error : new Error(String(error)))
         return
       }
     }

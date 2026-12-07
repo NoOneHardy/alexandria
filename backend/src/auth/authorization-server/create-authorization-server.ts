@@ -5,6 +5,7 @@ import Provider, {
   interactionPolicy,
   type KoaContextWithOIDC
 } from 'oidc-provider'
+import {z} from 'zod'
 import type {Database} from '../../db/models/database.ts'
 import {parsePath} from '../../shared/parse-path.ts'
 import type {Auth} from '../models/auth.ts'
@@ -30,6 +31,10 @@ const interactionLifetime = 10 * minute
 // oidc-provider's own browser session only carries an interaction; the web
 // session says who is logged in.
 const oidcSessionLifetime = 10 * minute
+
+const missingResourceScopesSchema = z
+  .record(z.string(), z.array(z.string()))
+  .optional()
 
 interface AuthorizationServerOptions {
   db: Database
@@ -214,8 +219,8 @@ export function createAuthorizationServer({
   provider.proxy = true
   provider.use(async (ctx, next) => {
     await next()
-    const {oidc} = ctx as unknown as Partial<KoaContextWithOIDC>
-    if (oidc?.route === 'discovery' && isRecord(ctx.body)) {
+    const oidc: unknown = ctx['oidc']
+    if (isRecord(oidc) && oidc['route'] === 'discovery' && isRecord(ctx.body)) {
       ctx.body['scopes_supported'] = [MCP_SCOPE]
     }
   })
@@ -372,11 +377,11 @@ export function createAuthorizationServer({
           accountId,
           clientId: String(interaction.params['client_id'])
         })
-      const missing = interaction.prompt.details['missingResourceScopes']
-      if (isRecord(missing)) {
-        for (const [resource, scopes] of Object.entries(missing)) {
-          grant.addResourceScope(resource, scopes as string[])
-        }
+      const missing = missingResourceScopesSchema.parse(
+        interaction.prompt.details['missingResourceScopes']
+      )
+      for (const [resource, scopes] of Object.entries(missing ?? {})) {
+        grant.addResourceScope(resource, scopes)
       }
       const grantId = await grant.save()
       return provider.interactionResult(
