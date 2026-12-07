@@ -9,7 +9,7 @@ import type {ConsentChoice} from '@alexandria/common/consent-choice-schema'
 import {firstValueFrom} from 'rxjs'
 import {Navigation} from '../navigation'
 
-export type ConnectionState =
+type ConnectionState =
   | {step: 'loading'}
   | ({step: 'consent'} & Omit<
       Extract<ConnectInteraction, {prompt: 'consent'}>,
