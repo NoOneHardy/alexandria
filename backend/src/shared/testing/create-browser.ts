@@ -1,7 +1,6 @@
 import type {FastifyInstance, LightMyRequestResponse} from 'fastify'
 import {location} from './location.ts'
-
-const origin = 'http://localhost:8080'
+import {TEST_ORIGIN} from './test-origin.ts'
 
 interface StoredCookie {
   value: string
@@ -32,8 +31,8 @@ export function createBrowser(app: FastifyInstance) {
     url: string,
     {method = 'GET', json, form}: BrowserRequest = {}
   ): Promise<LightMyRequestResponse> {
-    const target = new URL(url, origin)
-    if (target.origin !== origin) {
+    const target = new URL(url, TEST_ORIGIN)
+    if (target.origin !== TEST_ORIGIN) {
       throw new Error(`The browser left the app for ${target.href}`)
     }
     const response = await app.inject({
@@ -83,7 +82,7 @@ export function createBrowser(app: FastifyInstance) {
         })
         continue
       }
-      const next = new URL(location(current), origin)
+      const next = new URL(location(current), TEST_ORIGIN)
       if (stopAt(next)) return next
       current = await request(next.href)
     }

@@ -9,6 +9,7 @@ import {connectAgent} from '../../auth/authorization-server/testing/connect-agen
 import {forgeAccessTokenScope} from '../../auth/authorization-server/testing/forge-access-token-scope.ts'
 import {refreshTokens} from '../../auth/authorization-server/testing/refresh-tokens.ts'
 import {revokeToken} from '../../auth/authorization-server/testing/revoke-token.ts'
+import {TEST_ORIGIN} from '../../shared/testing/test-origin.ts'
 import {connectMcpClient} from '../testing/connect-mcp-client.ts'
 import {listToolsOverHttp} from '../testing/list-tools-over-http.ts'
 
@@ -181,7 +182,7 @@ async function createTemporaryDatabasePath(): Promise<string> {
 
 function expectChallenge(
   response: LightMyRequestResponse,
-  publicBaseUrl = 'http://localhost:8080'
+  publicBaseUrl = TEST_ORIGIN
 ): void {
   expect(response.statusCode).toBe(401)
   const header = String(response.headers['www-authenticate'])

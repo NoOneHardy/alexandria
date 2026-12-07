@@ -2,6 +2,7 @@ import type {FastifyInstance} from 'fastify'
 import {afterEach, beforeEach, describe, expect, it} from 'vitest'
 import {buildTestApp} from '../../../app/testing/build-test-app.ts'
 import {testSigningKey} from '../../../app/testing/test-signing-key.ts'
+import {TEST_ORIGIN} from '../../../shared/testing/test-origin.ts'
 
 describe('the authorization server metadata', () => {
   let app: FastifyInstance
@@ -23,12 +24,12 @@ describe('the authorization server metadata', () => {
     expect(response.statusCode).toBe(200)
     const metadata: Record<string, unknown> = response.json()
     expect(metadata).toMatchObject({
-      issuer: 'http://localhost:8080',
-      authorization_endpoint: 'http://localhost:8080/oauth/authorize',
-      token_endpoint: 'http://localhost:8080/oauth/token',
-      registration_endpoint: 'http://localhost:8080/oauth/register',
-      revocation_endpoint: 'http://localhost:8080/oauth/revoke',
-      jwks_uri: 'http://localhost:8080/oauth/jwks',
+      issuer: TEST_ORIGIN,
+      authorization_endpoint: `${TEST_ORIGIN}/oauth/authorize`,
+      token_endpoint: `${TEST_ORIGIN}/oauth/token`,
+      registration_endpoint: `${TEST_ORIGIN}/oauth/register`,
+      revocation_endpoint: `${TEST_ORIGIN}/oauth/revoke`,
+      jwks_uri: `${TEST_ORIGIN}/oauth/jwks`,
       response_types_supported: ['code'],
       code_challenge_methods_supported: ['S256'],
       scopes_supported: ['mcp']
@@ -60,8 +61,8 @@ describe('the authorization server metadata', () => {
 
       expect(response.statusCode).toBe(200)
       expect(response.json()).toEqual({
-        resource: 'http://localhost:8080/mcp',
-        authorization_servers: ['http://localhost:8080'],
+        resource: `${TEST_ORIGIN}/mcp`,
+        authorization_servers: [TEST_ORIGIN],
         scopes_supported: ['mcp'],
         bearer_methods_supported: ['header']
       })

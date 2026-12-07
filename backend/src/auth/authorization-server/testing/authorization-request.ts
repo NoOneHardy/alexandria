@@ -1,8 +1,7 @@
 import {createHash, randomBytes} from 'node:crypto'
+import {TEST_ORIGIN} from '../../../shared/testing/test-origin.ts'
 import {MCP_SCOPE} from '../mcp-scope.ts'
 import type {RegisteredClient} from './registered-client.ts'
-
-const origin = 'http://localhost:8080'
 
 export function authorizationRequest(
   client: RegisteredClient,
@@ -19,7 +18,7 @@ export function authorizationRequest(
       .update(codeVerifier)
       .digest('base64url'),
     code_challenge_method: 'S256',
-    resource: `${origin}/mcp`,
+    resource: `${TEST_ORIGIN}/mcp`,
     ...parameters
   })
   return {url: `/oauth/authorize?${query.toString()}`, codeVerifier}

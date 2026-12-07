@@ -7,6 +7,7 @@ import type {FastifyInstance} from 'fastify'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {location} from '../../shared/testing/location.ts'
+import {TEST_ORIGIN} from '../../shared/testing/test-origin.ts'
 import {logInThroughFake} from '../testing/log-in-through-fake.ts'
 import {loginStateCookie} from '../testing/login-state-cookie.ts'
 import {sessionCookie} from '../testing/session-cookie.ts'
@@ -126,7 +127,7 @@ describe('web login through the fake upstream provider', () => {
       url: page.pathname + page.search
     })
 
-    expect(page.origin).toBe('http://localhost:8080')
+    expect(page.origin).toBe(TEST_ORIGIN)
     expect(response.headers['content-type']).toMatch(/^text\/html/)
     expect(response.body).toContain('<label for="id">GitHub user ID</label>')
     expect(response.body).toContain('<label for="name">Display name</label>')

@@ -13,6 +13,7 @@ import {
   type Browser,
   createBrowser
 } from '../../shared/testing/create-browser.ts'
+import {TEST_ORIGIN} from '../../shared/testing/test-origin.ts'
 import {authorizationRequest} from './testing/authorization-request.ts'
 import {exchangeCode} from './testing/exchange-code.ts'
 import {registerClient} from './testing/register-client.ts'
@@ -79,7 +80,7 @@ interface Connection {
 }
 
 const leavesTheApp = (url: URL) =>
-  url.origin !== 'http://localhost:8080' || url.pathname.startsWith('/connect/')
+  url.origin !== TEST_ORIGIN || url.pathname.startsWith('/connect/')
 
 async function connect(
   browser: Browser,
@@ -111,7 +112,7 @@ async function connect(
     expect(answer.statusCode).toBe(200)
     const redirect = new URL(
       connectRedirectSchema.parse(answer.json()).redirectTo,
-      'http://localhost:8080'
+      TEST_ORIGIN
     )
     if (redirect.pathname === '/api/auth/login') {
       if (fakeLogin === undefined) {

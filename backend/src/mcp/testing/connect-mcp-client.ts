@@ -3,15 +3,14 @@ import {
   StreamableHTTPClientTransport
 } from '@modelcontextprotocol/client'
 import type {FastifyInstance, LightMyRequestResponse} from 'fastify'
-
-const origin = 'http://localhost:8080'
+import {TEST_ORIGIN} from '../../shared/testing/test-origin.ts'
 
 export async function connectMcpClient(
   app: FastifyInstance,
   accessToken: string | undefined
 ): Promise<Client> {
   const transport = new StreamableHTTPClientTransport(
-    new URL(`${origin}/mcp`),
+    new URL(`${TEST_ORIGIN}/mcp`),
     {
       ...(accessToken === undefined
         ? {}

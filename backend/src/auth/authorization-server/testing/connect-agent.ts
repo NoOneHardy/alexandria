@@ -3,12 +3,11 @@ import {connectRedirectSchema} from '@alexandria/common/connect-redirect-schema'
 import type {FastifyInstance} from 'fastify'
 import {createBrowser} from '../../../shared/testing/create-browser.ts'
 import {location} from '../../../shared/testing/location.ts'
+import {TEST_ORIGIN} from '../../../shared/testing/test-origin.ts'
 import {authorizationRequest} from './authorization-request.ts'
 import {exchangeCode} from './exchange-code.ts'
 import {registerClient} from './register-client.ts'
 import type {RegisteredClient} from './registered-client.ts'
-
-const origin = 'http://localhost:8080'
 
 interface AgentConnection {
   metadata?: Record<string, unknown>
@@ -49,7 +48,7 @@ export async function connectAgent(
 
   const request = authorizationRequest(client)
   const leavesTheApp = (url: URL) =>
-    url.origin !== origin || url.pathname.startsWith('/connect/')
+    url.origin !== TEST_ORIGIN || url.pathname.startsWith('/connect/')
   let next = await browser.follow(
     await browser.request(request.url),
     leavesTheApp
