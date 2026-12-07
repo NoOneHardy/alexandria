@@ -7,7 +7,7 @@ import {
   type ConnectInteraction
 } from '@alexandria/common/oauth'
 import type {FastifyInstance} from 'fastify'
-import {afterEach, describe, expect, it, vi} from 'vitest'
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {buildTestApp} from '../test-app.ts'
 import {
   authorizationRequest,
@@ -155,6 +155,72 @@ describe('dynamic client registration', () => {
     expect(client.client_id).toEqual(expect.any(String))
     expect(client).not.toHaveProperty('client_name')
     expect(client.grant_types).toEqual(['authorization_code', 'refresh_token'])
+  })
+
+  describe('is rate-limited per client IP behind the proxy', () => {
+    const registerFrom = (ip: string, url = '/oauth/register') =>
+      app.inject({
+        method: 'POST',
+        url,
+        headers: {'x-forwarded-for': ip},
+        payload: {
+          token_endpoint_auth_method: 'none',
+          redirect_uris: [claudeCallback]
+        }
+      })
+
+    async function exhaustTheLimit(ip: string) {
+      const responses = []
+      for (let attempt = 0; attempt < 31; attempt++) {
+        responses.push(await registerFrom(ip))
+      }
+      return responses
+    }
+
+    it('allows 30 registrations an hour from one IP', async () => {
+      vi.useFakeTimers({toFake: ['Date']})
+      app = buildTestApp()
+
+      const responses = await exhaustTheLimit('203.0.113.1')
+      vi.advanceTimersByTime(60 * 60 * 1000)
+      const nextHour = await registerFrom('203.0.113.1')
+
+      const limited = responses.pop()
+      expect(responses.map(({statusCode}) => statusCode)).toEqual(
+        Array(30).fill(201)
+      )
+      expect(limited?.statusCode).toBe(429)
+      expect(limited?.headers['retry-after']).toBe('3600')
+      expect(limited?.json()).toMatchObject({status: 429})
+      expect(nextHour.statusCode).toBe(201)
+    })
+
+    it('limits neither other IPs nor other endpoints', async () => {
+      app = buildTestApp()
+      await exhaustTheLimit('203.0.113.1')
+
+      const otherIp = await registerFrom('203.0.113.2')
+      const metadata = await app.inject({
+        method: 'GET',
+        url: '/.well-known/oauth-authorization-server',
+        headers: {'x-forwarded-for': '203.0.113.1'}
+      })
+
+      expect(otherIp.statusCode).toBe(201)
+      expect(metadata.statusCode).toBe(200)
+    })
+
+    it('cannot be bypassed with a query string', async () => {
+      app = buildTestApp()
+      await exhaustTheLimit('203.0.113.1')
+
+      const withQuery = await registerFrom(
+        '203.0.113.1',
+        '/oauth/register?bypass'
+      )
+
+      expect(withQuery.statusCode).toBe(429)
+    })
   })
 })
 
@@ -499,5 +565,53 @@ describe('the authorization code', () => {
 
     expect(response.statusCode).toBe(400)
     expect(response.json()).toMatchObject({error: 'invalid_grant'})
+  })
+})
+
+describe('a registered client', () => {
+  const hour = 60 * 60 * 1000
+  const day = 24 * hour
+
+  beforeEach(() => {
+    vi.useFakeTimers({toFake: ['Date', 'setInterval', 'clearInterval']})
+  })
+
+  it('is deleted when no Account granted it access within a day', async () => {
+    app = buildTestApp()
+    const client = await register()
+    const browser = createBrowser(app)
+    await logInOnTheWeb(browser)
+
+    vi.advanceTimersByTime(day + hour)
+    const response = await browser.request(authorizationRequest(client).url)
+
+    expect(response.statusCode).toBe(400)
+    expect(response.body).toContain('invalid_client')
+  })
+
+  it('is kept for its first day', async () => {
+    app = buildTestApp()
+    const client = await register()
+    const browser = createBrowser(app)
+    await logInOnTheWeb(browser)
+
+    vi.advanceTimersByTime(day - hour)
+    const connection = await connect(browser, authorizationRequest(client).url)
+
+    expect(codeFrom(connection)).not.toBe('')
+  })
+
+  it('is kept once an Account granted it access', async () => {
+    app = buildTestApp()
+    const client = await register()
+    const browser = createBrowser(app)
+    await logInOnTheWeb(browser)
+    await connect(browser, authorizationRequest(client).url)
+
+    vi.advanceTimersByTime(2 * day)
+    const connection = await connect(browser, authorizationRequest(client).url)
+
+    expect(connection.prompts).toEqual([{prompt: 'login'}])
+    expect(codeFrom(connection)).not.toBe('')
   })
 })

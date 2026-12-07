@@ -1,0 +1,145 @@
+import {mkdtempSync, rmSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import BetterSqlite3 from 'better-sqlite3'
+import type {FastifyInstance} from 'fastify'
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
+import {buildTestApp, logInThroughFake} from './test-app.ts'
+import {
+  authorizationRequest,
+  type RegisteredClient,
+  registerClient
+} from './test-browser.ts'
+
+const hour = 60 * 60 * 1000
+const day = 24 * hour
+
+interface LogLine {
+  msg?: string
+  [field: string]: unknown
+}
+
+function capturedLogs() {
+  const lines: LogLine[] = []
+  return {
+    lines,
+    stream: {
+      write(line: string) {
+        lines.push(JSON.parse(line) as LogLine)
+      }
+    },
+    cleanups: () =>
+      lines.filter(
+        ({msg}) => msg === 'Deleted expired and abandoned rows from storage'
+      )
+  }
+}
+
+describe('cleaning up storage', () => {
+  let app: FastifyInstance
+
+  afterEach(async () => {
+    await app.close()
+    vi.useRealTimers()
+  })
+
+  it('deletes expired web sessions and login states hourly', async () => {
+    vi.useFakeTimers({toFake: ['Date', 'setInterval', 'clearInterval']})
+    const logs = capturedLogs()
+    app = buildTestApp({LOG_LEVEL: 'info'}, {logStream: logs.stream})
+    await logInThroughFake(app, {id: '1'})
+    await app.inject({method: 'GET', url: '/api/auth/login'})
+
+    vi.advanceTimersByTime(hour)
+    const afterAnHour = [...logs.cleanups()]
+    vi.advanceTimersByTime(30 * day)
+
+    expect(afterAnHour).toEqual([
+      expect.objectContaining({loginStates: 1, webSessions: 0})
+    ])
+    expect(logs.cleanups()).toEqual([
+      ...afterAnHour,
+      expect.objectContaining({loginStates: 0, webSessions: 1})
+    ])
+  })
+
+  it('deletes expired authorization server rows hourly', async () => {
+    vi.useFakeTimers({toFake: ['Date', 'setInterval', 'clearInterval']})
+    const logs = capturedLogs()
+    app = buildTestApp({LOG_LEVEL: 'info'}, {logStream: logs.stream})
+    const client = (
+      await registerClient(app, {redirect_uris: ['http://localhost/callback']})
+    ).json<RegisteredClient>()
+    const started = await app.inject({
+      method: 'GET',
+      url: authorizationRequest(client).url
+    })
+    expect(started.statusCode).toBe(303)
+
+    vi.advanceTimersByTime(hour)
+
+    expect(logs.cleanups()).toEqual([
+      expect.objectContaining({oidcModels: 1, abandonedClients: 0})
+    ])
+  })
+
+  describe('at startup', () => {
+    let directory: string
+
+    beforeEach(() => {
+      directory = mkdtempSync(join(tmpdir(), 'alexandria-'))
+    })
+
+    afterEach(() => {
+      rmSync(directory, {recursive: true, force: true})
+    })
+
+    it('deletes rows that expired while the server was down', async () => {
+      vi.useFakeTimers({toFake: ['Date']})
+      const databasePath = join(directory, 'alexandria.db')
+      const before = buildTestApp({DATABASE_PATH: databasePath})
+      await logInThroughFake(before, {id: '1'})
+      await before.close()
+
+      vi.advanceTimersByTime(31 * day)
+      const logs = capturedLogs()
+      app = buildTestApp(
+        {DATABASE_PATH: databasePath, LOG_LEVEL: 'info'},
+        {logStream: logs.stream}
+      )
+
+      expect(logs.cleanups()).toEqual([
+        expect.objectContaining({webSessions: 1, loginStates: 0})
+      ])
+    })
+
+    it('logs a failed cleanup and still starts', async () => {
+      const databasePath = join(directory, 'alexandria.db')
+      await buildTestApp({DATABASE_PATH: databasePath}).close()
+      const corrupted = new BetterSqlite3(databasePath)
+      corrupted
+        .prepare(
+          "INSERT INTO oidc_models (model, id, payload) VALUES ('Client', 'broken', 'not json')"
+        )
+        .run()
+      corrupted.close()
+
+      const logs = capturedLogs()
+      app = buildTestApp(
+        {DATABASE_PATH: databasePath, LOG_LEVEL: 'info'},
+        {logStream: logs.stream}
+      )
+      const metadata = await app.inject({
+        method: 'GET',
+        url: '/.well-known/oauth-authorization-server'
+      })
+
+      expect(logs.lines).toContainEqual(
+        expect.objectContaining({
+          msg: 'Could not delete expired and abandoned rows from storage'
+        })
+      )
+      expect(metadata.statusCode).toBe(200)
+    })
+  })
+})

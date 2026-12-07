@@ -19,6 +19,7 @@ import {
   createAuthorizationServer,
   createFakeUpstreamProvider,
   createGitHubUpstreamProvider,
+  startStorageCleanup,
   type UpstreamProvider
 } from './modules/auth/index.ts'
 
@@ -34,12 +35,17 @@ export function buildApp(
 ): FastifyInstance {
   const db = openDatabase(config.DATABASE_PATH)
   const app = Fastify({
+    // Like the proxy's trusted_proxies, so the client IP is the first address
+    // in X-Forwarded-For that no private proxy added.
+    trustProxy: ['loopback', 'linklocal', 'uniquelocal'],
     logger: {
       level: config.LOG_LEVEL,
       ...(logStream === undefined ? {} : {stream: logStream})
     }
   })
+  const stopStorageCleanup = startStorageCleanup(db, app.log)
   app.addHook('onClose', () => {
+    stopStorageCleanup()
     db.$client.close()
   })
 
