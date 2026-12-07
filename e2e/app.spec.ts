@@ -1,4 +1,4 @@
-import {healthResponseSchema} from '@alexandria/common/health'
+import {healthResponseSchema} from '@alexandria/common/health-response-schema'
 import {expect, test} from '@playwright/test'
 import {logInThroughFake} from './log-in.ts'
 

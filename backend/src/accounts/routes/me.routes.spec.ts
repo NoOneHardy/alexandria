@@ -1,5 +1,5 @@
-import {accountSchema} from '@alexandria/common/account'
-import {problemDetailsSchema} from '@alexandria/common/problem'
+import {accountSchema} from '@alexandria/common/account-schema'
+import {problemDetailsSchema} from '@alexandria/common/problem-details-schema'
 import {afterEach, describe, expect, it} from 'vitest'
 import type {FastifyInstance} from 'fastify'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'

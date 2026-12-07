@@ -1,4 +1,4 @@
-import {type Account, accountSchema} from '@alexandria/common/account'
+import {type Account, accountSchema} from '@alexandria/common/account-schema'
 import type {FastifyPluginCallback} from 'fastify'
 import {actorOf} from '../../auth/index.ts'
 import type {Accounts} from '../models/accounts.ts'

@@ -1,4 +1,7 @@
-import {type WhoamiOutput, whoamiOutputSchema} from '@alexandria/common/mcp'
+import {
+  type WhoamiOutput,
+  whoamiOutputSchema
+} from '@alexandria/common/whoami-output-schema'
 import type {McpServer} from '@modelcontextprotocol/server'
 import type {AgentActor} from '../../shared/models/agent-actor.ts'
 

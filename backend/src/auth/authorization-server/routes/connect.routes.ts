@@ -1,8 +1,6 @@
-import {
-  type ConnectInteraction,
-  type ConnectRedirect,
-  consentDecisionSchema
-} from '@alexandria/common/oauth'
+import type {ConnectInteraction} from '@alexandria/common/connect-interaction-schema'
+import type {ConnectRedirect} from '@alexandria/common/connect-redirect-schema'
+import {consentDecisionSchema} from '@alexandria/common/consent-decision-schema'
 import type {FastifyPluginCallback} from 'fastify'
 import {z} from 'zod'
 import {sessionCookieName} from '../../session-cookie-name.ts'

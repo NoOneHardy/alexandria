@@ -1,6 +1,6 @@
 import {HttpClient, HttpErrorResponse} from '@angular/common/http'
 import {Injectable, inject, signal} from '@angular/core'
-import {type Account, accountSchema} from '@alexandria/common/account'
+import {type Account, accountSchema} from '@alexandria/common/account-schema'
 import {firstValueFrom} from 'rxjs'
 
 @Injectable({providedIn: 'root'})

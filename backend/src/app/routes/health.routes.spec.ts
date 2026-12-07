@@ -1,4 +1,4 @@
-import {healthResponseSchema} from '@alexandria/common/health'
+import {healthResponseSchema} from '@alexandria/common/health-response-schema'
 import {describe, expect, it} from 'vitest'
 import {buildTestApp} from '../testing/build-test-app.ts'
 

@@ -1,4 +1,4 @@
-import {fakeLoginPageQuerySchema} from '@alexandria/common/auth'
+import {fakeLoginPageQuerySchema} from '@alexandria/common/fake-login-page-query-schema'
 import type {FastifyPluginCallback} from 'fastify'
 import {fakeLoginPagePath} from '../fake-login-page-path.ts'
 

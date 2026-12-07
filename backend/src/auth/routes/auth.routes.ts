@@ -1,7 +1,5 @@
-import {
-  loginCallbackQuerySchema,
-  loginQuerySchema
-} from '@alexandria/common/auth'
+import {loginCallbackQuerySchema} from '@alexandria/common/login-callback-query-schema'
+import {loginQuerySchema} from '@alexandria/common/login-query-schema'
 import type {FastifyPluginCallback} from 'fastify'
 import {clearSessionCookie} from '../clear-session-cookie.ts'
 import type {Auth} from '../models/auth.ts'

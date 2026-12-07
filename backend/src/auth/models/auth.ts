@@ -1,4 +1,5 @@
-import type {LoginCallbackQuery, LoginQuery} from '@alexandria/common/auth'
+import type {LoginCallbackQuery} from '@alexandria/common/login-callback-query-schema'
+import type {LoginQuery} from '@alexandria/common/login-query-schema'
 import type {Account} from '../../accounts/index.ts'
 import type {LoginResult} from './login-result.ts'
 import type {StartedLogin} from './started-login.ts'

@@ -1,4 +1,4 @@
-import type {ProblemDetails} from '@alexandria/common/problem'
+import type {ProblemDetails} from '@alexandria/common/problem-details-schema'
 import type {FastifyInstance} from 'fastify'
 import {ZodError} from 'zod'
 import {

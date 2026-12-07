@@ -2,10 +2,10 @@ import {mkdtempSync, readdirSync, readFileSync, rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {
-  connectInteractionSchema,
-  connectRedirectSchema,
-  type ConnectInteraction
-} from '@alexandria/common/oauth'
+  type ConnectInteraction,
+  connectInteractionSchema
+} from '@alexandria/common/connect-interaction-schema'
+import {connectRedirectSchema} from '@alexandria/common/connect-redirect-schema'
 import type {FastifyInstance} from 'fastify'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'

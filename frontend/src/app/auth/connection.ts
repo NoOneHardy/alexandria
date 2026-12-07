@@ -2,10 +2,10 @@ import {HttpClient} from '@angular/common/http'
 import {Injectable, inject, signal} from '@angular/core'
 import {
   type ConnectInteraction,
-  type ConsentChoice,
-  connectInteractionSchema,
-  connectRedirectSchema
-} from '@alexandria/common/oauth'
+  connectInteractionSchema
+} from '@alexandria/common/connect-interaction-schema'
+import {connectRedirectSchema} from '@alexandria/common/connect-redirect-schema'
+import type {ConsentChoice} from '@alexandria/common/consent-choice-schema'
 import {firstValueFrom} from 'rxjs'
 import {Navigation} from '../navigation'
 

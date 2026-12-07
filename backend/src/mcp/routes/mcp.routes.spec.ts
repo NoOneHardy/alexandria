@@ -1,7 +1,7 @@
 import {mkdtemp, rm} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {whoamiOutputSchema} from '@alexandria/common/mcp'
+import {whoamiOutputSchema} from '@alexandria/common/whoami-output-schema'
 import type {FastifyInstance, LightMyRequestResponse} from 'fastify'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'

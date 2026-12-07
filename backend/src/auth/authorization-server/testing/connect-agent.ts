@@ -1,7 +1,5 @@
-import {
-  connectInteractionSchema,
-  connectRedirectSchema
-} from '@alexandria/common/oauth'
+import {connectInteractionSchema} from '@alexandria/common/connect-interaction-schema'
+import {connectRedirectSchema} from '@alexandria/common/connect-redirect-schema'
 import type {FastifyInstance} from 'fastify'
 import {createBrowser} from '../../../shared/testing/create-browser.ts'
 import {location} from '../../../shared/testing/location.ts'

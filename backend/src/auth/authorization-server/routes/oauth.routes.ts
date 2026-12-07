@@ -1,4 +1,4 @@
-import type {ProtectedResourceMetadata} from '@alexandria/common/oauth'
+import type {ProtectedResourceMetadata} from '@alexandria/common/protected-resource-metadata-schema'
 import type {FastifyPluginCallback} from 'fastify'
 import type {AuthorizationServer} from '../models/authorization-server.ts'
 

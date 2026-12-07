@@ -1,4 +1,4 @@
-import {fakeLoginCallbackQuerySchema} from '@alexandria/common/auth'
+import {fakeLoginCallbackQuerySchema} from '@alexandria/common/fake-login-callback-query-schema'
 import {UpstreamLoginFailedError} from './errors/upstream-login-failed.error.ts'
 import {fakeLoginPagePath} from './fake-login-page-path.ts'
 import type {UpstreamProvider} from './models/upstream-provider.ts'

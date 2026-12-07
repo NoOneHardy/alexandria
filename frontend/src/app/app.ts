@@ -4,7 +4,7 @@ import {RouterOutlet} from '@angular/router'
 import {
   type HealthResponse,
   healthResponseSchema
-} from '@alexandria/common/health'
+} from '@alexandria/common/health-response-schema'
 
 @Component({
   selector: 'alx-root',

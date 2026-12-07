@@ -1,8 +1,6 @@
-import type {
-  ConnectInteraction,
-  ConsentChoice,
-  ProtectedResourceMetadata
-} from '@alexandria/common/oauth'
+import type {ConnectInteraction} from '@alexandria/common/connect-interaction-schema'
+import type {ConsentChoice} from '@alexandria/common/consent-choice-schema'
+import type {ProtectedResourceMetadata} from '@alexandria/common/protected-resource-metadata-schema'
 import type {AccessTokenAuthentication} from './access-token-authentication.ts'
 import type {RawHttp} from './raw-http.ts'
 
