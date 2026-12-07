@@ -127,6 +127,7 @@ export default defineConfig(
       }
     },
     rules: {
+      curly: ['error', 'multi-line'],
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/no-non-null-assertion': 'error',
       '@typescript-eslint/ban-ts-comment': [

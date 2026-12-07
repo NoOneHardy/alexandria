@@ -112,6 +112,10 @@ Mechanical rules live only in tool config and are not repeated here: `tsconfig` 
 - A cast that can't be avoided gets an `eslint-disable-next-line` comment saying why.
 - Specs and test helpers may cast.
 
+## Control flow
+
+- An `if` whose body fits on the same line drops its braces: `if (session === null) return null`. A body that Prettier would wrap onto its own line keeps them. ESLint forbids the opposite, a brace-less body over several lines.
+
 ## Comments
 
 Keep comments to a minimum. A comment must earn its existence: it may only say what neither the code nor its tests can express, such as a non-obvious _why_, an external constraint, or a workaround with its reason. When reviewing, ask whether the comment deserves to exist at all, not whether it is acceptable.
