@@ -16,22 +16,20 @@ export function startStorageCleanup(
   log: StorageCleanupLog
 ): () => void {
   const cleanUp = () => {
-    const deleted = deleteExpiredAndAbandonedRows(db)
-    if (Object.values(deleted).some((count) => count > 0)) {
-      log.info(deleted, 'Deleted expired and abandoned rows from storage')
-    }
-  }
-  cleanUp()
-  const interval = setInterval(() => {
     try {
-      cleanUp()
+      const deleted = deleteExpiredAndAbandonedRows(db)
+      if (Object.values(deleted).some((count) => count > 0)) {
+        log.info(deleted, 'Deleted expired and abandoned rows from storage')
+      }
     } catch (error) {
       log.error(
         {err: error},
         'Could not delete expired and abandoned rows from storage'
       )
     }
-  }, storageCleanupIntervalMs).unref()
+  }
+  cleanUp()
+  const interval = setInterval(cleanUp, storageCleanupIntervalMs).unref()
   return () => {
     clearInterval(interval)
   }

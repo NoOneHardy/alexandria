@@ -1,6 +1,7 @@
 import {mkdtempSync, rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
+import BetterSqlite3 from 'better-sqlite3'
 import type {FastifyInstance} from 'fastify'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {buildTestApp, logInThroughFake} from './test-app.ts'
@@ -110,6 +111,35 @@ describe('cleaning up storage', () => {
       expect(logs.cleanups()).toEqual([
         expect.objectContaining({webSessions: 1, loginStates: 0})
       ])
+    })
+
+    it('logs a failed cleanup and still starts', async () => {
+      const databasePath = join(directory, 'alexandria.db')
+      await buildTestApp({DATABASE_PATH: databasePath}).close()
+      const corrupted = new BetterSqlite3(databasePath)
+      corrupted
+        .prepare(
+          "INSERT INTO oidc_models (model, id, payload) VALUES ('Client', 'broken', 'not json')"
+        )
+        .run()
+      corrupted.close()
+
+      const logs = capturedLogs()
+      app = buildTestApp(
+        {DATABASE_PATH: databasePath, LOG_LEVEL: 'info'},
+        {logStream: logs.stream}
+      )
+      const metadata = await app.inject({
+        method: 'GET',
+        url: '/.well-known/oauth-authorization-server'
+      })
+
+      expect(logs.lines).toContainEqual(
+        expect.objectContaining({
+          msg: 'Could not delete expired and abandoned rows from storage'
+        })
+      )
+      expect(metadata.statusCode).toBe(200)
     })
   })
 })
