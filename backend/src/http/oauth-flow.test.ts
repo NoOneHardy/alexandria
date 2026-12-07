@@ -158,10 +158,10 @@ describe('dynamic client registration', () => {
   })
 
   describe('is rate-limited per client IP behind the proxy', () => {
-    const registerFrom = (ip: string) =>
+    const registerFrom = (ip: string, url = '/oauth/register') =>
       app.inject({
         method: 'POST',
-        url: '/oauth/register?attempt',
+        url,
         headers: {'x-forwarded-for': ip},
         payload: {
           token_endpoint_auth_method: 'none',
@@ -208,6 +208,18 @@ describe('dynamic client registration', () => {
 
       expect(otherIp.statusCode).toBe(201)
       expect(metadata.statusCode).toBe(200)
+    })
+
+    it('cannot be bypassed with a query string', async () => {
+      app = buildTestApp()
+      await exhaustTheLimit('203.0.113.1')
+
+      const withQuery = await registerFrom(
+        '203.0.113.1',
+        '/oauth/register?bypass'
+      )
+
+      expect(withQuery.statusCode).toBe(429)
     })
   })
 })
