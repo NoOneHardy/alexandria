@@ -61,6 +61,21 @@ describe('refreshing', () => {
     ).toBe(200)
   })
 
+  it('accepts a rotated refresh token for 30 days from its rotation', async () => {
+    vi.useFakeTimers({toFake: ['Date']})
+    app = buildTestApp()
+    const {client, refreshToken} = await connectAgent(app)
+    vi.advanceTimersByTime(20 * day)
+    const rotated = (
+      await refreshTokens(app, client, refreshToken)
+    ).json<TokenResponse>().refresh_token
+
+    vi.advanceTimersByTime(30 * day - 1000)
+    const response = await refreshTokens(app, client, rotated)
+
+    expect(response.statusCode).toBe(200)
+  })
+
   it('refuses a refresh token unused for 30 days', async () => {
     vi.useFakeTimers({toFake: ['Date']})
     app = buildTestApp()
