@@ -110,6 +110,19 @@ describe('/mcp', () => {
     expectChallenge(await listToolsOverHttp(app, `Bearer ${access_token}`))
   })
 
+  it('rejects the original access token of a grant revoked by reusing a refresh token', async () => {
+    app = buildTestApp()
+    const {client, accessToken, refreshToken} = await connectAgent(app)
+    await refreshTokens(app, client, refreshToken)
+    expect(
+      (await listToolsOverHttp(app, `Bearer ${accessToken}`)).statusCode
+    ).toBe(200)
+
+    await refreshTokens(app, client, refreshToken)
+
+    expectChallenge(await listToolsOverHttp(app, `Bearer ${accessToken}`))
+  })
+
   it('rejects an unknown token', async () => {
     app = buildTestApp()
 
