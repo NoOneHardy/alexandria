@@ -1,13 +1,12 @@
 import type {LightMyRequestResponse} from 'fastify'
+import {SESSION_COOKIE_NAME} from '../session-cookie-name.ts'
 
 export function sessionCookie(response: LightMyRequestResponse): {
-  alexandria_session: string
+  [SESSION_COOKIE_NAME]: string
 } {
-  const cookie = response.cookies.find(
-    ({name}) => name === 'alexandria_session'
-  )
+  const cookie = response.cookies.find(({name}) => name === SESSION_COOKIE_NAME)
   if (cookie === undefined) {
     throw new Error('The response set no session cookie')
   }
-  return {alexandria_session: cookie.value}
+  return {[SESSION_COOKIE_NAME]: cookie.value}
 }

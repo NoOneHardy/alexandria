@@ -2,6 +2,7 @@ import type {FastifyInstance} from 'fastify'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {listToolsOverHttp} from '../../mcp/testing/list-tools-over-http.ts'
+import {MCP_SCOPE} from './mcp-scope.ts'
 import {connectAgent} from './testing/connect-agent.ts'
 import {refreshTokens} from './testing/refresh-tokens.ts'
 import {revokeToken} from './testing/revoke-token.ts'
@@ -32,7 +33,7 @@ describe('refreshing', () => {
     expect(token).toMatchObject({
       token_type: 'Bearer',
       expires_in: 3600,
-      scope: 'mcp'
+      scope: MCP_SCOPE
     })
     expect(token.access_token).not.toBe(accessToken)
     expect(token.refresh_token).toMatch(/^[\w-]{40,}$/)

@@ -3,6 +3,7 @@ import {afterEach, beforeEach, describe, expect, it} from 'vitest'
 import {buildTestApp} from '../../../app/testing/build-test-app.ts'
 import {testSigningKey} from '../../../app/testing/test-signing-key.ts'
 import {TEST_ORIGIN} from '../../../shared/testing/test-origin.ts'
+import {MCP_SCOPE} from '../mcp-scope.ts'
 
 describe('the authorization server metadata', () => {
   let app: FastifyInstance
@@ -32,7 +33,7 @@ describe('the authorization server metadata', () => {
       jwks_uri: `${TEST_ORIGIN}/oauth/jwks`,
       response_types_supported: ['code'],
       code_challenge_methods_supported: ['S256'],
-      scopes_supported: ['mcp']
+      scopes_supported: [MCP_SCOPE]
     })
     expect(metadata).not.toHaveProperty('dpop_signing_alg_values_supported')
     expect(metadata).not.toHaveProperty('userinfo_endpoint')
@@ -63,7 +64,7 @@ describe('the authorization server metadata', () => {
       expect(response.json()).toEqual({
         resource: `${TEST_ORIGIN}/mcp`,
         authorization_servers: [TEST_ORIGIN],
-        scopes_supported: ['mcp'],
+        scopes_supported: [MCP_SCOPE],
         bearer_methods_supported: ['header']
       })
     }

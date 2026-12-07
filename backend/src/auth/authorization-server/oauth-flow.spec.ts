@@ -9,6 +9,7 @@ import {createBrowser} from '../../shared/testing/create-browser.ts'
 import {logInOnTheWeb} from '../testing/log-in-on-the-web.ts'
 import {startWebLogin} from '../testing/start-web-login.ts'
 import {submitFakeLogin} from '../testing/submit-fake-login.ts'
+import {MCP_SCOPE} from './mcp-scope.ts'
 import {authorizationRequest} from './testing/authorization-request.ts'
 import {authorizeInBrowser} from './testing/authorize-in-browser.ts'
 import {exchangeCode} from './testing/exchange-code.ts'
@@ -148,7 +149,11 @@ describe('authorizing an MCP client', () => {
     expect(token.statusCode).toBe(200)
     const {access_token, refresh_token, ...rest} =
       token.json<Record<string, unknown>>()
-    expect(rest).toEqual({token_type: 'Bearer', expires_in: 3600, scope: 'mcp'})
+    expect(rest).toEqual({
+      token_type: 'Bearer',
+      expires_in: 3600,
+      scope: MCP_SCOPE
+    })
     // Opaque, not a JWT.
     expect(access_token).toMatch(/^[\w-]{40,}$/)
     expect(refresh_token).toMatch(/^[\w-]{40,}$/)

@@ -4,6 +4,7 @@ import type {FastifyInstance} from 'fastify'
 import {afterEach, describe, expect, it} from 'vitest'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {location} from '../../shared/testing/location.ts'
+import {SESSION_COOKIE_NAME} from '../session-cookie-name.ts'
 import {loginStateCookie} from '../testing/login-state-cookie.ts'
 import {sessionCookie} from '../testing/session-cookie.ts'
 
@@ -165,7 +166,7 @@ describe('web login through GitHub', () => {
 
     expect(location(callback)).toBe('/not-allowed')
     expect(
-      callback.cookies.find(({name}) => name === 'alexandria_session')
+      callback.cookies.find(({name}) => name === SESSION_COOKIE_NAME)
     ).toBeUndefined()
   })
 

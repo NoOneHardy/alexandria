@@ -8,6 +8,7 @@ import {afterEach, describe, expect, it, vi} from 'vitest'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {location} from '../../shared/testing/location.ts'
 import {TEST_ORIGIN} from '../../shared/testing/test-origin.ts'
+import {SESSION_COOKIE_NAME} from '../session-cookie-name.ts'
 import {logInThroughFake} from '../testing/log-in-through-fake.ts'
 import {loginStateCookie} from '../testing/login-state-cookie.ts'
 import {sessionCookie} from '../testing/session-cookie.ts'
@@ -50,7 +51,7 @@ describe('web login through the fake upstream provider', () => {
     const callback = await logInThroughFake(app, {id: '1'})
 
     const cookie = callback.cookies.find(
-      ({name}) => name === 'alexandria_session'
+      ({name}) => name === SESSION_COOKIE_NAME
     )
     expect(cookie).toMatchObject({
       path: '/',
@@ -68,7 +69,7 @@ describe('web login through the fake upstream provider', () => {
     const callback = await logInThroughFake(app, {id: '1'})
 
     expect(
-      callback.cookies.find(({name}) => name === 'alexandria_session')
+      callback.cookies.find(({name}) => name === SESSION_COOKIE_NAME)
     ).toMatchObject({secure: true})
   })
 
@@ -94,7 +95,7 @@ describe('web login through the fake upstream provider', () => {
     expect(callback.statusCode).toBe(303)
     expect(location(callback)).toBe('/not-allowed')
     expect(
-      callback.cookies.find(({name}) => name === 'alexandria_session')
+      callback.cookies.find(({name}) => name === SESSION_COOKIE_NAME)
     ).toBeUndefined()
   })
 
@@ -290,7 +291,7 @@ describe('the web session', () => {
 
     expect(refreshed.statusCode).toBe(200)
     expect(
-      refreshed.cookies.find(({name}) => name === 'alexandria_session')?.expires
+      refreshed.cookies.find(({name}) => name === SESSION_COOKIE_NAME)?.expires
     ).toEqual(new Date(Math.floor((refreshedAt + 30 * day) / 1000) * 1000))
     expect(stillValid).toBe(200)
     expect(expired).toBe(401)
@@ -308,7 +309,7 @@ describe('the web session', () => {
 
     expect(logout.statusCode).toBe(204)
     expect(
-      logout.cookies.find(({name}) => name === 'alexandria_session')
+      logout.cookies.find(({name}) => name === SESSION_COOKIE_NAME)
     ).toMatchObject({value: '', path: '/'})
     expect(await meStatus(cookies)).toBe(401)
   })

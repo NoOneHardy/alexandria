@@ -9,6 +9,7 @@ import {connectAgent} from '../../auth/authorization-server/testing/connect-agen
 import {forgeAccessTokenScope} from '../../auth/authorization-server/testing/forge-access-token-scope.ts'
 import {refreshTokens} from '../../auth/authorization-server/testing/refresh-tokens.ts'
 import {revokeToken} from '../../auth/authorization-server/testing/revoke-token.ts'
+import {MCP_SCOPE} from '../../auth/index.ts'
 import {TEST_ORIGIN} from '../../shared/testing/test-origin.ts'
 import {connectMcpClient} from '../testing/connect-mcp-client.ts'
 import {listToolsOverHttp} from '../testing/list-tools-over-http.ts'
@@ -189,7 +190,7 @@ function expectChallenge(
   expect(header).toMatch(/^Bearer /)
   expect(parseChallengeParameters(header)).toMatchObject({
     resource_metadata: `${publicBaseUrl}/.well-known/oauth-protected-resource/mcp`,
-    scope: 'mcp'
+    scope: MCP_SCOPE
   })
 }
 
