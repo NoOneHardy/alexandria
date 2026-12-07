@@ -28,7 +28,9 @@ function capturedLogs() {
       }
     },
     cleanups: () =>
-      lines.filter(({msg}) => msg === 'Deleted expired rows from storage')
+      lines.filter(
+        ({msg}) => msg === 'Deleted expired and abandoned rows from storage'
+      )
   }
 }
 

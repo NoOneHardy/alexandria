@@ -16,9 +16,9 @@ export function startStorageCleanup(
   log: StorageCleanupLog
 ): () => void {
   const cleanUp = () => {
-    const deleted = deleteExpiredRows(db)
+    const deleted = deleteExpiredAndAbandonedRows(db)
     if (Object.values(deleted).some((count) => count > 0)) {
-      log.info(deleted, 'Deleted expired rows from storage')
+      log.info(deleted, 'Deleted expired and abandoned rows from storage')
     }
   }
   cleanUp()
@@ -26,7 +26,10 @@ export function startStorageCleanup(
     try {
       cleanUp()
     } catch (error) {
-      log.error({err: error}, 'Could not delete expired rows from storage')
+      log.error(
+        {err: error},
+        'Could not delete expired and abandoned rows from storage'
+      )
     }
   }, storageCleanupIntervalMs).unref()
   return () => {
@@ -41,7 +44,7 @@ interface DeletedRows {
   abandonedClients: number
 }
 
-function deleteExpiredRows(db: Database): DeletedRows {
+function deleteExpiredAndAbandonedRows(db: Database): DeletedRows {
   const now = new Date()
   const grants = alias(oidcModels, 'grants')
   const issuedBefore =
