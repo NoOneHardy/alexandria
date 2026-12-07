@@ -49,9 +49,9 @@ export function registerMcpRoutes(
   }
 
   const handler = createMcpHandler(({authInfo}) =>
-    buildMcpServer(agentActorOf(authInfo))
+    buildMcpServer(readAgentActor(authInfo))
   )
-  const handle = toNodeHandler(handler)
+  const serveMcpRequest = toNodeHandler(handler)
   app.addHook('onClose', async () => {
     await handler.close()
   })
@@ -76,12 +76,16 @@ export function registerMcpRoutes(
         .send(await challenge.text())
     }
     reply.hijack()
-    await handle(withAuth(request.raw, auth), reply.raw, request.body)
+    await serveMcpRequest(
+      attachAuth(request.raw, auth),
+      reply.raw,
+      request.body
+    )
     return reply
   })
 }
 
-function withAuth(
+function attachAuth(
   request: IncomingMessage,
   auth: AuthInfo
 ): NodeIncomingMessageLike {
@@ -90,7 +94,7 @@ function withAuth(
   return Object.assign(request, {auth}) as NodeIncomingMessageLike
 }
 
-function agentActorOf(authInfo: AuthInfo | undefined): AgentActor {
+function readAgentActor(authInfo: AuthInfo | undefined): AgentActor {
   const actor = authInfo?.extra?.['actor']
   if (actor === undefined) {
     throw new Error('An MCP request reached the server unauthenticated')

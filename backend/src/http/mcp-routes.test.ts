@@ -91,7 +91,7 @@ describe('/mcp', () => {
   })
 
   it('rejects a token without the mcp scope', async () => {
-    const databasePath = await temporaryDatabasePath()
+    const databasePath = await createTemporaryDatabasePath()
     app = buildTestApp({DATABASE_PATH: databasePath})
     const {accessToken} = await connectAgent(app)
     await app.close()
@@ -102,7 +102,7 @@ describe('/mcp', () => {
   })
 
   it('rejects a token issued for another resource', async () => {
-    const databasePath = await temporaryDatabasePath()
+    const databasePath = await createTemporaryDatabasePath()
     app = buildTestApp({DATABASE_PATH: databasePath})
     const {accessToken} = await connectAgent(app)
     await app.close()
@@ -118,7 +118,7 @@ describe('/mcp', () => {
   })
 
   it('rejects the tokens of an Account removed from the allow list after a restart', async () => {
-    const databasePath = await temporaryDatabasePath()
+    const databasePath = await createTemporaryDatabasePath()
     app = buildTestApp({DATABASE_PATH: databasePath, ALLOWED_GITHUB_IDS: '1,2'})
     const {accessToken} = await connectAgent(app, {accountId: '2'})
     expect(
@@ -131,7 +131,7 @@ describe('/mcp', () => {
   })
 })
 
-async function temporaryDatabasePath(): Promise<string> {
+async function createTemporaryDatabasePath(): Promise<string> {
   const directory = await mkdtemp(join(tmpdir(), 'alexandria-mcp-'))
   temporaryDirectories.push(directory)
   return join(directory, 'alexandria.db')
@@ -144,13 +144,13 @@ function expectChallenge(
   expect(response.statusCode).toBe(401)
   const header = String(response.headers['www-authenticate'])
   expect(header).toMatch(/^Bearer /)
-  expect(challengeParameters(header)).toMatchObject({
+  expect(parseChallengeParameters(header)).toMatchObject({
     resource_metadata: `${publicBaseUrl}/.well-known/oauth-protected-resource/mcp`,
     scope: 'mcp'
   })
 }
 
-function challengeParameters(header: string): Record<string, string> {
+function parseChallengeParameters(header: string): Record<string, string> {
   return Object.fromEntries(
     [...header.matchAll(/(\w+)="([^"]*)"/g)].map(
       ([, name = '', value = '']) => [name, value]
