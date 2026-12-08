@@ -1,0 +1,65 @@
+import type {ProblemDetails} from '@alexandria/common/problem-details-schema'
+import type {FastifyInstance} from 'fastify'
+import {ZodError} from 'zod'
+import {
+  InteractionNotFoundError,
+  LoginStateInvalidError,
+  NotLoggedInError,
+  UpstreamLoginFailedError
+} from '../auth/index.ts'
+
+export function registerProblemDetails(app: FastifyInstance): void {
+  app.setErrorHandler((error, request, reply) => {
+    const problem = mapErrorToProblem(error)
+    if (problem.status >= 500) request.log.error({err: error}, 'request failed')
+    return reply
+      .status(problem.status)
+      .type('application/problem+json')
+      .send(problem)
+  })
+}
+
+function mapErrorToProblem(error: unknown): ProblemDetails {
+  if (error instanceof NotLoggedInError)
+    return createProblem(401, 'Not logged in')
+  if (error instanceof LoginStateInvalidError) {
+    return createProblem(400, 'Login failed', error.message)
+  }
+  if (error instanceof InteractionNotFoundError) {
+    return createProblem(400, 'Authorization not found', error.message)
+  }
+  if (error instanceof UpstreamLoginFailedError) {
+    return createProblem(502, 'Login failed', error.message)
+  }
+  if (error instanceof ZodError) {
+    return createProblem(400, 'Bad Request', error.message)
+  }
+  if (isClientError(error))
+    return createProblem(error.statusCode, error.message)
+  return createProblem(500, 'Internal Server Error')
+}
+
+function createProblem(
+  status: number,
+  title: string,
+  detail?: string
+): ProblemDetails {
+  return {
+    type: 'about:blank',
+    title,
+    status,
+    ...(detail === undefined ? {} : {detail})
+  }
+}
+
+function isClientError(
+  error: unknown
+): error is {statusCode: number; message: string} {
+  return (
+    error instanceof Error &&
+    'statusCode' in error &&
+    typeof error.statusCode === 'number' &&
+    error.statusCode >= 400 &&
+    error.statusCode < 500
+  )
+}

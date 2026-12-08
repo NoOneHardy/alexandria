@@ -20,9 +20,26 @@ Mechanical rules live only in tool config and are not repeated here: `tsconfig` 
 
 ## Backend
 
-- Code is organised into feature modules (`ideas/`, `auth/`, …). Each is a deep module: a small public interface in its `index.ts` hiding persistence and logic behind it.
-- Fastify routes and MCP tools are thin adapters. They validate input with the contract, call a module's public interface, and map the result. They hold no business logic and never touch the database.
-- Drizzle is used directly inside modules. There is no repository or data-access interface wrapped around it.
+- `backend/src` is sorted by feature first. Next to `main.ts` sit `app/` (building the Fastify app), `config/`, `db/` (opening the database and running migrations), `shared/` (code and types several features use) and one folder per feature (`accounts/`, `auth/`, `mcp/`, …). There are no technical-layer folders such as `http/` or `modules/`.
+- A feature is a deep module: a small public interface in its `index.ts` hiding persistence and logic behind it. Other features import it only through `index.ts`.
+- A feature's core logic sits at its root next to `index.ts`. Everything else goes into one of these role folders:
+
+  | Folder     | Holds                                                    |
+  | ---------- | -------------------------------------------------------- |
+  | `models/`  | types, interfaces and enums                              |
+  | `errors/`  | error classes                                            |
+  | `routes/`  | Fastify route plugins                                    |
+  | `tools/`   | MCP tools                                                |
+  | `tables/`  | Drizzle tables                                           |
+  | `testing/` | test helpers, never imported by production code or built |
+
+- A feature that grows a distinct part gives it a topic subfolder (for example `auth/authorization-server/`) with the same layout inside. Any folder that is neither a role folder nor a topic subfolder needs the maintainer's approval first.
+- Types several features use live in `shared/models/`. Test helpers live in the `testing/` folder of the feature they drive; generic ones in `shared/testing/`.
+- The `mcp` feature holds only the transport: the `/mcp` endpoint and building the MCP server. Each MCP tool lives in the `tools/` folder of the feature whose data it uses.
+- Each Drizzle table lives in the `tables/` folder of the feature that owns it.
+- Fastify routes and MCP tools are thin adapters. They validate input with the contract, call a feature's public interface, and map the result. They hold no business logic and never touch the database.
+- A route file exports a Fastify plugin registered with `app.register(meRoutes, {accounts})`. Hooks, decorators and error handlers that must reach every route are registered by a plain function instead, because a plugin's are encapsulated to its own routes.
+- Drizzle is used directly inside features. There is no repository or data-access interface wrapped around it.
 - Write functions and plain objects. Use classes only for error types.
 - Modules throw typed domain errors (e.g. `IdeaNotFound`). Each adapter maps errors in exactly one place: RFC 9457 problem details for HTTP, an `isError` tool result for MCP. Unexpected errors are logged and returned as a generic 500 or tool error.
 - Configuration is parsed once at startup with a Zod schema, and the process fails fast on invalid config. The rest of the code receives typed config and never reads the environment itself.
@@ -56,15 +73,48 @@ Mechanical rules live only in tool config and are not repeated here: `tsconfig` 
 - Frontend unit tests cover class logic only (signals, computed state, services). Rendering, what the user sees and can do, is tested in the Playwright suite.
 - Use Playwright for the key end-to-end flows and for the rendering behaviour the frontend unit tests leave out, not for every screen.
 - There is no coverage threshold. A test exists to pin down behaviour, not to raise a number.
+- A spec sits beside the file it tests and is named after it with `.spec.ts` chained on (`me.routes.spec.ts`). A file needs no spec of its own when its behaviour is covered through a public interface.
+- A spec that covers a flow across several files is named after the flow (`oauth-flow.spec.ts`) and sits at the root of the feature it exercises.
+- Test setup that a second spec would copy moves into a test helper both use.
 
 ## Naming and files
 
 - A name tells a reader what the thing is or does without opening its definition. Someone who has never seen the code should be able to guess it from the name alone.
 - Function and method names start with a verb and say what they do: `getSecret` or `createSecret`, not `secret`; `parseConfig`, not `config`. Vague verbs that hide the action (`handle`, `process`, `manage`, `do`, `run`) are wrong on their own; name what actually happens (`rejectExpiredSession`, not `handleSession`). Framework hooks whose names are fixed (`ngOnInit`, Fastify's `onRequest`) are exempt.
 - Variables, properties and types are nouns that name their content (`expiredSessions`, not `list` or `data`).
-- File names are kebab-case.
 - Types are PascalCase, with no `I` prefix on interfaces.
-- No barrel files, except each module's `index.ts`, which is its public interface.
+- A module-level constant with a fixed literal value is named in `SCREAMING_SNAKE_CASE` and exported under that name (`MCP_SCOPE`, `SESSION_COOKIE_NAME`). Values built at runtime (Zod schemas, Drizzle tables, generated keys) stay camelCase.
+- Every constant has one owner, and everyone else imports it. Never type the same value out twice, in tests either.
+
+### One export per file
+
+- Every TypeScript file has at most one export, and the file is named after it in kebab-case: `createAccounts` lives in `create-accounts.ts`. Types, interfaces, enums and constants count as exports.
+- Two exceptions:
+  - A feature's `index.ts`, which re-exports its public interface and defines nothing. It is the only barrel file.
+  - A type derived directly from the file's export (`z.infer<typeof accountSchema>`, `typeof accounts.$inferSelect`, `ReturnType<typeof createBrowser>`) may sit beside it. A type that adds anything, such as `Actor & {agent: Agent}`, gets its own file.
+- A function's options type stays unexported in the function's file. A caller that needs it writes `Parameters<typeof buildApp>[1]`.
+- Each constant gets its own file next to its owner. There is no constants folder.
+- A suffix says what a file holds:
+
+  | Suffix       | Exports                                                       |
+  | ------------ | ------------------------------------------------------------- |
+  | `.error.ts`  | an error class, `not-logged-in.error.ts` → `NotLoggedInError` |
+  | `.routes.ts` | a Fastify route plugin, `me.routes.ts` → `meRoutes`           |
+  | `.tool.ts`   | an MCP tool, `whoami.tool.ts` → `whoamiTool`                  |
+  | `.table.ts`  | a Drizzle table, `accounts.table.ts` → `accounts`             |
+  | `.spec.ts`   | nothing: the tests of the file it is named after              |
+
+  Angular's own suffixes (`.component.ts` and so on) stay as Angular names them.
+
+## Types
+
+- Avoid type assertions (`as`, `<T>value`) in production code: a wrong assumption should fail loudly, not slip through. Parse untyped data, such as a library's untyped bag or `JSON.parse` output, with a Zod schema instead. `as const` is fine.
+- A cast that can't be avoided gets an `eslint-disable-next-line` comment saying why.
+- Specs and test helpers may cast.
+
+## Control flow
+
+- An `if` whose body fits on the same line drops its braces: `if (session === null) return null`. A body that Prettier would wrap onto its own line keeps them. ESLint forbids the opposite, a brace-less body over several lines.
 
 ## Comments
 

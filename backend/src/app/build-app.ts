@@ -1,0 +1,105 @@
+import fastifyCookie from '@fastify/cookie'
+import Fastify, {type FastifyInstance} from 'fastify'
+import {createAccounts, meRoutes} from '../accounts/index.ts'
+import {
+  authRoutes,
+  connectRoutes,
+  createAuth,
+  createAuthorizationServer,
+  createFakeUpstreamProvider,
+  createGitHubUpstreamProvider,
+  fakeLoginPageRoutes,
+  oauthRoutes,
+  registerOidcProvider,
+  registerWebSessionAuthentication,
+  SESSION_COOKIE_NAME,
+  startStorageCleanup,
+  type UpstreamProvider
+} from '../auth/index.ts'
+import type {Config} from '../config/config-schema.ts'
+import {openDatabase} from '../db/open-database.ts'
+import {mcpRoutes} from '../mcp/index.ts'
+import {registerProblemDetails} from './register-problem-details.ts'
+import {healthRoutes} from './routes/health.routes.ts'
+
+interface BuildAppOptions {
+  logStream?: {write(line: string): void}
+  // Tests fake the upstream provider's HTTP endpoints through it.
+  fetch?: typeof fetch
+}
+
+export function buildApp(
+  config: Config,
+  {logStream, fetch = globalThis.fetch}: BuildAppOptions = {}
+): FastifyInstance {
+  const db = openDatabase(config.DATABASE_PATH)
+  const app = Fastify({
+    // Like the proxy's trusted_proxies, so the client IP is the first address
+    // in X-Forwarded-For that no private proxy added.
+    trustProxy: ['loopback', 'linklocal', 'uniquelocal'],
+    logger: {
+      level: config.LOG_LEVEL,
+      ...(logStream === undefined ? {} : {stream: logStream})
+    }
+  })
+  const stopStorageCleanup = startStorageCleanup(db, app.log)
+  app.addHook('onClose', () => {
+    stopStorageCleanup()
+    db.$client.close()
+  })
+
+  const accounts = createAccounts(db)
+  const auth = createAuth({
+    db,
+    accounts,
+    upstream: createUpstreamProvider(config, app, fetch),
+    allowedGithubIds: config.ALLOWED_GITHUB_IDS,
+    publicBaseUrl: config.PUBLIC_BASE_URL
+  })
+  const authorizationServer = createAuthorizationServer({
+    db,
+    auth,
+    publicBaseUrl: config.PUBLIC_BASE_URL,
+    cookieSecret: config.COOKIE_SECRET,
+    signingKey: config.OIDC_SIGNING_KEY,
+    webSessionCookieName: SESSION_COOKIE_NAME
+  })
+  const cookieOptions = {
+    secure: new URL(config.PUBLIC_BASE_URL).protocol === 'https:'
+  }
+
+  void app.register(fastifyCookie)
+  registerProblemDetails(app)
+  registerWebSessionAuthentication(app, auth, cookieOptions)
+  registerOidcProvider(app, authorizationServer)
+  void app.register(healthRoutes)
+  void app.register(authRoutes, {auth, cookieOptions})
+  void app.register(meRoutes, {accounts})
+  void app.register(oauthRoutes, {authorizationServer})
+  void app.register(connectRoutes, {authorizationServer})
+  void app.register(mcpRoutes, {authorizationServer})
+  if (config.AUTH_PROVIDER === 'fake') void app.register(fakeLoginPageRoutes)
+  return app
+}
+
+function createUpstreamProvider(
+  config: Config,
+  app: FastifyInstance,
+  fetch: typeof globalThis.fetch
+): UpstreamProvider {
+  switch (config.AUTH_PROVIDER) {
+    case 'fake':
+      app.log.warn(
+        'AUTH_PROVIDER=fake: ANYONE CAN LOG IN AS ANY ACCOUNT. The fake login provider is only for tests; never run it in production.'
+      )
+      return createFakeUpstreamProvider(config.PUBLIC_BASE_URL)
+    case 'github':
+      return createGitHubUpstreamProvider(
+        {
+          clientId: config.GITHUB_CLIENT_ID,
+          clientSecret: config.GITHUB_CLIENT_SECRET
+        },
+        fetch
+      )
+  }
+}

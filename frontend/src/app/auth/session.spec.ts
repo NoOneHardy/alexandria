@@ -53,7 +53,7 @@ describe('Session', () => {
   it('forgets the Account after logging out', async () => {
     await loadAnswering(ada)
 
-    const loggedOut = session.logout()
+    const loggedOut = session.logOut()
     const request = http.expectOne('/api/auth/logout')
     request.flush(null, {status: 204, statusText: 'No Content'})
     await loggedOut

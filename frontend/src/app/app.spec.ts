@@ -15,7 +15,7 @@ describe('App', () => {
     })
   })
 
-  async function appAfterHealthResponse(
+  async function createAppAfterHealthResponse(
     body: object | null,
     status = 200
   ): Promise<App> {
@@ -29,19 +29,19 @@ describe('App', () => {
   }
 
   it('treats the server as available while it is healthy', async () => {
-    const app = await appAfterHealthResponse({status: 'ok'})
+    const app = await createAppAfterHealthResponse({status: 'ok'})
 
     expect(app.serverUnavailable()).toBe(false)
   })
 
   it('treats the server as unavailable when the health check fails', async () => {
-    const app = await appAfterHealthResponse(null, 503)
+    const app = await createAppAfterHealthResponse(null, 503)
 
     expect(app.serverUnavailable()).toBe(true)
   })
 
   it('treats the server as unavailable when the health response breaks the contract', async () => {
-    const app = await appAfterHealthResponse({status: 'degraded'})
+    const app = await createAppAfterHealthResponse({status: 'degraded'})
 
     expect(app.serverUnavailable()).toBe(true)
   })

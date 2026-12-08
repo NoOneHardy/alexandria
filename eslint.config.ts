@@ -15,19 +15,19 @@ interface RestrictedPath {
   message: string
 }
 
-const useConfigModule = 'Read configuration from the backend config module.'
-const noDatabaseAccess =
+const USE_CONFIG_MODULE = 'Read configuration from the backend config module.'
+const NO_DATABASE_ACCESS =
   'Adapters may not touch the database. Call a feature module instead.'
-const commonStaysPortable =
+const COMMON_STAYS_PORTABLE =
   'common may import only Zod (and its own files via ./) so contracts stay portable.'
-const renderingBelongsInE2e =
+const RENDERING_BELONGS_IN_E2E =
   'Frontend unit tests cover class logic only. Test rendering in the Playwright e2e suite.'
 
 const processEnvImports: RestrictedPath[] = ['node:process', 'process'].map(
   (name) => ({
     name,
     importNames: ['env'],
-    message: useConfigModule
+    message: USE_CONFIG_MODULE
   })
 )
 
@@ -45,39 +45,49 @@ const noBackend: RestrictedPattern = {
 
 const tsAndJsFiles = ['**/*.ts', '**/*.js', '**/*.mjs', '**/*.cjs']
 
-const noDeepModuleImport: RestrictedPattern = {
-  regex: '(^|/)modules/[^/]+/(?!index\\.ts$)',
-  message:
-    "Import a feature module only through its public interface (its 'index.ts')."
+// Backend folders with an `index.ts` as their public interface.
+const backendFeatures = ['accounts', 'auth', 'mcp']
+const intoFeature = `(^|/)(${backendFeatures.join('|')})/`
+const DEEP_FEATURE_IMPORT_MESSAGE =
+  "Import a feature only through its public interface (its 'index.ts')."
+
+const noDeepFeatureImport: RestrictedPattern = {
+  regex: `${intoFeature}(?!index\\.ts$)`,
+  message: DEEP_FEATURE_IMPORT_MESSAGE
+}
+
+// Specs and test helpers may also reach into another feature's `testing/`.
+const noDeepFeatureImportButTesting: RestrictedPattern = {
+  regex: `${intoFeature}(?!index\\.ts$|([^/]+/)*testing/)`,
+  message: DEEP_FEATURE_IMPORT_MESSAGE
+}
+
+const noTestingImport: RestrictedPattern = {
+  regex: '(^|/)testing/',
+  message: 'Production code may not import test helpers.'
 }
 
 const noDatabaseLayer: RestrictedPattern[] = [
   {
     regex: '^(drizzle-orm|drizzle-kit|better-sqlite3)(/|$)',
-    message: noDatabaseAccess
+    message: NO_DATABASE_ACCESS
   },
   {
-    regex: '(^|/)(db|database)(/|\\.ts$|$)',
-    message: noDatabaseAccess
+    regex: '(^|/)db/',
+    message: NO_DATABASE_ACCESS
   }
 ]
 
-const backendSrc = 'backend/src'
-const adapterFiles = [`${backendSrc}/http/**/*.ts`, `${backendSrc}/mcp/**/*.ts`]
-const moduleNestingDepths = [1, 2, 3, 4, 5]
-
-function moduleFilesAtDepth(depth: number): string {
-  return `${backendSrc}/modules/*/${'*/'.repeat(depth - 1)}*.ts`
-}
-
-function noSiblingModuleDeepImport(depth: number): RestrictedPattern {
-  return {
-    regex: `^(\\.\\./){${String(depth)}}[^./][^/]*/(?!index\\.ts$)`,
-    message: noDeepModuleImport.message
-  }
-}
-
-const configModule = `${backendSrc}/config.ts`
+const BACKEND_SRC = 'backend/src'
+const testFiles = [
+  `${BACKEND_SRC}/**/*.spec.ts`,
+  `${BACKEND_SRC}/**/testing/**`
+]
+const adapterFiles = [
+  `${BACKEND_SRC}/**/routes/**/*.ts`,
+  `${BACKEND_SRC}/**/tools/**/*.ts`
+]
+const CONFIG_MODULE = `${BACKEND_SRC}/config/load-config.ts`
 
 interface ImportRestriction {
   files: string[]
@@ -120,6 +130,7 @@ export default defineConfig(
       }
     },
     rules: {
+      curly: ['error', 'multi-line'],
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/no-non-null-assertion': 'error',
       '@typescript-eslint/ban-ts-comment': [
@@ -136,7 +147,7 @@ export default defineConfig(
         {
           object: 'process',
           property: 'env',
-          message: useConfigModule
+          message: USE_CONFIG_MODULE
         }
       ]
     }
@@ -144,6 +155,16 @@ export default defineConfig(
   {
     files: ['**/*.js', '**/*.mjs', '**/*.cjs'],
     extends: [tseslint.configs.disableTypeChecked]
+  },
+  {
+    files: ['{backend,frontend,common}/src/**/*.ts'],
+    ignores: ['**/*.spec.ts', '**/testing/**'],
+    rules: {
+      '@typescript-eslint/consistent-type-assertions': [
+        'error',
+        {assertionStyle: 'never'}
+      ]
+    }
   },
   {
     files: ['frontend/**/*.ts'],
@@ -177,12 +198,12 @@ export default defineConfig(
         {
           selector:
             'MemberExpression[property.name=/^(nativeElement|debugElement)$/]',
-          message: renderingBelongsInE2e
+          message: RENDERING_BELONGS_IN_E2E
         },
         {
           selector:
             "CallExpression[callee.object.name='TestBed'][callee.property.name='createComponent']",
-          message: renderingBelongsInE2e
+          message: RENDERING_BELONGS_IN_E2E
         }
       ]
     }
@@ -201,51 +222,51 @@ export default defineConfig(
   restrictImports({files: ['**/*.ts'], patterns: []}),
   restrictImports({files: ['frontend/**/*.ts'], patterns: [noBackend]}),
   restrictImports({
-    files: [`${backendSrc}/**/*.ts`],
-    patterns: [noFrontend, noDeepModuleImport],
-    ignores: [`${backendSrc}/modules/**`, ...adapterFiles, configModule]
+    files: [`${BACKEND_SRC}/**/*.ts`],
+    patterns: [noFrontend, noDeepFeatureImport, noTestingImport],
+    ignores: [...testFiles, ...adapterFiles, CONFIG_MODULE]
   }),
   restrictImports({
-    files: [configModule],
-    patterns: [noFrontend, noDeepModuleImport],
+    files: [CONFIG_MODULE],
+    patterns: [noFrontend, noDeepFeatureImport, noTestingImport],
     paths: []
   }),
   restrictImports({
     files: adapterFiles,
-    patterns: [noFrontend, noDeepModuleImport, ...noDatabaseLayer]
+    patterns: [
+      noFrontend,
+      noDeepFeatureImport,
+      noTestingImport,
+      ...noDatabaseLayer
+    ],
+    ignores: testFiles
   }),
-  ...moduleNestingDepths.map((depth) =>
-    restrictImports({
-      files: [moduleFilesAtDepth(depth)],
-      patterns: [
-        noFrontend,
-        noDeepModuleImport,
-        noSiblingModuleDeepImport(depth)
-      ]
-    })
-  ),
+  restrictImports({
+    files: testFiles,
+    patterns: [noFrontend, noDeepFeatureImportButTesting]
+  }),
   restrictImports({
     files: ['common/src/**/*.ts'],
-    patterns: [{regex: '^(?!zod(/|$)|\\./)', message: commonStaysPortable}],
-    ignores: ['common/src/**/*.test.ts']
+    patterns: [{regex: '^(?!zod(/|$)|\\./)', message: COMMON_STAYS_PORTABLE}],
+    ignores: ['common/src/**/*.spec.ts']
   }),
   restrictImports({
-    files: ['common/src/**/*.test.ts'],
+    files: ['common/src/**/*.spec.ts'],
     patterns: [
       {
         regex: '^(?!zod(/|$)|vitest(/|$)|\\./)',
-        message: commonStaysPortable
+        message: COMMON_STAYS_PORTABLE
       }
     ]
   }),
   {
-    files: [`${backendSrc}/**/*.ts`],
+    files: [`${BACKEND_SRC}/**/*.ts`],
     rules: {
       'no-console': 'error'
     }
   },
   {
-    files: [configModule],
+    files: [CONFIG_MODULE],
     rules: {
       'no-restricted-properties': 'off'
     }

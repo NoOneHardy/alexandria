@@ -1,6 +1,6 @@
 import {HttpClient, HttpErrorResponse} from '@angular/common/http'
 import {Injectable, inject, signal} from '@angular/core'
-import {type Account, accountSchema} from '@alexandria/common/account'
+import {type Account, accountSchema} from '@alexandria/common/account-schema'
 import {firstValueFrom} from 'rxjs'
 
 @Injectable({providedIn: 'root'})
@@ -11,9 +11,7 @@ export class Session {
 
   async load(): Promise<Account | null> {
     const known = this.current()
-    if (known !== null) {
-      return known
-    }
+    if (known !== null) return known
     try {
       const account = accountSchema.parse(
         await firstValueFrom(this.http.get('/api/me'))
@@ -28,7 +26,7 @@ export class Session {
     }
   }
 
-  async logout(): Promise<void> {
+  async logOut(): Promise<void> {
     await firstValueFrom(this.http.post('/api/auth/logout', null))
     this.current.set(null)
   }
