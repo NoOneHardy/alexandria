@@ -47,6 +47,25 @@ Mechanical rules live only in tool config and are not repeated here: `tsconfig` 
 
 ## Frontend
 
+- `frontend/src/app` is sorted by feature first, like the backend. At its root sit only the root component, the root routes and the app config, next to `shared/` (code several features use) and one folder per feature (`auth/`, …).
+- A feature's root holds only its `<feature>.routes.ts`, which is its public interface, like `index.ts` on the backend. The root routes load it lazily with `loadChildren`. Everything else goes into one of these role folders, which `shared/` uses too:
+
+  | Folder        | Holds                                                      |
+  | ------------- | ---------------------------------------------------------- |
+  | `components/` | one folder per component, with its `.ts`, `.html`, `.scss` |
+  | `models/`     | types, interfaces and enums                                |
+  | `services/`   | services, the only code that makes HTTP requests           |
+  | `directives/` | directives                                                 |
+  | `pipes/`      | pipes                                                      |
+  | `guards/`     | route guards                                               |
+  | `testing/`    | test helpers, never imported by production code or built   |
+
+- Any other folder needs the maintainer's approval first.
+- A component without styles has no `.scss` file.
+- Components are named after what they show, with no `Page` or `Screen` suffix, whether they are routed or not (`LoginComponent`).
+- Services are named `<name>.service.ts` even when they only wrap an API; there are no `api` or `client` suffixes.
+- Shared components, and components used in several places, take their data through `input()` and hand it back through `output()` rather than reading services, so they stay free of state. A component may break this when it has a reason.
+- A class member is `private` unless the template uses it, then `protected`. Only what a parent or another class reads is public.
 - Use modern Angular only:
   - standalone components, no NgModules
   - signals for state
@@ -96,15 +115,20 @@ Mechanical rules live only in tool config and are not repeated here: `tsconfig` 
 - Each constant gets its own file next to its owner. There is no constants folder.
 - A suffix says what a file holds:
 
-  | Suffix       | Exports                                                       |
-  | ------------ | ------------------------------------------------------------- |
-  | `.error.ts`  | an error class, `not-logged-in.error.ts` → `NotLoggedInError` |
-  | `.routes.ts` | a Fastify route plugin, `me.routes.ts` → `meRoutes`           |
-  | `.tool.ts`   | an MCP tool, `whoami.tool.ts` → `whoamiTool`                  |
-  | `.table.ts`  | a Drizzle table, `accounts.table.ts` → `accounts`             |
-  | `.spec.ts`   | nothing: the tests of the file it is named after              |
+  | Suffix          | Exports                                                                                                                   |
+  | --------------- | ------------------------------------------------------------------------------------------------------------------------- |
+  | `.error.ts`     | an error class, `not-logged-in.error.ts` → `NotLoggedInError`                                                             |
+  | `.routes.ts`    | a Fastify route plugin, `me.routes.ts` → `meRoutes`; in the frontend, a feature's routes, `auth.routes.ts` → `authRoutes` |
+  | `.tool.ts`      | an MCP tool, `whoami.tool.ts` → `whoamiTool`                                                                              |
+  | `.table.ts`     | a Drizzle table, `accounts.table.ts` → `accounts`                                                                         |
+  | `.component.ts` | a component, `login.component.ts` → `LoginComponent`                                                                      |
+  | `.service.ts`   | a service, `session.service.ts` → `SessionService`                                                                        |
+  | `.guard.ts`     | a route guard, `auth.guard.ts` → `authGuard`                                                                              |
+  | `.directive.ts` | a directive, `autofocus.directive.ts` → `AutofocusDirective`                                                              |
+  | `.pipe.ts`      | a pipe, `relative-time.pipe.ts` → `RelativeTimePipe`                                                                      |
+  | `.spec.ts`      | nothing: the tests of the file it is named after                                                                          |
 
-  Angular's own suffixes (`.component.ts` and so on) stay as Angular names them.
+  The rule has no exceptions: the root component is `app.component.ts` → `AppComponent`. A class carries its type as a suffix as well as its file.
 
 ## Types
 
