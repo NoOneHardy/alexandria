@@ -13,7 +13,7 @@ Use the Node version in `.nvmrc` and the pnpm version in `package.json` (`packag
 - `pnpm typecheck`: TypeScript in every workspace
 - `pnpm test`: Vitest in every workspace
 - `pnpm build`: build every workspace
-- `pnpm --filter @alexandria/backend db:generate`: generate a Drizzle migration in `backend/drizzle` from the Drizzle tables in `backend/src/**/*.table.ts`; the backend applies pending migrations on startup
+- `pnpm --filter @alexandria/backend db:generate --name <what_changed>`: generate a named Drizzle migration in `backend/drizzle` from the Drizzle tables in `backend/src/**/*.table.ts`; the backend applies pending migrations on startup
 - `pnpm e2e`: Playwright against the running Compose stack at `http://localhost:8080`. Start it first with `cp .env.e2e .env` (the fake login provider, allow list `1`) and `docker compose up --build --detach --wait`; install the browser once with `pnpm exec playwright install chromium`
 
 `pnpm install` also installs a lefthook pre-commit hook that formats and lint-fixes staged files. A Claude Code hook in `.claude/settings.json` formats and lints every file an agent edits and sends remaining lint errors back as feedback.
