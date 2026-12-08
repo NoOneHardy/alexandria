@@ -1,7 +1,9 @@
 import * as z from 'zod'
 import {ideaTypeSchema} from './idea-type-schema.ts'
 
-const sentenceSchema = z.string().trim().min(1).max(500)
+export const coreStatementMaxLength = 500
+
+const sentenceSchema = z.string().trim().min(1).max(coreStatementMaxLength)
 
 export const captureIdeaSchema = z.object({
   coreStatement: sentenceSchema,

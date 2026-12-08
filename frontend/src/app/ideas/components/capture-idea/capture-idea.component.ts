@@ -1,8 +1,10 @@
 import {Component, inject, signal} from '@angular/core'
 import {
+  type AbstractControl,
   FormControl,
   FormGroup,
   ReactiveFormsModule,
+  type ValidationErrors,
   Validators
 } from '@angular/forms'
 import {MatButton} from '@angular/material/button'
@@ -14,6 +16,7 @@ import {
 } from '@angular/material/form-field'
 import {MatInput} from '@angular/material/input'
 import {MatRadioButton, MatRadioGroup} from '@angular/material/radio'
+import {coreStatementMaxLength} from '@alexandria/common/capture-idea-schema'
 import {ideaTypeSchema} from '@alexandria/common/idea-type-schema'
 import type {IdeaType} from '@alexandria/common/idea-type-schema'
 import {IDEA_TYPE_LABELS} from '../../models/idea-type-labels'
@@ -38,7 +41,7 @@ export class CaptureIdeaComponent {
   private readonly ideas = inject(IdeasService)
   protected readonly ideaTypes = ideaTypeSchema.options
   protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
-  protected readonly coreStatementLimit = 500
+  protected readonly coreStatementLimit = coreStatementMaxLength
   protected readonly saveFailed = signal(false)
 
   protected readonly form = new FormGroup({
@@ -46,7 +49,7 @@ export class CaptureIdeaComponent {
       nonNullable: true,
       validators: [
         Validators.pattern(/\S/),
-        Validators.maxLength(this.coreStatementLimit)
+        trimmedMaxLength(this.coreStatementLimit)
       ]
     }),
     ideaType: new FormControl<IdeaType | null>(null, (control) =>
@@ -76,6 +79,18 @@ export class CaptureIdeaComponent {
       this.saveFailed.set(true)
     }
   }
+}
+
+function trimmedMaxLength(max: number) {
+  return (control: AbstractControl<string>): ValidationErrors | null =>
+    control.value.trim().length > max
+      ? {
+          maxlength: {
+            requiredLength: max,
+            actualLength: control.value.trim().length
+          }
+        }
+      : null
 }
 
 function splitLines(text: string): string[] {
