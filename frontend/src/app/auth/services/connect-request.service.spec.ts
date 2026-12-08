@@ -6,6 +6,7 @@ import {
 import {TestBed} from '@angular/core/testing'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {NavigationService} from '../../shared/services/navigation.service'
+import {flushResponse} from '../../shared/testing/flush-response'
 import {ConnectRequestService} from './connect-request.service'
 
 describe('ConnectRequestService', () => {
@@ -27,9 +28,7 @@ describe('ConnectRequestService', () => {
   })
 
   function answer(url: string, body: object, status = 200): void {
-    http
-      .expectOne(url)
-      .flush(body, {status, statusText: status === 200 ? 'OK' : 'Error'})
+    flushResponse(http.expectOne(url), body, status)
   }
 
   it('logs in straight away and goes where the server says', async () => {

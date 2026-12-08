@@ -5,6 +5,7 @@ import {
 } from '@angular/common/http/testing'
 import {TestBed} from '@angular/core/testing'
 import {beforeEach, describe, expect, it} from 'vitest'
+import {flushResponse} from '../testing/flush-response'
 import {SessionService} from './session.service'
 
 const ada = {id: 'a1', displayName: 'Ada Lovelace', avatarUrl: null}
@@ -23,9 +24,7 @@ describe('SessionService', () => {
 
   function loadAnswering(body: object | null, status = 200): Promise<unknown> {
     const loaded = session.load()
-    http
-      .expectOne('/api/me')
-      .flush(body, {status, statusText: status === 200 ? 'OK' : 'Error'})
+    flushResponse(http.expectOne('/api/me'), body, status)
     return loaded
   }
 
@@ -55,7 +54,7 @@ describe('SessionService', () => {
 
     const loggedOut = session.logOut()
     const request = http.expectOne('/api/auth/logout')
-    request.flush(null, {status: 204, statusText: 'No Content'})
+    flushResponse(request, null, 204)
     await loggedOut
 
     expect(request.request.method).toBe('POST')
