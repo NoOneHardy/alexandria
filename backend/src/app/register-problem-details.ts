@@ -1,6 +1,7 @@
 import type {ProblemDetails} from '@alexandria/common/problem-details-schema'
 import type {FastifyInstance} from 'fastify'
 import {ZodError} from 'zod'
+import {IdeaVersionConflictError} from '../ideas/index.ts'
 import {
   InteractionNotFoundError,
   LoginStateInvalidError,
@@ -27,6 +28,9 @@ function mapErrorToProblem(error: unknown): ProblemDetails {
   }
   if (error instanceof InteractionNotFoundError) {
     return createProblem(400, 'Authorization not found', error.message)
+  }
+  if (error instanceof IdeaVersionConflictError) {
+    return createProblem(409, 'Version conflict', error.message)
   }
   if (error instanceof UpstreamLoginFailedError) {
     return createProblem(502, 'Login failed', error.message)
