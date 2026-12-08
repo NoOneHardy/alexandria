@@ -6,21 +6,21 @@ import {
 import {ApplicationRef} from '@angular/core'
 import {TestBed} from '@angular/core/testing'
 import {beforeEach, describe, expect, it} from 'vitest'
-import {AppComponent} from './app.component'
-import {flushResponse} from './shared/testing/flush-response'
+import {flushResponse} from '../testing/flush-response'
+import {HealthService} from './health.service'
 
-describe('AppComponent', () => {
+describe('HealthService', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()]
     })
   })
 
-  async function createAppAfterHealthResponse(
+  async function checkHealthAnswering(
     body: object | null,
     status = 200
-  ): Promise<AppComponent> {
-    const app = TestBed.runInInjectionContext(() => new AppComponent())
+  ): Promise<HealthService> {
+    const health = TestBed.inject(HealthService)
     TestBed.tick()
     flushResponse(
       TestBed.inject(HttpTestingController).expectOne('/api/health'),
@@ -28,24 +28,24 @@ describe('AppComponent', () => {
       status
     )
     await TestBed.inject(ApplicationRef).whenStable()
-    return app
+    return health
   }
 
   it('treats the server as available while it is healthy', async () => {
-    const app = await createAppAfterHealthResponse({status: 'ok'})
+    const health = await checkHealthAnswering({status: 'ok'})
 
-    expect(app.serverUnavailable()).toBe(false)
+    expect(health.serverUnavailable()).toBe(false)
   })
 
   it('treats the server as unavailable when the health check fails', async () => {
-    const app = await createAppAfterHealthResponse(null, 503)
+    const health = await checkHealthAnswering(null, 503)
 
-    expect(app.serverUnavailable()).toBe(true)
+    expect(health.serverUnavailable()).toBe(true)
   })
 
   it('treats the server as unavailable when the health response breaks the contract', async () => {
-    const app = await createAppAfterHealthResponse({status: 'degraded'})
+    const health = await checkHealthAnswering({status: 'degraded'})
 
-    expect(app.serverUnavailable()).toBe(true)
+    expect(health.serverUnavailable()).toBe(true)
   })
 })
