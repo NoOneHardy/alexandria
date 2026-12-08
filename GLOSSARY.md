@@ -12,6 +12,10 @@ _Avoid_: User, member
 An AI client connected over MCP that acts on behalf of an Account; what it does is attributed to both.
 _Avoid_: Bot, assistant, client
 
+**Grant**:
+An Account's lasting consent for one Agent to use the collection over MCP, given once on the consent screen and remembered until it expires or is revoked, which also revokes every token issued under it.
+_Avoid_: Authorization, permission, connection
+
 ## Ideas
 
 **Idea**:
