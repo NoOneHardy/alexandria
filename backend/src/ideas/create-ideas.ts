@@ -23,7 +23,7 @@ export function createIdeas(db: Database): Ideas {
       .all()
   }
 
-  function withContributions(idea: Omit<Idea, 'contributions'>): Idea {
+  function attachContributions(idea: Omit<Idea, 'contributions'>): Idea {
     return {...idea, contributions: findIdeaContributions(idea.id)}
   }
 
@@ -61,10 +61,10 @@ export function createIdeas(db: Database): Ideas {
           )
           .run()
       })
-      return withContributions(idea)
+      return attachContributions(idea)
     },
     list() {
-      return db.select().from(ideasTable).all().map(withContributions)
+      return db.select().from(ideasTable).all().map(attachContributions)
     }
   }
 }
