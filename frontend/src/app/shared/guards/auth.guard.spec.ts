@@ -6,7 +6,7 @@ import {
 import {TestBed} from '@angular/core/testing'
 import {Router, provideRouter} from '@angular/router'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
-import {authGuard} from './auth-guard'
+import {authGuard} from './auth.guard'
 
 describe('authGuard', () => {
   beforeEach(() => {

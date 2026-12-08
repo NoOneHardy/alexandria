@@ -1,28 +1,19 @@
 import {HttpClient} from '@angular/common/http'
 import {Injectable, inject, signal} from '@angular/core'
-import {
-  type ConnectInteraction,
-  connectInteractionSchema
-} from '@alexandria/common/connect-interaction-schema'
+import {connectInteractionSchema} from '@alexandria/common/connect-interaction-schema'
 import {connectRedirectSchema} from '@alexandria/common/connect-redirect-schema'
 import type {ConsentChoice} from '@alexandria/common/consent-choice-schema'
 import {firstValueFrom} from 'rxjs'
-import {Navigation} from '../navigation'
-
-type ConnectionState =
-  | {step: 'loading'}
-  | ({step: 'consent'} & Omit<
-      Extract<ConnectInteraction, {prompt: 'consent'}>,
-      'prompt'
-    >)
-  | {step: 'leaving'}
-  | {step: 'failed'}
+import {NavigationService} from '../../shared/services/navigation.service'
+import type {ConnectRequestState} from '../models/connect-request-state'
 
 @Injectable({providedIn: 'root'})
-export class Connection {
+export class ConnectRequestService {
   private readonly http = inject(HttpClient)
-  private readonly navigation = inject(Navigation)
-  private readonly writableState = signal<ConnectionState>({step: 'loading'})
+  private readonly navigation = inject(NavigationService)
+  private readonly writableState = signal<ConnectRequestState>({
+    step: 'loading'
+  })
   readonly state = this.writableState.asReadonly()
 
   async start(interactionUid: string): Promise<void> {

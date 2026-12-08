@@ -6,9 +6,9 @@ import {
 import {ApplicationRef} from '@angular/core'
 import {TestBed} from '@angular/core/testing'
 import {beforeEach, describe, expect, it} from 'vitest'
-import {App} from './app'
+import {AppComponent} from './app.component'
 
-describe('App', () => {
+describe('AppComponent', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()]
@@ -18,8 +18,8 @@ describe('App', () => {
   async function createAppAfterHealthResponse(
     body: object | null,
     status = 200
-  ): Promise<App> {
-    const app = TestBed.runInInjectionContext(() => new App())
+  ): Promise<AppComponent> {
+    const app = TestBed.runInInjectionContext(() => new AppComponent())
     TestBed.tick()
     TestBed.inject(HttpTestingController)
       .expectOne('/api/health')

@@ -9,9 +9,9 @@ import {
 @Component({
   selector: 'alx-root',
   imports: [RouterOutlet],
-  templateUrl: './app.html'
+  templateUrl: './app.component.html'
 })
-export class App {
+export class AppComponent {
   private readonly health = httpResource<HealthResponse>(() => '/api/health', {
     parse: (body) => healthResponseSchema.parse(body)
   })

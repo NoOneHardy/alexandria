@@ -1,0 +1,37 @@
+<main>
+  @switch (state().step) {
+    @case ('consent') {
+      @if (consent(); as consent) {
+        <h1>Connect {{ consent.agentName }}?</h1>
+        <p>
+          <strong>{{ consent.agentName }}</strong> wants to read and add to
+          Alexandria as you. What it does is recorded under your Account and its
+          name.
+        </p>
+        <p>
+          After you decide, you are sent back to
+          <strong>{{ consent.redirectHost }}</strong>.
+        </p>
+        <div class="actions">
+          <button matButton="filled" type="button" (click)="decide('allow')">
+            Allow
+          </button>
+          <button matButton="outlined" type="button" (click)="decide('deny')">
+            Deny
+          </button>
+        </div>
+      }
+    }
+    @case ('failed') {
+      <h1>Connect Request not found</h1>
+      <p>
+        This Connect Request expired or was started in another browser. Start
+        connecting again from the Agent.
+      </p>
+    }
+    @default {
+      <h1>Connecting an Agent</h1>
+      <p aria-live="polite">Just a moment…</p>
+    }
+  }
+</main>

@@ -5,19 +5,19 @@ import {
 } from '@angular/common/http/testing'
 import {TestBed} from '@angular/core/testing'
 import {beforeEach, describe, expect, it} from 'vitest'
-import {Session} from './session'
+import {SessionService} from './session.service'
 
 const ada = {id: 'a1', displayName: 'Ada Lovelace', avatarUrl: null}
 
-describe('Session', () => {
-  let session: Session
+describe('SessionService', () => {
+  let session: SessionService
   let http: HttpTestingController
 
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()]
     })
-    session = TestBed.inject(Session)
+    session = TestBed.inject(SessionService)
     http = TestBed.inject(HttpTestingController)
   })
 

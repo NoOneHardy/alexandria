@@ -4,7 +4,7 @@ import {type Account, accountSchema} from '@alexandria/common/account-schema'
 import {firstValueFrom} from 'rxjs'
 
 @Injectable({providedIn: 'root'})
-export class Session {
+export class SessionService {
   private readonly http = inject(HttpClient)
   private readonly current = signal<Account | null>(null)
   readonly account = this.current.asReadonly()
