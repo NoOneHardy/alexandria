@@ -55,7 +55,8 @@ export function createGitHubUpstreamProvider(
 
   async function exchangeCode(
     code: string,
-    callbackUrl: string
+    callbackUrl: string,
+    codeVerifier: string
   ): Promise<string> {
     const result = await requestJson(
       'https://github.com/login/oauth/access_token',
@@ -66,7 +67,8 @@ export function createGitHubUpstreamProvider(
           client_id: clientId,
           client_secret: clientSecret,
           code,
-          redirect_uri: callbackUrl
+          redirect_uri: callbackUrl,
+          code_verifier: codeVerifier
         })
       },
       accessTokenResponseSchema
@@ -102,15 +104,17 @@ export function createGitHubUpstreamProvider(
   }
 
   return {
-    buildAuthorizationUrl({state, callbackUrl}) {
+    buildAuthorizationUrl({state, callbackUrl, codeChallenge}) {
       const url = new URL('https://github.com/login/oauth/authorize')
       url.searchParams.set('client_id', clientId)
       url.searchParams.set('redirect_uri', callbackUrl)
       url.searchParams.set('state', state)
+      url.searchParams.set('code_challenge', codeChallenge)
+      url.searchParams.set('code_challenge_method', 'S256')
       return url.href
     },
 
-    async identify({query, callbackUrl}) {
+    async identify({query, callbackUrl, codeVerifier}) {
       const callback = callbackQuerySchema.safeParse(query)
       if (!callback.success) {
         throw new UpstreamLoginFailedError('GitHub sent no authorization code')
@@ -120,7 +124,9 @@ export function createGitHubUpstreamProvider(
           `GitHub refused the login: ${callback.data.error_description ?? callback.data.error}`
         )
       }
-      return fetchUser(await exchangeCode(callback.data.code, callbackUrl))
+      return fetchUser(
+        await exchangeCode(callback.data.code, callbackUrl, codeVerifier)
+      )
     }
   }
 }

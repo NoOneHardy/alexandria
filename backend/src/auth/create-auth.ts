@@ -1,4 +1,4 @@
-import {randomBytes} from 'node:crypto'
+import {createHash, randomBytes} from 'node:crypto'
 import {and, eq, gt} from 'drizzle-orm'
 import type {Account, Accounts} from '../accounts/index.ts'
 import type {Database} from '../db/models/database.ts'
@@ -75,15 +75,23 @@ export function createAuth({
   return {
     startLogin({returnTo}) {
       const state = randomBytes(32).toString('base64url')
+      const codeVerifier = randomBytes(32).toString('base64url')
       db.insert(loginStates)
         .values({
           state,
+          codeVerifier,
           returnTo: sanitizeReturnTo(returnTo),
           expiresAt: new Date(Date.now() + LOGIN_STATE_LIFETIME_MS)
         })
         .run()
       return {
-        redirectUrl: upstream.buildAuthorizationUrl({state, callbackUrl}),
+        redirectUrl: upstream.buildAuthorizationUrl({
+          state,
+          callbackUrl,
+          codeChallenge: createHash('sha256')
+            .update(codeVerifier)
+            .digest('base64url')
+        }),
         state
       }
     },
@@ -109,7 +117,11 @@ export function createAuth({
           'The login took too long or was already used'
         )
       }
-      const identity = await upstream.identify({query, callbackUrl})
+      const identity = await upstream.identify({
+        query,
+        callbackUrl,
+        codeVerifier: loginState.codeVerifier
+      })
       if (!isAllowed(identity)) return {outcome: 'not-allowed'}
       const session = startSession(accounts.recordLogin(identity))
       return {outcome: 'logged-in', session, returnTo: loginState.returnTo}
