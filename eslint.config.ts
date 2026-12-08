@@ -4,6 +4,7 @@ import type {Linter} from 'eslint'
 import {defineConfig, globalIgnores} from 'eslint/config'
 import tseslint from 'typescript-eslint'
 import angular from 'angular-eslint'
+import checkFile from 'eslint-plugin-check-file'
 
 interface RestrictedPattern {
   regex: string
@@ -89,8 +90,62 @@ const adapterFiles = [
 ]
 const CONFIG_MODULE = `${BACKEND_SRC}/config/load-config.ts`
 
+const FRONTEND_APP = 'frontend/src/app'
+// Frontend feature folders, each entered only through its `<feature>.routes.ts`.
+const frontendFeatures = ['auth']
+const FRONTEND_APP_CONFIG = `${FRONTEND_APP}/app.config.ts`
+const frontendTestFiles = ['**/*.spec.ts', '**/testing/**']
+
+function forbidFeatureImports(
+  features: string[],
+  message: string
+): RestrictedPattern[] {
+  if (features.length === 0) return []
+  return [{regex: `(^|/)(${features.join('|')})/`, message}]
+}
+
+const noFeatureImportButRoutes: RestrictedPattern = {
+  regex: `(^|/)(${frontendFeatures.join('|')})/(?![^/]+\\.routes$)`,
+  message:
+    "The root may enter a feature only through its '<feature>.routes.ts'."
+}
+
+const noHttpOutsideServices: RestrictedPattern = {
+  regex: '^@angular/common/http(/|$)',
+  message: 'Only services make HTTP requests. Move the call into a service.'
+}
+
+interface SyntaxRestriction {
+  selector: string
+  message: string
+}
+
+const injectedField =
+  "PropertyDefinition[value.type='CallExpression'][value.callee.name='inject']"
+
+const frontendSyntaxRestrictions: SyntaxRestriction[] = [
+  {
+    selector: `${injectedField}[readonly!=true]`,
+    message: 'A field set with inject() is readonly.'
+  },
+  {
+    selector: `${injectedField}:not([accessibility='private'], [accessibility='protected'])`,
+    message:
+      'A field set with inject() is private, or protected if the template uses it.'
+  },
+  {
+    selector:
+      "Decorator[expression.callee.name='Component'] > CallExpression > ObjectExpression > Property[key.name=/^(template|styles)$/]",
+    message:
+      'Put the template and styles in their own files (templateUrl, styleUrl).'
+  }
+]
+
+// Components and directives get their class suffix from angular-eslint.
+const classSuffixes = {service: 'Service', pipe: 'Pipe'}
+
 interface ImportRestriction {
-  files: string[]
+  files: (string | string[])[]
   patterns: RestrictedPattern[]
   ignores?: string[]
   paths?: RestrictedPath[]
@@ -110,6 +165,47 @@ function restrictImports({
     ignores,
     rules: {
       'no-restricted-imports': ['error', {paths, patterns}]
+    }
+  }
+}
+
+// Services may use HttpClient, and specs and test helpers may also import
+// `testing/`; everything else in `files` gets the full set.
+function restrictFrontendImports(
+  files: string,
+  boundary: RestrictedPattern[]
+): Linter.Config[] {
+  const patterns = [noBackend, ...boundary]
+  return [
+    restrictImports({
+      files: [files],
+      patterns: [...patterns, noTestingImport, noHttpOutsideServices],
+      ignores: [...frontendTestFiles, '**/*.service.ts', FRONTEND_APP_CONFIG]
+    }),
+    restrictImports({
+      files: [[files, '**/*.service.ts']],
+      patterns: [...patterns, noTestingImport]
+    }),
+    restrictImports({
+      files: frontendTestFiles.map((testFiles) => [files, testFiles]),
+      patterns
+    })
+  ]
+}
+
+function restrictFrontendSyntax(
+  files: string,
+  extraRestrictions: SyntaxRestriction[] = []
+): Linter.Config {
+  return {
+    files: [files],
+    ignores: frontendTestFiles,
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...frontendSyntaxRestrictions,
+        ...extraRestrictions
+      ]
     }
   }
 }
@@ -187,9 +283,57 @@ export default defineConfig(
       '@angular-eslint/directive-selector': [
         'error',
         {type: 'attribute', prefix: 'alx', style: 'camelCase'}
+      ],
+      '@angular-eslint/component-class-suffix': 'error',
+      '@angular-eslint/directive-class-suffix': 'error',
+      '@angular-eslint/prefer-signals': 'error',
+      '@angular-eslint/prefer-output-readonly': 'error',
+      '@angular-eslint/consistent-component-styles': 'error',
+      '@angular-eslint/relative-url-prefix': 'error',
+      '@typescript-eslint/prefer-readonly': 'error'
+    }
+  },
+  {
+    files: [`${FRONTEND_APP}/**/*.{ts,html}`],
+    plugins: {'check-file': checkFile},
+    rules: {
+      'check-file/filename-naming-convention': [
+        'error',
+        {'**/*.{ts,html}': 'KEBAB_CASE'},
+        {ignoreMiddleExtensions: true}
+      ],
+      'check-file/folder-naming-convention': [
+        'error',
+        {[`${FRONTEND_APP}/**/`]: 'KEBAB_CASE'}
       ]
     }
   },
+  {
+    // The root component is the one component outside a `components/` folder.
+    files: [`${FRONTEND_APP}/*/**/*.{ts,html}`],
+    plugins: {'check-file': checkFile},
+    rules: {
+      'check-file/folder-match-with-fex': [
+        'error',
+        {
+          '*.component.{ts,html}': '**/components/*/',
+          '*.service.ts': '**/services/',
+          '*.guard.ts': '**/guards/',
+          '*.directive.ts': '**/directives/',
+          '*.pipe.ts': '**/pipes/'
+        }
+      ]
+    }
+  },
+  restrictFrontendSyntax(`${FRONTEND_APP}/**/*.ts`),
+  ...Object.entries(classSuffixes).map(([fileType, classSuffix]) =>
+    restrictFrontendSyntax(`${FRONTEND_APP}/**/*.${fileType}.ts`, [
+      {
+        selector: `ClassDeclaration[id.name!=/${classSuffix}$/]`,
+        message: `A class in a .${fileType}.ts file ends in ${classSuffix}.`
+      }
+    ])
+  ),
   {
     files: ['frontend/**/*.spec.ts'],
     rules: {
@@ -216,11 +360,38 @@ export default defineConfig(
     ],
     rules: {
       '@angular-eslint/template/no-positive-tabindex': 'error',
-      '@angular-eslint/template/prefer-self-closing-tags': 'error'
+      '@angular-eslint/template/prefer-self-closing-tags': 'error',
+      '@angular-eslint/template/no-inline-styles': 'error',
+      '@angular-eslint/template/button-has-type': 'error',
+      '@angular-eslint/template/prefer-ngsrc': 'error',
+      '@angular-eslint/template/no-any': 'error'
     }
   },
   restrictImports({files: ['**/*.ts'], patterns: []}),
   restrictImports({files: ['frontend/**/*.ts'], patterns: [noBackend]}),
+  ...restrictFrontendImports(`${FRONTEND_APP}/*.ts`, [
+    noFeatureImportButRoutes
+  ]),
+  restrictImports({
+    files: [FRONTEND_APP_CONFIG],
+    patterns: [noBackend, noFeatureImportButRoutes, noTestingImport]
+  }),
+  ...restrictFrontendImports(
+    `${FRONTEND_APP}/shared/**/*.ts`,
+    forbidFeatureImports(
+      frontendFeatures,
+      'shared/ may not import from a feature. Move what it needs into shared/.'
+    )
+  ),
+  ...frontendFeatures.flatMap((feature) =>
+    restrictFrontendImports(
+      `${FRONTEND_APP}/${feature}/**/*.ts`,
+      forbidFeatureImports(
+        frontendFeatures.filter((other) => other !== feature),
+        'A feature may not import from another feature. Move what both need into shared/.'
+      )
+    )
+  ),
   restrictImports({
     files: [`${BACKEND_SRC}/**/*.ts`],
     patterns: [noFrontend, noDeepFeatureImport, noTestingImport],

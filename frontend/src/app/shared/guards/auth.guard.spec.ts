@@ -6,7 +6,8 @@ import {
 import {TestBed} from '@angular/core/testing'
 import {Router, provideRouter} from '@angular/router'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
-import {authGuard} from './auth-guard'
+import {flushResponse} from '../testing/flush-response'
+import {authGuard} from './auth.guard'
 
 describe('authGuard', () => {
   beforeEach(() => {
@@ -32,7 +33,7 @@ describe('authGuard', () => {
     const request = await vi.waitFor(() =>
       TestBed.inject(HttpTestingController).expectOne('/api/me')
     )
-    request.flush(me, {status, statusText: status === 200 ? 'OK' : 'Error'})
+    flushResponse(request, me, status)
     await navigation
     return router.url
   }

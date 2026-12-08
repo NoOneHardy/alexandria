@@ -1,7 +1,7 @@
 import {DOCUMENT, Injectable, inject} from '@angular/core'
 
 @Injectable({providedIn: 'root'})
-export class Navigation {
+export class NavigationService {
   private readonly document = inject(DOCUMENT)
 
   navigate(url: string): void {

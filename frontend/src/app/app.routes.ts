@@ -1,28 +1,21 @@
 import type {Routes} from '@angular/router'
-import {authGuard} from './auth/auth-guard'
-import {ConnectPage} from './auth/connect-page'
-import {LoginPage} from './auth/login-page'
-import {NotAllowedPage} from './auth/not-allowed-page'
-import {Shell} from './shell/shell'
+import {ShellComponent} from './shared/components/shell/shell.component'
+import {authGuard} from './shared/guards/auth.guard'
 
+// The shell must come first: a lazy '' route matches '/' on its own even when
+// none of its children do, which would render nothing.
 export const routes: Routes = [
-  {path: 'login', component: LoginPage, title: 'Log in · Alexandria'},
-  {
-    path: 'not-allowed',
-    component: NotAllowedPage,
-    title: 'Not allowed · Alexandria'
-  },
-  {
-    path: 'connect/:interactionUid',
-    component: ConnectPage,
-    title: 'Connect an Agent · Alexandria'
-  },
   {
     path: '',
-    component: Shell,
+    component: ShellComponent,
     canActivate: [authGuard],
     title: 'Alexandria',
     children: []
+  },
+  {
+    path: '',
+    loadChildren: () =>
+      import('./auth/auth.routes').then(({authRoutes}) => authRoutes)
   },
   {path: '**', redirectTo: ''}
 ]

@@ -5,11 +5,12 @@ import {
 } from '@angular/common/http/testing'
 import {TestBed} from '@angular/core/testing'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
-import {Navigation} from '../navigation'
-import {Connection} from './connection'
+import {NavigationService} from '../../shared/services/navigation.service'
+import {flushResponse} from '../../shared/testing/flush-response'
+import {ConnectRequestService} from './connect-request.service'
 
-describe('Connection', () => {
-  let connection: Connection
+describe('ConnectRequestService', () => {
+  let connectRequest: ConnectRequestService
   let http: HttpTestingController
   const navigate = vi.fn<(url: string) => void>()
 
@@ -19,21 +20,19 @@ describe('Connection', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        {provide: Navigation, useValue: {navigate}}
+        {provide: NavigationService, useValue: {navigate}}
       ]
     })
-    connection = TestBed.inject(Connection)
+    connectRequest = TestBed.inject(ConnectRequestService)
     http = TestBed.inject(HttpTestingController)
   })
 
   function answer(url: string, body: object, status = 200): void {
-    http
-      .expectOne(url)
-      .flush(body, {status, statusText: status === 200 ? 'OK' : 'Error'})
+    flushResponse(http.expectOne(url), body, status)
   }
 
   it('logs in straight away and goes where the server says', async () => {
-    const started = connection.start('uid-1')
+    const started = connectRequest.start('uid-1')
     answer('/connect/uid-1/api/interaction', {prompt: 'login'})
     await vi.waitFor(() => {
       const login = http.expectOne('/connect/uid-1/api/login')
@@ -43,11 +42,11 @@ describe('Connection', () => {
     await started
 
     expect(navigate).toHaveBeenCalledWith('/oauth/authorize/uid-1')
-    expect(connection.state()).toEqual({step: 'leaving'})
+    expect(connectRequest.state()).toEqual({step: 'leaving'})
   })
 
   it('asks for consent naming the Agent and its redirect host', async () => {
-    const started = connection.start('uid-2')
+    const started = connectRequest.start('uid-2')
     answer('/connect/uid-2/api/interaction', {
       prompt: 'consent',
       agentName: 'Claude',
@@ -55,7 +54,7 @@ describe('Connection', () => {
     })
     await started
 
-    expect(connection.state()).toEqual({
+    expect(connectRequest.state()).toEqual({
       step: 'consent',
       agentName: 'Claude',
       redirectHost: 'claude.ai'
@@ -66,7 +65,7 @@ describe('Connection', () => {
   it.each(['allow', 'deny'] as const)(
     'sends the decision %s and goes where the server says',
     async (decision) => {
-      const decided = connection.decide('uid-2', decision)
+      const decided = connectRequest.decide('uid-2', decision)
       const request = http.expectOne('/connect/uid-2/api/consent')
       request.flush({redirectTo: '/oauth/authorize/uid-2'})
       await decided
@@ -77,8 +76,8 @@ describe('Connection', () => {
     }
   )
 
-  it('reports an authorization that expired or belongs to another browser', async () => {
-    const started = connection.start('gone')
+  it('reports a Connect Request that expired or belongs to another browser', async () => {
+    const started = connectRequest.start('gone')
     answer(
       '/connect/gone/api/interaction',
       {type: 'about:blank', title: 'Authorization not found', status: 400},
@@ -86,6 +85,6 @@ describe('Connection', () => {
     )
     await started
 
-    expect(connection.state()).toEqual({step: 'failed'})
+    expect(connectRequest.state()).toEqual({step: 'failed'})
   })
 })

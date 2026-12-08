@@ -16,6 +16,10 @@ _Avoid_: Bot, assistant, client
 An Account's lasting consent for one Agent to use the collection over MCP, given once on the consent screen and remembered until it expires or is revoked, which also revokes every token issued under it.
 _Avoid_: Authorization, permission, connection
 
+**Connect Request**:
+One attempt by an Agent to get a Grant, tied to the browser it started in; it ends when the Account allows or denies it, when an existing Grant already covers it, or when it expires.
+_Avoid_: Connection, interaction, authorization request
+
 ## Ideas
 
 **Idea**:
