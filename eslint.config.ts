@@ -47,7 +47,7 @@ const noBackend: RestrictedPattern = {
 const tsAndJsFiles = ['**/*.ts', '**/*.js', '**/*.mjs', '**/*.cjs']
 
 // Backend folders with an `index.ts` as their public interface.
-const backendFeatures = ['accounts', 'auth', 'mcp']
+const backendFeatures = ['accounts', 'auth', 'ideas', 'mcp']
 const intoFeature = `(^|/)(${backendFeatures.join('|')})/`
 const DEEP_FEATURE_IMPORT_MESSAGE =
   "Import a feature only through its public interface (its 'index.ts')."
