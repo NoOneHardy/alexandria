@@ -2,6 +2,7 @@ name: alexandria
 
 services:
   proxy:
+    image: ghcr.io/noonehardy/alexandria/proxy:${ALEXANDRIA_TAG:-latest}
     build: proxy
     restart: unless-stopped
     ports:
@@ -13,12 +14,14 @@ services:
         condition: service_started
 
   frontend:
+    image: ghcr.io/noonehardy/alexandria/frontend:${ALEXANDRIA_TAG:-latest}
     build:
       context: .
       dockerfile: frontend/Dockerfile
     restart: unless-stopped
 
   backend:
+    image: ghcr.io/noonehardy/alexandria/backend:${ALEXANDRIA_TAG:-latest}
     build:
       context: .
       dockerfile: backend/Dockerfile
