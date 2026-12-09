@@ -1,0 +1,275 @@
+import {accountSchema} from '@alexandria/common/account-schema'
+import {ideaSchema} from '@alexandria/common/idea-schema'
+import {problemDetailsSchema} from '@alexandria/common/problem-details-schema'
+import type {FastifyInstance} from 'fastify'
+import {afterEach, beforeEach, describe, expect, it} from 'vitest'
+import {buildTestApp} from '../app/testing/build-test-app.ts'
+import {logInThroughFake} from '../auth/testing/log-in-through-fake.ts'
+import {readSessionCookie} from '../auth/testing/read-session-cookie.ts'
+import {createProblemOverHttp} from '../problems/testing/create-problem-over-http.ts'
+import {captureIdeaOverHttp} from './testing/capture-idea-over-http.ts'
+import {linkProblemOverHttp} from './testing/link-problem-over-http.ts'
+
+const KETTLE_STATEMENT = 'A kettle that remembers how each person takes tea'
+const COLD_TEA = 'Tea goes cold before anyone drinks it'
+const NOISY_KITCHEN = 'Kitchens get loud when everyone makes tea at once'
+
+let app: FastifyInstance
+let cookies: Record<string, string>
+
+beforeEach(async () => {
+  app = buildTestApp({ALLOWED_GITHUB_IDS: '1'})
+  cookies = readSessionCookie(
+    await logInThroughFake(app, {id: '1', name: 'Ada Lovelace'})
+  )
+})
+
+afterEach(async () => {
+  await app.close()
+})
+
+function unlinkProblem(ideaId: string, problemId: string, version: number) {
+  return app.inject({
+    method: 'DELETE',
+    url: `/api/ideas/${ideaId}/problems/${problemId}?version=${String(version)}`,
+    cookies
+  })
+}
+
+describe('GET /api/ideas/:ideaId', () => {
+  it('reads one Idea', async () => {
+    const kettle = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/api/ideas/${kettle.id}`,
+      cookies
+    })
+
+    expect(response.statusCode).toBe(200)
+    expect(ideaSchema.parse(response.json())).toEqual(kettle)
+  })
+
+  it('refuses an unknown Idea as not found', async () => {
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/ideas/no-such-idea',
+      cookies
+    })
+
+    expect(response.statusCode).toBe(404)
+    expect(problemDetailsSchema.parse(response.json())).toMatchObject({
+      title: 'Idea not found'
+    })
+  })
+})
+
+describe('PUT /api/ideas/:ideaId/problems/:problemId', () => {
+  it('links the Problem, records a Contribution for the Account and moves to the next version', async () => {
+    const me = accountSchema.parse(
+      (await app.inject({method: 'GET', url: '/api/me', cookies})).json()
+    )
+    const kettle = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
+    const cold = await createProblemOverHttp(app, cookies, COLD_TEA)
+
+    const response = await linkProblemOverHttp(app, cookies, kettle, cold.id)
+
+    expect(response.statusCode).toBe(200)
+    const linked = ideaSchema.parse(response.json())
+    expect(linked).toMatchObject({
+      version: 2,
+      problems: [{id: cold.id, statement: COLD_TEA}]
+    })
+    expect(linked.contributions.at(-1)).toEqual({
+      kind: 'problem-linked',
+      body: COLD_TEA,
+      accountId: me.id,
+      agentClientId: null
+    })
+  })
+
+  it('links many Problems, listed alphabetically', async () => {
+    const kettle = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
+    const noisy = await createProblemOverHttp(app, cookies, NOISY_KITCHEN)
+    const cold = await createProblemOverHttp(app, cookies, COLD_TEA)
+    const once = ideaSchema.parse(
+      (await linkProblemOverHttp(app, cookies, kettle, cold.id)).json()
+    )
+
+    const twice = ideaSchema.parse(
+      (await linkProblemOverHttp(app, cookies, once, noisy.id)).json()
+    )
+
+    expect(twice.problems.map(({statement}) => statement)).toEqual([
+      NOISY_KITCHEN,
+      COLD_TEA
+    ])
+  })
+
+  it('changes nothing when the Problem is already linked', async () => {
+    const kettle = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
+    const cold = await createProblemOverHttp(app, cookies, COLD_TEA)
+    const linked = ideaSchema.parse(
+      (await linkProblemOverHttp(app, cookies, kettle, cold.id)).json()
+    )
+
+    const response = await linkProblemOverHttp(app, cookies, linked, cold.id)
+
+    expect(response.statusCode).toBe(200)
+    expect(ideaSchema.parse(response.json())).toEqual(linked)
+  })
+
+  it('refuses a link from a version that is no longer current and changes nothing', async () => {
+    const kettle = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
+    const cold = await createProblemOverHttp(app, cookies, COLD_TEA)
+    const noisy = await createProblemOverHttp(app, cookies, NOISY_KITCHEN)
+    const linked = ideaSchema.parse(
+      (await linkProblemOverHttp(app, cookies, kettle, cold.id)).json()
+    )
+
+    const response = await linkProblemOverHttp(app, cookies, kettle, noisy.id)
+
+    expect(response.statusCode).toBe(409)
+    expect(problemDetailsSchema.parse(response.json())).toMatchObject({
+      title: 'Version conflict'
+    })
+    const current = await app.inject({
+      method: 'GET',
+      url: `/api/ideas/${kettle.id}`,
+      cookies
+    })
+    expect(ideaSchema.parse(current.json())).toEqual(linked)
+  })
+
+  it('refuses an unknown Problem as not found', async () => {
+    const kettle = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
+
+    const response = await linkProblemOverHttp(
+      app,
+      cookies,
+      kettle,
+      'no-such-problem'
+    )
+
+    expect(response.statusCode).toBe(404)
+    expect(problemDetailsSchema.parse(response.json())).toMatchObject({
+      title: 'Problem not found'
+    })
+  })
+
+  it('refuses an unknown Idea as not found', async () => {
+    const cold = await createProblemOverHttp(app, cookies, COLD_TEA)
+
+    const response = await linkProblemOverHttp(
+      app,
+      cookies,
+      {id: 'no-such-idea', version: 1},
+      cold.id
+    )
+
+    expect(response.statusCode).toBe(404)
+    expect(problemDetailsSchema.parse(response.json())).toMatchObject({
+      title: 'Idea not found'
+    })
+  })
+
+  it('refuses a link without a version', async () => {
+    const kettle = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
+    const cold = await createProblemOverHttp(app, cookies, COLD_TEA)
+
+    const response = await app.inject({
+      method: 'PUT',
+      url: `/api/ideas/${kettle.id}/problems/${cold.id}`,
+      cookies,
+      payload: {}
+    })
+
+    expect(response.statusCode).toBe(400)
+  })
+})
+
+describe('DELETE /api/ideas/:ideaId/problems/:problemId', () => {
+  it('unlinks the Problem, records a Contribution and moves to the next version', async () => {
+    const kettle = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
+    const cold = await createProblemOverHttp(app, cookies, COLD_TEA)
+    await linkProblemOverHttp(app, cookies, kettle, cold.id)
+
+    const response = await unlinkProblem(kettle.id, cold.id, 2)
+
+    expect(response.statusCode).toBe(200)
+    const unlinked = ideaSchema.parse(response.json())
+    expect(unlinked).toMatchObject({version: 3, problems: []})
+    expect(
+      unlinked.contributions.map(({kind, body}) => ({kind, body}))
+    ).toEqual([
+      {kind: 'captured', body: KETTLE_STATEMENT},
+      {kind: 'problem-linked', body: COLD_TEA},
+      {kind: 'problem-unlinked', body: COLD_TEA}
+    ])
+  })
+
+  it('changes nothing when the Problem is not linked', async () => {
+    const kettle = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
+    const cold = await createProblemOverHttp(app, cookies, COLD_TEA)
+
+    const response = await unlinkProblem(kettle.id, cold.id, 1)
+
+    expect(response.statusCode).toBe(200)
+    expect(ideaSchema.parse(response.json())).toEqual(kettle)
+  })
+
+  it('refuses an unlink from a version that is no longer current', async () => {
+    const kettle = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
+    const cold = await createProblemOverHttp(app, cookies, COLD_TEA)
+    await linkProblemOverHttp(app, cookies, kettle, cold.id)
+
+    const response = await unlinkProblem(kettle.id, cold.id, 1)
+
+    expect(response.statusCode).toBe(409)
+  })
+})
+
+describe('POST /api/ideas with Problem IDs', () => {
+  it('links each Problem at capture, recording a Contribution for each', async () => {
+    const cold = await createProblemOverHttp(app, cookies, COLD_TEA)
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/ideas',
+      cookies,
+      payload: {
+        coreStatement: KETTLE_STATEMENT,
+        ideaType: 'software',
+        problemIds: [cold.id]
+      }
+    })
+
+    expect(response.statusCode).toBe(201)
+    const idea = ideaSchema.parse(response.json())
+    expect(idea).toMatchObject({
+      version: 1,
+      problems: [{id: cold.id, statement: COLD_TEA}]
+    })
+    expect(idea.contributions.map(({kind, body}) => ({kind, body}))).toEqual([
+      {kind: 'captured', body: KETTLE_STATEMENT},
+      {kind: 'problem-linked', body: COLD_TEA}
+    ])
+  })
+
+  it('refuses a capture naming a Problem that does not exist and stores nothing', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/ideas',
+      cookies,
+      payload: {
+        coreStatement: KETTLE_STATEMENT,
+        ideaType: 'software',
+        problemIds: ['no-such-problem']
+      }
+    })
+
+    expect(response.statusCode).toBe(404)
+    const listed = await app.inject({method: 'GET', url: '/api/ideas', cookies})
+    expect(listed.json()).toEqual([])
+  })
+})

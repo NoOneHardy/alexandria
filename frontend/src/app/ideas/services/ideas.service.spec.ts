@@ -14,6 +14,7 @@ const SAVED_IDEA = {
   ideaType: 'software',
   stage: 'spark',
   version: 1,
+  problems: [],
   contributions: [
     {
       kind: 'captured',
@@ -55,6 +56,7 @@ describe('IdeasService', () => {
     const capturing = ideas.capture({
       coreStatement: 'A stray thought about rain',
       ideaType: 'other',
+      problemIds: [],
       questions: [],
       assumptions: []
     })
@@ -65,6 +67,7 @@ describe('IdeasService', () => {
     expect(request.request.body).toEqual({
       coreStatement: 'A stray thought about rain',
       ideaType: 'other',
+      problemIds: [],
       questions: [],
       assumptions: []
     })

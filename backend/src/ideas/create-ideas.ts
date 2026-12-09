@@ -1,16 +1,22 @@
 import {randomUUID} from 'node:crypto'
 import type {Contribution} from '@alexandria/common/contribution-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
-import {eq} from 'drizzle-orm'
+import {and, eq, inArray, sql} from 'drizzle-orm'
 import type {Database} from '../db/models/database.ts'
+import type {Problems} from '../problems/index.ts'
+import type {Actor} from '../shared/models/actor.ts'
+import {IdeaNotFoundError} from './errors/idea-not-found.error.ts'
+import {IdeaVersionConflictError} from './errors/idea-version-conflict.error.ts'
 import type {Ideas} from './models/ideas.ts'
 import {contributions as contributionsTable} from './tables/contributions.table.ts'
+import {ideaProblems as ideaProblemsTable} from './tables/idea-problems.table.ts'
 import {ideas as ideasTable} from './tables/ideas.table.ts'
 
+type IdeaRow = typeof ideasTable.$inferSelect
 type ContributionDraft = Pick<Contribution, 'kind' | 'body'>
 
-export function createIdeas(db: Database): Ideas {
-  function findIdeaContributions(ideaId: string): Contribution[] {
+export function createIdeas(db: Database, problems: Problems): Ideas {
+  function findContributions(ideaId: string): Contribution[] {
     return db
       .select({
         kind: contributionsTable.kind,
@@ -20,51 +26,171 @@ export function createIdeas(db: Database): Ideas {
       })
       .from(contributionsTable)
       .where(eq(contributionsTable.ideaId, ideaId))
+      .orderBy(sql`rowid`)
       .all()
   }
 
-  function attachContributions(idea: Omit<Idea, 'contributions'>): Idea {
-    return {...idea, contributions: findIdeaContributions(idea.id)}
+  function findLinkedProblems(ideaId: string): Idea['problems'] {
+    const linkedIds = db
+      .select({problemId: ideaProblemsTable.problemId})
+      .from(ideaProblemsTable)
+      .where(eq(ideaProblemsTable.ideaId, ideaId))
+      .all()
+      .map(({problemId}) => problemId)
+    return problems
+      .getMany(linkedIds)
+      .map(({id, statement}) => ({id, statement}))
+  }
+
+  function assembleIdea(row: IdeaRow): Idea {
+    return {
+      ...row,
+      problems: findLinkedProblems(row.id),
+      contributions: findContributions(row.id)
+    }
+  }
+
+  function findIdeaRow(ideaId: string): IdeaRow {
+    const row = db
+      .select()
+      .from(ideasTable)
+      .where(eq(ideasTable.id, ideaId))
+      .get()
+    if (row === undefined) throw new IdeaNotFoundError(ideaId)
+    return row
+  }
+
+  function matchesLink(ideaId: string, problemId: string) {
+    return and(
+      eq(ideaProblemsTable.ideaId, ideaId),
+      eq(ideaProblemsTable.problemId, problemId)
+    )
+  }
+
+  function recordContributions(
+    actor: Actor,
+    ideaId: string,
+    drafts: ContributionDraft[]
+  ): void {
+    if (drafts.length === 0) return
+    db.insert(contributionsTable)
+      .values(
+        drafts.map((draft) => ({
+          id: randomUUID(),
+          ideaId,
+          accountId: actor.accountId,
+          agentClientId: actor.agent?.clientId ?? null,
+          ...draft
+        }))
+      )
+      .run()
+  }
+
+  // Runs the change in one transaction against the version the caller read,
+  // so a stale write changes nothing.
+  function changeIdea(
+    actor: Actor,
+    ideaId: string,
+    version: number,
+    applyChange: () => ContributionDraft[]
+  ): Idea {
+    return db.transaction(() => {
+      if (findIdeaRow(ideaId).version !== version) {
+        throw new IdeaVersionConflictError()
+      }
+      const drafts = applyChange()
+      if (drafts.length > 0) {
+        db.update(ideasTable)
+          .set({version: version + 1})
+          .where(eq(ideasTable.id, ideaId))
+          .run()
+        recordContributions(actor, ideaId, drafts)
+      }
+      return assembleIdea(findIdeaRow(ideaId))
+    })
   }
 
   return {
     capture(actor, input) {
-      const idea: Omit<Idea, 'contributions'> = {
+      const row: IdeaRow = {
         id: randomUUID(),
         coreStatement: input.coreStatement,
         ideaType: input.ideaType,
         stage: input.ideaType === 'other' ? null : 'spark',
         version: 1
       }
-      const drafts: ContributionDraft[] = [
-        {kind: 'captured', body: input.coreStatement},
-        ...input.questions.map((body): ContributionDraft => ({
-          kind: 'question',
-          body
-        })),
-        ...input.assumptions.map((body): ContributionDraft => ({
-          kind: 'assumption',
-          body
-        }))
-      ]
-      db.transaction((tx) => {
-        tx.insert(ideasTable).values(idea).run()
-        tx.insert(contributionsTable)
-          .values(
-            drafts.map((draft) => ({
-              id: randomUUID(),
-              ideaId: idea.id,
-              accountId: actor.accountId,
-              agentClientId: actor.agent?.clientId ?? null,
-              ...draft
-            }))
-          )
-          .run()
+      return db.transaction(() => {
+        const linkedProblems = problems.getMany([...new Set(input.problemIds)])
+        db.insert(ideasTable).values(row).run()
+        if (linkedProblems.length > 0) {
+          db.insert(ideaProblemsTable)
+            .values(
+              linkedProblems.map(({id}) => ({ideaId: row.id, problemId: id}))
+            )
+            .run()
+        }
+        recordContributions(actor, row.id, [
+          {kind: 'captured', body: input.coreStatement},
+          ...linkedProblems.map(({statement}): ContributionDraft => ({
+            kind: 'problem-linked',
+            body: statement
+          })),
+          ...input.questions.map((body): ContributionDraft => ({
+            kind: 'question',
+            body
+          })),
+          ...input.assumptions.map((body): ContributionDraft => ({
+            kind: 'assumption',
+            body
+          }))
+        ])
+        return assembleIdea(row)
       })
-      return attachContributions(idea)
     },
-    list() {
-      return db.select().from(ideasTable).all().map(attachContributions)
+    list({problemId} = {}) {
+      return db
+        .select()
+        .from(ideasTable)
+        .where(
+          problemId === undefined
+            ? undefined
+            : inArray(
+                ideasTable.id,
+                db
+                  .select({ideaId: ideaProblemsTable.ideaId})
+                  .from(ideaProblemsTable)
+                  .where(eq(ideaProblemsTable.problemId, problemId))
+              )
+        )
+        .all()
+        .map(assembleIdea)
+    },
+    get(ideaId) {
+      return assembleIdea(findIdeaRow(ideaId))
+    },
+    linkProblem(actor, {ideaId, problemId, version}) {
+      return changeIdea(actor, ideaId, version, () => {
+        const {statement} = problems.get(problemId)
+        const alreadyLinked =
+          db
+            .select()
+            .from(ideaProblemsTable)
+            .where(matchesLink(ideaId, problemId))
+            .get() !== undefined
+        if (alreadyLinked) return []
+        db.insert(ideaProblemsTable).values({ideaId, problemId}).run()
+        return [{kind: 'problem-linked', body: statement}]
+      })
+    },
+    unlinkProblem(actor, {ideaId, problemId, version}) {
+      return changeIdea(actor, ideaId, version, () => {
+        const linked = findLinkedProblems(ideaId).find(
+          ({id}) => id === problemId
+        )
+        if (linked === undefined) return []
+        db.delete(ideaProblemsTable).where(matchesLink(ideaId, problemId)).run()
+        return [{kind: 'problem-unlinked', body: linked.statement}]
+      })
     }
   }
 }
