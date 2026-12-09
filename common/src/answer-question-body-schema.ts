@@ -6,3 +6,5 @@ export const answerQuestionBodySchema = z.object({
   answer: questionAnswerSchema,
   version: versionSchema
 })
+
+export type AnswerQuestionBody = z.input<typeof answerQuestionBodySchema>

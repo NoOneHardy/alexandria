@@ -7,3 +7,5 @@ export const addQuestionBodySchema = z.object({
   blocking: z.boolean().default(false),
   version: versionSchema
 })
+
+export type AddQuestionBody = z.input<typeof addQuestionBodySchema>

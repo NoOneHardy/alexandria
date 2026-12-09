@@ -1,9 +1,13 @@
 import {HttpClient} from '@angular/common/http'
 import {Injectable, inject, signal} from '@angular/core'
+import type {AddQuestionBody} from '@alexandria/common/add-question-body-schema'
+import type {AnswerQuestionBody} from '@alexandria/common/answer-question-body-schema'
 import type {CaptureIdea} from '@alexandria/common/capture-idea-schema'
+import type {EditQuestionBody} from '@alexandria/common/edit-question-body-schema'
 import {type Idea, ideaSchema} from '@alexandria/common/idea-schema'
 import type {LifecycleStage} from '@alexandria/common/lifecycle-stage-schema'
 import type {Question} from '@alexandria/common/question-schema'
+import type {SetQuestionBlockingBody} from '@alexandria/common/set-question-blocking-body-schema'
 import {firstValueFrom} from 'rxjs'
 import type {WriteOutcome} from '../../shared/models/write-outcome'
 import {VersionedWriteService} from '../../shared/services/versioned-write.service'
@@ -73,8 +77,9 @@ export class IdeasService {
     {id, version}: IdeaVersion,
     question: Pick<Question, 'text' | 'blocking'>
   ): Promise<WriteOutcome<Idea>> {
+    const body: AddQuestionBody = {...question, version}
     return this.versionedWrite.send(
-      this.http.post(`/api/ideas/${id}/questions`, {...question, version}),
+      this.http.post(`/api/ideas/${id}/questions`, body),
       (body) => ideaSchema.parse(body)
     )
   }
@@ -84,7 +89,8 @@ export class IdeasService {
     questionId: string,
     text: string
   ): Promise<WriteOutcome<Idea>> {
-    return this.putQuestionPart(idea, questionId, 'text', {text})
+    const body: EditQuestionBody = {text, version: idea.version}
+    return this.putQuestionPart(idea.id, questionId, 'text', body)
   }
 
   answerQuestion(
@@ -92,7 +98,8 @@ export class IdeasService {
     questionId: string,
     answer: string
   ): Promise<WriteOutcome<Idea>> {
-    return this.putQuestionPart(idea, questionId, 'answer', {answer})
+    const body: AnswerQuestionBody = {answer, version: idea.version}
+    return this.putQuestionPart(idea.id, questionId, 'answer', body)
   }
 
   setQuestionBlocking(
@@ -100,7 +107,8 @@ export class IdeasService {
     questionId: string,
     blocking: boolean
   ): Promise<WriteOutcome<Idea>> {
-    return this.putQuestionPart(idea, questionId, 'blocking', {blocking})
+    const body: SetQuestionBlockingBody = {blocking, version: idea.version}
+    return this.putQuestionPart(idea.id, questionId, 'blocking', body)
   }
 
   reopenQuestion(
@@ -116,17 +124,17 @@ export class IdeasService {
   }
 
   private putQuestionPart(
-    {id, version}: IdeaVersion,
+    ideaId: string,
     questionId: string,
     part: 'text' | 'answer' | 'blocking',
-    change: object
+    body: EditQuestionBody | AnswerQuestionBody | SetQuestionBlockingBody
   ): Promise<WriteOutcome<Idea>> {
     return this.versionedWrite.send(
-      this.http.put(`/api/ideas/${id}/questions/${questionId}/${part}`, {
-        ...change,
-        version
-      }),
-      (body) => ideaSchema.parse(body)
+      this.http.put(
+        `/api/ideas/${ideaId}/questions/${questionId}/${part}`,
+        body
+      ),
+      (saved) => ideaSchema.parse(saved)
     )
   }
 }
