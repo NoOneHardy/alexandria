@@ -4,6 +4,7 @@ import type {FastifyInstance} from 'fastify'
 import {afterEach, describe, expect, it} from 'vitest'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
+import {buildContribution} from '../testing/build-contribution.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
 import {SECOND_KETTLE_QUESTION} from '../testing/second-kettle-question.ts'
 
@@ -42,19 +43,20 @@ describe('add_question', () => {
     expect(result.isError).not.toBe(true)
     const asked = ideaSchema.parse(result.structuredContent)
     const [question] = asked.questions
+    if (question === undefined) throw new Error('The Question was not added')
     expect(question).toMatchObject({
       text: SECOND_KETTLE_QUESTION,
       blocking: true
     })
-    expect(asked.contributions.at(-1)).toEqual({
-      kind: 'question-added',
-      body: SECOND_KETTLE_QUESTION,
-      questionId: question?.id,
-      assumptionId: null,
-      note: null,
-      accountId: account.id,
-      agentClientId: client.client_id
-    })
+    expect(asked.contributions.at(-1)).toEqual(
+      buildContribution({
+        kind: 'question-added',
+        body: SECOND_KETTLE_QUESTION,
+        questionId: question.id,
+        accountId: account.id,
+        agentClientId: client.client_id
+      })
+    )
     await mcp.close()
   })
 

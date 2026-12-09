@@ -10,6 +10,7 @@ import {logInThroughFake} from '../auth/testing/log-in-through-fake.ts'
 import {readSessionCookie} from '../auth/testing/read-session-cookie.ts'
 import {KETTLE_PROBLEM} from '../problems/testing/kettle-problem.ts'
 import {createProblemOverHttp} from '../problems/testing/create-problem-over-http.ts'
+import {buildContribution} from './testing/build-contribution.ts'
 import {addAssumptionOverHttp} from './testing/add-assumption-over-http.ts'
 import {captureIdeaOverHttp} from './testing/capture-idea-over-http.ts'
 import {moveStageOverHttp} from './testing/move-stage-over-http.ts'
@@ -360,21 +361,23 @@ describe('POST /api/ideas/:ideaId/assumptions', () => {
     expect(response.statusCode).toBe(201)
     const assuming = ideaSchema.parse(response.json())
     const [assumption] = assuming.assumptions
+    if (assumption === undefined) {
+      throw new Error('The Assumption was not added')
+    }
     expect(assuming.version).toBe(2)
     expect(assumption).toMatchObject({
       text: KETTLE_ASSUMPTION,
       state: 'untested',
       note: null
     })
-    expect(assuming.contributions.at(-1)).toEqual({
-      kind: 'assumption-added',
-      body: KETTLE_ASSUMPTION,
-      questionId: null,
-      assumptionId: assumption?.id,
-      note: null,
-      accountId: me.id,
-      agentClientId: null
-    })
+    expect(assuming.contributions.at(-1)).toEqual(
+      buildContribution({
+        kind: 'assumption-added',
+        body: KETTLE_ASSUMPTION,
+        assumptionId: assumption.id,
+        accountId: me.id
+      })
+    )
   })
 
   it(`refuses Assumption text longer than ${String(ASSUMPTION_TEXT_MAX_LENGTH)} characters`, async () => {

@@ -7,6 +7,7 @@ import {buildTestApp} from '../app/testing/build-test-app.ts'
 import {logInThroughFake} from '../auth/testing/log-in-through-fake.ts'
 import {readSessionCookie} from '../auth/testing/read-session-cookie.ts'
 import {createProblemOverHttp} from '../problems/testing/create-problem-over-http.ts'
+import {buildContribution} from './testing/build-contribution.ts'
 import {captureIdeaOverHttp} from './testing/capture-idea-over-http.ts'
 import {linkProblemOverHttp} from './testing/link-problem-over-http.ts'
 import {KETTLE_STATEMENT} from './testing/kettle-statement.ts'
@@ -79,15 +80,13 @@ describe('PUT /api/ideas/:ideaId/problems/:problemId', () => {
       version: 2,
       problems: [{id: cold.id, statement: KETTLE_PROBLEM}]
     })
-    expect(linked.contributions.at(-1)).toEqual({
-      kind: 'problem-linked',
-      body: KETTLE_PROBLEM,
-      questionId: null,
-      assumptionId: null,
-      note: null,
-      accountId: me.id,
-      agentClientId: null
-    })
+    expect(linked.contributions.at(-1)).toEqual(
+      buildContribution({
+        kind: 'problem-linked',
+        body: KETTLE_PROBLEM,
+        accountId: me.id
+      })
+    )
   })
 
   it('links many Problems, listed alphabetically', async () => {

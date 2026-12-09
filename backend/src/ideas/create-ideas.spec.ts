@@ -8,6 +8,7 @@ import {createProblems} from '../problems/index.ts'
 import type {Actor} from '../shared/models/actor.ts'
 import {createIdeas} from './create-ideas.ts'
 import type {Ideas} from './models/ideas.ts'
+import {buildContribution} from './testing/build-contribution.ts'
 import {KETTLE_ASSUMPTION} from './testing/kettle-assumption.ts'
 import {KETTLE_STATEMENT} from './testing/kettle-statement.ts'
 import {KETTLE_QUESTION} from './testing/kettle-question.ts'
@@ -78,15 +79,11 @@ describe('capturing an Idea', () => {
     const idea = ideas.capture(person, buildCapture())
 
     expect(idea.contributions).toEqual([
-      {
+      buildContribution({
         kind: 'captured',
         body: KETTLE_STATEMENT,
-        questionId: null,
-        assumptionId: null,
-        note: null,
-        accountId: person.accountId,
-        agentClientId: null
-      }
+        accountId: person.accountId
+      })
     ])
   })
 

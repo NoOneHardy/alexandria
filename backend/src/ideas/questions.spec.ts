@@ -7,6 +7,7 @@ import {afterEach, beforeEach, describe, expect, it} from 'vitest'
 import {buildTestApp} from '../app/testing/build-test-app.ts'
 import {logInThroughFake} from '../auth/testing/log-in-through-fake.ts'
 import {readSessionCookie} from '../auth/testing/read-session-cookie.ts'
+import {buildContribution} from './testing/build-contribution.ts'
 import {addQuestionOverHttp} from './testing/add-question-over-http.ts'
 import {answerQuestionOverHttp} from './testing/answer-question-over-http.ts'
 import {captureIdeaOverHttp} from './testing/capture-idea-over-http.ts'
@@ -336,21 +337,21 @@ describe('POST /api/ideas/:ideaId/questions', () => {
     expect(response.statusCode).toBe(201)
     const asked = ideaSchema.parse(response.json())
     const [question] = asked.questions
+    if (question === undefined) throw new Error('The Question was not added')
     expect(asked.version).toBe(2)
     expect(question).toMatchObject({
       text: KETTLE_QUESTION,
       blocking: false,
       answer: null
     })
-    expect(asked.contributions.at(-1)).toEqual({
-      kind: 'question-added',
-      body: KETTLE_QUESTION,
-      questionId: question?.id,
-      assumptionId: null,
-      note: null,
-      accountId: me.id,
-      agentClientId: null
-    })
+    expect(asked.contributions.at(-1)).toEqual(
+      buildContribution({
+        kind: 'question-added',
+        body: KETTLE_QUESTION,
+        questionId: question.id,
+        accountId: me.id
+      })
+    )
   })
 
   it('adds a Blocking Question after the ones already asked', async () => {

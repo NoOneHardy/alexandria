@@ -8,6 +8,7 @@ import {buildTestApp} from '../app/testing/build-test-app.ts'
 import {logInThroughFake} from '../auth/testing/log-in-through-fake.ts'
 import {readSessionCookie} from '../auth/testing/read-session-cookie.ts'
 import {createProblemOverHttp} from '../problems/testing/create-problem-over-http.ts'
+import {buildContribution} from './testing/build-contribution.ts'
 import {addQuestionOverHttp} from './testing/add-question-over-http.ts'
 import {answerQuestionOverHttp} from './testing/answer-question-over-http.ts'
 import {captureIdeaOverHttp} from './testing/capture-idea-over-http.ts'
@@ -208,15 +209,13 @@ describe('PUT /api/ideas/:ideaId/stage', () => {
     expect(response.statusCode).toBe(200)
     const explored = ideaSchema.parse(response.json())
     expect(explored).toMatchObject({stage: 'explored', version: 3})
-    expect(explored.contributions.at(-1)).toEqual({
-      kind: 'stage-changed',
-      body: 'explored',
-      questionId: null,
-      assumptionId: null,
-      note: null,
-      accountId: me.id,
-      agentClientId: null
-    })
+    expect(explored.contributions.at(-1)).toEqual(
+      buildContribution({
+        kind: 'stage-changed',
+        body: 'explored',
+        accountId: me.id
+      })
+    )
   })
 
   it('refuses a move to Explored without a Problem, lists what is missing and changes nothing', async () => {
