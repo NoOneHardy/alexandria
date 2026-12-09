@@ -12,6 +12,7 @@ Use the Node version in `.nvmrc` and the pnpm version in `package.json` (`packag
 - `pnpm lint`: ESLint over the whole repo
 - `pnpm typecheck`: TypeScript in every workspace
 - `pnpm test`: Vitest in every workspace
+- One test file: `npx vitest run <file>` in `backend/`, `npx ng test --watch=false --include <file>` in `frontend/`
 - `pnpm build`: build every workspace
 - `pnpm --filter @alexandria/backend db:generate --name <what_changed>`: generate a named Drizzle migration in `backend/drizzle` from the Drizzle tables in `backend/src/**/*.table.ts`; the backend applies pending migrations on startup
 - `pnpm e2e`: Playwright against the running Compose stack at `http://localhost:8080`. Start it first with `docker compose up --build --detach --wait`, using the `.env` as it is; install the browser once with `pnpm exec playwright install chromium`
