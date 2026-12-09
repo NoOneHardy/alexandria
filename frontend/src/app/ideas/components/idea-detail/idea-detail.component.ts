@@ -18,7 +18,6 @@ import {MatFormField, MatLabel} from '@angular/material/form-field'
 import {MatOption, MatSelect} from '@angular/material/select'
 import {RouterLink} from '@angular/router'
 import type {Assumption} from '@alexandria/common/assumption-schema'
-import type {AssumptionState} from '@alexandria/common/assumption-state-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {
   type LifecycleStage,
@@ -27,6 +26,7 @@ import {
 import type {Problem} from '@alexandria/common/problem-schema'
 import type {Question} from '@alexandria/common/question-schema'
 import {type Scale, scaleSchema} from '@alexandria/common/scale-schema'
+import type {SetAssumptionState} from '@alexandria/common/set-assumption-state-schema'
 import type {WriteOutcome} from '../../../shared/models/write-outcome'
 import {ProblemsService} from '../../../shared/services/problems.service'
 import {IDEA_TYPE_LABELS} from '../../models/idea-type-labels'
@@ -212,10 +212,15 @@ export class IdeaDetailComponent {
 
   protected async setAssumptionState(
     idea: Idea,
-    {id, ...change}: {id: string; state: AssumptionState; note?: string}
+    {
+      assumptionId,
+      ...change
+    }: Pick<SetAssumptionState, 'assumptionId' | 'state' | 'note'>
   ): Promise<void> {
     if (
-      await this.save(() => this.ideas.setAssumptionState(idea, id, change))
+      await this.save(() =>
+        this.ideas.setAssumptionState(idea, assumptionId, change)
+      )
     ) {
       this.assumptionsPanel()?.closeEditor()
     }

@@ -30,6 +30,7 @@ import {
   assumptionStateSchema
 } from '@alexandria/common/assumption-state-schema'
 import {ASSUMPTION_TEXT_MAX_LENGTH} from '@alexandria/common/assumption-text-max-length'
+import type {SetAssumptionState} from '@alexandria/common/set-assumption-state-schema'
 import {AutofocusDirective} from '../../directives/autofocus.directive'
 import {ASSUMPTION_STATE_LABELS} from '../../models/assumption-state-labels'
 
@@ -66,11 +67,8 @@ export class IdeaAssumptionsComponent {
   readonly assumptions = input.required<Assumption[]>()
   readonly added = output<string>()
   readonly edited = output<Pick<Assumption, 'id' | 'text'>>()
-  readonly stateChanged = output<{
-    id: string
-    state: AssumptionState
-    note?: string
-  }>()
+  readonly stateChanged =
+    output<Pick<SetAssumptionState, 'assumptionId' | 'state' | 'note'>>()
   protected readonly textLimit = ASSUMPTION_TEXT_MAX_LENGTH
   protected readonly noteLimit = ASSUMPTION_NOTE_MAX_LENGTH
   protected readonly states = assumptionStateSchema.options
@@ -160,7 +158,7 @@ export class IdeaAssumptionsComponent {
     const {state, note} = this.stateForm.getRawValue()
     const trimmedNote = note.trim()
     this.stateChanged.emit({
-      id: assumption.id,
+      assumptionId: assumption.id,
       state,
       ...(trimmedNote === '' ? {} : {note: trimmedNote})
     })
