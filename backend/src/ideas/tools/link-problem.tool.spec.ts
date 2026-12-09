@@ -41,6 +41,7 @@ describe('link_problem', () => {
     expect(linked.contributions.at(-1)).toEqual({
       kind: 'problem-linked',
       body: COLD_TEA,
+      questionId: null,
       accountId: account.id,
       agentClientId: client.client_id
     })

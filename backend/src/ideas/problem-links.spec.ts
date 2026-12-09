@@ -83,6 +83,7 @@ describe('PUT /api/ideas/:ideaId/problems/:problemId', () => {
     expect(linked.contributions.at(-1)).toEqual({
       kind: 'problem-linked',
       body: COLD_TEA,
+      questionId: null,
       accountId: me.id,
       agentClientId: null
     })

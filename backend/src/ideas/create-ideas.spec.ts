@@ -77,6 +77,7 @@ describe('capturing an Idea', () => {
       {
         kind: 'captured',
         body: 'A kettle that remembers how each person takes tea',
+        questionId: null,
         accountId: person.accountId,
         agentClientId: null
       }
@@ -97,8 +98,8 @@ describe('capturing an Idea', () => {
         kind: 'captured',
         body: 'A kettle that remembers how each person takes tea'
       },
-      {kind: 'question', body: 'Who shares a kettle?'},
-      {kind: 'question', body: 'How hot is too hot?'},
+      {kind: 'question-added', body: 'Who shares a kettle?'},
+      {kind: 'question-added', body: 'How hot is too hot?'},
       {kind: 'assumption', body: 'People tell the kettle how they take tea'}
     ])
   })

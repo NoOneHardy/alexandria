@@ -1,7 +1,12 @@
+import type {AddQuestion} from '@alexandria/common/add-question-schema'
+import type {AnswerQuestion} from '@alexandria/common/answer-question-schema'
 import type {CaptureIdea} from '@alexandria/common/capture-idea-schema'
+import type {EditQuestion} from '@alexandria/common/edit-question-schema'
 import type {IdeaAndProblem} from '@alexandria/common/idea-and-problem-schema'
+import type {IdeaAndQuestion} from '@alexandria/common/idea-and-question-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import type {MoveStage} from '@alexandria/common/move-stage-schema'
+import type {SetQuestionBlocking} from '@alexandria/common/set-question-blocking-schema'
 import type {Actor} from '../../shared/models/actor.ts'
 
 export interface Ideas {
@@ -16,4 +21,14 @@ export interface Ideas {
   unlinkProblem(actor: Actor, change: IdeaAndProblem): Idea
   /** @throws IdeaNotFoundError, IdeaVersionConflictError, IdeaOutsideLifecycleError, StageRequirementsMissingError */
   moveStage(actor: Actor, move: MoveStage): Idea
+  /** @throws IdeaNotFoundError, IdeaVersionConflictError */
+  addQuestion(actor: Actor, question: AddQuestion): Idea
+  /** @throws IdeaNotFoundError, IdeaVersionConflictError, QuestionNotFoundError */
+  answerQuestion(actor: Actor, answer: AnswerQuestion): Idea
+  /** @throws IdeaNotFoundError, IdeaVersionConflictError, QuestionNotFoundError */
+  reopenQuestion(actor: Actor, reopen: IdeaAndQuestion): Idea
+  /** @throws IdeaNotFoundError, IdeaVersionConflictError, QuestionNotFoundError */
+  setQuestionBlocking(actor: Actor, change: SetQuestionBlocking): Idea
+  /** @throws IdeaNotFoundError, IdeaVersionConflictError, QuestionNotFoundError */
+  editQuestion(actor: Actor, edit: EditQuestion): Idea
 }

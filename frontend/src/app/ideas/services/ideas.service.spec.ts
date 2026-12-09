@@ -16,10 +16,12 @@ const SAVED_IDEA = {
   missingRequirements: ['problem'],
   version: 1,
   problems: [],
+  questions: [],
   contributions: [
     {
       kind: 'captured',
       body: 'A kettle that remembers how each person takes tea',
+      questionId: null,
       accountId: 'account-1',
       agentClientId: null
     }

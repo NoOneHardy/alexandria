@@ -39,9 +39,10 @@ describe('save_idea', () => {
       ideaType: 'software',
       stage: 'spark',
       version: 1,
+      questions: [{text: KETTLE_QUESTION, blocking: false, answer: null}],
       contributions: [
         {kind: 'captured'},
-        {kind: 'question', body: KETTLE_QUESTION},
+        {kind: 'question-added', body: KETTLE_QUESTION},
         {kind: 'assumption', body: KETTLE_ASSUMPTION}
       ]
     })
@@ -64,6 +65,7 @@ describe('save_idea', () => {
       {
         kind: 'captured',
         body: RAIN_STATEMENT,
+        questionId: null,
         accountId: account.id,
         agentClientId: client.client_id
       }

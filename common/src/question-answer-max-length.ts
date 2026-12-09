@@ -1,0 +1,1 @@
+export const QUESTION_ANSWER_MAX_LENGTH = 5000
