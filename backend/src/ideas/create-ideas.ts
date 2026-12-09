@@ -8,11 +8,13 @@ import {
 import {and, eq, inArray, sql} from 'drizzle-orm'
 import type {Database} from '../db/models/database.ts'
 import type {Problem} from '@alexandria/common/problem-schema'
+import type {Question} from '@alexandria/common/question-schema'
 import {ProblemNotFoundError, type Problems} from '../problems/index.ts'
 import type {Actor} from '../shared/models/actor.ts'
 import {IdeaNotFoundError} from './errors/idea-not-found.error.ts'
 import {IdeaVersionConflictError} from './errors/idea-version-conflict.error.ts'
 import {IdeaOutsideLifecycleError} from './errors/idea-outside-lifecycle.error.ts'
+import {QuestionNotFoundError} from './errors/question-not-found.error.ts'
 import {StageRequirementsMissingError} from './errors/stage-requirements-missing.error.ts'
 import {UnknownProblemIdsError} from './errors/unknown-problem-ids.error.ts'
 import {listMissingRequirements} from './list-missing-requirements.ts'
@@ -20,11 +22,21 @@ import type {Ideas} from './models/ideas.ts'
 import {contributions as contributionsTable} from './tables/contributions.table.ts'
 import {ideaProblems as ideaProblemsTable} from './tables/idea-problems.table.ts'
 import {ideas as ideasTable} from './tables/ideas.table.ts'
+import {questions as questionsTable} from './tables/questions.table.ts'
 
 type IdeaRow = typeof ideasTable.$inferSelect
-type ContributionDraft = Pick<Contribution, 'kind' | 'body'>
+type ContributionDraft = Pick<Contribution, 'kind' | 'body'> & {
+  questionId?: string
+}
 
 const stages = lifecycleStageSchema.options
+
+const questionColumns = {
+  id: questionsTable.id,
+  text: questionsTable.text,
+  blocking: questionsTable.blocking,
+  answer: questionsTable.answer
+}
 
 // The stage whose requirements an Idea reports: the next one, or its own at
 // the end of the Lifecycle, so a requirement lost there still shows.
@@ -38,6 +50,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
       .select({
         kind: contributionsTable.kind,
         body: contributionsTable.body,
+        questionId: contributionsTable.questionId,
         accountId: contributionsTable.accountId,
         agentClientId: contributionsTable.agentClientId
       })
@@ -82,8 +95,65 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
               problemCount: linkedProblems.length
             }),
       problems: linkedProblems,
+      questions: findQuestions(row.id),
       contributions: findContributions(row.id)
     }
+  }
+
+  function findQuestions(ideaId: string): Question[] {
+    return db
+      .select(questionColumns)
+      .from(questionsTable)
+      .where(eq(questionsTable.ideaId, ideaId))
+      .orderBy(sql`rowid`)
+      .all()
+  }
+
+  function findQuestion(ideaId: string, questionId: string): Question {
+    const question = db
+      .select(questionColumns)
+      .from(questionsTable)
+      .where(
+        and(
+          eq(questionsTable.id, questionId),
+          eq(questionsTable.ideaId, ideaId)
+        )
+      )
+      .get()
+    if (question === undefined) {
+      throw new QuestionNotFoundError(ideaId, questionId)
+    }
+    return question
+  }
+
+  function updateQuestion(
+    questionId: string,
+    change: Partial<Pick<Question, 'text' | 'blocking' | 'answer'>>
+  ): void {
+    db.update(questionsTable)
+      .set(change)
+      .where(eq(questionsTable.id, questionId))
+      .run()
+  }
+
+  function insertQuestions(
+    ideaId: string,
+    asked: Pick<Question, 'text' | 'blocking'>[]
+  ): ContributionDraft[] {
+    if (asked.length === 0) return []
+    const rows = asked.map(({text, blocking}) => ({
+      id: randomUUID(),
+      ideaId,
+      text,
+      blocking,
+      answer: null
+    }))
+    db.insert(questionsTable).values(rows).run()
+    return rows.map(({id, text}) => ({
+      kind: 'question-added',
+      body: text,
+      questionId: id
+    }))
   }
 
   function findIdeaRow(ideaId: string): IdeaRow {
@@ -116,7 +186,9 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
           ideaId,
           accountId: actor.accountId,
           agentClientId: actor.agent?.clientId ?? null,
-          ...draft
+          kind: draft.kind,
+          body: draft.body,
+          questionId: draft.questionId ?? null
         }))
       )
       .run()
@@ -170,10 +242,10 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
             kind: 'problem-linked',
             body: statement
           })),
-          ...input.questions.map((body): ContributionDraft => ({
-            kind: 'question',
-            body
-          })),
+          ...insertQuestions(
+            row.id,
+            input.questions.map((text) => ({text, blocking: false}))
+          ),
           ...input.assumptions.map((body): ContributionDraft => ({
             kind: 'assumption',
             body
@@ -242,6 +314,46 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
           .where(eq(ideasTable.id, ideaId))
           .run()
         return [{kind: 'stage-changed', body: stage}]
+      })
+    },
+    addQuestion(actor, {ideaId, text, blocking, version}) {
+      return changeIdea(actor, ideaId, version, () =>
+        insertQuestions(ideaId, [{text, blocking}])
+      )
+    },
+    answerQuestion(actor, {ideaId, questionId, answer, version}) {
+      return changeIdea(actor, ideaId, version, () => {
+        if (findQuestion(ideaId, questionId).answer === answer) return []
+        updateQuestion(questionId, {answer})
+        return [{kind: 'question-answered', body: answer, questionId}]
+      })
+    },
+    reopenQuestion(actor, {ideaId, questionId, version}) {
+      return changeIdea(actor, ideaId, version, () => {
+        const {answer} = findQuestion(ideaId, questionId)
+        if (answer === null) return []
+        updateQuestion(questionId, {answer: null})
+        return [{kind: 'question-reopened', body: answer, questionId}]
+      })
+    },
+    setQuestionBlocking(actor, {ideaId, questionId, blocking, version}) {
+      return changeIdea(actor, ideaId, version, () => {
+        if (findQuestion(ideaId, questionId).blocking === blocking) return []
+        updateQuestion(questionId, {blocking})
+        return [
+          {
+            kind: 'blocking-changed',
+            body: blocking ? 'blocking' : 'not-blocking',
+            questionId
+          }
+        ]
+      })
+    },
+    editQuestion(actor, {ideaId, questionId, text, version}) {
+      return changeIdea(actor, ideaId, version, () => {
+        if (findQuestion(ideaId, questionId).text === text) return []
+        updateQuestion(questionId, {text})
+        return [{kind: 'question-edited', body: text, questionId}]
       })
     }
   }

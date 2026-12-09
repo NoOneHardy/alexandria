@@ -1,8 +1,13 @@
+import {addQuestionBodySchema} from '@alexandria/common/add-question-body-schema'
+import {answerQuestionBodySchema} from '@alexandria/common/answer-question-body-schema'
 import {captureIdeaSchema} from '@alexandria/common/capture-idea-schema'
+import {editQuestionBodySchema} from '@alexandria/common/edit-question-body-schema'
 import {ideaAndProblemPathSchema} from '@alexandria/common/idea-and-problem-path-schema'
+import {ideaAndQuestionPathSchema} from '@alexandria/common/idea-and-question-path-schema'
 import {ideaIdSchema} from '@alexandria/common/idea-id-schema'
 import {type Idea, ideaSchema} from '@alexandria/common/idea-schema'
 import {moveStageBodySchema} from '@alexandria/common/move-stage-body-schema'
+import {setQuestionBlockingBodySchema} from '@alexandria/common/set-question-blocking-body-schema'
 import {versionBodySchema} from '@alexandria/common/version-body-schema'
 import {versionQuerySchema} from '@alexandria/common/version-query-schema'
 import type {FastifyPluginCallback} from 'fastify'
@@ -49,6 +54,62 @@ export const ideasRoutes: FastifyPluginCallback<{ideas: Ideas}> = (
       ...moveStageBodySchema.parse(request.body)
     }
     return ideaSchema.parse(ideas.moveStage(requireActor(request), move))
+  })
+
+  app.post('/api/ideas/:ideaId/questions', (request, reply): Idea => {
+    const question = {
+      ...ideaIdSchema.parse(request.params),
+      ...addQuestionBodySchema.parse(request.body)
+    }
+    reply.code(201)
+    return ideaSchema.parse(ideas.addQuestion(requireActor(request), question))
+  })
+
+  app.put(
+    '/api/ideas/:ideaId/questions/:questionId/answer',
+    (request): Idea => {
+      const answer = {
+        ...ideaAndQuestionPathSchema.parse(request.params),
+        ...answerQuestionBodySchema.parse(request.body)
+      }
+      return ideaSchema.parse(
+        ideas.answerQuestion(requireActor(request), answer)
+      )
+    }
+  )
+
+  app.delete(
+    '/api/ideas/:ideaId/questions/:questionId/answer',
+    (request): Idea => {
+      const reopen = {
+        ...ideaAndQuestionPathSchema.parse(request.params),
+        ...versionQuerySchema.parse(request.query)
+      }
+      return ideaSchema.parse(
+        ideas.reopenQuestion(requireActor(request), reopen)
+      )
+    }
+  )
+
+  app.put(
+    '/api/ideas/:ideaId/questions/:questionId/blocking',
+    (request): Idea => {
+      const change = {
+        ...ideaAndQuestionPathSchema.parse(request.params),
+        ...setQuestionBlockingBodySchema.parse(request.body)
+      }
+      return ideaSchema.parse(
+        ideas.setQuestionBlocking(requireActor(request), change)
+      )
+    }
+  )
+
+  app.put('/api/ideas/:ideaId/questions/:questionId/text', (request): Idea => {
+    const edit = {
+      ...ideaAndQuestionPathSchema.parse(request.params),
+      ...editQuestionBodySchema.parse(request.body)
+    }
+    return ideaSchema.parse(ideas.editQuestion(requireActor(request), edit))
   })
   done()
 }

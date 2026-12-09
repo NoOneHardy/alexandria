@@ -17,12 +17,17 @@ describe('the tools an Agent gets', () => {
     const {tools} = await mcp.listTools()
 
     expect(tools.map(({name}) => name).sort()).toEqual([
+      'add_question',
+      'answer_question',
       'create_problem',
+      'edit_question',
       'get_idea',
       'link_problem',
       'list_problems',
       'move_stage',
+      'reopen_question',
       'save_idea',
+      'set_question_blocking',
       'unlink_problem',
       'whoami'
     ])

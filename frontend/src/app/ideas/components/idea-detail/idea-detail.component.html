@@ -103,5 +103,14 @@
         <p>Missing one? <a routerLink="/problems">Add a Problem</a> first.</p>
       }
     </section>
+
+    <alx-idea-questions
+      [questions]="idea.questions"
+      (added)="addQuestion(idea, $event)"
+      (edited)="editQuestion(idea, $event)"
+      (answered)="answerQuestion(idea, $event)"
+      (reopened)="reopenQuestion(idea, $event)"
+      (blockingChanged)="setQuestionBlocking(idea, $event)"
+    />
   }
 }

@@ -9,7 +9,7 @@ export function getIdeaTool(server: McpServer, ideas: Ideas): void {
     {
       title: 'Get an Idea',
       description:
-        'Read one Idea with its linked Problems, its Contributions, its stage, the missingRequirements it still lacks for the next stage, and its current version. Changes to an Idea need that version.',
+        'Read one Idea with its linked Problems, its Questions (each Blocking or not, with its answer or null while open), its Contributions, its stage, the missingRequirements it still lacks for the next stage, and its current version. Changes to an Idea need that version.',
       inputSchema: ideaIdSchema,
       outputSchema: ideaSchema
     },

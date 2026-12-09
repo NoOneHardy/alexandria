@@ -1,0 +1,156 @@
+<section aria-labelledby="questions-heading">
+  <h2 id="questions-heading">Questions</h2>
+  @if (questions().length === 0) {
+    <p>No Question is asked yet.</p>
+  } @else {
+    <ul aria-labelledby="questions-heading">
+      @for (question of questions(); track question.id) {
+        <li>
+          @if (isEditing(question, 'text')) {
+            <form
+              [formGroup]="draftForms.text"
+              (ngSubmit)="saveDraft(question, 'text')"
+            >
+              <mat-form-field>
+                <mat-label>Question</mat-label>
+                <textarea
+                  matInput
+                  alxAutofocus
+                  rows="2"
+                  formControlName="draft"
+                ></textarea>
+                <mat-hint align="end">
+                  {{ draftForms.text.controls.draft.value.length }} /
+                  {{ textLimit }}
+                </mat-hint>
+                @if (
+                  draftForms.text.controls.draft.hasError('required') ||
+                  draftForms.text.controls.draft.hasError('pattern')
+                ) {
+                  <mat-error>Write what is open.</mat-error>
+                }
+                @if (draftForms.text.controls.draft.hasError('maxlength')) {
+                  <mat-error
+                    >Keep it to {{ textLimit }} characters or fewer.</mat-error
+                  >
+                }
+              </mat-form-field>
+              <button matButton="filled" type="submit">Save Question</button>
+              <button matButton type="button" (click)="closeEditor()">
+                Cancel
+              </button>
+            </form>
+          } @else {
+            <p>{{ question.text }}</p>
+          }
+
+          @if (isEditing(question, 'answer')) {
+            <form
+              [formGroup]="draftForms.answer"
+              (ngSubmit)="saveDraft(question, 'answer')"
+            >
+              <mat-form-field>
+                <mat-label>Answer</mat-label>
+                <textarea
+                  matInput
+                  alxAutofocus
+                  rows="3"
+                  formControlName="draft"
+                ></textarea>
+                <mat-hint align="end">
+                  {{ draftForms.answer.controls.draft.value.length }} /
+                  {{ answerLimit }}
+                </mat-hint>
+                @if (
+                  draftForms.answer.controls.draft.hasError('required') ||
+                  draftForms.answer.controls.draft.hasError('pattern')
+                ) {
+                  <mat-error>Write the answer.</mat-error>
+                }
+                @if (draftForms.answer.controls.draft.hasError('maxlength')) {
+                  <mat-error
+                    >Keep it to {{ answerLimit }} characters or
+                    fewer.</mat-error
+                  >
+                }
+              </mat-form-field>
+              <button matButton="filled" type="submit">Save answer</button>
+              <button matButton type="button" (click)="closeEditor()">
+                Cancel
+              </button>
+            </form>
+          } @else if (question.answer === null) {
+            <p>Open</p>
+          } @else {
+            <p>Answer: {{ question.answer }}</p>
+          }
+
+          @if (!isEditing(question, 'text') && !isEditing(question, 'answer')) {
+            <mat-checkbox
+              [checked]="question.blocking"
+              [aria-label]="'Blocking: ' + question.text"
+              (change)="changeBlocking(question, $event)"
+            >
+              Blocking
+            </mat-checkbox>
+            <button
+              matButton
+              type="button"
+              [id]="buttonId(question.id, 'answer')"
+              [attr.aria-label]="
+                (question.answer === null
+                  ? 'Answer '
+                  : 'Revise the answer to ') + question.text
+              "
+              (click)="openEditor(question, 'answer')"
+            >
+              {{ question.answer === null ? 'Answer' : 'Revise answer' }}
+            </button>
+            @if (question.answer !== null) {
+              <button
+                matButton
+                type="button"
+                [attr.aria-label]="'Reopen ' + question.text"
+                (click)="reopen(question)"
+              >
+                Reopen
+              </button>
+            }
+            <button
+              matButton
+              type="button"
+              [id]="buttonId(question.id, 'text')"
+              [attr.aria-label]="'Edit ' + question.text"
+              (click)="openEditor(question, 'text')"
+            >
+              Edit
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  <form [formGroup]="newQuestionForm" (ngSubmit)="add()">
+    <mat-form-field>
+      <mat-label>New Question</mat-label>
+      <textarea matInput formControlName="text" rows="2"></textarea>
+      <mat-hint align="end">
+        {{ newQuestionForm.controls.text.value.length }} / {{ textLimit }}
+      </mat-hint>
+      @if (
+        newQuestionForm.controls.text.hasError('required') ||
+        newQuestionForm.controls.text.hasError('pattern')
+      ) {
+        <mat-error>Write what is open.</mat-error>
+      }
+      @if (newQuestionForm.controls.text.hasError('maxlength')) {
+        <mat-error>Keep it to {{ textLimit }} characters or fewer.</mat-error>
+      }
+    </mat-form-field>
+    <mat-checkbox formControlName="blocking">
+      Blocking: it must be answered before the Idea can be Shaped
+    </mat-checkbox>
+    <button matButton="filled" type="submit">Add Question</button>
+  </form>
+</section>

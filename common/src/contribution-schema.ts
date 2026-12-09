@@ -4,6 +4,7 @@ import {contributionKindSchema} from './contribution-kind-schema.ts'
 export const contributionSchema = z.object({
   kind: contributionKindSchema,
   body: z.string(),
+  questionId: z.string().nullable(),
   accountId: z.string(),
   agentClientId: z.string().nullable()
 })

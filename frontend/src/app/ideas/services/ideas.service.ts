@@ -1,8 +1,13 @@
 import {HttpClient} from '@angular/common/http'
 import {Injectable, inject, signal} from '@angular/core'
+import type {AddQuestionBody} from '@alexandria/common/add-question-body-schema'
+import type {AnswerQuestionBody} from '@alexandria/common/answer-question-body-schema'
 import type {CaptureIdea} from '@alexandria/common/capture-idea-schema'
+import type {EditQuestionBody} from '@alexandria/common/edit-question-body-schema'
 import {type Idea, ideaSchema} from '@alexandria/common/idea-schema'
 import type {LifecycleStage} from '@alexandria/common/lifecycle-stage-schema'
+import type {Question} from '@alexandria/common/question-schema'
+import type {SetQuestionBlockingBody} from '@alexandria/common/set-question-blocking-body-schema'
 import {firstValueFrom} from 'rxjs'
 import type {WriteOutcome} from '../../shared/models/write-outcome'
 import {VersionedWriteService} from '../../shared/services/versioned-write.service'
@@ -65,6 +70,71 @@ export class IdeasService {
     return this.versionedWrite.send(
       this.http.put(`/api/ideas/${id}/stage`, {stage, version}),
       (body) => ideaSchema.parse(body)
+    )
+  }
+
+  addQuestion(
+    {id, version}: IdeaVersion,
+    question: Pick<Question, 'text' | 'blocking'>
+  ): Promise<WriteOutcome<Idea>> {
+    const body: AddQuestionBody = {...question, version}
+    return this.versionedWrite.send(
+      this.http.post(`/api/ideas/${id}/questions`, body),
+      (body) => ideaSchema.parse(body)
+    )
+  }
+
+  editQuestion(
+    idea: IdeaVersion,
+    questionId: string,
+    text: string
+  ): Promise<WriteOutcome<Idea>> {
+    const body: EditQuestionBody = {text, version: idea.version}
+    return this.putQuestionPart(idea.id, questionId, 'text', body)
+  }
+
+  answerQuestion(
+    idea: IdeaVersion,
+    questionId: string,
+    answer: string
+  ): Promise<WriteOutcome<Idea>> {
+    const body: AnswerQuestionBody = {answer, version: idea.version}
+    return this.putQuestionPart(idea.id, questionId, 'answer', body)
+  }
+
+  setQuestionBlocking(
+    idea: IdeaVersion,
+    questionId: string,
+    blocking: boolean
+  ): Promise<WriteOutcome<Idea>> {
+    const body: SetQuestionBlockingBody = {blocking, version: idea.version}
+    return this.putQuestionPart(idea.id, questionId, 'blocking', body)
+  }
+
+  reopenQuestion(
+    {id, version}: IdeaVersion,
+    questionId: string
+  ): Promise<WriteOutcome<Idea>> {
+    return this.versionedWrite.send(
+      this.http.delete(`/api/ideas/${id}/questions/${questionId}/answer`, {
+        params: {version}
+      }),
+      (body) => ideaSchema.parse(body)
+    )
+  }
+
+  private putQuestionPart(
+    ideaId: string,
+    questionId: string,
+    part: 'text' | 'answer' | 'blocking',
+    body: EditQuestionBody | AnswerQuestionBody | SetQuestionBlockingBody
+  ): Promise<WriteOutcome<Idea>> {
+    return this.versionedWrite.send(
+      this.http.put(
+        `/api/ideas/${ideaId}/questions/${questionId}/${part}`,
+        body
+      ),
+      (saved) => ideaSchema.parse(saved)
     )
   }
 }

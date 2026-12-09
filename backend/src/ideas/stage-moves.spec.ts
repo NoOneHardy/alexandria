@@ -92,6 +92,7 @@ describe('PUT /api/ideas/:ideaId/stage', () => {
     expect(explored.contributions.at(-1)).toEqual({
       kind: 'stage-changed',
       body: 'explored',
+      questionId: null,
       accountId: me.id,
       agentClientId: null
     })

@@ -1,4 +1,12 @@
-import {Component, computed, effect, inject, input, signal} from '@angular/core'
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  viewChild
+} from '@angular/core'
 import {
   FormControl,
   FormGroup,
@@ -15,18 +23,21 @@ import {
   lifecycleStageSchema
 } from '@alexandria/common/lifecycle-stage-schema'
 import type {Problem} from '@alexandria/common/problem-schema'
+import type {Question} from '@alexandria/common/question-schema'
 import type {WriteOutcome} from '../../../shared/models/write-outcome'
 import {ProblemsService} from '../../../shared/services/problems.service'
 import {IDEA_TYPE_LABELS} from '../../models/idea-type-labels'
 import {STAGE_REQUIREMENT_LABELS} from '../../models/stage-requirement-labels'
 import {StageLabelPipe} from '../../pipes/stage-label.pipe'
 import {IdeasService} from '../../services/ideas.service'
+import {IdeaQuestionsComponent} from '../idea-questions/idea-questions.component'
 
 const stages = lifecycleStageSchema.options
 
 @Component({
   selector: 'alx-idea-detail',
   imports: [
+    IdeaQuestionsComponent,
     MatButton,
     MatFormField,
     MatLabel,
@@ -48,6 +59,7 @@ export class IdeaDetailComponent {
   protected readonly saveFailed = signal(false)
   protected readonly changedElsewhere = signal(false)
   private readonly allProblems = signal<Problem[]>([])
+  private readonly questionsPanel = viewChild(IdeaQuestionsComponent)
   protected readonly unlinkedProblems = computed(() => {
     const linkedIds = new Set(this.idea()?.problems.map(({id}) => id))
     return this.allProblems().filter(({id}) => !linkedIds.has(id))
@@ -110,17 +122,65 @@ export class IdeaDetailComponent {
     await this.save(() => this.ideas.moveStage(idea, stage))
   }
 
-  private async save(write: () => Promise<WriteOutcome<Idea>>): Promise<void> {
+  protected async addQuestion(
+    idea: Idea,
+    question: Pick<Question, 'text' | 'blocking'>
+  ): Promise<void> {
+    if (await this.save(() => this.ideas.addQuestion(idea, question))) {
+      this.questionsPanel()?.clearNewQuestion()
+    }
+  }
+
+  protected async editQuestion(
+    idea: Idea,
+    {id, text}: Pick<Question, 'id' | 'text'>
+  ): Promise<void> {
+    if (await this.save(() => this.ideas.editQuestion(idea, id, text))) {
+      this.questionsPanel()?.closeEditor()
+    }
+  }
+
+  protected async answerQuestion(
+    idea: Idea,
+    {id, answer}: {id: string; answer: string}
+  ): Promise<void> {
+    if (await this.save(() => this.ideas.answerQuestion(idea, id, answer))) {
+      this.questionsPanel()?.closeEditor()
+    }
+  }
+
+  protected async reopenQuestion(idea: Idea, questionId: string) {
+    await this.save(() => this.ideas.reopenQuestion(idea, questionId))
+  }
+
+  protected async setQuestionBlocking(
+    idea: Idea,
+    {id, blocking}: Pick<Question, 'id' | 'blocking'>
+  ): Promise<void> {
+    if (
+      !(await this.save(() =>
+        this.ideas.setQuestionBlocking(idea, id, blocking)
+      ))
+    ) {
+      this.questionsPanel()?.undoBlockingChange()
+    }
+  }
+
+  private async save(
+    write: () => Promise<WriteOutcome<Idea>>
+  ): Promise<boolean> {
     this.saveFailed.set(false)
     try {
       const outcome = await write()
       if (outcome.status === 'conflict') {
         this.changedElsewhere.set(true)
-        return
+        return false
       }
       this.idea.set(outcome.value)
+      return true
     } catch {
       this.saveFailed.set(true)
+      return false
     }
   }
 }

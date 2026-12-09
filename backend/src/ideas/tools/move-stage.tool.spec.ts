@@ -42,6 +42,7 @@ describe('move_stage', () => {
     expect(explored.contributions.at(-1)).toEqual({
       kind: 'stage-changed',
       body: 'explored',
+      questionId: null,
       accountId: account.id,
       agentClientId: client.client_id
     })

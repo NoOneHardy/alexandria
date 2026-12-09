@@ -162,7 +162,7 @@ describe('POST /api/ideas with Questions and Assumptions', () => {
     await app.close()
   })
 
-  it('records each Question and Assumption as a Contribution of the capture', async () => {
+  it('adds each Question open and not Blocking, and records it and each Assumption as a Contribution of the capture', async () => {
     app = buildTestApp({ALLOWED_GITHUB_IDS: '1'})
     const cookies = readSessionCookie(
       await logInThroughFake(app, {id: '1', name: 'Ada Lovelace'})
@@ -181,9 +181,17 @@ describe('POST /api/ideas with Questions and Assumptions', () => {
     })
 
     expect(response.statusCode).toBe(201)
-    expect(ideaSchema.parse(response.json()).contributions).toMatchObject([
+    const idea = ideaSchema.parse(response.json())
+    expect(idea.questions).toMatchObject([
+      {text: 'Who shares a kettle?', blocking: false, answer: null}
+    ])
+    expect(idea.contributions).toMatchObject([
       {kind: 'captured'},
-      {kind: 'question', body: 'Who shares a kettle?'},
+      {
+        kind: 'question-added',
+        body: 'Who shares a kettle?',
+        questionId: idea.questions[0]?.id
+      },
       {kind: 'assumption', body: 'People tell the kettle how they take tea'}
     ])
   })
