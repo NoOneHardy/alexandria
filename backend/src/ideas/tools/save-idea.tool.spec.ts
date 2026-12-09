@@ -3,8 +3,12 @@ import {whoamiOutputSchema} from '@alexandria/common/whoami-output-schema'
 import type {FastifyInstance} from 'fastify'
 import {afterEach, describe, expect, it} from 'vitest'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'
-import {connectAgent} from '../../auth/authorization-server/testing/connect-agent.ts'
-import {connectMcpClient} from '../../mcp/testing/connect-mcp-client.ts'
+import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
+
+const KETTLE_STATEMENT = 'A kettle that remembers how each person takes tea'
+const KETTLE_QUESTION = 'Who shares a kettle?'
+const KETTLE_ASSUMPTION = 'People tell the kettle how they take tea'
+const RAIN_STATEMENT = 'A stray thought about rain'
 
 let app: FastifyInstance
 
@@ -15,29 +19,28 @@ afterEach(async () => {
 describe('save_idea', () => {
   it('saves a Lifecycle Idea as a Spark, with its Questions and Assumptions', async () => {
     app = buildTestApp()
-    const {accessToken} = await connectAgent(app)
-    const mcp = await connectMcpClient(app, accessToken)
+    const {mcp} = await connectAgentOverMcp(app)
 
     const result = await mcp.callTool({
       name: 'save_idea',
       arguments: {
-        coreStatement: 'A kettle that remembers how each person takes tea',
+        coreStatement: KETTLE_STATEMENT,
         ideaType: 'software',
-        questions: ['Who shares a kettle?'],
-        assumptions: ['People tell the kettle how they take tea']
+        questions: [KETTLE_QUESTION],
+        assumptions: [KETTLE_ASSUMPTION]
       }
     })
 
     expect(result.isError).not.toBe(true)
     expect(ideaSchema.parse(result.structuredContent)).toMatchObject({
-      coreStatement: 'A kettle that remembers how each person takes tea',
+      coreStatement: KETTLE_STATEMENT,
       ideaType: 'software',
       stage: 'spark',
       version: 1,
       contributions: [
         {kind: 'captured'},
-        {kind: 'question', body: 'Who shares a kettle?'},
-        {kind: 'assumption', body: 'People tell the kettle how they take tea'}
+        {kind: 'question', body: KETTLE_QUESTION},
+        {kind: 'assumption', body: KETTLE_ASSUMPTION}
       ]
     })
     await mcp.close()
@@ -45,27 +48,20 @@ describe('save_idea', () => {
 
   it('attributes the saved Idea to the Account and the Agent that saved it', async () => {
     app = buildTestApp()
-    const {client, accessToken} = await connectAgent(app, {
-      metadata: {client_name: 'Claude'},
-      displayName: 'Ada'
-    })
-    const mcp = await connectMcpClient(app, accessToken)
+    const {client, mcp} = await connectAgentOverMcp(app, {displayName: 'Ada'})
     const {account} = whoamiOutputSchema.parse(
       (await mcp.callTool({name: 'whoami', arguments: {}})).structuredContent
     )
 
     const result = await mcp.callTool({
       name: 'save_idea',
-      arguments: {
-        coreStatement: 'A stray thought about rain',
-        ideaType: 'other'
-      }
+      arguments: {coreStatement: RAIN_STATEMENT, ideaType: 'other'}
     })
 
     expect(ideaSchema.parse(result.structuredContent).contributions).toEqual([
       {
         kind: 'captured',
-        body: 'A stray thought about rain',
+        body: RAIN_STATEMENT,
         accountId: account.id,
         agentClientId: client.client_id
       }
@@ -75,15 +71,11 @@ describe('save_idea', () => {
 
   it('saves an Other Idea outside the Lifecycle, with no stage', async () => {
     app = buildTestApp()
-    const {accessToken} = await connectAgent(app)
-    const mcp = await connectMcpClient(app, accessToken)
+    const {mcp} = await connectAgentOverMcp(app)
 
     const result = await mcp.callTool({
       name: 'save_idea',
-      arguments: {
-        coreStatement: 'A stray thought about rain',
-        ideaType: 'other'
-      }
+      arguments: {coreStatement: RAIN_STATEMENT, ideaType: 'other'}
     })
 
     expect(ideaSchema.parse(result.structuredContent)).toMatchObject({
@@ -94,30 +86,35 @@ describe('save_idea', () => {
   })
 
   it.each([
-    ['without an Idea Type', {coreStatement: 'Missing its type'}],
+    ['without an Idea Type', {coreStatement: 'Missing its type'}, 'ideaType'],
     [
       'with an Idea Type outside the list',
-      {coreStatement: 'Wrong type', ideaType: 'gardening'}
+      {coreStatement: 'Wrong type', ideaType: 'gardening'},
+      'ideaType'
     ],
     [
       'with a Core Statement over 500 characters',
-      {coreStatement: 'x'.repeat(501), ideaType: 'business'}
+      {coreStatement: 'x'.repeat(501), ideaType: 'business'},
+      'coreStatement'
     ],
     [
       'with a blank Core Statement',
-      {coreStatement: '   ', ideaType: 'business'}
+      {coreStatement: '   ', ideaType: 'business'},
+      'coreStatement'
     ]
-  ])('refuses a save %s as a tool error', async (_case, payload) => {
-    app = buildTestApp()
-    const {accessToken} = await connectAgent(app)
-    const mcp = await connectMcpClient(app, accessToken)
+  ])(
+    'refuses a save %s as a tool error that names the field',
+    async (_case, payload, field) => {
+      app = buildTestApp()
+      const {mcp} = await connectAgentOverMcp(app)
 
-    const result = await mcp.callTool({
-      name: 'save_idea',
-      arguments: payload
-    })
+      const result = await mcp.callTool({name: 'save_idea', arguments: payload})
 
-    expect(result.isError).toBe(true)
-    await mcp.close()
-  })
+      expect(result.isError).toBe(true)
+      expect(JSON.stringify(result.content)).toContain(
+        `Invalid arguments for tool save_idea: ${field}:`
+      )
+      await mcp.close()
+    }
+  )
 })
