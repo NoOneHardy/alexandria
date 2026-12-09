@@ -6,21 +6,25 @@ test('a person captures a Spark from the keyboard and sees it in the list', asyn
 }) => {
   await page.goto('/login')
   await logInThroughFake(page)
-  await expect(page.getByRole('heading', {name: 'Ideas'})).toBeVisible()
+  await expect(
+    page.getByRole('heading', {name: 'Ideas', exact: true})
+  ).toBeVisible()
 
   await page
-    .getByLabel('Core Statement')
+    .getByLabel('Core Statement', {exact: true})
     .fill('A kettle that remembers how each person takes tea')
-  await page.getByRole('radio', {name: 'Software'}).focus()
+  await page.getByRole('radio', {name: 'Software', exact: true}).focus()
   await page.keyboard.press('Space')
-  await page.getByRole('button', {name: 'Capture'}).focus()
+  await page.getByRole('button', {name: 'Capture', exact: true}).focus()
   await page.keyboard.press('Enter')
 
-  const ideas = page.getByRole('list', {name: 'Ideas'})
+  const ideas = page.getByRole('list', {name: 'Ideas', exact: true})
   await expect(
-    ideas.getByText('A kettle that remembers how each person takes tea')
+    ideas.getByText('A kettle that remembers how each person takes tea', {
+      exact: true
+    })
   ).toBeVisible()
-  await expect(ideas.getByText('Software · Spark')).toBeVisible()
+  await expect(ideas.getByText('Software · Spark', {exact: true})).toBeVisible()
 })
 
 test('a person captures an Other Idea outside the Lifecycle', async ({
@@ -29,14 +33,16 @@ test('a person captures an Other Idea outside the Lifecycle', async ({
   await page.goto('/login')
   await logInThroughFake(page)
 
-  await page.getByLabel('Core Statement').fill('A stray thought about rain')
-  await page.getByRole('radio', {name: 'Other'}).check()
-  await page.getByRole('button', {name: 'Capture'}).click()
+  await page
+    .getByLabel('Core Statement', {exact: true})
+    .fill('A stray thought about rain')
+  await page.getByRole('radio', {name: 'Other', exact: true}).check()
+  await page.getByRole('button', {name: 'Capture', exact: true}).click()
 
   await expect(
     page
-      .getByRole('list', {name: 'Ideas'})
-      .getByText('Other · Outside the Lifecycle')
+      .getByRole('list', {name: 'Ideas', exact: true})
+      .getByText('Other · Outside the Lifecycle', {exact: true})
   ).toBeVisible()
 })
 
@@ -46,8 +52,10 @@ test('a person is told to choose an Idea Type before capturing', async ({
   await page.goto('/login')
   await logInThroughFake(page)
 
-  await page.getByLabel('Core Statement').fill('Missing its type')
-  await page.getByRole('button', {name: 'Capture'}).click()
+  await page
+    .getByLabel('Core Statement', {exact: true})
+    .fill('Missing its type')
+  await page.getByRole('button', {name: 'Capture', exact: true}).click()
 
   await expect(page.getByRole('alert')).toHaveText('Choose an Idea Type.')
 })

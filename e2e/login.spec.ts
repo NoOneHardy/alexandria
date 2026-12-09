@@ -7,15 +7,15 @@ test('a person logs in, sees their Account and logs out again', async ({
   await page.goto('/')
   await expect(page).toHaveURL('/login?returnTo=%2F')
   await expect(
-    page.getByRole('heading', {name: 'Log in to Alexandria'})
+    page.getByRole('heading', {name: 'Log in to Alexandria', exact: true})
   ).toBeVisible()
 
   await logInThroughFake(page, {name: 'Ada Lovelace'})
 
   await expect(page).toHaveURL('/')
-  await expect(page.getByText('Ada Lovelace')).toBeVisible()
+  await expect(page.getByText('Ada Lovelace', {exact: true})).toBeVisible()
 
-  await page.getByRole('button', {name: 'Log out'}).click()
+  await page.getByRole('button', {name: 'Log out', exact: true}).click()
 
   await expect(page).toHaveURL('/login')
   await page.goto('/')
@@ -30,7 +30,9 @@ test('an Account off the allow list lands on the "not allowed" page', async ({
   await logInThroughFake(page, {id: '2', name: 'Mallory'})
 
   await expect(page).toHaveURL('/not-allowed')
-  await expect(page.getByRole('heading', {name: 'Not allowed'})).toBeVisible()
+  await expect(
+    page.getByRole('heading', {name: 'Not allowed', exact: true})
+  ).toBeVisible()
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
 
