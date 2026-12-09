@@ -41,6 +41,10 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 
 How code should be written in this repo. See `CODING_STANDARDS.md`.
 
+### Idea parts
+
+Adding a part of an Idea, like Questions or Assumptions: walk the checklist in `docs/agents/idea-parts.md`.
+
 ## Git workflow
 
 - **Default branch** is `develop` (there is no `main`). Branch from it and open pull requests against it.
