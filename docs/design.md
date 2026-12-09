@@ -44,12 +44,13 @@ A new colour, font or shape goes into the theme module as a token first, in both
 | `--alx-shape-pill`  | full   | buttons, navigation items, the mode toggle, the Blocking pill  |
 | `--alx-shape-page`  | 24px   | page-level surfaces such as forms and detail sections; dialogs |
 | `--alx-shape-card`  | 20px   | cards in a list                                                |
+| `--alx-shape-entry` | 14px   | entries in the list builder, choice tiles                      |
 | `--alx-shape-field` | 12px   | fields                                                         |
 | `--alx-shape-chip`  | 8px    | stage chips                                                    |
 
 ## Shared classes
 
-Use these from `_base.scss` before writing new component styles: `alx-surface` (a page-level surface), `alx-card`, `alx-chip`, `alx-eyebrow`, `alx-tag`, `alx-meta`, `alx-warning`, `alx-error`, `alx-actions` (a row of buttons) and `alx-solo` (a screen outside the shell, such as Log in).
+Use these from `_base.scss` before writing new component styles: `alx-surface` (a page-level surface), `alx-card`, `alx-chip`, `alx-eyebrow`, `alx-tag`, `alx-meta`, `alx-warning`, `alx-error`, `alx-actions` (a row of buttons), `alx-tile` with `alx-tile-label` and `alx-tile-hint` (a `mat-radio-button` shown as a tile) and `alx-solo` (a screen outside the shell, such as Log in).
 
 ## Components
 

@@ -26,12 +26,13 @@
       <mat-radio-group formControlName="ideaType" class="types">
         @for (ideaType of ideaTypes; track ideaType) {
           <mat-radio-button
+            class="alx-tile"
             [value]="ideaType"
             [aria-label]="ideaTypeLabels[ideaType]"
             [aria-describedby]="'idea-type-hint-' + ideaType"
           >
-            <span class="type-label">{{ ideaTypeLabels[ideaType] }}</span>
-            <span class="type-hint" [id]="'idea-type-hint-' + ideaType">{{
+            <span class="alx-tile-label">{{ ideaTypeLabels[ideaType] }}</span>
+            <span class="alx-tile-hint" [id]="'idea-type-hint-' + ideaType">{{
               ideaTypeHints[ideaType]
             }}</span>
           </mat-radio-button>

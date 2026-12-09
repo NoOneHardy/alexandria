@@ -59,6 +59,46 @@
     background: var(--alx-radio-fill, var(--alx-primary-gradient));
   }
 
+  // A radio button shown as a tile with a hint under its label, like the
+  // Idea Type choices on Capture an Idea.
+  .mat-mdc-radio-button.alx-tile {
+    display: flex;
+    align-items: center;
+    min-height: 56px;
+    padding: 4px 14px 4px 4px;
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: var(--alx-shape-entry);
+    transition:
+      background 0.18s,
+      border-color 0.18s;
+
+    &:hover {
+      border-color: var(--mat-sys-primary);
+    }
+
+    &.mat-mdc-radio-checked {
+      border-color: var(--mat-sys-primary);
+      background: var(--mat-sys-primary-container);
+
+      --mat-radio-label-text-color: var(--mat-sys-on-primary-container);
+
+      .alx-tile-hint {
+        color: var(--mat-sys-on-primary-container);
+      }
+    }
+  }
+
+  .alx-tile-label {
+    display: block;
+    font-weight: 600;
+  }
+
+  .alx-tile-hint {
+    display: block;
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 12px;
+  }
+
   // The Blocking control on an answered Question: the same checkbox, shown
   // as a pill that lights up when it is on.
   .mat-mdc-checkbox.alx-pill {

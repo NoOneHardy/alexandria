@@ -16,7 +16,7 @@ li {
   gap: 10px;
   padding: 6px 6px 6px 10px;
   border: 1px solid var(--mat-sys-outline);
-  border-radius: 14px;
+  border-radius: var(--alx-shape-entry);
   background: var(--mat-sys-surface-container-high);
   transition:
     border-color 0.18s,
@@ -39,7 +39,7 @@ li {
   height: 22px;
   margin-top: 9px;
   padding: 0 6px;
-  border-radius: 11px;
+  border-radius: var(--alx-shape-pill);
   background: var(--mat-sys-primary-container);
   color: var(--mat-sys-on-primary-container);
   font: 500 11px/22px var(--alx-font-mono);

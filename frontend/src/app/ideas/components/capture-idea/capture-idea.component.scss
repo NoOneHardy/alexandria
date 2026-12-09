@@ -14,44 +14,6 @@ form {
   gap: 8px;
 }
 
-mat-radio-button {
-  display: flex;
-  align-items: center;
-  min-height: 56px;
-  padding: 4px 14px 4px 4px;
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: 14px;
-  transition:
-    background 0.18s,
-    border-color 0.18s;
-
-  &:hover {
-    border-color: var(--mat-sys-primary);
-  }
-
-  &.mat-mdc-radio-checked {
-    border-color: var(--mat-sys-primary);
-    background: var(--mat-sys-primary-container);
-
-    --mat-radio-label-text-color: var(--mat-sys-on-primary-container);
-
-    .type-hint {
-      color: var(--mat-sys-on-primary-container);
-    }
-  }
-}
-
-.type-label {
-  display: block;
-  font-weight: 600;
-}
-
-.type-hint {
-  display: block;
-  color: var(--mat-sys-on-surface-variant);
-  font-size: 12px;
-}
-
 .optional {
   margin-inline-start: 10px;
   color: var(--mat-sys-on-surface-variant);

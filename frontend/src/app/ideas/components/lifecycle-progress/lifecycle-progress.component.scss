@@ -7,7 +7,7 @@ div {
 
 span {
   height: 4px;
-  border-radius: 2px;
+  border-radius: var(--alx-shape-pill);
   background: var(--mat-sys-outline-variant);
 
   &.reached {
