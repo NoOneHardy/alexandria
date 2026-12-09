@@ -11,6 +11,7 @@ COPY frontend/package.json frontend/
 RUN pnpm install --frozen-lockfile --prod --ignore-scripts --filter @alexandria/backend...
 
 FROM node:26.14.0-alpine
+LABEL org.opencontainers.image.source=https://github.com/NoOneHardy/alexandria
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=deps /app/node_modules node_modules
