@@ -1,7 +1,10 @@
-<h1>Ideas</h1>
+<div class="heading">
+  <p class="alx-eyebrow">Collection · {{ ideaList().length }} Ideas</p>
+  <h1>Ideas</h1>
+</div>
 <alx-capture-idea />
 @if (loadFailed()) {
-  <p role="alert">
+  <p role="alert" class="alx-error">
     The Ideas could not be loaded. Reload the page to try again.
   </p>
 } @else if (ideaList().length === 0) {
@@ -9,16 +12,36 @@
 } @else {
   <ul aria-label="Ideas">
     @for (idea of ideaList(); track idea.id) {
-      <li>
-        <p>
+      <li class="alx-card">
+        <div class="top">
+          <span class="alx-tag">{{ ideaTypeLabels[idea.ideaType] }}</span>
+          @if (idea.stage !== null) {
+            <span class="alx-chip">{{ idea.stage | stageLabel }}</span>
+          }
+        </div>
+        <p class="statement">
           <a [routerLink]="['/ideas', idea.id]">{{ idea.coreStatement }}</a>
         </p>
-        <p>
-          {{ ideaTypeLabels[idea.ideaType] }} ·
-          {{ idea.stage | stageLabel }}
-        </p>
+        @if (idea.stage === null) {
+          <p class="alx-meta">Outside the Lifecycle</p>
+        } @else {
+          <alx-lifecycle-progress [stage]="idea.stage" />
+        }
         @if (idea | hasRefutedAssumption) {
-          <p>Warning: an Assumption is Refuted</p>
+          <p class="alx-warning">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path d="M12 3 2 21h20zM12 10v5M12 18v.5" />
+            </svg>
+            Warning: an Assumption is Refuted
+          </p>
         }
       </li>
     }

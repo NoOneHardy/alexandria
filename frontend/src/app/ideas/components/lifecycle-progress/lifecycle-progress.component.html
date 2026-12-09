@@ -1,0 +1,15 @@
+<div
+  role="img"
+  [attr.aria-label]="
+    'Stage ' +
+    (position() + 1) +
+    ' of ' +
+    stages.length +
+    ': ' +
+    (stage() | stageLabel)
+  "
+>
+  @for (each of stages; track each; let index = $index) {
+    <span [class.reached]="index <= position()"></span>
+  }
+</div>

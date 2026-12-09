@@ -1,11 +1,11 @@
-<section aria-labelledby="questions-heading">
+<section aria-labelledby="questions-heading" class="alx-surface">
   <h2 id="questions-heading">Questions</h2>
   @if (questions().length === 0) {
     <p>No Question is asked yet.</p>
   } @else {
     <ul aria-labelledby="questions-heading">
       @for (question of questions(); track question.id) {
-        <li>
+        <li class="alx-card">
           @if (isEditing(question, 'text')) {
             <form
               [formGroup]="draftForms.text"
@@ -80,13 +80,14 @@
               </button>
             </form>
           } @else if (question.answer === null) {
-            <p>Open</p>
+            <p class="alx-meta">Open</p>
           } @else {
             <p>Answer: {{ question.answer }}</p>
           }
 
           @if (!isEditing(question, 'text') && !isEditing(question, 'answer')) {
             <mat-checkbox
+              class="alx-pill"
               [checked]="question.blocking"
               [aria-label]="'Blocking: ' + question.text"
               (change)="changeBlocking(question, $event)"
@@ -148,8 +149,16 @@
         <mat-error>Keep it to {{ textLimit }} characters or fewer.</mat-error>
       }
     </mat-form-field>
-    <mat-checkbox formControlName="blocking">
-      Blocking: it must be answered before the Idea can be Shaped
+    <mat-checkbox
+      formControlName="blocking"
+      aria-label="Blocking: it must be answered before the Idea can be Shaped"
+    >
+      <span class="two-line">
+        <span class="label">Blocking</span>
+        <span class="hint"
+          >It must be answered before the Idea can be Shaped</span
+        >
+      </span>
     </mat-checkbox>
     <button matButton="filled" type="submit">Add Question</button>
   </form>

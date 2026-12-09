@@ -1,26 +1,30 @@
-<p><a routerLink="/">All Ideas</a></p>
+<p class="back"><a routerLink="/">All Ideas</a></p>
 @if (loadFailed()) {
-  <p role="alert">The Idea could not be loaded. It may have been deleted.</p>
+  <p role="alert" class="alx-error">
+    The Idea could not be loaded. It may have been deleted.
+  </p>
 } @else {
   @if (idea(); as idea) {
-    <h1>{{ idea.coreStatement }}</h1>
-    <p>
-      {{ ideaTypeLabels[idea.ideaType] }} ·
-      {{ idea.stage | stageLabel }}
-      @if (idea.scale !== null) {
-        · {{ scaleLabels[idea.scale] }}
-      }
-    </p>
+    <div class="heading">
+      <p class="alx-eyebrow">
+        {{ ideaTypeLabels[idea.ideaType] }} ·
+        {{ idea.stage | stageLabel }}
+        @if (idea.scale !== null) {
+          · {{ scaleLabels[idea.scale] }}
+        }
+      </p>
+      <h1>{{ idea.coreStatement }}</h1>
+    </div>
     <div role="status">
       @if (idea | hasRefutedAssumption) {
-        <p>
+        <p class="alx-warning">
           Warning: an Assumption is Refuted, so this Idea may need rethinking.
         </p>
       }
     </div>
 
     @if (changedElsewhere()) {
-      <div role="alert">
+      <div role="alert" class="alx-warning conflict">
         <p>This Idea changed since you opened it. Nothing was saved.</p>
         <button matButton="outlined" type="button" (click)="reload()">
           Reload the Idea
@@ -28,18 +32,19 @@
       </div>
     }
     @if (saveFailed()) {
-      <p role="alert">The change was not saved. Try again.</p>
+      <p role="alert" class="alx-error">The change was not saved. Try again.</p>
     }
 
     @if (idea.stage !== null) {
-      <section aria-labelledby="stage-heading">
+      <section aria-labelledby="stage-heading" class="alx-surface">
         <h2 id="stage-heading">Stage</h2>
         <p>Current stage: {{ idea.stage | stageLabel }}</p>
+        <alx-lifecycle-progress [stage]="idea.stage" />
         @if (idea.missingRequirements.length > 0) {
           <p id="missing-heading">
             Still missing for {{ nextStage() ?? idea.stage | stageLabel }}:
           </p>
-          <ul aria-labelledby="missing-heading">
+          <ul aria-labelledby="missing-heading" class="missing">
             @for (requirement of idea.missingRequirements; track requirement) {
               <li>{{ requirementLabels[requirement] }}</li>
             }
@@ -61,7 +66,7 @@
       </section>
     }
 
-    <section aria-labelledby="scale-heading">
+    <section aria-labelledby="scale-heading" class="alx-surface">
       <h2 id="scale-heading">Scale</h2>
       <p>
         @if (idea.scale === null) {
@@ -70,7 +75,7 @@
           Scale: {{ scaleLabels[idea.scale] }}
         }
       </p>
-      <form [formGroup]="scaleForm" (ngSubmit)="setScale(idea)">
+      <form [formGroup]="scaleForm" class="inline" (ngSubmit)="setScale(idea)">
         <mat-form-field>
           <mat-label>Scale</mat-label>
           <mat-select formControlName="scale">
@@ -83,19 +88,19 @@
         @if (
           scaleForm.controls.scale.invalid && scaleForm.controls.scale.touched
         ) {
-          <p role="alert">Choose a Scale.</p>
+          <p role="alert" class="alx-error">Choose a Scale.</p>
         }
       </form>
     </section>
 
-    <section aria-labelledby="problems-heading">
+    <section aria-labelledby="problems-heading" class="alx-surface">
       <h2 id="problems-heading">Problems</h2>
       @if (idea.problems.length === 0) {
         <p>No Problem is linked yet.</p>
       } @else {
         <ul aria-labelledby="problems-heading">
           @for (problem of idea.problems; track problem.id) {
-            <li>
+            <li class="row">
               <a [routerLink]="['/problems', problem.id]">{{
                 problem.statement
               }}</a>
@@ -118,7 +123,7 @@
           <a routerLink="/problems">Add a Problem</a>
         </p>
       } @else {
-        <form [formGroup]="linkForm" (ngSubmit)="link(idea)">
+        <form [formGroup]="linkForm" class="inline" (ngSubmit)="link(idea)">
           <mat-form-field>
             <mat-label>Problem to link</mat-label>
             <mat-select formControlName="problemId">
@@ -134,7 +139,7 @@
             linkForm.controls.problemId.invalid &&
             linkForm.controls.problemId.touched
           ) {
-            <p role="alert">Choose a Problem to link.</p>
+            <p role="alert" class="alx-error">Choose a Problem to link.</p>
           }
         </form>
         <p>Missing one? <a routerLink="/problems">Add a Problem</a> first.</p>

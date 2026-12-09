@@ -5,16 +5,19 @@ import {HasRefutedAssumptionPipe} from '../../pipes/has-refuted-assumption.pipe'
 import {StageLabelPipe} from '../../pipes/stage-label.pipe'
 import {IdeasService} from '../../services/ideas.service'
 import {CaptureIdeaComponent} from '../capture-idea/capture-idea.component'
+import {LifecycleProgressComponent} from '../lifecycle-progress/lifecycle-progress.component'
 
 @Component({
   selector: 'alx-idea-list',
   imports: [
     CaptureIdeaComponent,
     HasRefutedAssumptionPipe,
+    LifecycleProgressComponent,
     RouterLink,
     StageLabelPipe
   ],
-  templateUrl: './idea-list.component.html'
+  templateUrl: './idea-list.component.html',
+  styleUrl: './idea-list.component.scss'
 })
 export class IdeaListComponent {
   private readonly ideas = inject(IdeasService)

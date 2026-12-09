@@ -61,7 +61,8 @@ function createTextControl(): FormControl<string> {
     MatRadioGroup,
     ReactiveFormsModule
   ],
-  templateUrl: './idea-assumptions.component.html'
+  templateUrl: './idea-assumptions.component.html',
+  styleUrl: './idea-assumptions.component.scss'
 })
 export class IdeaAssumptionsComponent {
   readonly assumptions = input.required<Assumption[]>()

@@ -1,0 +1,38 @@
+:host {
+  display: block;
+}
+
+ul {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+li {
+  gap: 8px;
+  padding: 16px;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.two-line {
+  display: flex;
+  flex-direction: column;
+}
+
+.label {
+  font-weight: 600;
+}
+
+.hint {
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 13px;
+}
+
+button {
+  align-self: flex-start;
+}

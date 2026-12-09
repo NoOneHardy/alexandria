@@ -1,0 +1,60 @@
+@use '@angular/material' as mat;
+
+:host {
+  display: block;
+}
+
+ul {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+li {
+  gap: 8px;
+  padding: 16px;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+mat-radio-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+// Each Assumption state keeps its own colour.
+@each $state,
+  $color
+    in (
+      untested: var(--mat-sys-primary),
+      confirmed: var(--alx-ok),
+      refuted: var(--alx-warn)
+    )
+{
+  .state-#{$state} {
+    --alx-radio-fill: #{$color};
+    --alx-radio-glow-color: #{$color};
+
+    @include mat.radio-overrides(
+      (
+        selected-icon-color: $color,
+        selected-hover-icon-color: $color,
+        selected-focus-icon-color: $color
+      )
+    );
+  }
+
+  p.state-#{$state} {
+    color: $color;
+    font-weight: 600;
+  }
+}
+
+button {
+  align-self: flex-start;
+}

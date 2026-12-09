@@ -27,7 +27,10 @@ test('a person captures a Spark from the keyboard and sees it in the list', asyn
     .getByRole('listitem')
     .filter({hasText: idea})
   await expect(entry.getByText(idea, {exact: true})).toBeVisible()
-  await expect(entry.getByText('Software · Spark', {exact: true})).toBeVisible()
+  await expect(entry.getByText('Software', {exact: true})).toBeVisible()
+  await expect(
+    entry.getByRole('img', {name: 'Stage 1 of 3: Spark', exact: true})
+  ).toBeVisible()
 })
 
 test('a person captures an Other Idea outside the Lifecycle', async ({
@@ -46,7 +49,7 @@ test('a person captures an Other Idea outside the Lifecycle', async ({
       .getByRole('list', {name: 'Ideas', exact: true})
       .getByRole('listitem')
       .filter({hasText: idea})
-      .getByText('Other · Outside the Lifecycle', {exact: true})
+      .getByText('Outside the Lifecycle', {exact: true})
   ).toBeVisible()
 })
 

@@ -1,12 +1,17 @@
-<p><a routerLink="/problems">All Problems</a></p>
+<p class="back"><a routerLink="/problems">All Problems</a></p>
 @if (loadFailed()) {
-  <p role="alert">The Problem could not be loaded. It may have been deleted.</p>
+  <p role="alert" class="alx-error">
+    The Problem could not be loaded. It may have been deleted.
+  </p>
 } @else {
   @if (problem(); as problem) {
-    <h1>{{ problem.statement }}</h1>
+    <div class="heading">
+      <p class="alx-eyebrow">Problem</p>
+      <h1>{{ problem.statement }}</h1>
+    </div>
 
     @if (changedElsewhere()) {
-      <div role="alert">
+      <div role="alert" class="alx-warning conflict">
         <p>This Problem changed since you opened it. Nothing was saved.</p>
         <button matButton="outlined" type="button" (click)="reload()">
           Reload the Problem
@@ -14,7 +19,7 @@
       </div>
     }
     @if (linkedElsewhere()) {
-      <div role="alert">
+      <div role="alert" class="alx-warning conflict">
         <p>
           An Idea was linked to this Problem since you opened it, so it was not
           deleted.
@@ -25,10 +30,10 @@
       </div>
     }
     @if (saveFailed()) {
-      <p role="alert">The change was not saved. Try again.</p>
+      <p role="alert" class="alx-error">The change was not saved. Try again.</p>
     }
 
-    <section aria-labelledby="rewrite-heading">
+    <section aria-labelledby="rewrite-heading" class="alx-surface">
       <h2 id="rewrite-heading">Rewrite the statement</h2>
       <alx-problem-statement-form
         submitLabel="Save statement"
@@ -37,7 +42,7 @@
       />
     </section>
 
-    <section aria-labelledby="linked-ideas-heading">
+    <section aria-labelledby="linked-ideas-heading" class="alx-surface">
       <h2 id="linked-ideas-heading">Linked Ideas</h2>
       @if (problem.linkedIdeas.length === 0) {
         <p>No Idea is linked to this Problem yet.</p>
@@ -52,7 +57,7 @@
       }
     </section>
 
-    <section aria-labelledby="delete-heading">
+    <section aria-labelledby="delete-heading" class="alx-surface">
       <h2 id="delete-heading">Delete</h2>
       @if (problem.linkedIdeas.length === 0) {
         <button matButton="outlined" type="button" (click)="delete(problem)">
