@@ -31,6 +31,13 @@ type ContributionDraft = Pick<Contribution, 'kind' | 'body'> & {
 
 const stages = lifecycleStageSchema.options
 
+const questionColumns = {
+  id: questionsTable.id,
+  text: questionsTable.text,
+  blocking: questionsTable.blocking,
+  answer: questionsTable.answer
+}
+
 // The stage whose requirements an Idea reports: the next one, or its own at
 // the end of the Lifecycle, so a requirement lost there still shows.
 function findGateStage(stage: LifecycleStage): LifecycleStage {
@@ -95,12 +102,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
 
   function findQuestions(ideaId: string): Question[] {
     return db
-      .select({
-        id: questionsTable.id,
-        text: questionsTable.text,
-        blocking: questionsTable.blocking,
-        answer: questionsTable.answer
-      })
+      .select(questionColumns)
       .from(questionsTable)
       .where(eq(questionsTable.ideaId, ideaId))
       .orderBy(sql`rowid`)
@@ -108,7 +110,16 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
   }
 
   function findQuestion(ideaId: string, questionId: string): Question {
-    const question = findQuestions(ideaId).find(({id}) => id === questionId)
+    const question = db
+      .select(questionColumns)
+      .from(questionsTable)
+      .where(
+        and(
+          eq(questionsTable.id, questionId),
+          eq(questionsTable.ideaId, ideaId)
+        )
+      )
+      .get()
     if (question === undefined) {
       throw new QuestionNotFoundError(ideaId, questionId)
     }
