@@ -9,6 +9,7 @@ import {
   viewChild,
   viewChildren
 } from '@angular/core'
+import {CdkTextareaAutosize} from '@angular/cdk/text-field'
 import {toObservable, toSignal} from '@angular/core/rxjs-interop'
 import {
   FormArray,
@@ -28,10 +29,18 @@ function createEntryControl(maxLength: number): FormControl<string> {
 }
 
 // One field per Question or Assumption on Capture an Idea, so long text wraps
-// inside its entry instead of turning into a second one.
+// inside its entry instead of turning into a second one. It edits the
+// parent's FormArray in place, so the parent's form validates and submits the
+// entries like any other control.
 @Component({
   selector: 'alx-entry-list',
-  imports: [AutofocusDirective, MatButton, MatIconButton, ReactiveFormsModule],
+  imports: [
+    AutofocusDirective,
+    CdkTextareaAutosize,
+    MatButton,
+    MatIconButton,
+    ReactiveFormsModule
+  ],
   templateUrl: './entry-list.component.html',
   styleUrl: './entry-list.component.scss'
 })

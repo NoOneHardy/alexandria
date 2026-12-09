@@ -8,7 +8,8 @@
         <textarea
           #field
           alxAutofocus
-          rows="1"
+          cdkTextareaAutosize
+          cdkAutosizeMinRows="1"
           [formControl]="control"
           [attr.aria-label]="noun() + ' ' + (index + 1)"
           [attr.aria-invalid]="control.invalid"
