@@ -25,6 +25,10 @@ Use the Node version in `.nvmrc` and the pnpm version in `package.json` (`packag
 
 Issues and specs are GitHub issues, managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
+### Code review
+
+Before running a code review or reporting its findings, read `docs/agents/code-review.md`.
+
 ### Triage labels
 
 The five default label names: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
