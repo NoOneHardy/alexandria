@@ -16,6 +16,7 @@ import {
 } from '@angular/material/form-field'
 import {MatInput} from '@angular/material/input'
 import {MatRadioButton, MatRadioGroup} from '@angular/material/radio'
+import {ASSUMPTION_TEXT_MAX_LENGTH} from '@alexandria/common/assumption-text-max-length'
 import {coreStatementMaxLength} from '@alexandria/common/capture-idea-schema'
 import {ideaTypeSchema} from '@alexandria/common/idea-type-schema'
 import {QUESTION_TEXT_MAX_LENGTH} from '@alexandria/common/question-text-max-length'
@@ -44,6 +45,7 @@ export class CaptureIdeaComponent {
   protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
   protected readonly coreStatementLimit = coreStatementMaxLength
   protected readonly questionTextLimit = QUESTION_TEXT_MAX_LENGTH
+  protected readonly assumptionTextLimit = ASSUMPTION_TEXT_MAX_LENGTH
   protected readonly saveFailed = signal(false)
 
   protected readonly form = new FormGroup({
@@ -61,7 +63,10 @@ export class CaptureIdeaComponent {
       nonNullable: true,
       validators: [eachLineMaxLength(QUESTION_TEXT_MAX_LENGTH)]
     }),
-    assumptions: new FormControl('', {nonNullable: true})
+    assumptions: new FormControl('', {
+      nonNullable: true,
+      validators: [eachLineMaxLength(ASSUMPTION_TEXT_MAX_LENGTH)]
+    })
   })
 
   protected async capture(): Promise<void> {

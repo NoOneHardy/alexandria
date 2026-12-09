@@ -48,6 +48,12 @@
       <mat-label>Assumptions</mat-label>
       <textarea matInput formControlName="assumptions" rows="2"></textarea>
       <mat-hint>One per line, optional</mat-hint>
+      @if (form.controls.assumptions.hasError('lineMaxLength')) {
+        <mat-error
+          >Keep each Assumption to {{ assumptionTextLimit }} characters or
+          fewer.</mat-error
+        >
+      }
     </mat-form-field>
 
     <button matButton="filled" type="submit">Capture</button>
