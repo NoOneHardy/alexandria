@@ -5,6 +5,7 @@ import {defineConfig, globalIgnores} from 'eslint/config'
 import tseslint from 'typescript-eslint'
 import angular from 'angular-eslint'
 import checkFile from 'eslint-plugin-check-file'
+import vitest from '@vitest/eslint-plugin'
 
 interface RestrictedPattern {
   regex: string
@@ -338,6 +339,15 @@ export default defineConfig(
       }
     ])
   ),
+  {
+    files: ['{backend,frontend,common}/src/**/*.spec.ts'],
+    plugins: {vitest},
+    rules: {
+      'vitest/no-identical-title': 'error',
+      'vitest/expect-expect': ['error', {assertFunctionNames: ['expect*']}],
+      'vitest/no-focused-tests': 'error'
+    }
+  },
   {
     files: ['frontend/**/*.spec.ts'],
     rules: {
