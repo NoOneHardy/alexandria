@@ -56,7 +56,9 @@ test('a person links an Idea to a Problem, unlinks it and then deletes the Probl
     .getByRole('dialog', {name: 'Delete this Problem?'})
     .getByRole('button', {name: 'Delete'})
     .click()
-  await expect(page.getByRole('heading', {name: 'Problems'})).toBeVisible()
+  await expect(
+    page.getByRole('heading', {name: 'Problems', exact: true})
+  ).toBeVisible()
   await page.getByLabel('Search Problems').fill(run)
   await expect(page.getByText('No Problem matches the search.')).toBeVisible()
 })
