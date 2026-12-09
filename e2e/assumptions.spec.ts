@@ -2,7 +2,7 @@ import {expect, test} from '@playwright/test'
 import {logInThroughFake} from './log-in.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
-import {NOBODY_TELLS} from './nobody-tells.ts'
+import {KETTLE_REFUTING_NOTE} from './kettle-refuting-note.ts'
 
 const REFUTED_WARNING = 'Warning: an Assumption is Refuted'
 const DETAIL_WARNING = `${REFUTED_WARNING}, so this Idea may need rethinking.`
@@ -38,13 +38,13 @@ test('a person adds an Assumption, refutes it with a note, sees the warning, rew
     .getByRole('button', {name: `Mark ${assumption}`, exact: true})
     .click()
   await page.getByRole('radio', {name: 'Refuted', exact: true}).check()
-  await page.getByLabel('Note', {exact: true}).fill(NOBODY_TELLS)
+  await page.getByLabel('Note', {exact: true}).fill(KETTLE_REFUTING_NOTE)
   await page.getByRole('button', {name: 'Save state', exact: true}).click()
   await expect(
     assumptions.getByText('State: Refuted', {exact: true})
   ).toBeVisible()
   await expect(
-    assumptions.getByText(`Note: ${NOBODY_TELLS}`, {exact: true})
+    assumptions.getByText(`Note: ${KETTLE_REFUTING_NOTE}`, {exact: true})
   ).toBeVisible()
   await expect(
     page.getByRole('button', {name: `Mark ${assumption}`, exact: true})

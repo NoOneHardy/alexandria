@@ -17,9 +17,9 @@ import {readIdeaOverHttp} from './testing/read-idea-over-http.ts'
 import {linkProblemOverHttp} from './testing/link-problem-over-http.ts'
 import {setScaleOverHttp} from './testing/set-scale-over-http.ts'
 import {KETTLE_ASSUMPTION} from './testing/kettle-assumption.ts'
-import {KETTLE_KNOWS} from './testing/kettle-knows.ts'
+import {KETTLE_REFUTING_NOTE} from './testing/kettle-refuting-note.ts'
 import {KETTLE_STATEMENT} from './testing/kettle-statement.ts'
-import {NOBODY_TELLS} from './testing/nobody-tells.ts'
+import {REWORDED_KETTLE_ASSUMPTION} from './testing/reworded-kettle-assumption.ts'
 
 let app: FastifyInstance
 let cookies: Record<string, string>
@@ -79,7 +79,7 @@ describe('PUT /api/ideas/:ideaId/assumptions/:assumptionId/state', () => {
 
     const response = await changeAssumption(idea, assumptionId, 'state', {
       state: 'refuted',
-      note: NOBODY_TELLS
+      note: KETTLE_REFUTING_NOTE
     })
 
     expect(response.statusCode).toBe(200)
@@ -90,14 +90,14 @@ describe('PUT /api/ideas/:ideaId/assumptions/:assumptionId/state', () => {
         id: assumptionId,
         text: KETTLE_ASSUMPTION,
         state: 'refuted',
-        note: NOBODY_TELLS
+        note: KETTLE_REFUTING_NOTE
       }
     ])
     expect(refuted.contributions.at(-1)).toMatchObject({
       kind: 'assumption-state-changed',
       body: 'refuted',
       assumptionId,
-      note: NOBODY_TELLS
+      note: KETTLE_REFUTING_NOTE
     })
   })
 
@@ -107,7 +107,7 @@ describe('PUT /api/ideas/:ideaId/assumptions/:assumptionId/state', () => {
       (
         await changeAssumption(idea, assumptionId, 'state', {
           state: 'refuted',
-          note: NOBODY_TELLS
+          note: KETTLE_REFUTING_NOTE
         })
       ).json()
     )
@@ -133,19 +133,19 @@ describe('PUT /api/ideas/:ideaId/assumptions/:assumptionId/state', () => {
 
     const response = await changeAssumption(idea, assumptionId, 'state', {
       state: 'untested',
-      note: NOBODY_TELLS
+      note: KETTLE_REFUTING_NOTE
     })
 
     const noted = ideaSchema.parse(response.json())
     expect(noted.assumptions[0]).toMatchObject({
       state: 'untested',
-      note: NOBODY_TELLS
+      note: KETTLE_REFUTING_NOTE
     })
     expect(noted.contributions.at(-1)).toMatchObject({
       kind: 'assumption-note-changed',
       body: 'untested',
       assumptionId,
-      note: NOBODY_TELLS
+      note: KETTLE_REFUTING_NOTE
     })
   })
 
@@ -155,7 +155,7 @@ describe('PUT /api/ideas/:ideaId/assumptions/:assumptionId/state', () => {
       (
         await changeAssumption(idea, assumptionId, 'state', {
           state: 'refuted',
-          note: NOBODY_TELLS
+          note: KETTLE_REFUTING_NOTE
         })
       ).json()
     )
@@ -295,13 +295,13 @@ describe('PUT /api/ideas/:ideaId/assumptions/:assumptionId/text', () => {
       (
         await changeAssumption(idea, assumptionId, 'state', {
           state: 'refuted',
-          note: NOBODY_TELLS
+          note: KETTLE_REFUTING_NOTE
         })
       ).json()
     )
 
     const response = await changeAssumption(refuted, assumptionId, 'text', {
-      text: KETTLE_KNOWS
+      text: REWORDED_KETTLE_ASSUMPTION
     })
 
     expect(response.statusCode).toBe(200)
@@ -309,14 +309,14 @@ describe('PUT /api/ideas/:ideaId/assumptions/:assumptionId/text', () => {
     expect(edited.assumptions).toEqual([
       {
         id: assumptionId,
-        text: KETTLE_KNOWS,
+        text: REWORDED_KETTLE_ASSUMPTION,
         state: 'refuted',
-        note: NOBODY_TELLS
+        note: KETTLE_REFUTING_NOTE
       }
     ])
     expect(edited.contributions.at(-1)).toMatchObject({
       kind: 'assumption-edited',
-      body: KETTLE_KNOWS,
+      body: REWORDED_KETTLE_ASSUMPTION,
       assumptionId,
       note: null
     })
@@ -398,7 +398,7 @@ describe('POST /api/ideas/:ideaId/assumptions', () => {
       app,
       cookies,
       {id: idea.id, version: 1},
-      KETTLE_KNOWS
+      REWORDED_KETTLE_ASSUMPTION
     )
 
     expect(response.statusCode).toBe(409)

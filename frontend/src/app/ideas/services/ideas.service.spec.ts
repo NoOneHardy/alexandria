@@ -45,8 +45,9 @@ const ASKED_IDEA = {
 
 const KETTLE_ASSUMPTION = 'People tell the kettle how they take tea'
 const ASSUMPTION_ID = 'assumption-1'
-const KETTLE_KNOWS = 'The kettle can learn how each person takes tea'
-const NOBODY_TELLS = 'Nobody wanted to tell a kettle anything'
+const REWORDED_KETTLE_ASSUMPTION =
+  'The kettle can learn how each person takes tea'
+const KETTLE_REFUTING_NOTE = 'Nobody wanted to tell a kettle anything'
 
 const ASSUMING_IDEA = {
   ...SAVED_IDEA,
@@ -281,19 +282,23 @@ describe('IdeasService', () => {
     {
       change: 'rewrites the text of',
       write: (ideas: IdeasService) =>
-        ideas.editAssumption(ASSUMING_IDEA, ASSUMPTION_ID, KETTLE_KNOWS),
+        ideas.editAssumption(
+          ASSUMING_IDEA,
+          ASSUMPTION_ID,
+          REWORDED_KETTLE_ASSUMPTION
+        ),
       url: `/api/ideas/idea-1/assumptions/${ASSUMPTION_ID}/text`,
-      body: {text: KETTLE_KNOWS, version: 2}
+      body: {text: REWORDED_KETTLE_ASSUMPTION, version: 2}
     },
     {
       change: 'marks Refuted with a note',
       write: (ideas: IdeasService) =>
         ideas.setAssumptionState(ASSUMING_IDEA, ASSUMPTION_ID, {
           state: 'refuted',
-          note: NOBODY_TELLS
+          note: KETTLE_REFUTING_NOTE
         }),
       url: `/api/ideas/idea-1/assumptions/${ASSUMPTION_ID}/state`,
-      body: {state: 'refuted', note: NOBODY_TELLS, version: 2}
+      body: {state: 'refuted', note: KETTLE_REFUTING_NOTE, version: 2}
     },
     {
       change: 'marks Confirmed without a note',

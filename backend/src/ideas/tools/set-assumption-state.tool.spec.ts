@@ -5,8 +5,8 @@ import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
 import {saveIdeaAssumingOverMcp} from '../testing/save-idea-assuming-over-mcp.ts'
 import {KETTLE_ASSUMPTION} from '../testing/kettle-assumption.ts'
+import {KETTLE_REFUTING_NOTE} from '../testing/kettle-refuting-note.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
-import {NOBODY_TELLS} from '../testing/nobody-tells.ts'
 
 let app: FastifyInstance
 
@@ -29,7 +29,7 @@ describe('set_assumption_state', () => {
         ideaId: idea.id,
         assumptionId,
         state: 'refuted',
-        note: NOBODY_TELLS,
+        note: KETTLE_REFUTING_NOTE,
         version: 1
       }
     })
@@ -38,13 +38,13 @@ describe('set_assumption_state', () => {
     const refuted = ideaSchema.parse(result.structuredContent)
     expect(refuted.assumptions[0]).toMatchObject({
       state: 'refuted',
-      note: NOBODY_TELLS
+      note: KETTLE_REFUTING_NOTE
     })
     expect(refuted.contributions.at(-1)).toMatchObject({
       kind: 'assumption-state-changed',
       body: 'refuted',
       assumptionId,
-      note: NOBODY_TELLS,
+      note: KETTLE_REFUTING_NOTE,
       agentClientId: client.client_id
     })
     await mcp.close()

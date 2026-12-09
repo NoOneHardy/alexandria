@@ -5,8 +5,8 @@ import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
 import {saveIdeaAssumingOverMcp} from '../testing/save-idea-assuming-over-mcp.ts'
 import {KETTLE_ASSUMPTION} from '../testing/kettle-assumption.ts'
-import {KETTLE_KNOWS} from '../testing/kettle-knows.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
+import {REWORDED_KETTLE_ASSUMPTION} from '../testing/reworded-kettle-assumption.ts'
 
 let app: FastifyInstance
 
@@ -28,17 +28,17 @@ describe('edit_assumption', () => {
       arguments: {
         ideaId: idea.id,
         assumptionId,
-        text: KETTLE_KNOWS,
+        text: REWORDED_KETTLE_ASSUMPTION,
         version: 1
       }
     })
 
     expect(result.isError).not.toBe(true)
     const edited = ideaSchema.parse(result.structuredContent)
-    expect(edited.assumptions[0]?.text).toBe(KETTLE_KNOWS)
+    expect(edited.assumptions[0]?.text).toBe(REWORDED_KETTLE_ASSUMPTION)
     expect(edited.contributions.at(-1)).toMatchObject({
       kind: 'assumption-edited',
-      body: KETTLE_KNOWS,
+      body: REWORDED_KETTLE_ASSUMPTION,
       assumptionId,
       agentClientId: client.client_id
     })
