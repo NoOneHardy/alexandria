@@ -1,0 +1,29 @@
+import {captureIdeaSchema} from '@alexandria/common/capture-idea-schema'
+import {ideaSchema} from '@alexandria/common/idea-schema'
+import type {McpServer} from '@modelcontextprotocol/server'
+import type {AgentActor} from '../../shared/models/agent-actor.ts'
+import type {Ideas} from '../models/ideas.ts'
+
+export function saveIdeaTool(
+  server: McpServer,
+  actor: AgentActor,
+  ideas: Ideas
+): void {
+  server.registerTool(
+    'save_idea',
+    {
+      title: 'Save an Idea',
+      description:
+        'Save a new Idea to the collection. Always pick its ideaType: software, physical-product, business or creative-work for Ideas that can mature, or other for stray thoughts that stay outside the lifecycle. Also supply the questions that are still open about it and the assumptions it takes for granted, so they are recorded from the start. A new Idea starts as a Spark.',
+      inputSchema: captureIdeaSchema,
+      outputSchema: ideaSchema
+    },
+    (input) => {
+      const idea = ideaSchema.parse(ideas.capture(actor, input))
+      return {
+        content: [{type: 'text', text: JSON.stringify(idea)}],
+        structuredContent: idea
+      }
+    }
+  )
+}
