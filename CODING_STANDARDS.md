@@ -96,6 +96,7 @@ Mechanical rules live only in tool config and are not repeated here: `tsconfig` 
 - A spec sits beside the file it tests and is named after it with `.spec.ts` chained on (`me.routes.spec.ts`). A file needs no spec of its own when its behaviour is covered through a public interface.
 - A spec that covers a flow across several files is named after the flow (`oauth-flow.spec.ts`) and sits at the root of the feature it exercises.
 - Test setup that a second spec would copy moves into a test helper both use.
+- A spec that compares a whole record with `toEqual` builds the expected value with a helper that fills the fields the case leaves out with their defaults (`buildContribution`), so a new field changes one helper, not every spec.
 
 ## Naming and files
 
