@@ -13,6 +13,7 @@ const SAVED_IDEA = {
   coreStatement: 'A kettle that remembers how each person takes tea',
   ideaType: 'software',
   stage: 'spark',
+  missingRequirements: ['problem'],
   version: 1,
   problems: [],
   contributions: [
@@ -124,6 +125,20 @@ describe('IdeasService', () => {
       status: 'saved',
       value: {...SAVED_IDEA, version: 3}
     })
+  })
+
+  it('moves the version of the Idea it read to another stage', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const moving = ideas.moveStage({id: 'idea-1', version: 2}, 'explored')
+    const request = TestBed.inject(HttpTestingController).expectOne({
+      method: 'PUT',
+      url: '/api/ideas/idea-1/stage'
+    })
+    expect(request.request.body).toEqual({stage: 'explored', version: 2})
+    const explored = {...SAVED_IDEA, stage: 'explored', version: 3}
+    flushResponse(request, explored)
+
+    expect(await moving).toEqual({status: 'saved', value: explored})
   })
 
   it('reports a link to a stale version as a conflict', async () => {

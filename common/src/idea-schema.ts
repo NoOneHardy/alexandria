@@ -1,13 +1,16 @@
 import * as z from 'zod'
 import {contributionSchema} from './contribution-schema.ts'
 import {ideaTypeSchema} from './idea-type-schema.ts'
+import {lifecycleStageSchema} from './lifecycle-stage-schema.ts'
 import {problemSchema} from './problem-schema.ts'
+import {stageRequirementSchema} from './stage-requirement-schema.ts'
 
 export const ideaSchema = z.object({
   id: z.string(),
   coreStatement: z.string(),
   ideaType: ideaTypeSchema,
-  stage: z.enum(['spark']).nullable(),
+  stage: lifecycleStageSchema.nullable(),
+  missingRequirements: z.array(stageRequirementSchema),
   version: z.number().int(),
   problems: z.array(problemSchema.pick({id: true, statement: true})),
   contributions: z.array(contributionSchema)

@@ -1,0 +1,5 @@
+import type {StageRequirement} from '@alexandria/common/stage-requirement-schema'
+
+export const STAGE_REQUIREMENT_LABELS: Record<StageRequirement, string> = {
+  problem: 'A linked Problem'
+}
