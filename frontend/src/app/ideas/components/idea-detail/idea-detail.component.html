@@ -1,0 +1,77 @@
+<p><a routerLink="/">All Ideas</a></p>
+@if (loadFailed()) {
+  <p role="alert">The Idea could not be loaded. It may have been deleted.</p>
+} @else {
+  @if (idea(); as idea) {
+    <h1>{{ idea.coreStatement }}</h1>
+    <p>
+      {{ ideaTypeLabels[idea.ideaType] }} ·
+      {{ idea.stage | stageLabel }}
+    </p>
+
+    @if (changedElsewhere()) {
+      <div role="alert">
+        <p>This Idea changed since you opened it. Nothing was saved.</p>
+        <button matButton="outlined" type="button" (click)="reload()">
+          Reload the Idea
+        </button>
+      </div>
+    }
+    @if (saveFailed()) {
+      <p role="alert">The change was not saved. Try again.</p>
+    }
+
+    <section aria-labelledby="problems-heading">
+      <h2 id="problems-heading">Problems</h2>
+      @if (idea.problems.length === 0) {
+        <p>No Problem is linked yet.</p>
+      } @else {
+        <ul aria-labelledby="problems-heading">
+          @for (problem of idea.problems; track problem.id) {
+            <li>
+              <a [routerLink]="['/problems', problem.id]">{{
+                problem.statement
+              }}</a>
+              <button
+                matButton
+                type="button"
+                [attr.aria-label]="'Unlink ' + problem.statement"
+                (click)="unlink(idea, problem.id)"
+              >
+                Unlink
+              </button>
+            </li>
+          }
+        </ul>
+      }
+
+      @if (unlinkedProblems().length === 0) {
+        <p>
+          Every Problem is linked already.
+          <a routerLink="/problems">Add a Problem</a>
+        </p>
+      } @else {
+        <form [formGroup]="linkForm" (ngSubmit)="link(idea)">
+          <mat-form-field>
+            <mat-label>Problem to link</mat-label>
+            <mat-select formControlName="problemId">
+              @for (problem of unlinkedProblems(); track problem.id) {
+                <mat-option [value]="problem.id">{{
+                  problem.statement
+                }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <button matButton="filled" type="submit">Link Problem</button>
+          @if (
+            linkForm.controls.problemId.invalid &&
+            linkForm.controls.problemId.touched
+          ) {
+            <p role="alert">Choose a Problem to link.</p>
+          }
+        </form>
+        <p>Missing one? <a routerLink="/problems">Add a Problem</a> first.</p>
+      }
+    </section>
+  }
+}

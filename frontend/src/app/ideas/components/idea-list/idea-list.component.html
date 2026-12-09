@@ -10,10 +10,12 @@
   <ul aria-label="Ideas">
     @for (idea of ideaList(); track idea.id) {
       <li>
-        <p>{{ idea.coreStatement }}</p>
+        <p>
+          <a [routerLink]="['/ideas', idea.id]">{{ idea.coreStatement }}</a>
+        </p>
         <p>
           {{ ideaTypeLabels[idea.ideaType] }} ·
-          {{ idea.stage === null ? 'Outside the Lifecycle' : 'Spark' }}
+          {{ idea.stage | stageLabel }}
         </p>
       </li>
     }

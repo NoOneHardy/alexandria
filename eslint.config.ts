@@ -92,7 +92,7 @@ const CONFIG_MODULE = `${BACKEND_SRC}/config/load-config.ts`
 
 const FRONTEND_APP = 'frontend/src/app'
 // Frontend feature folders, each entered only through its `<feature>.routes.ts`.
-const frontendFeatures = ['auth', 'ideas']
+const frontendFeatures = ['auth', 'ideas', 'problems']
 const FRONTEND_APP_CONFIG = `${FRONTEND_APP}/app.config.ts`
 const frontendTestFiles = ['**/*.spec.ts', '**/testing/**']
 
