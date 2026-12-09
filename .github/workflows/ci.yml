@@ -1,21 +1,22 @@
 name: CI
 
 on:
-  pull_request:
   push:
-    branches: [develop]
+    branches: ['**']
 
 permissions:
   contents: read
 
+# A new push cancels the branch's run in progress. On `develop` every commit
+# gets its own group, so no run is cancelled and every commit is published.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-${{ github.ref == 'refs/heads/develop' && github.sha || github.ref }}
+  cancel-in-progress: true
 
+# Branch protection on `develop` requires `checks` and `e2e` by their job names.
+# `publish` is not a required check: it only runs on `develop`.
 jobs:
-  # Branch protection on `develop` requires this job by its name, `ci`.
-  # Add new checks as steps of this job, not as new jobs.
-  ci:
+  checks:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -44,6 +45,22 @@ jobs:
       - name: Test
         run: pnpm run test
 
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
       - name: Build images
         run: docker compose build
 
@@ -58,6 +75,20 @@ jobs:
       - name: E2E
         run: pnpm run e2e
 
+      # The tested images reach `publish` through the Actions cache, not as an
+      # artifact: a full artifact storage blocks every build, while the cache
+      # evicts old entries. `publish` deletes the entry once it has pushed.
+      - name: Save images
+        if: github.ref == 'refs/heads/develop'
+        run: docker save --output images.tar $(docker compose config --images)
+
+      - name: Cache images
+        if: github.ref == 'refs/heads/develop'
+        uses: actions/cache/save@v6
+        with:
+          path: images.tar
+          key: images-${{ github.sha }}
+
       - name: Stack logs
         if: failure()
         run: docker compose logs
@@ -65,3 +96,49 @@ jobs:
       - name: Stop stack
         if: always()
         run: docker compose down --volumes
+
+  publish:
+    if: github.ref == 'refs/heads/develop'
+    needs: [checks, e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Publishes one at a time, so `latest` ends up on the newest commit.
+    concurrency:
+      group: publish
+      cancel-in-progress: false
+    permissions:
+      packages: write
+      # Deleting the cache entry of the published images.
+      actions: write
+    steps:
+      - name: Restore images
+        uses: actions/cache/restore@v6
+        with:
+          path: images.tar
+          key: images-${{ github.sha }}
+          fail-on-cache-miss: true
+
+      - name: Log in to GHCR
+        run: echo "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Compose builds every image as `<name>:latest`.
+      - name: Push images
+        run: |
+          images=$(docker load --input images.tar | sed -n 's/^Loaded image: //p')
+          if [ -z "$images" ]; then
+            echo "The archive held no images." >&2
+            exit 1
+          fi
+          for image in $images; do
+            name="${image%:latest}"
+            docker tag "$image" "$name:sha-${GITHUB_SHA::7}"
+            docker push "$name:latest"
+            docker push "$name:sha-${GITHUB_SHA::7}"
+          done
+
+      - name: Delete cached images
+        run: gh cache delete "images-$GITHUB_SHA" --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
