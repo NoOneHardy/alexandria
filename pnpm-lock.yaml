@@ -300,6 +300,9 @@ importers:
       '@angular/core':
         specifier: 22.3.2
         version: 22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2)
+      '@angular/forms':
+        specifier: 22.3.2
+        version: 22.3.2(@angular/common@22.3.2(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(@angular/platform-browser@22.3.2(@angular/common@22.3.2(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2)))(rxjs@7.8.2)
       '@angular/material':
         specifier: 22.3.2
         version: 22.3.2(c941087d6d60c4fc4a15c0bd55d4a0f7)

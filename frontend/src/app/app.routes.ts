@@ -10,7 +10,13 @@ export const routes: Routes = [
     component: ShellComponent,
     canActivate: [authGuard],
     title: 'Alexandria',
-    children: []
+    children: [
+      {
+        path: '',
+        loadChildren: () =>
+          import('./ideas/ideas.routes').then(({ideasRoutes}) => ideasRoutes)
+      }
+    ]
   },
   {
     path: '',

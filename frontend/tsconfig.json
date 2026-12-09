@@ -7,7 +7,8 @@
     "experimentalDecorators": true,
     "importHelpers": true,
     "noImplicitReturns": true,
-    "noEmit": true
+    "noEmit": true,
+    "rewriteRelativeImportExtensions": true
   },
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,

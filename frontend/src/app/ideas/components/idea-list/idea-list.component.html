@@ -1,0 +1,21 @@
+<h1>Ideas</h1>
+<alx-capture-idea />
+@if (loadFailed()) {
+  <p role="alert">
+    The Ideas could not be loaded. Reload the page to try again.
+  </p>
+} @else if (ideaList().length === 0) {
+  <p>No Ideas yet. Capture the first one above.</p>
+} @else {
+  <ul aria-label="Ideas">
+    @for (idea of ideaList(); track idea.id) {
+      <li>
+        <p>{{ idea.coreStatement }}</p>
+        <p>
+          {{ ideaTypeLabels[idea.ideaType] }} ·
+          {{ idea.stage === null ? 'Outside the Lifecycle' : 'Spark' }}
+        </p>
+      </li>
+    }
+  </ul>
+}

@@ -15,7 +15,7 @@ test('the proxy serves the app shell and a healthy backend', async ({page}) => {
 
   await page.reload()
 
-  await expect(page).toHaveTitle('Alexandria')
+  await expect(page).toHaveTitle('Ideas · Alexandria')
   await expect(
     page.getByRole('heading', {name: 'Alexandria', level: 1})
   ).toBeVisible()
