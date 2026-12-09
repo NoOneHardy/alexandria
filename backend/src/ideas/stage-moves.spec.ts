@@ -261,23 +261,29 @@ describe('PUT /api/ideas/:ideaId/stage', () => {
     expect(ideaSchema.parse(response.json())).toEqual(explored)
   })
 
-  it('refuses any stage move for an Other Idea', async () => {
-    const response = await app.inject({
-      method: 'POST',
-      url: '/api/ideas',
-      cookies,
-      payload: {coreStatement: 'A stray thought about rain', ideaType: 'other'}
-    })
-    const rain = ideaSchema.parse(response.json())
+  it.each(['spark', 'shaped'])(
+    'refuses a move to %s for an Other Idea',
+    async (stage) => {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/api/ideas',
+        cookies,
+        payload: {
+          coreStatement: 'A stray thought about rain',
+          ideaType: 'other'
+        }
+      })
+      const rain = ideaSchema.parse(response.json())
 
-    const moved = await moveStage(rain, 'spark')
+      const moved = await moveStage(rain, stage)
 
-    expect(moved.statusCode).toBe(409)
-    expect(problemDetailsSchema.parse(moved.json())).toMatchObject({
-      title: 'Idea outside the Lifecycle'
-    })
-    expect(await readIdea(rain.id)).toEqual(rain)
-  })
+      expect(moved.statusCode).toBe(409)
+      expect(problemDetailsSchema.parse(moved.json())).toMatchObject({
+        title: 'Idea outside the Lifecycle'
+      })
+      expect(await readIdea(rain.id)).toEqual(rain)
+    }
+  )
 
   it('refuses a move from a version that is no longer current', async () => {
     const kettle = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
