@@ -10,12 +10,19 @@ import {MatFormField, MatLabel} from '@angular/material/form-field'
 import {MatOption, MatSelect} from '@angular/material/select'
 import {RouterLink} from '@angular/router'
 import type {Idea} from '@alexandria/common/idea-schema'
+import {
+  type LifecycleStage,
+  lifecycleStageSchema
+} from '@alexandria/common/lifecycle-stage-schema'
 import type {Problem} from '@alexandria/common/problem-schema'
 import type {WriteOutcome} from '../../../shared/models/write-outcome'
 import {ProblemsService} from '../../../shared/services/problems.service'
 import {IDEA_TYPE_LABELS} from '../../models/idea-type-labels'
+import {STAGE_REQUIREMENT_LABELS} from '../../models/stage-requirement-labels'
 import {StageLabelPipe} from '../../pipes/stage-label.pipe'
 import {IdeasService} from '../../services/ideas.service'
+
+const stages = lifecycleStageSchema.options
 
 @Component({
   selector: 'alx-idea-detail',
@@ -45,6 +52,18 @@ export class IdeaDetailComponent {
     const linkedIds = new Set(this.idea()?.problems.map(({id}) => id))
     return this.allProblems().filter(({id}) => !linkedIds.has(id))
   })
+  protected readonly requirementLabels = STAGE_REQUIREMENT_LABELS
+  private readonly stageIndex = computed(() => {
+    const stage = this.idea()?.stage ?? null
+    return stage === null ? null : stages.indexOf(stage)
+  })
+  protected readonly nextStage = computed(() => {
+    const index = this.stageIndex()
+    return index === null ? undefined : stages[index + 1]
+  })
+  protected readonly earlierStages = computed(() =>
+    stages.slice(0, this.stageIndex() ?? 0)
+  )
   protected readonly linkForm = new FormGroup({
     problemId: new FormControl<string | null>(null, (control) =>
       Validators.required(control)
@@ -85,6 +104,10 @@ export class IdeaDetailComponent {
 
   protected async unlink(idea: Idea, problemId: string): Promise<void> {
     await this.save(() => this.ideas.unlinkProblem(idea, problemId))
+  }
+
+  protected async moveTo(idea: Idea, stage: LifecycleStage): Promise<void> {
+    await this.save(() => this.ideas.moveStage(idea, stage))
   }
 
   private async save(write: () => Promise<WriteOutcome<Idea>>): Promise<void> {

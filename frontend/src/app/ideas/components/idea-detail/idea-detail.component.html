@@ -21,6 +21,36 @@
       <p role="alert">The change was not saved. Try again.</p>
     }
 
+    @if (idea.stage !== null) {
+      <section aria-labelledby="stage-heading">
+        <h2 id="stage-heading">Stage</h2>
+        <p>Current stage: {{ idea.stage | stageLabel }}</p>
+        @if (idea.missingRequirements.length > 0) {
+          <p id="missing-heading">
+            Still missing for {{ nextStage() ?? idea.stage | stageLabel }}:
+          </p>
+          <ul aria-labelledby="missing-heading">
+            @for (requirement of idea.missingRequirements; track requirement) {
+              <li>{{ requirementLabels[requirement] }}</li>
+            }
+          </ul>
+        } @else if (nextStage(); as next) {
+          <button matButton="filled" type="button" (click)="moveTo(idea, next)">
+            Move to {{ next | stageLabel }}
+          </button>
+        }
+        @for (stage of earlierStages(); track stage) {
+          <button
+            matButton="outlined"
+            type="button"
+            (click)="moveTo(idea, stage)"
+          >
+            Move back to {{ stage | stageLabel }}
+          </button>
+        }
+      </section>
+    }
+
     <section aria-labelledby="problems-heading">
       <h2 id="problems-heading">Problems</h2>
       @if (idea.problems.length === 0) {

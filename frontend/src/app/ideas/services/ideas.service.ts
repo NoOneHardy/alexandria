@@ -2,6 +2,7 @@ import {HttpClient} from '@angular/common/http'
 import {Injectable, inject, signal} from '@angular/core'
 import type {CaptureIdea} from '@alexandria/common/capture-idea-schema'
 import {type Idea, ideaSchema} from '@alexandria/common/idea-schema'
+import type {LifecycleStage} from '@alexandria/common/lifecycle-stage-schema'
 import {firstValueFrom} from 'rxjs'
 import type {WriteOutcome} from '../../shared/models/write-outcome'
 import {VersionedWriteService} from '../../shared/services/versioned-write.service'
@@ -53,6 +54,16 @@ export class IdeasService {
       this.http.delete(`/api/ideas/${id}/problems/${problemId}`, {
         params: {version}
       }),
+      (body) => ideaSchema.parse(body)
+    )
+  }
+
+  moveStage(
+    {id, version}: IdeaVersion,
+    stage: LifecycleStage
+  ): Promise<WriteOutcome<Idea>> {
+    return this.versionedWrite.send(
+      this.http.put(`/api/ideas/${id}/stage`, {stage, version}),
       (body) => ideaSchema.parse(body)
     )
   }
