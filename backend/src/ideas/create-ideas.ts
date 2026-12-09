@@ -491,7 +491,10 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         updateAssumption(assumptionId, {state, note: newNote})
         return [
           {
-            kind: 'assumption-state-changed',
+            kind:
+              current.state === state
+                ? 'assumption-note-changed'
+                : 'assumption-state-changed',
             body: state,
             assumptionId,
             note: newNote

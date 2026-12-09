@@ -128,6 +128,51 @@ describe('PUT /api/ideas/:ideaId/assumptions/:assumptionId/state', () => {
     })
   })
 
+  it('records a note given without a new state as a changed note, not a changed state', async () => {
+    const {idea, assumptionId} = await captureIdeaAssuming(KETTLE_ASSUMPTION)
+
+    const response = await changeAssumption(idea, assumptionId, 'state', {
+      state: 'untested',
+      note: NOBODY_TELLS
+    })
+
+    const noted = ideaSchema.parse(response.json())
+    expect(noted.assumptions[0]).toMatchObject({
+      state: 'untested',
+      note: NOBODY_TELLS
+    })
+    expect(noted.contributions.at(-1)).toMatchObject({
+      kind: 'assumption-note-changed',
+      body: 'untested',
+      assumptionId,
+      note: NOBODY_TELLS
+    })
+  })
+
+  it('records clearing the note under an unchanged state as a changed note', async () => {
+    const {idea, assumptionId} = await captureIdeaAssuming(KETTLE_ASSUMPTION)
+    const refuted = ideaSchema.parse(
+      (
+        await changeAssumption(idea, assumptionId, 'state', {
+          state: 'refuted',
+          note: NOBODY_TELLS
+        })
+      ).json()
+    )
+
+    const response = await changeAssumption(refuted, assumptionId, 'state', {
+      state: 'refuted'
+    })
+
+    const cleared = ideaSchema.parse(response.json())
+    expect(cleared.assumptions[0]?.note).toBeNull()
+    expect(cleared.contributions.at(-1)).toMatchObject({
+      kind: 'assumption-note-changed',
+      body: 'refuted',
+      note: null
+    })
+  })
+
   it('changes nothing when the state and note are the ones it has', async () => {
     const {idea, assumptionId} = await captureIdeaAssuming(KETTLE_ASSUMPTION)
 
