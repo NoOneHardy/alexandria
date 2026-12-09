@@ -28,6 +28,15 @@ const SAVED_IDEA = {
   ]
 }
 
+const WHO_SHARES = 'Who shares a kettle?'
+const QUESTION_ID = 'question-1'
+
+const ASKED_IDEA = {
+  ...SAVED_IDEA,
+  version: 2,
+  questions: [{id: QUESTION_ID, text: WHO_SHARES, blocking: true, answer: null}]
+}
+
 describe('IdeasService', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -141,6 +150,82 @@ describe('IdeasService', () => {
     flushResponse(request, explored)
 
     expect(await moving).toEqual({status: 'saved', value: explored})
+  })
+
+  it('adds a Question to the version of the Idea it read', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const adding = ideas.addQuestion(
+      {id: 'idea-1', version: 1},
+      {text: WHO_SHARES, blocking: true}
+    )
+    const request = TestBed.inject(HttpTestingController).expectOne({
+      method: 'POST',
+      url: '/api/ideas/idea-1/questions'
+    })
+    expect(request.request.body).toEqual({
+      text: WHO_SHARES,
+      blocking: true,
+      version: 1
+    })
+    flushResponse(request, ASKED_IDEA)
+
+    expect(await adding).toEqual({status: 'saved', value: ASKED_IDEA})
+  })
+
+  it.each([
+    {
+      change: 'rewrites the text of',
+      write: (ideas: IdeasService) =>
+        ideas.editQuestion(ASKED_IDEA, QUESTION_ID, 'Who shares it at home?'),
+      url: `/api/ideas/idea-1/questions/${QUESTION_ID}/text`,
+      body: {text: 'Who shares it at home?', version: 2}
+    },
+    {
+      change: 'answers',
+      write: (ideas: IdeasService) =>
+        ideas.answerQuestion(ASKED_IDEA, QUESTION_ID, 'Everyone in the flat'),
+      url: `/api/ideas/idea-1/questions/${QUESTION_ID}/answer`,
+      body: {answer: 'Everyone in the flat', version: 2}
+    },
+    {
+      change: 'sets whether it is Blocking for',
+      write: (ideas: IdeasService) =>
+        ideas.setQuestionBlocking(ASKED_IDEA, QUESTION_ID, false),
+      url: `/api/ideas/idea-1/questions/${QUESTION_ID}/blocking`,
+      body: {blocking: false, version: 2}
+    }
+  ])(
+    '$change a Question of the version it read',
+    async ({write, url, body}) => {
+      const ideas = TestBed.inject(IdeasService)
+      const writing = write(ideas)
+      const request = TestBed.inject(HttpTestingController).expectOne({
+        method: 'PUT',
+        url
+      })
+      expect(request.request.body).toEqual(body)
+      const changed = {...ASKED_IDEA, version: 3}
+      flushResponse(request, changed)
+
+      expect(await writing).toEqual({status: 'saved', value: changed})
+    }
+  )
+
+  it('reopens a Question of the version it read', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const reopening = ideas.reopenQuestion(ASKED_IDEA, QUESTION_ID)
+    flushResponse(
+      TestBed.inject(HttpTestingController).expectOne({
+        method: 'DELETE',
+        url: `/api/ideas/idea-1/questions/${QUESTION_ID}/answer?version=2`
+      }),
+      {...ASKED_IDEA, version: 3}
+    )
+
+    expect(await reopening).toEqual({
+      status: 'saved',
+      value: {...ASKED_IDEA, version: 3}
+    })
   })
 
   it('reports a link to a stale version as a conflict', async () => {

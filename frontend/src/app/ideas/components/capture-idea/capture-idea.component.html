@@ -36,6 +36,12 @@
       <mat-label>Open Questions</mat-label>
       <textarea matInput formControlName="questions" rows="2"></textarea>
       <mat-hint>One per line, optional</mat-hint>
+      @if (form.controls.questions.hasError('lineMaxLength')) {
+        <mat-error
+          >Keep each Question to {{ questionTextLimit }} characters or
+          fewer.</mat-error
+        >
+      }
     </mat-form-field>
 
     <mat-form-field>

@@ -3,6 +3,7 @@ import {Injectable, inject, signal} from '@angular/core'
 import type {CaptureIdea} from '@alexandria/common/capture-idea-schema'
 import {type Idea, ideaSchema} from '@alexandria/common/idea-schema'
 import type {LifecycleStage} from '@alexandria/common/lifecycle-stage-schema'
+import type {Question} from '@alexandria/common/question-schema'
 import {firstValueFrom} from 'rxjs'
 import type {WriteOutcome} from '../../shared/models/write-outcome'
 import {VersionedWriteService} from '../../shared/services/versioned-write.service'
@@ -64,6 +65,67 @@ export class IdeasService {
   ): Promise<WriteOutcome<Idea>> {
     return this.versionedWrite.send(
       this.http.put(`/api/ideas/${id}/stage`, {stage, version}),
+      (body) => ideaSchema.parse(body)
+    )
+  }
+
+  addQuestion(
+    {id, version}: IdeaVersion,
+    question: Pick<Question, 'text' | 'blocking'>
+  ): Promise<WriteOutcome<Idea>> {
+    return this.versionedWrite.send(
+      this.http.post(`/api/ideas/${id}/questions`, {...question, version}),
+      (body) => ideaSchema.parse(body)
+    )
+  }
+
+  editQuestion(
+    idea: IdeaVersion,
+    questionId: string,
+    text: string
+  ): Promise<WriteOutcome<Idea>> {
+    return this.putQuestionPart(idea, questionId, 'text', {text})
+  }
+
+  answerQuestion(
+    idea: IdeaVersion,
+    questionId: string,
+    answer: string
+  ): Promise<WriteOutcome<Idea>> {
+    return this.putQuestionPart(idea, questionId, 'answer', {answer})
+  }
+
+  setQuestionBlocking(
+    idea: IdeaVersion,
+    questionId: string,
+    blocking: boolean
+  ): Promise<WriteOutcome<Idea>> {
+    return this.putQuestionPart(idea, questionId, 'blocking', {blocking})
+  }
+
+  reopenQuestion(
+    {id, version}: IdeaVersion,
+    questionId: string
+  ): Promise<WriteOutcome<Idea>> {
+    return this.versionedWrite.send(
+      this.http.delete(`/api/ideas/${id}/questions/${questionId}/answer`, {
+        params: {version}
+      }),
+      (body) => ideaSchema.parse(body)
+    )
+  }
+
+  private putQuestionPart(
+    {id, version}: IdeaVersion,
+    questionId: string,
+    part: 'text' | 'answer' | 'blocking',
+    change: object
+  ): Promise<WriteOutcome<Idea>> {
+    return this.versionedWrite.send(
+      this.http.put(`/api/ideas/${id}/questions/${questionId}/${part}`, {
+        ...change,
+        version
+      }),
       (body) => ideaSchema.parse(body)
     )
   }
