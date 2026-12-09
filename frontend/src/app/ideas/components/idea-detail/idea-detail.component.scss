@@ -1,0 +1,52 @@
+:host {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.back,
+.heading,
+[role='status'],
+[role='alert'] {
+  grid-column: 1 / -1;
+}
+
+[role='status']:empty {
+  display: none;
+}
+
+.heading h1 {
+  font-size: 34px;
+  line-height: 1.2;
+}
+
+.conflict {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.missing {
+  padding-inline-start: 20px;
+  list-style: disc;
+}
+
+.inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+
+  mat-form-field {
+    flex: 1 1 220px;
+  }
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}

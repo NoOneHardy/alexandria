@@ -19,7 +19,8 @@ import {ProblemStatementFormComponent} from '../problem-statement-form/problem-s
     ReactiveFormsModule,
     RouterLink
   ],
-  templateUrl: './problem-list.component.html'
+  templateUrl: './problem-list.component.html',
+  styleUrl: './problem-list.component.scss'
 })
 export class ProblemListComponent {
   private readonly problemsService = inject(ProblemsService)

@@ -1,0 +1,27 @@
+:host {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.back,
+.heading,
+[role='alert'] {
+  grid-column: 1 / -1;
+}
+
+.heading h1 {
+  font-size: 34px;
+  line-height: 1.2;
+}
+
+.conflict {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}

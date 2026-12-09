@@ -58,7 +58,8 @@ function createDraftControl(maxLength: number): FormControl<string> {
     MatLabel,
     ReactiveFormsModule
   ],
-  templateUrl: './idea-questions.component.html'
+  templateUrl: './idea-questions.component.html',
+  styleUrl: './idea-questions.component.scss'
 })
 export class IdeaQuestionsComponent {
   readonly questions = input.required<Question[]>()

@@ -1,4 +1,31 @@
-.actions {
-  display: flex;
-  gap: 1rem;
+strong {
+  color: var(--mat-sys-on-surface);
+}
+
+.return {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--alx-shape-field);
+  background: var(--mat-sys-surface-container-high);
+}
+
+.waiting::before {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-inline-end: 10px;
+  border: 2px solid var(--mat-sys-outline-variant);
+  border-top-color: var(--mat-sys-primary);
+  border-radius: 50%;
+  vertical-align: -2px;
+  animation: spin 0.9s linear infinite;
+  content: '';
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }

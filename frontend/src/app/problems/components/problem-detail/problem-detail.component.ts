@@ -19,7 +19,8 @@ import {ProblemStatementFormComponent} from '../problem-statement-form/problem-s
 @Component({
   selector: 'alx-problem-detail',
   imports: [MatButton, ProblemStatementFormComponent, RouterLink],
-  templateUrl: './problem-detail.component.html'
+  templateUrl: './problem-detail.component.html',
+  styleUrl: './problem-detail.component.scss'
 })
 export class ProblemDetailComponent {
   private readonly problemsService = inject(ProblemsService)

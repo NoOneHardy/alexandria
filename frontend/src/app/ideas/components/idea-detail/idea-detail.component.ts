@@ -37,6 +37,7 @@ import {StageLabelPipe} from '../../pipes/stage-label.pipe'
 import {IdeasService} from '../../services/ideas.service'
 import {IdeaAssumptionsComponent} from '../idea-assumptions/idea-assumptions.component'
 import {IdeaQuestionsComponent} from '../idea-questions/idea-questions.component'
+import {LifecycleProgressComponent} from '../lifecycle-progress/lifecycle-progress.component'
 
 const stages = lifecycleStageSchema.options
 
@@ -46,6 +47,7 @@ const stages = lifecycleStageSchema.options
     HasRefutedAssumptionPipe,
     IdeaAssumptionsComponent,
     IdeaQuestionsComponent,
+    LifecycleProgressComponent,
     MatButton,
     MatFormField,
     MatLabel,
@@ -55,7 +57,8 @@ const stages = lifecycleStageSchema.options
     RouterLink,
     StageLabelPipe
   ],
-  templateUrl: './idea-detail.component.html'
+  templateUrl: './idea-detail.component.html',
+  styleUrl: './idea-detail.component.scss'
 })
 export class IdeaDetailComponent {
   private readonly ideas = inject(IdeasService)

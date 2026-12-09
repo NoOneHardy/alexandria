@@ -1,0 +1,27 @@
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.count {
+  font-family: var(--alx-font-mono);
+}
+
+.types {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+  gap: 8px;
+}
+
+.optional {
+  margin-inline-start: 10px;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.submit {
+  height: 48px;
+  padding: 0 32px;
+}

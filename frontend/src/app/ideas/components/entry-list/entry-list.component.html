@@ -1,0 +1,75 @@
+@if (entries().length > 0) {
+  <ul>
+    @for (control of entries().controls; track control; let index = $index) {
+      <li [class.invalid]="control.invalid">
+        <span class="tag" aria-hidden="true"
+          >{{ prefix() }}{{ index + 1 }}</span
+        >
+        <textarea
+          #field
+          alxAutofocus
+          cdkTextareaAutosize
+          cdkAutosizeMinRows="1"
+          [formControl]="control"
+          [attr.aria-label]="noun() + ' ' + (index + 1)"
+          [attr.aria-invalid]="control.invalid"
+          [attr.aria-describedby]="hintId"
+          [placeholder]="placeholder()"
+          (keydown)="addOrRemoveOnKey($event, index)"
+          (input)="joinLines(control)"
+        ></textarea>
+        <button
+          matIconButton
+          type="button"
+          [attr.aria-label]="'Remove ' + noun() + ' ' + (index + 1)"
+          (click)="remove(index)"
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
+      </li>
+    }
+  </ul>
+  <div class="meta">
+    <span [id]="hintId" [class.alx-error]="overLimit()" aria-live="polite">
+      @if (overLimit()) {
+        Keep each {{ noun() }} to {{ limit() }} characters or fewer.
+      } @else {
+        Enter starts the next one. Long text wraps and stays one {{ noun() }}.
+      }
+    </span>
+    <span class="count"
+      >{{ entries().length }} added · longest {{ longest() }} /
+      {{ limit() }}</span
+    >
+  </div>
+}
+<button
+  #addButton
+  matButton="outlined"
+  type="button"
+  class="add"
+  (click)="add()"
+>
+  <svg
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    aria-hidden="true"
+  >
+    <path d="M12 5v14M5 12h14" />
+  </svg>
+  Add {{ article() }} {{ noun() }}
+</button>

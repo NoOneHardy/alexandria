@@ -1,18 +1,19 @@
-<main>
+<main class="alx-surface alx-solo">
   @switch (state().step) {
     @case ('consent') {
       @if (consent(); as consent) {
+        <p class="alx-eyebrow">Connect Request · MCP</p>
         <h1>Connect {{ consent.agentName }}?</h1>
         <p>
           <strong>{{ consent.agentName }}</strong> wants to read and add to
           Alexandria as you. What it does is recorded under your Account and its
           name.
         </p>
-        <p>
+        <p class="return">
           After you decide, you are sent back to
           <strong>{{ consent.redirectHost }}</strong>.
         </p>
-        <div class="actions">
+        <div class="alx-actions">
           <button matButton="filled" type="button" (click)="decide('allow')">
             Allow
           </button>
@@ -31,7 +32,7 @@
     }
     @default {
       <h1>Connecting an Agent</h1>
-      <p aria-live="polite">Just a moment…</p>
+      <p aria-live="polite" class="waiting">Just a moment…</p>
     }
   }
 </main>

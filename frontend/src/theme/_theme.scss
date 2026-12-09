@@ -1,0 +1,114 @@
+@use 'sass:string';
+@use '@angular/material' as mat;
+@use 'theme-colors';
+
+// The design canvas (https://claude.ai/artifact/UJqKm4tV6cczzKXt2asXLm) is
+// the reference. Every value is light-dark(light, dark) so both modes come
+// from one theme, switched by color-scheme on the root element.
+@mixin root {
+  color-scheme: light dark;
+
+  @include mat.theme(
+    (
+      color: (
+        primary: theme-colors.$primary-palette,
+        tertiary: theme-colors.$tertiary-palette,
+        theme-type: color-scheme
+      ),
+      typography: (
+        plain-family: string.unquote('Inter, system-ui, sans-serif'),
+        brand-family: string.unquote(
+            "'Space Grotesk', Inter, system-ui, sans-serif"
+          ),
+        bold-weight: 600,
+        medium-weight: 500,
+        regular-weight: 400
+      ),
+      density: 0
+    )
+  );
+  @include mat.theme-overrides(
+    (
+      background: light-dark(#f6f8fc, #0b0e14),
+      surface: light-dark(#f6f8fc, #0b0e14),
+      surface-container-lowest: light-dark(#fff, #0e1219),
+      surface-container-low: light-dark(#fff, #131820),
+      surface-container: light-dark(#fff, #131820),
+      surface-container-high: light-dark(#edf1f8, #1a202a),
+      surface-container-highest: light-dark(#e4e9f2, #222936),
+      on-surface: light-dark(#141922, #e3e6ee),
+      on-surface-variant: light-dark(#4a5363, #a9b1bf),
+      outline: light-dark(#6b7485, #7d8696),
+      outline-variant: light-dark(#c9d1dd, #2c3440),
+      primary: light-dark(#0059c7, #8ab4ff),
+      on-primary: light-dark(#fff, #06244f),
+      primary-container: light-dark(#dce7ff, #14305c),
+      on-primary-container: light-dark(#00214f, #d6e3ff),
+      error: light-dark(#ba1a1a, #ffb4ab)
+    )
+  );
+
+  // Tokens Material has no slot for. Components use these and --mat-sys-*.
+  --alx-primary-2: light-dark(#0090b8, #7ce0ff);
+  --alx-primary-gradient: linear-gradient(
+    135deg,
+    var(--mat-sys-primary),
+    var(--alx-primary-2)
+  );
+  --alx-glow:
+    0 0 0 4px color-mix(in srgb, var(--mat-sys-primary) 20%, transparent),
+    0 0 14px color-mix(in srgb, var(--mat-sys-primary) 45%, transparent);
+  --alx-focus-ring: 0 0 0 3px
+    color-mix(in srgb, var(--mat-sys-primary) 18%, transparent);
+  --alx-ok: light-dark(#00613f, #7fd6b0);
+  --alx-ok-container: light-dark(#d5f5e6, #0f3326);
+  --alx-warn: light-dark(#8f3d00, #ffb68a);
+  --alx-warn-container: light-dark(#ffe6d6, #3a2414);
+  --alx-dialog-shadow: 0 24px 60px rgb(0 0 0 / 35%);
+  --alx-font-display: 'Space Grotesk', inter, system-ui, sans-serif;
+  --alx-font-text: inter, system-ui, sans-serif;
+  --alx-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --alx-shape-pill: 9999px;
+  --alx-shape-page: 24px;
+  --alx-shape-card: 20px;
+  --alx-shape-entry: 14px;
+  --alx-shape-field: 12px;
+  --alx-shape-chip: 8px;
+  --alx-target: 40px;
+  --alx-page-width: 1200px;
+
+  @include mat.toolbar-overrides(
+    (
+      container-background-color: var(--mat-sys-surface),
+      container-text-color: var(--mat-sys-on-surface),
+      standard-height: 68px
+    )
+  );
+  @include mat.form-field-overrides(
+    (
+      outlined-container-shape: var(--alx-shape-field),
+      outlined-outline-color: var(--mat-sys-outline)
+    )
+  );
+  @include mat.dialog-overrides(
+    (
+      container-shape: var(--alx-shape-page),
+      container-color: var(--mat-sys-surface-container-high)
+    )
+  );
+  @include mat.button-overrides(
+    (
+      filled-container-shape: var(--alx-shape-pill),
+      outlined-container-shape: var(--alx-shape-pill),
+      text-container-shape: var(--alx-shape-pill),
+      filled-container-height: var(--alx-target),
+      outlined-container-height: var(--alx-target),
+      text-container-height: var(--alx-target)
+    )
+  );
+  @include mat.icon-button-overrides(
+    (
+      state-layer-size: 44px
+    )
+  );
+}

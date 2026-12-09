@@ -1,11 +1,11 @@
-<section aria-labelledby="assumptions-heading">
+<section aria-labelledby="assumptions-heading" class="alx-surface">
   <h2 id="assumptions-heading">Assumptions</h2>
   @if (assumptions().length === 0) {
     <p>No Assumption is recorded yet.</p>
   } @else {
     <ul aria-labelledby="assumptions-heading">
       @for (assumption of assumptions(); track assumption.id) {
-        <li>
+        <li class="alx-card">
           @if (isEditing(assumption, 'text')) {
             <form [formGroup]="textForm" (ngSubmit)="saveText(assumption)">
               <mat-form-field>
@@ -46,7 +46,10 @@
                 <legend>State</legend>
                 <mat-radio-group formControlName="state">
                   @for (state of states; track state) {
-                    <mat-radio-button [value]="state">
+                    <mat-radio-button
+                      [value]="state"
+                      [class]="'state-' + state"
+                    >
                       {{ stateLabels[state] }}
                     </mat-radio-button>
                   }
@@ -68,7 +71,9 @@
               </button>
             </form>
           } @else {
-            <p>State: {{ stateLabels[assumption.state] }}</p>
+            <p [class]="'alx-meta state-' + assumption.state">
+              State: {{ stateLabels[assumption.state] }}
+            </p>
             @if (assumption.note !== null) {
               <p>Note: {{ assumption.note }}</p>
             }

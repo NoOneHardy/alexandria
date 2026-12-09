@@ -1,5 +1,5 @@
 import {Component, inject} from '@angular/core'
-import {MatButton} from '@angular/material/button'
+import {MatButton, MatIconButton} from '@angular/material/button'
 import {MatToolbar} from '@angular/material/toolbar'
 import {
   Router,
@@ -8,17 +8,31 @@ import {
   RouterOutlet
 } from '@angular/router'
 import {SessionService} from '../../services/session.service'
+import {ThemeService} from '../../services/theme.service'
 
 @Component({
   selector: 'alx-shell',
-  imports: [MatButton, MatToolbar, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [
+    MatButton,
+    MatIconButton,
+    MatToolbar,
+    RouterLink,
+    RouterLinkActive,
+    RouterOutlet
+  ],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss'
 })
 export class ShellComponent {
   private readonly session = inject(SessionService)
   private readonly router = inject(Router)
+  private readonly theme = inject(ThemeService)
   protected readonly account = this.session.account
+  protected readonly mode = this.theme.mode
+
+  protected toggleMode(): void {
+    this.theme.toggle()
+  }
 
   protected async logOut(): Promise<void> {
     await this.session.logOut()
