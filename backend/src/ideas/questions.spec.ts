@@ -10,6 +10,7 @@ import {readSessionCookie} from '../auth/testing/read-session-cookie.ts'
 import {addQuestionOverHttp} from './testing/add-question-over-http.ts'
 import {answerQuestionOverHttp} from './testing/answer-question-over-http.ts'
 import {captureIdeaOverHttp} from './testing/capture-idea-over-http.ts'
+import {readIdeaOverHttp} from './testing/read-idea-over-http.ts'
 import {KETTLE_STATEMENT} from './testing/kettle-statement.ts'
 import {WHO_SHARES} from './testing/who-shares.ts'
 import {WHO_SHARES_AT_HOME} from './testing/who-shares-at-home.ts'
@@ -32,12 +33,8 @@ afterEach(async () => {
   await app.close()
 })
 
-async function readIdea(ideaId: string): Promise<Idea> {
-  return ideaSchema.parse(
-    (
-      await app.inject({method: 'GET', url: `/api/ideas/${ideaId}`, cookies})
-    ).json()
-  )
+function readIdea(ideaId: string): Promise<Idea> {
+  return readIdeaOverHttp(app, cookies, ideaId)
 }
 
 function addQuestion(

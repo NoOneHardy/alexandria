@@ -12,6 +12,8 @@ import {COLD_TEA} from '../problems/testing/cold-tea.ts'
 import {createProblemOverHttp} from '../problems/testing/create-problem-over-http.ts'
 import {addAssumptionOverHttp} from './testing/add-assumption-over-http.ts'
 import {captureIdeaOverHttp} from './testing/capture-idea-over-http.ts'
+import {moveStageOverHttp} from './testing/move-stage-over-http.ts'
+import {readIdeaOverHttp} from './testing/read-idea-over-http.ts'
 import {linkProblemOverHttp} from './testing/link-problem-over-http.ts'
 import {setScaleOverHttp} from './testing/set-scale-over-http.ts'
 import {KETTLE_ASSUMPTION} from './testing/kettle-assumption.ts'
@@ -33,24 +35,15 @@ afterEach(async () => {
   await app.close()
 })
 
-async function readIdea(ideaId: string): Promise<Idea> {
-  return ideaSchema.parse(
-    (
-      await app.inject({method: 'GET', url: `/api/ideas/${ideaId}`, cookies})
-    ).json()
-  )
+function readIdea(ideaId: string): Promise<Idea> {
+  return readIdeaOverHttp(app, cookies, ideaId)
 }
 
 function moveStage(
   idea: Pick<Idea, 'id' | 'version'>,
   stage: string
 ): Promise<LightMyRequestResponse> {
-  return app.inject({
-    method: 'PUT',
-    url: `/api/ideas/${idea.id}/stage`,
-    cookies,
-    payload: {stage, version: idea.version}
-  })
+  return moveStageOverHttp(app, cookies, idea, stage)
 }
 
 async function captureIdeaAssuming(text: string): Promise<{
