@@ -1,6 +1,7 @@
 import {Component, inject, signal} from '@angular/core'
 import {
   type AbstractControl,
+  FormArray,
   FormControl,
   FormGroup,
   ReactiveFormsModule,
@@ -21,12 +22,15 @@ import {coreStatementMaxLength} from '@alexandria/common/capture-idea-schema'
 import {ideaTypeSchema} from '@alexandria/common/idea-type-schema'
 import {QUESTION_TEXT_MAX_LENGTH} from '@alexandria/common/question-text-max-length'
 import type {IdeaType} from '@alexandria/common/idea-type-schema'
+import {IDEA_TYPE_HINTS} from '../../models/idea-type-hints'
 import {IDEA_TYPE_LABELS} from '../../models/idea-type-labels'
 import {IdeasService} from '../../services/ideas.service'
+import {EntryListComponent} from '../entry-list/entry-list.component'
 
 @Component({
   selector: 'alx-capture-idea',
   imports: [
+    EntryListComponent,
     MatButton,
     MatError,
     MatFormField,
@@ -37,12 +41,14 @@ import {IdeasService} from '../../services/ideas.service'
     MatRadioGroup,
     ReactiveFormsModule
   ],
-  templateUrl: './capture-idea.component.html'
+  templateUrl: './capture-idea.component.html',
+  styleUrl: './capture-idea.component.scss'
 })
 export class CaptureIdeaComponent {
   private readonly ideas = inject(IdeasService)
   protected readonly ideaTypes = ideaTypeSchema.options
   protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
+  protected readonly ideaTypeHints = IDEA_TYPE_HINTS
   protected readonly coreStatementLimit = coreStatementMaxLength
   protected readonly questionTextLimit = QUESTION_TEXT_MAX_LENGTH
   protected readonly assumptionTextLimit = ASSUMPTION_TEXT_MAX_LENGTH
@@ -59,14 +65,8 @@ export class CaptureIdeaComponent {
     ideaType: new FormControl<IdeaType | null>(null, (control) =>
       Validators.required(control)
     ),
-    questions: new FormControl('', {
-      nonNullable: true,
-      validators: [eachLineMaxLength(QUESTION_TEXT_MAX_LENGTH)]
-    }),
-    assumptions: new FormControl('', {
-      nonNullable: true,
-      validators: [eachLineMaxLength(ASSUMPTION_TEXT_MAX_LENGTH)]
-    })
+    questions: new FormArray<FormControl<string>>([]),
+    assumptions: new FormArray<FormControl<string>>([])
   })
 
   protected async capture(): Promise<void> {
@@ -82,10 +82,12 @@ export class CaptureIdeaComponent {
         coreStatement: coreStatement.trim(),
         ideaType,
         problemIds: [],
-        questions: splitLines(questions),
-        assumptions: splitLines(assumptions)
+        questions: withoutBlanks(questions),
+        assumptions: withoutBlanks(assumptions)
       })
       this.form.reset()
+      this.form.controls.questions.clear()
+      this.form.controls.assumptions.clear()
     } catch {
       this.saveFailed.set(true)
     }
@@ -104,16 +106,6 @@ function trimmedMaxLength(max: number) {
       : null
 }
 
-function eachLineMaxLength(max: number) {
-  return (control: AbstractControl<string>): ValidationErrors | null =>
-    splitLines(control.value).some((line) => line.length > max)
-      ? {lineMaxLength: {requiredLength: max}}
-      : null
-}
-
-function splitLines(text: string): string[] {
-  return text
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => line !== '')
+function withoutBlanks(entries: string[]): string[] {
+  return entries.map((entry) => entry.trim()).filter((entry) => entry !== '')
 }

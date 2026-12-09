@@ -1,10 +1,13 @@
-<section aria-labelledby="capture-heading">
-  <h2 id="capture-heading">Capture an Idea</h2>
+<section aria-labelledby="capture-heading" class="alx-surface">
+  <div>
+    <p class="alx-eyebrow">New Spark</p>
+    <h2 id="capture-heading">Capture an Idea</h2>
+  </div>
   <form [formGroup]="form" (ngSubmit)="capture()">
     <mat-form-field>
       <mat-label>Core Statement</mat-label>
       <textarea matInput formControlName="coreStatement" rows="2"></textarea>
-      <mat-hint align="end">
+      <mat-hint align="end" class="count">
         {{ form.controls.coreStatement.value.length }} /
         {{ coreStatementLimit }}
       </mat-hint>
@@ -20,45 +23,56 @@
 
     <fieldset>
       <legend>Idea Type</legend>
-      <mat-radio-group formControlName="ideaType">
+      <mat-radio-group formControlName="ideaType" class="types">
         @for (ideaType of ideaTypes; track ideaType) {
-          <mat-radio-button [value]="ideaType">
-            {{ ideaTypeLabels[ideaType] }}
+          <mat-radio-button
+            [value]="ideaType"
+            [aria-label]="ideaTypeLabels[ideaType]"
+            [aria-describedby]="'idea-type-hint-' + ideaType"
+          >
+            <span class="type-label">{{ ideaTypeLabels[ideaType] }}</span>
+            <span class="type-hint" [id]="'idea-type-hint-' + ideaType">{{
+              ideaTypeHints[ideaType]
+            }}</span>
           </mat-radio-button>
         }
       </mat-radio-group>
       @if (form.controls.ideaType.invalid && form.controls.ideaType.touched) {
-        <p role="alert">Choose an Idea Type.</p>
+        <p role="alert" class="alx-error">Choose an Idea Type.</p>
       }
     </fieldset>
 
-    <mat-form-field>
-      <mat-label>Open Questions</mat-label>
-      <textarea matInput formControlName="questions" rows="2"></textarea>
-      <mat-hint>One per line, optional</mat-hint>
-      @if (form.controls.questions.hasError('lineMaxLength')) {
-        <mat-error
-          >Keep each Question to {{ questionTextLimit }} characters or
-          fewer.</mat-error
-        >
-      }
-    </mat-form-field>
+    <fieldset>
+      <legend>Open Questions <span class="optional">optional</span></legend>
+      <alx-entry-list
+        noun="Question"
+        article="a"
+        prefix="Q"
+        placeholder="What still needs an answer?"
+        [entries]="form.controls.questions"
+        [limit]="questionTextLimit"
+      />
+    </fieldset>
 
-    <mat-form-field>
-      <mat-label>Assumptions</mat-label>
-      <textarea matInput formControlName="assumptions" rows="2"></textarea>
-      <mat-hint>One per line, optional</mat-hint>
-      @if (form.controls.assumptions.hasError('lineMaxLength')) {
-        <mat-error
-          >Keep each Assumption to {{ assumptionTextLimit }} characters or
-          fewer.</mat-error
-        >
-      }
-    </mat-form-field>
+    <fieldset>
+      <legend>Assumptions <span class="optional">optional</span></legend>
+      <alx-entry-list
+        noun="Assumption"
+        article="an"
+        prefix="A"
+        placeholder="What are you taking for granted?"
+        [entries]="form.controls.assumptions"
+        [limit]="assumptionTextLimit"
+      />
+    </fieldset>
 
-    <button matButton="filled" type="submit">Capture</button>
-    @if (saveFailed()) {
-      <p role="alert">The Idea was not captured. Try again.</p>
-    }
+    <div class="alx-actions">
+      <button matButton="filled" type="submit" class="submit">Capture</button>
+      @if (saveFailed()) {
+        <p role="alert" class="alx-error">
+          The Idea was not captured. Try again.
+        </p>
+      }
+    </div>
   </form>
 </section>
