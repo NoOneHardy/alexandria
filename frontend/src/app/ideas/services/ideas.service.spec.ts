@@ -43,6 +43,17 @@ const ASKED_IDEA = {
   questions: [{id: QUESTION_ID, text: WHO_SHARES, blocking: true, answer: null}]
 }
 
+const KETTLE_ASSUMPTION = 'People tell the kettle how they take tea'
+const ASSUMPTION_ID = 'assumption-1'
+
+const ASSUMING_IDEA = {
+  ...SAVED_IDEA,
+  version: 2,
+  assumptions: [
+    {id: ASSUMPTION_ID, text: KETTLE_ASSUMPTION, state: 'untested', note: null}
+  ]
+}
+
 describe('IdeasService', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -247,6 +258,77 @@ describe('IdeasService', () => {
       value: {...ASKED_IDEA, version: 3}
     })
   })
+
+  it('adds an Assumption to the version of the Idea it read', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const adding = ideas.addAssumption(
+      {id: 'idea-1', version: 1},
+      KETTLE_ASSUMPTION
+    )
+    const request = TestBed.inject(HttpTestingController).expectOne({
+      method: 'POST',
+      url: '/api/ideas/idea-1/assumptions'
+    })
+    expect(request.request.body).toEqual({text: KETTLE_ASSUMPTION, version: 1})
+    flushResponse(request, ASSUMING_IDEA)
+
+    expect(await adding).toEqual({status: 'saved', value: ASSUMING_IDEA})
+  })
+
+  it.each([
+    {
+      change: 'rewrites the text of',
+      write: (ideas: IdeasService) =>
+        ideas.editAssumption(
+          ASSUMING_IDEA,
+          ASSUMPTION_ID,
+          'The kettle can learn how each person takes tea'
+        ),
+      url: `/api/ideas/idea-1/assumptions/${ASSUMPTION_ID}/text`,
+      body: {
+        text: 'The kettle can learn how each person takes tea',
+        version: 2
+      }
+    },
+    {
+      change: 'marks Refuted with a note',
+      write: (ideas: IdeasService) =>
+        ideas.setAssumptionState(ASSUMING_IDEA, ASSUMPTION_ID, {
+          state: 'refuted',
+          note: 'Nobody wanted to tell a kettle anything'
+        }),
+      url: `/api/ideas/idea-1/assumptions/${ASSUMPTION_ID}/state`,
+      body: {
+        state: 'refuted',
+        note: 'Nobody wanted to tell a kettle anything',
+        version: 2
+      }
+    },
+    {
+      change: 'marks Confirmed without a note',
+      write: (ideas: IdeasService) =>
+        ideas.setAssumptionState(ASSUMING_IDEA, ASSUMPTION_ID, {
+          state: 'confirmed'
+        }),
+      url: `/api/ideas/idea-1/assumptions/${ASSUMPTION_ID}/state`,
+      body: {state: 'confirmed', version: 2}
+    }
+  ])(
+    '$change an Assumption of the version it read',
+    async ({write, url, body}) => {
+      const ideas = TestBed.inject(IdeasService)
+      const writing = write(ideas)
+      const request = TestBed.inject(HttpTestingController).expectOne({
+        method: 'PUT',
+        url
+      })
+      expect(request.request.body).toEqual(body)
+      const changed = {...ASSUMING_IDEA, version: 3}
+      flushResponse(request, changed)
+
+      expect(await writing).toEqual({status: 'saved', value: changed})
+    }
+  )
 
   it('reports a link to a stale version as a conflict', async () => {
     const ideas = TestBed.inject(IdeasService)

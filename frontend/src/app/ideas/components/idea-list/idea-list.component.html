@@ -17,6 +17,9 @@
           {{ ideaTypeLabels[idea.ideaType] }} ·
           {{ idea.stage | stageLabel }}
         </p>
+        @if (idea | hasRefutedAssumption) {
+          <p>Warning: an Assumption is Refuted</p>
+        }
       </li>
     }
   </ul>

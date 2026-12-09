@@ -1,0 +1,121 @@
+<section aria-labelledby="assumptions-heading">
+  <h2 id="assumptions-heading">Assumptions</h2>
+  @if (assumptions().length === 0) {
+    <p>No Assumption is recorded yet.</p>
+  } @else {
+    <ul aria-labelledby="assumptions-heading">
+      @for (assumption of assumptions(); track assumption.id) {
+        <li>
+          @if (isEditing(assumption, 'text')) {
+            <form [formGroup]="textForm" (ngSubmit)="saveText(assumption)">
+              <mat-form-field>
+                <mat-label>Assumption</mat-label>
+                <textarea
+                  matInput
+                  alxAutofocus
+                  rows="2"
+                  formControlName="text"
+                ></textarea>
+                <mat-hint align="end">
+                  {{ textForm.controls.text.value.length }} / {{ textLimit }}
+                </mat-hint>
+                @if (
+                  textForm.controls.text.hasError('required') ||
+                  textForm.controls.text.hasError('pattern')
+                ) {
+                  <mat-error>Write what the Idea takes for granted.</mat-error>
+                }
+                @if (textForm.controls.text.hasError('maxlength')) {
+                  <mat-error
+                    >Keep it to {{ textLimit }} characters or fewer.</mat-error
+                  >
+                }
+              </mat-form-field>
+              <button matButton="filled" type="submit">Save Assumption</button>
+              <button matButton type="button" (click)="closeEditor()">
+                Cancel
+              </button>
+            </form>
+          } @else {
+            <p>{{ assumption.text }}</p>
+          }
+
+          @if (isEditing(assumption, 'state')) {
+            <form [formGroup]="stateForm" (ngSubmit)="saveState(assumption)">
+              <fieldset>
+                <legend>State</legend>
+                <mat-radio-group formControlName="state">
+                  @for (state of states; track state) {
+                    <mat-radio-button [value]="state">
+                      {{ stateLabels[state] }}
+                    </mat-radio-button>
+                  }
+                </mat-radio-group>
+              </fieldset>
+              <mat-form-field>
+                <mat-label>Note</mat-label>
+                <textarea matInput rows="3" formControlName="note"></textarea>
+                <mat-hint>What showed it, optional</mat-hint>
+                @if (stateForm.controls.note.hasError('maxlength')) {
+                  <mat-error
+                    >Keep it to {{ noteLimit }} characters or fewer.</mat-error
+                  >
+                }
+              </mat-form-field>
+              <button matButton="filled" type="submit">Save state</button>
+              <button matButton type="button" (click)="closeEditor()">
+                Cancel
+              </button>
+            </form>
+          } @else {
+            <p>State: {{ stateLabels[assumption.state] }}</p>
+            @if (assumption.note !== null) {
+              <p>Note: {{ assumption.note }}</p>
+            }
+          }
+
+          @if (!isEditing(assumption)) {
+            <button
+              matButton
+              type="button"
+              [id]="buttonId(assumption.id, 'state')"
+              [attr.aria-label]="'Mark ' + assumption.text"
+              (click)="openEditor(assumption, 'state')"
+            >
+              Mark
+            </button>
+            <button
+              matButton
+              type="button"
+              [id]="buttonId(assumption.id, 'text')"
+              [attr.aria-label]="'Edit ' + assumption.text"
+              (click)="openEditor(assumption, 'text')"
+            >
+              Edit
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  <form [formGroup]="newAssumptionForm" (ngSubmit)="add()">
+    <mat-form-field>
+      <mat-label>New Assumption</mat-label>
+      <textarea matInput formControlName="text" rows="2"></textarea>
+      <mat-hint align="end">
+        {{ newAssumptionForm.controls.text.value.length }} / {{ textLimit }}
+      </mat-hint>
+      @if (
+        newAssumptionForm.controls.text.hasError('required') ||
+        newAssumptionForm.controls.text.hasError('pattern')
+      ) {
+        <mat-error>Write what the Idea takes for granted.</mat-error>
+      }
+      @if (newAssumptionForm.controls.text.hasError('maxlength')) {
+        <mat-error>Keep it to {{ textLimit }} characters or fewer.</mat-error>
+      }
+    </mat-form-field>
+    <button matButton="filled" type="submit">Add Assumption</button>
+  </form>
+</section>
