@@ -80,7 +80,7 @@ export function buildApp(
   void app.register(ideasRoutes, {ideas})
   void app.register(oauthRoutes, {authorizationServer})
   void app.register(connectRoutes, {authorizationServer})
-  void app.register(mcpRoutes, {authorizationServer})
+  void app.register(mcpRoutes, {authorizationServer, ideas})
   if (config.AUTH_PROVIDER === 'fake') void app.register(fakeLoginPageRoutes)
   return app
 }

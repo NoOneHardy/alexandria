@@ -19,6 +19,7 @@ import {
   InvalidAccessTokenError,
   MCP_SCOPE
 } from '../../auth/index.ts'
+import type {Ideas} from '../../ideas/index.ts'
 import type {AgentActor} from '../../shared/models/agent-actor.ts'
 import {buildMcpServer} from '../build-mcp-server.ts'
 
@@ -30,7 +31,8 @@ const agentActorSchema = z.object({
 
 export const mcpRoutes: FastifyPluginCallback<{
   authorizationServer: AuthorizationServer
-}> = (app, {authorizationServer}, done) => {
+  ideas: Ideas
+}> = (app, {authorizationServer, ideas}, done) => {
   const resourceMetadataUrl = getOAuthProtectedResourceMetadataUrl(
     new URL(authorizationServer.protectedResourceMetadata.resource)
   )
@@ -56,7 +58,7 @@ export const mcpRoutes: FastifyPluginCallback<{
   }
 
   const handler = createMcpHandler(({authInfo}) =>
-    buildMcpServer(readAgentActor(authInfo))
+    buildMcpServer(readAgentActor(authInfo), ideas)
   )
   const serveMcpRequest = toNodeHandler(handler)
   app.addHook('onClose', async () => {
