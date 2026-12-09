@@ -1,0 +1,18 @@
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <mat-form-field>
+    <mat-label>Problem statement</mat-label>
+    <textarea matInput formControlName="statement" rows="2"></textarea>
+    <mat-hint align="end">
+      {{ form.controls.statement.value.length }} / {{ statementLimit }}
+    </mat-hint>
+    @if (form.controls.statement.hasError('pattern')) {
+      <mat-error>Write what the Problem is.</mat-error>
+    }
+    @if (form.controls.statement.hasError('maxlength')) {
+      <mat-error
+        >Keep it to {{ statementLimit }} characters or fewer.</mat-error
+      >
+    }
+  </mat-form-field>
+  <button matButton="filled" type="submit">{{ submitLabel() }}</button>
+</form>

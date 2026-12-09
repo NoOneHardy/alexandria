@@ -30,24 +30,11 @@
 
     <section aria-labelledby="rewrite-heading">
       <h2 id="rewrite-heading">Rewrite the statement</h2>
-      <form [formGroup]="form" (ngSubmit)="rewrite(problem)">
-        <mat-form-field>
-          <mat-label>Problem statement</mat-label>
-          <textarea matInput formControlName="statement" rows="2"></textarea>
-          <mat-hint align="end">
-            {{ form.controls.statement.value.length }} / {{ statementLimit }}
-          </mat-hint>
-          @if (form.controls.statement.hasError('pattern')) {
-            <mat-error>Write what the Problem is.</mat-error>
-          }
-          @if (form.controls.statement.hasError('maxlength')) {
-            <mat-error
-              >Keep it to {{ statementLimit }} characters or fewer.</mat-error
-            >
-          }
-        </mat-form-field>
-        <button matButton="filled" type="submit">Save statement</button>
-      </form>
+      <alx-problem-statement-form
+        submitLabel="Save statement"
+        [statement]="problem.statement"
+        (submitted)="rewrite(problem, $event)"
+      />
     </section>
 
     <section aria-labelledby="linked-ideas-heading">
