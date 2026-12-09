@@ -91,6 +91,7 @@ Mechanical rules live only in tool config and are not repeated here: `tsconfig` 
 - Build backend features test-first. On the frontend, test first where the code holds real logic.
 - Frontend unit tests cover class logic only (signals, computed state, services). Rendering, what the user sees and can do, is tested in the Playwright suite.
 - Use Playwright for the key end-to-end flows and for the rendering behaviour the frontend unit tests leave out, not for every screen.
+- A Playwright locator that finds an element by its text (a role name, `getByText`, `getByLabel`) matches exactly with `exact: true`. Match part of the text only when the text is huge, such as a long Idea description.
 - There is no coverage threshold. A test exists to pin down behaviour, not to raise a number.
 - A spec sits beside the file it tests and is named after it with `.spec.ts` chained on (`me.routes.spec.ts`). A file needs no spec of its own when its behaviour is covered through a public interface.
 - A spec that covers a flow across several files is named after the flow (`oauth-flow.spec.ts`) and sits at the root of the feature it exercises.
