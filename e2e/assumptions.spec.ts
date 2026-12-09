@@ -2,10 +2,10 @@ import {expect, test} from '@playwright/test'
 import {logInThroughFake} from './log-in.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
+import {NOBODY_TELLS} from './nobody-tells.ts'
 
 const REFUTED_WARNING = 'Warning: an Assumption is Refuted'
 const DETAIL_WARNING = `${REFUTED_WARNING}, so this Idea may need rethinking.`
-const NOBODY_TELLS = 'Nobody in the flat wanted to tell a kettle anything'
 
 test('a person adds an Assumption, refutes it with a note, sees the warning, rewords and confirms it', async ({
   page
