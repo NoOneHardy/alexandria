@@ -1,4 +1,13 @@
-import {Component, input, output, signal} from '@angular/core'
+import {DOCUMENT} from '@angular/common'
+import {
+  Component,
+  Injector,
+  afterNextRender,
+  inject,
+  input,
+  output,
+  signal
+} from '@angular/core'
 import {
   FormControl,
   FormGroup,
@@ -60,11 +69,13 @@ export class IdeaQuestionsComponent {
   readonly blockingChanged = output<Pick<Question, 'id' | 'blocking'>>()
   protected readonly textLimit = QUESTION_TEXT_MAX_LENGTH
   protected readonly answerLimit = QUESTION_ANSWER_MAX_LENGTH
-  protected readonly editing = signal<{
+  private readonly editing = signal<{
     questionId: string
     part: QuestionPart
   } | null>(null)
-  protected readonly returnFocusTo = signal<string | null>(null)
+  private readonly document = inject(DOCUMENT)
+  private readonly injector = inject(Injector)
+  private unsavedBlockingBox: MatCheckbox | null = null
   protected readonly newQuestionForm = new FormGroup({
     text: createDraftControl(this.textLimit),
     blocking: new FormControl(false, {nonNullable: true})
@@ -78,11 +89,23 @@ export class IdeaQuestionsComponent {
     this.newQuestionForm.reset()
   }
 
+  // A refused change leaves the questions input as it was, so the binding
+  // never resets the box the person ticked.
+  undoBlockingChange(): void {
+    if (this.unsavedBlockingBox === null) return
+    this.unsavedBlockingBox.checked = !this.unsavedBlockingBox.checked
+    this.unsavedBlockingBox = null
+  }
+
   closeEditor(): void {
     const editing = this.editing()
     if (editing === null) return
-    this.returnFocusTo.set(`${editing.questionId}-${editing.part}`)
     this.editing.set(null)
+    this.focusAfterRender(editing.questionId, editing.part)
+  }
+
+  protected buttonId(questionId: string, part: QuestionPart): string {
+    return `question-${questionId}-${part}`
   }
 
   protected isEditing(question: Question, part: QuestionPart): boolean {
@@ -94,8 +117,22 @@ export class IdeaQuestionsComponent {
     this.draftForms[part].reset({
       draft: part === 'text' ? question.text : (question.answer ?? '')
     })
-    this.returnFocusTo.set(null)
     this.editing.set({questionId: question.id, part})
+  }
+
+  // The Reopen button disappears with the answer, so focus moves on to the
+  // Answer button that stays.
+  protected reopen(question: Question): void {
+    this.reopened.emit(question.id)
+    this.focusAfterRender(question.id, 'answer')
+  }
+
+  private focusAfterRender(questionId: string, part: QuestionPart): void {
+    afterNextRender(
+      () =>
+        this.document.getElementById(this.buttonId(questionId, part))?.focus(),
+      {injector: this.injector}
+    )
   }
 
   protected add(): void {
@@ -119,6 +156,7 @@ export class IdeaQuestionsComponent {
   }
 
   protected changeBlocking(question: Question, change: MatCheckboxChange) {
+    this.unsavedBlockingBox = change.source
     this.blockingChanged.emit({id: question.id, blocking: change.checked})
   }
 }

@@ -96,7 +96,7 @@
             <button
               matButton
               type="button"
-              [alxAutofocus]="returnFocusTo() === question.id + '-answer'"
+              [id]="buttonId(question.id, 'answer')"
               [attr.aria-label]="
                 (question.answer === null
                   ? 'Answer '
@@ -111,7 +111,7 @@
                 matButton
                 type="button"
                 [attr.aria-label]="'Reopen ' + question.text"
-                (click)="reopened.emit(question.id)"
+                (click)="reopen(question)"
               >
                 Reopen
               </button>
@@ -119,7 +119,7 @@
             <button
               matButton
               type="button"
-              [alxAutofocus]="returnFocusTo() === question.id + '-text'"
+              [id]="buttonId(question.id, 'text')"
               [attr.aria-label]="'Edit ' + question.text"
               (click)="openEditor(question, 'text')"
             >

@@ -70,6 +70,9 @@ test('a person asks a Blocking Question, answers, revises, reopens and rewords i
     .getByRole('button', {name: `Reopen ${question}`, exact: true})
     .click()
   await expect(questions.getByText('Open', {exact: true})).toBeVisible()
+  await expect(
+    page.getByRole('button', {name: `Answer ${question}`, exact: true})
+  ).toBeFocused()
 
   await page
     .getByRole('button', {name: `Edit ${question}`, exact: true})

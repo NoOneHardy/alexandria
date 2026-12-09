@@ -157,7 +157,13 @@ export class IdeaDetailComponent {
     idea: Idea,
     {id, blocking}: Pick<Question, 'id' | 'blocking'>
   ): Promise<void> {
-    await this.save(() => this.ideas.setQuestionBlocking(idea, id, blocking))
+    if (
+      !(await this.save(() =>
+        this.ideas.setQuestionBlocking(idea, id, blocking)
+      ))
+    ) {
+      this.questionsPanel()?.undoBlockingChange()
+    }
   }
 
   private async save(
