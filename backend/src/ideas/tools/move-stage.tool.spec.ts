@@ -4,6 +4,7 @@ import type {FastifyInstance} from 'fastify'
 import {afterEach, describe, expect, it} from 'vitest'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
+import {buildContribution} from '../testing/build-contribution.ts'
 import {saveIdeaAndProblemOverMcp} from '../testing/save-idea-and-problem-over-mcp.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
 import {KETTLE_PROBLEM} from '../../problems/testing/kettle-problem.ts'
@@ -38,15 +39,14 @@ describe('move_stage', () => {
     expect(result.isError).not.toBe(true)
     const explored = ideaSchema.parse(result.structuredContent)
     expect(explored.stage).toBe('explored')
-    expect(explored.contributions.at(-1)).toEqual({
-      kind: 'stage-changed',
-      body: 'explored',
-      questionId: null,
-      assumptionId: null,
-      note: null,
-      accountId: account.id,
-      agentClientId: client.client_id
-    })
+    expect(explored.contributions.at(-1)).toEqual(
+      buildContribution({
+        kind: 'stage-changed',
+        body: 'explored',
+        accountId: account.id,
+        agentClientId: client.client_id
+      })
+    )
     await mcp.close()
   })
 

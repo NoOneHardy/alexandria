@@ -5,6 +5,7 @@ import type {FastifyInstance} from 'fastify'
 import {afterEach, describe, expect, it} from 'vitest'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
+import {buildContribution} from '../testing/build-contribution.ts'
 import {KETTLE_ASSUMPTION} from '../testing/kettle-assumption.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
 import {KETTLE_PROBLEM} from '../../problems/testing/kettle-problem.ts'
@@ -63,15 +64,12 @@ describe('save_idea', () => {
     })
 
     expect(ideaSchema.parse(result.structuredContent).contributions).toEqual([
-      {
+      buildContribution({
         kind: 'captured',
         body: RAIN_STATEMENT,
-        questionId: null,
-        assumptionId: null,
-        note: null,
         accountId: account.id,
         agentClientId: client.client_id
-      }
+      })
     ])
     await mcp.close()
   })

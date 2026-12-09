@@ -4,6 +4,7 @@ import type {FastifyInstance} from 'fastify'
 import {afterEach, describe, expect, it} from 'vitest'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
+import {buildContribution} from '../testing/build-contribution.ts'
 import {saveIdeaAndProblemOverMcp} from '../testing/save-idea-and-problem-over-mcp.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
 import {KETTLE_PROBLEM} from '../../problems/testing/kettle-problem.ts'
@@ -37,15 +38,14 @@ describe('link_problem', () => {
       version: 2,
       problems: [{id: problem.id, statement: KETTLE_PROBLEM}]
     })
-    expect(linked.contributions.at(-1)).toEqual({
-      kind: 'problem-linked',
-      body: KETTLE_PROBLEM,
-      questionId: null,
-      assumptionId: null,
-      note: null,
-      accountId: account.id,
-      agentClientId: client.client_id
-    })
+    expect(linked.contributions.at(-1)).toEqual(
+      buildContribution({
+        kind: 'problem-linked',
+        body: KETTLE_PROBLEM,
+        accountId: account.id,
+        agentClientId: client.client_id
+      })
+    )
     await mcp.close()
   })
 

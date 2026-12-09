@@ -4,6 +4,7 @@ import type {FastifyInstance} from 'fastify'
 import {afterEach, describe, expect, it} from 'vitest'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
+import {buildContribution} from '../testing/build-contribution.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
 
 let app: FastifyInstance
@@ -36,15 +37,14 @@ describe('set_scale', () => {
     expect(result.isError).not.toBe(true)
     const large = ideaSchema.parse(result.structuredContent)
     expect(large.scale).toBe('large')
-    expect(large.contributions.at(-1)).toEqual({
-      kind: 'scale-set',
-      body: 'large',
-      questionId: null,
-      assumptionId: null,
-      note: null,
-      accountId: account.id,
-      agentClientId: client.client_id
-    })
+    expect(large.contributions.at(-1)).toEqual(
+      buildContribution({
+        kind: 'scale-set',
+        body: 'large',
+        accountId: account.id,
+        agentClientId: client.client_id
+      })
+    )
     await mcp.close()
   })
 

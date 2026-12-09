@@ -6,6 +6,7 @@ import {afterEach, beforeEach, describe, expect, it} from 'vitest'
 import {buildTestApp} from '../app/testing/build-test-app.ts'
 import {logInThroughFake} from '../auth/testing/log-in-through-fake.ts'
 import {readSessionCookie} from '../auth/testing/read-session-cookie.ts'
+import {buildContribution} from './testing/build-contribution.ts'
 import {captureIdeaOverHttp} from './testing/capture-idea-over-http.ts'
 import {readIdeaOverHttp} from './testing/read-idea-over-http.ts'
 import {setScaleOverHttp} from './testing/set-scale-over-http.ts'
@@ -48,15 +49,9 @@ describe('PUT /api/ideas/:ideaId/scale', () => {
     expect(response.statusCode).toBe(200)
     const small = ideaSchema.parse(response.json())
     expect(small).toMatchObject({scale: 'small', version: 2})
-    expect(small.contributions.at(-1)).toEqual({
-      kind: 'scale-set',
-      body: 'small',
-      questionId: null,
-      assumptionId: null,
-      note: null,
-      accountId: me.id,
-      agentClientId: null
-    })
+    expect(small.contributions.at(-1)).toEqual(
+      buildContribution({kind: 'scale-set', body: 'small', accountId: me.id})
+    )
   })
 
   it('changes the Scale and records each change', async () => {
