@@ -1,9 +1,12 @@
 import type {ProblemDetails} from '@alexandria/common/problem-details-schema'
+import type {StageMoveRefused} from '@alexandria/common/stage-move-refused-schema'
 import type {FastifyInstance} from 'fastify'
 import {ZodError} from 'zod'
 import {
   IdeaNotFoundError,
+  IdeaOutsideLifecycleError,
   IdeaVersionConflictError,
+  StageRequirementsMissingError,
   UnknownProblemIdsError
 } from '../ideas/index.ts'
 import {
@@ -29,7 +32,13 @@ export function registerProblemDetails(app: FastifyInstance): void {
   })
 }
 
-function mapErrorToProblem(error: unknown): ProblemDetails {
+function mapErrorToProblem(error: unknown): ProblemDetails | StageMoveRefused {
+  if (error instanceof StageRequirementsMissingError) {
+    return {
+      ...createProblem(409, 'Stage requirements missing', error.message),
+      missingRequirements: error.missingRequirements
+    }
+  }
   if (error instanceof NotLoggedInError)
     return createProblem(401, 'Not logged in')
   if (error instanceof LoginStateInvalidError) {
@@ -43,6 +52,9 @@ function mapErrorToProblem(error: unknown): ProblemDetails {
     error instanceof ProblemVersionConflictError
   ) {
     return createProblem(409, 'Version conflict', error.message)
+  }
+  if (error instanceof IdeaOutsideLifecycleError) {
+    return createProblem(409, 'Idea outside the Lifecycle', error.message)
   }
   if (error instanceof IdeaNotFoundError) {
     return createProblem(404, 'Idea not found', error.message)

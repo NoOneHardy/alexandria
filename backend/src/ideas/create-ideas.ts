@@ -1,6 +1,10 @@
 import {randomUUID} from 'node:crypto'
 import type {Contribution} from '@alexandria/common/contribution-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
+import {
+  type LifecycleStage,
+  lifecycleStageSchema
+} from '@alexandria/common/lifecycle-stage-schema'
 import {and, eq, inArray, sql} from 'drizzle-orm'
 import type {Database} from '../db/models/database.ts'
 import type {Problem} from '@alexandria/common/problem-schema'
@@ -8,7 +12,10 @@ import {ProblemNotFoundError, type Problems} from '../problems/index.ts'
 import type {Actor} from '../shared/models/actor.ts'
 import {IdeaNotFoundError} from './errors/idea-not-found.error.ts'
 import {IdeaVersionConflictError} from './errors/idea-version-conflict.error.ts'
+import {IdeaOutsideLifecycleError} from './errors/idea-outside-lifecycle.error.ts'
+import {StageRequirementsMissingError} from './errors/stage-requirements-missing.error.ts'
 import {UnknownProblemIdsError} from './errors/unknown-problem-ids.error.ts'
+import {listMissingRequirements} from './list-missing-requirements.ts'
 import type {Ideas} from './models/ideas.ts'
 import {contributions as contributionsTable} from './tables/contributions.table.ts'
 import {ideaProblems as ideaProblemsTable} from './tables/idea-problems.table.ts'
@@ -16,6 +23,14 @@ import {ideas as ideasTable} from './tables/ideas.table.ts'
 
 type IdeaRow = typeof ideasTable.$inferSelect
 type ContributionDraft = Pick<Contribution, 'kind' | 'body'>
+
+const stages = lifecycleStageSchema.options
+
+// The stage whose requirements an Idea reports: the next one, or its own at
+// the end of the Lifecycle, so a requirement lost there still shows.
+function findGateStage(stage: LifecycleStage): LifecycleStage {
+  return stages[stages.indexOf(stage) + 1] ?? stage
+}
 
 export function createIdeas(db: Database, problems: Problems): Ideas {
   function findContributions(ideaId: string): Contribution[] {
@@ -57,9 +72,16 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
   }
 
   function assembleIdea(row: IdeaRow): Idea {
+    const linkedProblems = findLinkedProblems(row.id)
     return {
       ...row,
-      problems: findLinkedProblems(row.id),
+      missingRequirements:
+        row.stage === null
+          ? []
+          : listMissingRequirements(findGateStage(row.stage), {
+              problemCount: linkedProblems.length
+            }),
+      problems: linkedProblems,
       contributions: findContributions(row.id)
     }
   }
@@ -106,13 +128,12 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     actor: Actor,
     ideaId: string,
     version: number,
-    applyChange: () => ContributionDraft[]
+    applyChange: (current: IdeaRow) => ContributionDraft[]
   ): Idea {
     return db.transaction(() => {
-      if (findIdeaRow(ideaId).version !== version) {
-        throw new IdeaVersionConflictError()
-      }
-      const drafts = applyChange()
+      const current = findIdeaRow(ideaId)
+      if (current.version !== version) throw new IdeaVersionConflictError()
+      const drafts = applyChange(current)
       if (drafts.length > 0) {
         db.update(ideasTable)
           .set({version: version + 1})
@@ -204,6 +225,23 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         if (linked === undefined) return []
         db.delete(ideaProblemsTable).where(matchesLink(ideaId, problemId)).run()
         return [{kind: 'problem-unlinked', body: linked.statement}]
+      })
+    },
+    moveStage(actor, {ideaId, stage, version}) {
+      return changeIdea(actor, ideaId, version, (current) => {
+        if (current.stage === null) throw new IdeaOutsideLifecycleError(ideaId)
+        if (current.stage === stage) return []
+        const missingRequirements = listMissingRequirements(stage, {
+          problemCount: findLinkedProblems(ideaId).length
+        })
+        if (missingRequirements.length > 0) {
+          throw new StageRequirementsMissingError(stage, missingRequirements)
+        }
+        db.update(ideasTable)
+          .set({stage})
+          .where(eq(ideasTable.id, ideaId))
+          .run()
+        return [{kind: 'stage-changed', body: stage}]
       })
     }
   }

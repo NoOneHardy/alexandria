@@ -4,6 +4,7 @@ import {
   getIdeaTool,
   type Ideas,
   linkProblemTool,
+  moveStageTool,
   saveIdeaTool,
   unlinkProblemTool
 } from '../ideas/index.ts'
@@ -24,6 +25,7 @@ export function buildMcpServer(
   getIdeaTool(server, ideas)
   linkProblemTool(server, actor, ideas)
   unlinkProblemTool(server, actor, ideas)
+  moveStageTool(server, actor, ideas)
   createProblemTool(server, problems)
   listProblemsTool(server, problems)
   return server
