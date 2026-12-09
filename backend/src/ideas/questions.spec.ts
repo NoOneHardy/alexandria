@@ -10,12 +10,12 @@ import {readSessionCookie} from '../auth/testing/read-session-cookie.ts'
 import {addQuestionOverHttp} from './testing/add-question-over-http.ts'
 import {answerQuestionOverHttp} from './testing/answer-question-over-http.ts'
 import {captureIdeaOverHttp} from './testing/capture-idea-over-http.ts'
+import {KETTLE_STATEMENT} from './testing/kettle-statement.ts'
+import {WHO_SHARES} from './testing/who-shares.ts'
+import {WHO_SHARES_AT_HOME} from './testing/who-shares-at-home.ts'
+import {HOW_HOT} from './testing/how-hot.ts'
+import {EVERYONE} from './testing/everyone.ts'
 
-const KETTLE_STATEMENT = 'A kettle that remembers how each person takes tea'
-const WHO_SHARES = 'Who shares a kettle?'
-const WHO_SHARES_AT_HOME = 'Who shares a kettle at home?'
-const HOW_HOT = 'How hot is too hot?'
-const EVERYONE = 'Everyone in a shared flat'
 const ONLY_FLATMATES = 'Only the flatmates who drink tea'
 
 let app: FastifyInstance

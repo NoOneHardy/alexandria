@@ -6,6 +6,8 @@ import type {FastifyInstance} from 'fastify'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {logInThroughFake} from '../../auth/testing/log-in-through-fake.ts'
 import {readSessionCookie} from '../../auth/testing/read-session-cookie.ts'
+import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
+import {WHO_SHARES} from '../testing/who-shares.ts'
 
 describe('POST /api/ideas', () => {
   let app: FastifyInstance
@@ -30,14 +32,14 @@ describe('POST /api/ideas', () => {
       url: '/api/ideas',
       cookies,
       payload: {
-        coreStatement: 'A kettle that remembers how each person takes tea',
+        coreStatement: KETTLE_STATEMENT,
         ideaType: 'software'
       }
     })
 
     expect(response.statusCode).toBe(201)
     expect(ideaSchema.parse(response.json())).toMatchObject({
-      coreStatement: 'A kettle that remembers how each person takes tea',
+      coreStatement: KETTLE_STATEMENT,
       ideaType: 'software',
       stage: 'spark',
       version: 1
@@ -127,7 +129,7 @@ describe('GET /api/ideas', () => {
       url: '/api/ideas',
       cookies,
       payload: {
-        coreStatement: 'A kettle that remembers how each person takes tea',
+        coreStatement: KETTLE_STATEMENT,
         ideaType: 'software'
       }
     })
@@ -141,11 +143,11 @@ describe('GET /api/ideas', () => {
     expect(response.statusCode).toBe(200)
     expect(ideaSchema.array().parse(response.json())).toMatchObject([
       {
-        coreStatement: 'A kettle that remembers how each person takes tea',
+        coreStatement: KETTLE_STATEMENT,
         contributions: [
           {
             kind: 'captured',
-            body: 'A kettle that remembers how each person takes tea',
+            body: KETTLE_STATEMENT,
             accountId: me.id,
             agentClientId: null
           }
@@ -173,9 +175,9 @@ describe('POST /api/ideas with Questions and Assumptions', () => {
       url: '/api/ideas',
       cookies,
       payload: {
-        coreStatement: 'A kettle that remembers how each person takes tea',
+        coreStatement: KETTLE_STATEMENT,
         ideaType: 'software',
-        questions: ['Who shares a kettle?'],
+        questions: [WHO_SHARES],
         assumptions: ['People tell the kettle how they take tea']
       }
     })
@@ -183,13 +185,13 @@ describe('POST /api/ideas with Questions and Assumptions', () => {
     expect(response.statusCode).toBe(201)
     const idea = ideaSchema.parse(response.json())
     expect(idea.questions).toMatchObject([
-      {text: 'Who shares a kettle?', blocking: false, answer: null}
+      {text: WHO_SHARES, blocking: false, answer: null}
     ])
     expect(idea.contributions).toMatchObject([
       {kind: 'captured'},
       {
         kind: 'question-added',
-        body: 'Who shares a kettle?',
+        body: WHO_SHARES,
         questionId: idea.questions[0]?.id
       },
       {kind: 'assumption', body: 'People tell the kettle how they take tea'}

@@ -1,13 +1,16 @@
 import {expect, test} from '@playwright/test'
 import {logInThroughFake} from './log-in.ts'
 import {randomSuffix} from './random-suffix.ts'
+import {KETTLE_STATEMENT} from './kettle-statement.ts'
+import {WHO_SHARES} from './who-shares.ts'
+import {EVERYONE} from './everyone.ts'
 
 test('a person asks a Blocking Question, answers, revises, reopens and rewords it', async ({
   page
 }) => {
   const run = randomSuffix()
-  const idea = `A kettle that remembers how each person takes tea ${run}`
-  const question = `Who shares a kettle? ${run}`
+  const idea = `${KETTLE_STATEMENT} ${run}`
+  const question = `${WHO_SHARES} ${run}`
   const reworded = `Who shares a kettle at home? ${run}`
   await page.goto('/login')
   await logInThroughFake(page)
@@ -38,10 +41,10 @@ test('a person asks a Blocking Question, answers, revises, reopens and rewords i
     .getByRole('button', {name: `Answer ${question}`, exact: true})
     .click()
   await expect(page.getByLabel('Answer', {exact: true})).toBeFocused()
-  await page.keyboard.type('Everyone in a shared flat')
+  await page.keyboard.type(EVERYONE)
   await page.getByRole('button', {name: 'Save answer', exact: true}).click()
   await expect(
-    questions.getByText('Answer: Everyone in a shared flat', {exact: true})
+    questions.getByText(`Answer: ${EVERYONE}`, {exact: true})
   ).toBeVisible()
   await expect(
     page.getByRole('button', {

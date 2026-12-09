@@ -9,10 +9,9 @@ import {readSessionCookie} from '../../auth/testing/read-session-cookie.ts'
 import {captureIdeaOverHttp} from '../../ideas/testing/capture-idea-over-http.ts'
 import {linkProblemOverHttp} from '../../ideas/testing/link-problem-over-http.ts'
 import {createProblemOverHttp} from '../testing/create-problem-over-http.ts'
-
-const NOISY_KITCHEN = 'Kitchens get loud when everyone makes tea at once'
-const COLD_TEA = 'Tea goes cold before anyone drinks it'
-const KETTLE_STATEMENT = 'A kettle that remembers how each person takes tea'
+import {KETTLE_STATEMENT} from '../../ideas/testing/kettle-statement.ts'
+import {COLD_TEA} from '../testing/cold-tea.ts'
+import {NOISY_KITCHEN} from '../testing/noisy-kitchen.ts'
 
 let app: FastifyInstance
 let cookies: Record<string, string>

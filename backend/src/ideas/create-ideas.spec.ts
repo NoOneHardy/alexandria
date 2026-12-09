@@ -8,6 +8,9 @@ import {createProblems} from '../problems/index.ts'
 import type {Actor} from '../shared/models/actor.ts'
 import {createIdeas} from './create-ideas.ts'
 import type {Ideas} from './models/ideas.ts'
+import {KETTLE_STATEMENT} from './testing/kettle-statement.ts'
+import {WHO_SHARES} from './testing/who-shares.ts'
+import {HOW_HOT} from './testing/how-hot.ts'
 
 let db: Database
 let ideas: Ideas
@@ -36,7 +39,7 @@ afterEach(() => {
 
 function buildCapture(overrides: Partial<CaptureIdea> = {}): CaptureIdea {
   return {
-    coreStatement: 'A kettle that remembers how each person takes tea',
+    coreStatement: KETTLE_STATEMENT,
     ideaType: 'software',
     problemIds: [],
     questions: [],
@@ -76,7 +79,7 @@ describe('capturing an Idea', () => {
     expect(idea.contributions).toEqual([
       {
         kind: 'captured',
-        body: 'A kettle that remembers how each person takes tea',
+        body: KETTLE_STATEMENT,
         questionId: null,
         accountId: person.accountId,
         agentClientId: null
@@ -88,7 +91,7 @@ describe('capturing an Idea', () => {
     const idea = ideas.capture(
       person,
       buildCapture({
-        questions: ['Who shares a kettle?', 'How hot is too hot?'],
+        questions: [WHO_SHARES, HOW_HOT],
         assumptions: ['People tell the kettle how they take tea']
       })
     )
@@ -96,10 +99,10 @@ describe('capturing an Idea', () => {
     expect(idea.contributions.map(({kind, body}) => ({kind, body}))).toEqual([
       {
         kind: 'captured',
-        body: 'A kettle that remembers how each person takes tea'
+        body: KETTLE_STATEMENT
       },
-      {kind: 'question-added', body: 'Who shares a kettle?'},
-      {kind: 'question-added', body: 'How hot is too hot?'},
+      {kind: 'question-added', body: WHO_SHARES},
+      {kind: 'question-added', body: HOW_HOT},
       {kind: 'assumption', body: 'People tell the kettle how they take tea'}
     ])
   })
@@ -112,7 +115,7 @@ describe('capturing an Idea', () => {
 
     const idea = ideas.capture(
       agentActor,
-      buildCapture({questions: ['Who shares a kettle?']})
+      buildCapture({questions: [WHO_SHARES]})
     )
 
     expect(idea.contributions).toMatchObject([
@@ -137,7 +140,7 @@ describe('listing Ideas', () => {
   it('lists each captured Idea as it was captured, with only its own Contributions', () => {
     const kettle = ideas.capture(
       person,
-      buildCapture({questions: ['Who shares a kettle?']})
+      buildCapture({questions: [WHO_SHARES]})
     )
     const rain = ideas.capture(
       person,
