@@ -1,0 +1,13 @@
+# Code review
+
+How a code review runs in this repo, on top of the `code-review` skill.
+
+1. Run the Standards and Spec reviews as fresh subagents in parallel. The agent that wrote the code does not review its own diff, however short: the author leans toward its own code, and a fresh context reads the diff neutrally.
+2. As each report comes back, save it verbatim to the session scratchpad (`review-standards.md`, `review-spec.md`). A saved report outlasts a context compaction; one held only in the conversation does not.
+3. Number every finding in both reports. Settle each one on its own, even when two look alike:
+   - **fixed**: name the commit;
+   - **refuted**: give the evidence, such as the test name and file that already covers it;
+   - **deferred**: say where it goes, such as an issue or a sibling ticket.
+4. The final report lists every numbered finding with its outcome.
+
+The review is done when every finding in the saved reports has an outcome in the final report.
