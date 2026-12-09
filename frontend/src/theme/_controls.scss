@@ -1,0 +1,80 @@
+@use '@angular/material' as mat;
+
+// Checkboxes and radio buttons stay Material components; these rules give
+// them the canvas's gradient and glow. Material's own DOM classes are styled
+// here only, never from a component.
+@mixin root {
+  @include mat.checkbox-overrides(
+    (
+      selected-icon-color: var(--mat-sys-primary),
+      selected-hover-icon-color: var(--mat-sys-primary),
+      selected-focus-icon-color: var(--mat-sys-primary),
+      unselected-icon-color: var(--mat-sys-on-surface-variant),
+      unselected-hover-icon-color: var(--mat-sys-primary),
+      selected-checkmark-color: var(--mat-sys-on-primary),
+      label-text-color: var(--mat-sys-on-surface)
+    )
+  );
+  @include mat.radio-overrides(
+    (
+      selected-icon-color: var(--mat-sys-primary),
+      selected-hover-icon-color: var(--mat-sys-primary),
+      selected-focus-icon-color: var(--mat-sys-primary),
+      unselected-icon-color: var(--mat-sys-on-surface-variant),
+      unselected-hover-icon-color: var(--mat-sys-primary),
+      label-text-color: var(--mat-sys-on-surface)
+    )
+  );
+}
+
+@mixin rules {
+  .mat-mdc-checkbox .mdc-checkbox__background {
+    border-radius: 6px;
+    transition:
+      background 0.18s,
+      border-color 0.18s,
+      box-shadow 0.18s;
+  }
+
+  .mat-mdc-checkbox-checked .mdc-checkbox__background {
+    border-color: transparent;
+    background-image: var(--alx-primary-gradient);
+    box-shadow: var(--alx-glow);
+  }
+
+  .mat-mdc-radio-button .mdc-radio__outer-circle {
+    transition: box-shadow 0.18s;
+  }
+
+  .mat-mdc-radio-checked .mdc-radio__outer-circle {
+    $glow: var(--alx-radio-glow-color, var(--mat-sys-primary));
+
+    box-shadow:
+      0 0 0 4px color-mix(in srgb, #{$glow} 20%, transparent),
+      0 0 14px color-mix(in srgb, #{$glow} 45%, transparent);
+  }
+
+  .mat-mdc-radio-checked .mdc-radio__inner-circle {
+    border-color: transparent;
+    background: var(--alx-radio-fill, var(--alx-primary-gradient));
+  }
+
+  // The Blocking control on an answered Question: the same checkbox, shown
+  // as a pill that lights up when it is on.
+  .mat-mdc-checkbox.alx-pill {
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: var(--alx-shape-pill);
+    padding-inline-end: 14px;
+    font: var(--mat-sys-label-large);
+    transition:
+      background 0.18s,
+      border-color 0.18s;
+
+    &.mat-mdc-checkbox-checked {
+      border-color: var(--mat-sys-primary);
+      background: var(--mat-sys-primary-container);
+
+      --mat-checkbox-label-text-color: var(--mat-sys-on-primary-container);
+    }
+  }
+}

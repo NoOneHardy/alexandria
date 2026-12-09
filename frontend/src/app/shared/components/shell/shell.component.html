@@ -1,9 +1,22 @@
 <header>
   <mat-toolbar>
-    <h1>Alexandria</h1>
+    <div class="brand">
+      <svg
+        width="28"
+        height="28"
+        viewBox="0 0 28 28"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.6"
+        aria-hidden="true"
+      >
+        <path d="M14 3 25 9v10l-11 6L3 19V9z" />
+        <path d="M14 3v22M3 9l11 6 11-6" />
+      </svg>
+      <h1>Alexandria</h1>
+    </div>
     <nav aria-label="Main">
       <a
-        matButton
         routerLink="/"
         routerLinkActive="active"
         ariaCurrentWhenActive="page"
@@ -11,14 +24,52 @@
         >Ideas</a
       >
       <a
-        matButton
         routerLink="/problems"
         routerLinkActive="active"
         ariaCurrentWhenActive="page"
         >Problems</a
       >
     </nav>
-    <span>{{ account()?.displayName }}</span>
+    <span class="spacer"></span>
+    <button
+      matIconButton
+      type="button"
+      class="mode"
+      [attr.aria-label]="
+        mode() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
+      "
+      (click)="toggleMode()"
+    >
+      @if (mode() === 'dark') {
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="4.5" />
+          <path
+            d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"
+          />
+        </svg>
+      } @else {
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          aria-hidden="true"
+        >
+          <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />
+        </svg>
+      }
+    </button>
+    <span class="account">{{ account()?.displayName }}</span>
     <button matButton type="button" (click)="logOut()">Log out</button>
   </mat-toolbar>
 </header>

@@ -1,0 +1,195 @@
+// Page-wide rules and the shared surfaces components build on.
+@mixin rules {
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--mat-sys-surface);
+    color: var(--mat-sys-on-surface);
+    font: var(--mat-sys-body-large);
+  }
+
+  h1,
+  h2,
+  h3 {
+    margin: 0;
+    font-family: var(--alx-font-display);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  h1 {
+    font-size: 44px;
+    line-height: 1.1;
+  }
+
+  h2 {
+    font-size: 24px;
+    line-height: 1.25;
+  }
+
+  a {
+    color: var(--mat-sys-primary);
+
+    &:hover {
+      color: var(--mat-sys-on-surface);
+    }
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+
+  fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  legend {
+    padding: 0;
+    margin-block-end: 8px;
+    font-weight: 600;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  mat-form-field {
+    width: 100%;
+  }
+
+  // Small monospace label above a heading.
+  .alx-eyebrow {
+    margin: 0 0 6px;
+    color: var(--mat-sys-primary);
+    font-family: var(--alx-font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  // Monospace tag such as an Idea Type or a counter.
+  .alx-tag {
+    color: var(--mat-sys-on-surface-variant);
+    font-family: var(--alx-font-mono);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .alx-meta {
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 13px;
+  }
+
+  // Page-level surface, such as a form or a section of a detail screen.
+  .alx-surface {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 24px;
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: var(--alx-shape-page);
+    background: var(--mat-sys-surface-container);
+  }
+
+  // A screen of its own outside the shell, such as Log in.
+  .alx-solo {
+    box-sizing: border-box;
+    align-items: flex-start;
+    max-width: 520px;
+    margin: 12vh auto 40px;
+    padding: 40px;
+
+    .mark {
+      color: var(--mat-sys-primary);
+    }
+
+    h1 {
+      font-size: 34px;
+    }
+
+    p {
+      color: var(--mat-sys-on-surface-variant);
+    }
+  }
+
+  .alx-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px;
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: var(--alx-shape-card);
+    background: var(--mat-sys-surface-container);
+    transition: border-color 0.15s;
+
+    &:hover,
+    &:focus-within {
+      border-color: var(--mat-sys-primary);
+    }
+  }
+
+  .alx-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 28px;
+    padding: 0 12px;
+    border-radius: var(--alx-shape-chip);
+    background: var(--mat-sys-primary-container);
+    color: var(--mat-sys-on-primary-container);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .alx-warning {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--alx-warn-container);
+    color: var(--alx-warn);
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .alx-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+
+  .alx-error {
+    color: var(--mat-sys-error);
+    font-weight: 500;
+  }
+
+  .cdk-overlay-dark-backdrop {
+    backdrop-filter: blur(3px);
+  }
+
+  .mat-mdc-dialog-surface {
+    border: 1px solid var(--mat-sys-outline-variant);
+    box-shadow: var(--alx-dialog-shadow);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0s !important;
+      animation-duration: 0s !important;
+    }
+  }
+}
