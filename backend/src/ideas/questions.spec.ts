@@ -12,10 +12,10 @@ import {answerQuestionOverHttp} from './testing/answer-question-over-http.ts'
 import {captureIdeaOverHttp} from './testing/capture-idea-over-http.ts'
 import {readIdeaOverHttp} from './testing/read-idea-over-http.ts'
 import {KETTLE_STATEMENT} from './testing/kettle-statement.ts'
-import {WHO_SHARES} from './testing/who-shares.ts'
-import {WHO_SHARES_AT_HOME} from './testing/who-shares-at-home.ts'
-import {HOW_HOT} from './testing/how-hot.ts'
-import {EVERYONE} from './testing/everyone.ts'
+import {KETTLE_QUESTION} from './testing/kettle-question.ts'
+import {REWORDED_KETTLE_QUESTION} from './testing/reworded-kettle-question.ts'
+import {SECOND_KETTLE_QUESTION} from './testing/second-kettle-question.ts'
+import {KETTLE_ANSWER} from './testing/kettle-answer.ts'
 
 const ONLY_FLATMATES = 'Only the flatmates who drink tea'
 
@@ -85,27 +85,32 @@ async function captureIdeaAsking(text: string): Promise<{
 
 describe('PUT /api/ideas/:ideaId/questions/:questionId/answer', () => {
   it('answers the Question and records the answer for the Question', async () => {
-    const {idea, questionId} = await captureIdeaAsking(WHO_SHARES)
+    const {idea, questionId} = await captureIdeaAsking(KETTLE_QUESTION)
 
-    const response = await answerQuestion(idea, questionId, EVERYONE)
+    const response = await answerQuestion(idea, questionId, KETTLE_ANSWER)
 
     expect(response.statusCode).toBe(200)
     const answered = ideaSchema.parse(response.json())
     expect(answered.version).toBe(3)
     expect(answered.questions).toEqual([
-      {id: questionId, text: WHO_SHARES, blocking: false, answer: EVERYONE}
+      {
+        id: questionId,
+        text: KETTLE_QUESTION,
+        blocking: false,
+        answer: KETTLE_ANSWER
+      }
     ])
     expect(answered.contributions.at(-1)).toMatchObject({
       kind: 'question-answered',
-      body: EVERYONE,
+      body: KETTLE_ANSWER,
       questionId
     })
   })
 
   it('revises an answer as a new Contribution and keeps the earlier answer in the history', async () => {
-    const {idea, questionId} = await captureIdeaAsking(WHO_SHARES)
+    const {idea, questionId} = await captureIdeaAsking(KETTLE_QUESTION)
     const answered = ideaSchema.parse(
-      (await answerQuestion(idea, questionId, EVERYONE)).json()
+      (await answerQuestion(idea, questionId, KETTLE_ANSWER)).json()
     )
 
     const response = await answerQuestion(answered, questionId, ONLY_FLATMATES)
@@ -116,23 +121,23 @@ describe('PUT /api/ideas/:ideaId/questions/:questionId/answer', () => {
       revised.contributions
         .filter(({kind}) => kind === 'question-answered')
         .map(({body}) => body)
-    ).toEqual([EVERYONE, ONLY_FLATMATES])
+    ).toEqual([KETTLE_ANSWER, ONLY_FLATMATES])
   })
 
   it('changes nothing when the answer is the one it already has', async () => {
-    const {idea, questionId} = await captureIdeaAsking(WHO_SHARES)
+    const {idea, questionId} = await captureIdeaAsking(KETTLE_QUESTION)
     const answered = ideaSchema.parse(
-      (await answerQuestion(idea, questionId, EVERYONE)).json()
+      (await answerQuestion(idea, questionId, KETTLE_ANSWER)).json()
     )
 
-    const response = await answerQuestion(answered, questionId, EVERYONE)
+    const response = await answerQuestion(answered, questionId, KETTLE_ANSWER)
 
     expect(response.statusCode).toBe(200)
     expect(ideaSchema.parse(response.json())).toEqual(answered)
   })
 
   it('refuses an empty answer', async () => {
-    const {idea, questionId} = await captureIdeaAsking(WHO_SHARES)
+    const {idea, questionId} = await captureIdeaAsking(KETTLE_QUESTION)
 
     const response = await answerQuestion(idea, questionId, '   ')
 
@@ -140,9 +145,13 @@ describe('PUT /api/ideas/:ideaId/questions/:questionId/answer', () => {
   })
 
   it('refuses an unknown Question as not found', async () => {
-    const {idea} = await captureIdeaAsking(WHO_SHARES)
+    const {idea} = await captureIdeaAsking(KETTLE_QUESTION)
 
-    const response = await answerQuestion(idea, 'no-such-question', EVERYONE)
+    const response = await answerQuestion(
+      idea,
+      'no-such-question',
+      KETTLE_ANSWER
+    )
 
     expect(response.statusCode).toBe(404)
     expect(problemDetailsSchema.parse(response.json())).toMatchObject({
@@ -151,10 +160,14 @@ describe('PUT /api/ideas/:ideaId/questions/:questionId/answer', () => {
   })
 
   it('refuses a Question of another Idea as not found and changes neither', async () => {
-    const asking = await captureIdeaAsking(WHO_SHARES)
+    const asking = await captureIdeaAsking(KETTLE_QUESTION)
     const other = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
 
-    const response = await answerQuestion(other, asking.questionId, EVERYONE)
+    const response = await answerQuestion(
+      other,
+      asking.questionId,
+      KETTLE_ANSWER
+    )
 
     expect(response.statusCode).toBe(404)
     expect(await readIdea(asking.idea.id)).toEqual(asking.idea)
@@ -164,9 +177,9 @@ describe('PUT /api/ideas/:ideaId/questions/:questionId/answer', () => {
 
 describe('DELETE /api/ideas/:ideaId/questions/:questionId/answer', () => {
   it('reopens an answered Question and keeps the answer it had in the history', async () => {
-    const {idea, questionId} = await captureIdeaAsking(WHO_SHARES)
+    const {idea, questionId} = await captureIdeaAsking(KETTLE_QUESTION)
     const answered = ideaSchema.parse(
-      (await answerQuestion(idea, questionId, EVERYONE)).json()
+      (await answerQuestion(idea, questionId, KETTLE_ANSWER)).json()
     )
 
     const response = await changeQuestion(answered, questionId, {
@@ -180,13 +193,13 @@ describe('DELETE /api/ideas/:ideaId/questions/:questionId/answer', () => {
     expect(
       reopened.contributions.slice(-2).map(({kind, body}) => ({kind, body}))
     ).toEqual([
-      {kind: 'question-answered', body: EVERYONE},
-      {kind: 'question-reopened', body: EVERYONE}
+      {kind: 'question-answered', body: KETTLE_ANSWER},
+      {kind: 'question-reopened', body: KETTLE_ANSWER}
     ])
   })
 
   it('changes nothing when the Question is open already', async () => {
-    const {idea, questionId} = await captureIdeaAsking(WHO_SHARES)
+    const {idea, questionId} = await captureIdeaAsking(KETTLE_QUESTION)
 
     const response = await changeQuestion(idea, questionId, {
       method: 'DELETE',
@@ -198,8 +211,8 @@ describe('DELETE /api/ideas/:ideaId/questions/:questionId/answer', () => {
   })
 
   it('refuses a reopen from a version that is no longer current', async () => {
-    const {idea, questionId} = await captureIdeaAsking(WHO_SHARES)
-    await answerQuestion(idea, questionId, EVERYONE)
+    const {idea, questionId} = await captureIdeaAsking(KETTLE_QUESTION)
+    await answerQuestion(idea, questionId, KETTLE_ANSWER)
 
     const response = await changeQuestion(idea, questionId, {
       method: 'DELETE',
@@ -212,7 +225,7 @@ describe('DELETE /api/ideas/:ideaId/questions/:questionId/answer', () => {
 
 describe('PUT /api/ideas/:ideaId/questions/:questionId/blocking', () => {
   it('marks the Question Blocking and back, recording each change', async () => {
-    const {idea, questionId} = await captureIdeaAsking(WHO_SHARES)
+    const {idea, questionId} = await captureIdeaAsking(KETTLE_QUESTION)
     const blocking = ideaSchema.parse(
       (
         await changeQuestion(idea, questionId, {
@@ -244,7 +257,7 @@ describe('PUT /api/ideas/:ideaId/questions/:questionId/blocking', () => {
   })
 
   it('changes nothing when the Question already has that flag', async () => {
-    const {idea, questionId} = await captureIdeaAsking(WHO_SHARES)
+    const {idea, questionId} = await captureIdeaAsking(KETTLE_QUESTION)
 
     const response = await changeQuestion(idea, questionId, {
       method: 'PUT',
@@ -258,15 +271,15 @@ describe('PUT /api/ideas/:ideaId/questions/:questionId/blocking', () => {
 
 describe('PUT /api/ideas/:ideaId/questions/:questionId/text', () => {
   it('rewrites the Question, keeping its answer, and records the new text', async () => {
-    const {idea, questionId} = await captureIdeaAsking(WHO_SHARES)
+    const {idea, questionId} = await captureIdeaAsking(KETTLE_QUESTION)
     const answered = ideaSchema.parse(
-      (await answerQuestion(idea, questionId, EVERYONE)).json()
+      (await answerQuestion(idea, questionId, KETTLE_ANSWER)).json()
     )
 
     const response = await changeQuestion(answered, questionId, {
       method: 'PUT',
       part: 'text',
-      payload: {text: WHO_SHARES_AT_HOME}
+      payload: {text: REWORDED_KETTLE_QUESTION}
     })
 
     expect(response.statusCode).toBe(200)
@@ -274,20 +287,20 @@ describe('PUT /api/ideas/:ideaId/questions/:questionId/text', () => {
     expect(edited.questions).toEqual([
       {
         id: questionId,
-        text: WHO_SHARES_AT_HOME,
+        text: REWORDED_KETTLE_QUESTION,
         blocking: false,
-        answer: EVERYONE
+        answer: KETTLE_ANSWER
       }
     ])
     expect(edited.contributions.at(-1)).toMatchObject({
       kind: 'question-edited',
-      body: WHO_SHARES_AT_HOME,
+      body: REWORDED_KETTLE_QUESTION,
       questionId
     })
   })
 
   it(`refuses text longer than ${String(QUESTION_TEXT_MAX_LENGTH)} characters`, async () => {
-    const {idea, questionId} = await captureIdeaAsking(WHO_SHARES)
+    const {idea, questionId} = await captureIdeaAsking(KETTLE_QUESTION)
 
     const response = await changeQuestion(idea, questionId, {
       method: 'PUT',
@@ -299,12 +312,12 @@ describe('PUT /api/ideas/:ideaId/questions/:questionId/text', () => {
   })
 
   it('changes nothing when the text is the same', async () => {
-    const {idea, questionId} = await captureIdeaAsking(WHO_SHARES)
+    const {idea, questionId} = await captureIdeaAsking(KETTLE_QUESTION)
 
     const response = await changeQuestion(idea, questionId, {
       method: 'PUT',
       part: 'text',
-      payload: {text: WHO_SHARES}
+      payload: {text: KETTLE_QUESTION}
     })
 
     expect(ideaSchema.parse(response.json())).toEqual(idea)
@@ -318,20 +331,20 @@ describe('POST /api/ideas/:ideaId/questions', () => {
     )
     const kettle = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
 
-    const response = await addQuestion(kettle, {text: WHO_SHARES})
+    const response = await addQuestion(kettle, {text: KETTLE_QUESTION})
 
     expect(response.statusCode).toBe(201)
     const asked = ideaSchema.parse(response.json())
     const [question] = asked.questions
     expect(asked.version).toBe(2)
     expect(question).toMatchObject({
-      text: WHO_SHARES,
+      text: KETTLE_QUESTION,
       blocking: false,
       answer: null
     })
     expect(asked.contributions.at(-1)).toEqual({
       kind: 'question-added',
-      body: WHO_SHARES,
+      body: KETTLE_QUESTION,
       questionId: question?.id,
       assumptionId: null,
       note: null,
@@ -343,18 +356,21 @@ describe('POST /api/ideas/:ideaId/questions', () => {
   it('adds a Blocking Question after the ones already asked', async () => {
     const kettle = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
     const once = ideaSchema.parse(
-      (await addQuestion(kettle, {text: WHO_SHARES})).json()
+      (await addQuestion(kettle, {text: KETTLE_QUESTION})).json()
     )
 
-    const response = await addQuestion(once, {text: HOW_HOT, blocking: true})
+    const response = await addQuestion(once, {
+      text: SECOND_KETTLE_QUESTION,
+      blocking: true
+    })
 
     expect(
       ideaSchema
         .parse(response.json())
         .questions.map(({text, blocking}) => ({text, blocking}))
     ).toEqual([
-      {text: WHO_SHARES, blocking: false},
-      {text: HOW_HOT, blocking: true}
+      {text: KETTLE_QUESTION, blocking: false},
+      {text: SECOND_KETTLE_QUESTION, blocking: true}
     ])
   })
 
@@ -372,10 +388,10 @@ describe('POST /api/ideas/:ideaId/questions', () => {
   it('refuses a Question added to a version that is no longer current and changes nothing', async () => {
     const kettle = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
     const asked = ideaSchema.parse(
-      (await addQuestion(kettle, {text: WHO_SHARES})).json()
+      (await addQuestion(kettle, {text: KETTLE_QUESTION})).json()
     )
 
-    const response = await addQuestion(kettle, {text: HOW_HOT})
+    const response = await addQuestion(kettle, {text: SECOND_KETTLE_QUESTION})
 
     expect(response.statusCode).toBe(409)
     expect(problemDetailsSchema.parse(response.json())).toMatchObject({
@@ -387,7 +403,7 @@ describe('POST /api/ideas/:ideaId/questions', () => {
   it('refuses a Question for an unknown Idea as not found', async () => {
     const response = await addQuestion(
       {id: 'no-such-idea', version: 1},
-      {text: WHO_SHARES}
+      {text: KETTLE_QUESTION}
     )
 
     expect(response.statusCode).toBe(404)

@@ -6,7 +6,7 @@ import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
 import {saveIdeaAndProblemOverMcp} from '../testing/save-idea-and-problem-over-mcp.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
-import {COLD_TEA} from '../../problems/testing/cold-tea.ts'
+import {KETTLE_PROBLEM} from '../../problems/testing/kettle-problem.ts'
 
 let app: FastifyInstance
 
@@ -23,7 +23,7 @@ describe('link_problem', () => {
     )
     const {idea, problem} = await saveIdeaAndProblemOverMcp(mcp, {
       coreStatement: KETTLE_STATEMENT,
-      statement: COLD_TEA
+      statement: KETTLE_PROBLEM
     })
 
     const result = await mcp.callTool({
@@ -35,11 +35,11 @@ describe('link_problem', () => {
     const linked = ideaSchema.parse(result.structuredContent)
     expect(linked).toMatchObject({
       version: 2,
-      problems: [{id: problem.id, statement: COLD_TEA}]
+      problems: [{id: problem.id, statement: KETTLE_PROBLEM}]
     })
     expect(linked.contributions.at(-1)).toEqual({
       kind: 'problem-linked',
-      body: COLD_TEA,
+      body: KETTLE_PROBLEM,
       questionId: null,
       assumptionId: null,
       note: null,
@@ -54,7 +54,7 @@ describe('link_problem', () => {
     const {mcp} = await connectAgentOverMcp(app)
     const {idea, problem} = await saveIdeaAndProblemOverMcp(mcp, {
       coreStatement: KETTLE_STATEMENT,
-      statement: COLD_TEA
+      statement: KETTLE_PROBLEM
     })
 
     const result = await mcp.callTool({
@@ -74,7 +74,7 @@ describe('link_problem', () => {
     const {mcp} = await connectAgentOverMcp(app)
     const {idea} = await saveIdeaAndProblemOverMcp(mcp, {
       coreStatement: KETTLE_STATEMENT,
-      statement: COLD_TEA
+      statement: KETTLE_PROBLEM
     })
 
     const result = await mcp.callTool({

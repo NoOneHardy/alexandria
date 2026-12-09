@@ -9,7 +9,7 @@ import {logInThroughFake} from '../../auth/testing/log-in-through-fake.ts'
 import {readSessionCookie} from '../../auth/testing/read-session-cookie.ts'
 import {KETTLE_ASSUMPTION} from '../testing/kettle-assumption.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
-import {WHO_SHARES} from '../testing/who-shares.ts'
+import {KETTLE_QUESTION} from '../testing/kettle-question.ts'
 
 describe('POST /api/ideas', () => {
   let app: FastifyInstance
@@ -187,7 +187,7 @@ describe('POST /api/ideas with Questions and Assumptions', () => {
       payload: {
         coreStatement: KETTLE_STATEMENT,
         ideaType: 'software',
-        questions: [WHO_SHARES],
+        questions: [KETTLE_QUESTION],
         assumptions: [KETTLE_ASSUMPTION]
       }
     })
@@ -195,13 +195,13 @@ describe('POST /api/ideas with Questions and Assumptions', () => {
     expect(response.statusCode).toBe(201)
     const idea = ideaSchema.parse(response.json())
     expect(idea.questions).toMatchObject([
-      {text: WHO_SHARES, blocking: false, answer: null}
+      {text: KETTLE_QUESTION, blocking: false, answer: null}
     ])
     expect(idea.contributions).toMatchObject([
       {kind: 'captured'},
       {
         kind: 'question-added',
-        body: WHO_SHARES,
+        body: KETTLE_QUESTION,
         questionId: idea.questions[0]?.id
       },
       {

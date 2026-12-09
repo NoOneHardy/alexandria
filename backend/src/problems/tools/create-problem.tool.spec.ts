@@ -3,7 +3,7 @@ import type {FastifyInstance} from 'fastify'
 import {afterEach, describe, expect, it} from 'vitest'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
-import {COLD_TEA} from '../testing/cold-tea.ts'
+import {KETTLE_PROBLEM} from '../testing/kettle-problem.ts'
 
 let app: FastifyInstance
 
@@ -18,12 +18,12 @@ describe('create_problem', () => {
 
     const result = await mcp.callTool({
       name: 'create_problem',
-      arguments: {statement: COLD_TEA}
+      arguments: {statement: KETTLE_PROBLEM}
     })
 
     expect(result.isError).not.toBe(true)
     expect(problemSchema.parse(result.structuredContent)).toMatchObject({
-      statement: COLD_TEA,
+      statement: KETTLE_PROBLEM,
       version: 1
     })
     await mcp.close()

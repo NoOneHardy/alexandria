@@ -1,18 +1,18 @@
 import {expect, test} from '@playwright/test'
 import {logInThroughFake} from './log-in.ts'
 import {randomSuffix} from './random-suffix.ts'
-import {COLD_TEA} from './cold-tea.ts'
-import {WHO_SHARES} from './who-shares.ts'
-import {EVERYONE} from './everyone.ts'
-import {WARM_KETTLE} from './warm-kettle.ts'
+import {KETTLE_PROBLEM} from './kettle-problem.ts'
+import {KETTLE_QUESTION} from './kettle-question.ts'
+import {KETTLE_ANSWER} from './kettle-answer.ts'
+import {SECOND_KETTLE_STATEMENT} from './second-kettle-statement.ts'
 
 test('a person sets a Scale, answers a Blocking Question and moves an Explored Idea to Shaped', async ({
   page
 }) => {
   const run = randomSuffix()
-  const problem = `${COLD_TEA} ${run}`
-  const idea = `${WARM_KETTLE} ${run}`
-  const question = `${WHO_SHARES} ${run}`
+  const problem = `${KETTLE_PROBLEM} ${run}`
+  const idea = `${SECOND_KETTLE_STATEMENT} ${run}`
+  const question = `${KETTLE_QUESTION} ${run}`
   await page.goto('/login')
   await logInThroughFake(page)
   await page.getByLabel('Core Statement', {exact: true}).fill(idea)
@@ -66,7 +66,7 @@ test('a person sets a Scale, answers a Blocking Question and moves an Explored I
   await page
     .getByRole('button', {name: `Answer ${question}`, exact: true})
     .click()
-  await page.getByLabel('Answer', {exact: true}).fill(EVERYONE)
+  await page.getByLabel('Answer', {exact: true}).fill(KETTLE_ANSWER)
   await page.getByRole('button', {name: 'Save answer', exact: true}).click()
   await page.getByRole('button', {name: 'Move to Shaped', exact: true}).click()
   await expect(

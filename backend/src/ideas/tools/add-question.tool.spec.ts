@@ -5,7 +5,7 @@ import {afterEach, describe, expect, it} from 'vitest'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
-import {HOW_HOT} from '../testing/how-hot.ts'
+import {SECOND_KETTLE_QUESTION} from '../testing/second-kettle-question.ts'
 
 let app: FastifyInstance
 
@@ -31,16 +31,24 @@ describe('add_question', () => {
 
     const result = await mcp.callTool({
       name: 'add_question',
-      arguments: {ideaId: kettle.id, text: HOW_HOT, blocking: true, version: 1}
+      arguments: {
+        ideaId: kettle.id,
+        text: SECOND_KETTLE_QUESTION,
+        blocking: true,
+        version: 1
+      }
     })
 
     expect(result.isError).not.toBe(true)
     const asked = ideaSchema.parse(result.structuredContent)
     const [question] = asked.questions
-    expect(question).toMatchObject({text: HOW_HOT, blocking: true})
+    expect(question).toMatchObject({
+      text: SECOND_KETTLE_QUESTION,
+      blocking: true
+    })
     expect(asked.contributions.at(-1)).toEqual({
       kind: 'question-added',
-      body: HOW_HOT,
+      body: SECOND_KETTLE_QUESTION,
       questionId: question?.id,
       assumptionId: null,
       note: null,
@@ -64,7 +72,7 @@ describe('add_question', () => {
 
     const result = await mcp.callTool({
       name: 'add_question',
-      arguments: {ideaId: kettle.id, text: HOW_HOT, version: 2}
+      arguments: {ideaId: kettle.id, text: SECOND_KETTLE_QUESTION, version: 2}
     })
 
     expect(result.isError).toBe(true)

@@ -8,7 +8,7 @@ import {afterEach, beforeEach, describe, expect, it} from 'vitest'
 import {buildTestApp} from '../app/testing/build-test-app.ts'
 import {logInThroughFake} from '../auth/testing/log-in-through-fake.ts'
 import {readSessionCookie} from '../auth/testing/read-session-cookie.ts'
-import {COLD_TEA} from '../problems/testing/cold-tea.ts'
+import {KETTLE_PROBLEM} from '../problems/testing/kettle-problem.ts'
 import {createProblemOverHttp} from '../problems/testing/create-problem-over-http.ts'
 import {addAssumptionOverHttp} from './testing/add-assumption-over-http.ts'
 import {captureIdeaOverHttp} from './testing/capture-idea-over-http.ts'
@@ -266,7 +266,7 @@ describe('PUT /api/ideas/:ideaId/assumptions/:assumptionId/state', () => {
         })
       ).json()
     )
-    const cold = await createProblemOverHttp(app, cookies, COLD_TEA)
+    const cold = await createProblemOverHttp(app, cookies, KETTLE_PROBLEM)
     const linked = ideaSchema.parse(
       (await linkProblemOverHttp(app, cookies, refuted, cold.id)).json()
     )

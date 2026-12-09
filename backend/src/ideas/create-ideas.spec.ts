@@ -10,8 +10,8 @@ import {createIdeas} from './create-ideas.ts'
 import type {Ideas} from './models/ideas.ts'
 import {KETTLE_ASSUMPTION} from './testing/kettle-assumption.ts'
 import {KETTLE_STATEMENT} from './testing/kettle-statement.ts'
-import {WHO_SHARES} from './testing/who-shares.ts'
-import {HOW_HOT} from './testing/how-hot.ts'
+import {KETTLE_QUESTION} from './testing/kettle-question.ts'
+import {SECOND_KETTLE_QUESTION} from './testing/second-kettle-question.ts'
 
 let db: Database
 let ideas: Ideas
@@ -94,7 +94,7 @@ describe('capturing an Idea', () => {
     const idea = ideas.capture(
       person,
       buildCapture({
-        questions: [WHO_SHARES, HOW_HOT],
+        questions: [KETTLE_QUESTION, SECOND_KETTLE_QUESTION],
         assumptions: [KETTLE_ASSUMPTION]
       })
     )
@@ -107,8 +107,8 @@ describe('capturing an Idea', () => {
         kind: 'captured',
         body: KETTLE_STATEMENT
       },
-      {kind: 'question-added', body: WHO_SHARES},
-      {kind: 'question-added', body: HOW_HOT},
+      {kind: 'question-added', body: KETTLE_QUESTION},
+      {kind: 'question-added', body: SECOND_KETTLE_QUESTION},
       {kind: 'assumption-added', body: KETTLE_ASSUMPTION}
     ])
   })
@@ -121,7 +121,7 @@ describe('capturing an Idea', () => {
 
     const idea = ideas.capture(
       agentActor,
-      buildCapture({questions: [WHO_SHARES]})
+      buildCapture({questions: [KETTLE_QUESTION]})
     )
 
     expect(idea.contributions).toMatchObject([
@@ -146,7 +146,7 @@ describe('listing Ideas', () => {
   it('lists each captured Idea as it was captured, with only its own Contributions', () => {
     const kettle = ideas.capture(
       person,
-      buildCapture({questions: [WHO_SHARES]})
+      buildCapture({questions: [KETTLE_QUESTION]})
     )
     const rain = ideas.capture(
       person,
