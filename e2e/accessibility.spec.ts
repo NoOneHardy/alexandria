@@ -1,0 +1,111 @@
+import {expect, test} from '@playwright/test'
+import {createAuthorizationUrl} from './create-authorization-url.ts'
+import {expectNoAxeViolations} from './expect-no-axe-violations.ts'
+import {KETTLE_ASSUMPTION} from './kettle-assumption.ts'
+import {KETTLE_PROBLEM} from './kettle-problem.ts'
+import {KETTLE_QUESTION} from './kettle-question.ts'
+import {KETTLE_STATEMENT} from './kettle-statement.ts'
+import {logInThroughFake} from './log-in.ts'
+import {randomSuffix} from './random-suffix.ts'
+
+for (const scheme of ['dark', 'light'] as const) {
+  test.describe(`in ${scheme} mode`, () => {
+    test.beforeEach(async ({page}) => {
+      // Each scan reads the whole page, and the Ideas list grows every run.
+      test.slow()
+      await page.emulateMedia({colorScheme: scheme})
+    })
+
+    test('Log in and Not allowed pass the accessibility scan', async ({
+      page
+    }) => {
+      await page.goto('/login')
+      await expectNoAxeViolations(page)
+      await page.goto('/not-allowed')
+      await expect(
+        page.getByRole('heading', {name: 'Not allowed', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('the Connect Request consent screen passes the accessibility scan', async ({
+      page,
+      request
+    }) => {
+      await page.goto(await createAuthorizationUrl(request))
+      await page.getByLabel('GitHub user ID', {exact: true}).fill('1')
+      await page.getByRole('button', {name: 'Log in', exact: true}).click()
+      await expect(
+        page.getByRole('heading', {name: 'Connect E2E Agent?', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('the Ideas screens pass the accessibility scan', async ({page}) => {
+      const run = randomSuffix()
+      const idea = `${KETTLE_STATEMENT} ${run}`
+      await page.goto('/login')
+      await logInThroughFake(page)
+      await page.getByLabel('Core Statement', {exact: true}).fill(idea)
+      await page.getByRole('radio', {name: 'Software', exact: true}).check()
+      await page
+        .getByRole('button', {name: 'Add a Question', exact: true})
+        .click()
+      await expect(page.getByLabel('Question 1', {exact: true})).toBeFocused()
+      await page.keyboard.type(`${KETTLE_QUESTION} ${run}`)
+      await page
+        .getByRole('button', {name: 'Add an Assumption', exact: true})
+        .click()
+      await expect(page.getByLabel('Assumption 1', {exact: true})).toBeFocused()
+      await page.keyboard.type(`${KETTLE_ASSUMPTION} ${run}`)
+      await expectNoAxeViolations(page)
+
+      await page.getByRole('button', {name: 'Capture', exact: true}).click()
+      await page.getByRole('link', {name: idea, exact: true}).click()
+      await expect(
+        page.getByRole('heading', {name: idea, exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page
+        .getByRole('button', {
+          name: `Answer ${KETTLE_QUESTION} ${run}`,
+          exact: true
+        })
+        .click()
+      await expectNoAxeViolations(page)
+      await page.getByRole('button', {name: 'Cancel', exact: true}).click()
+      await page
+        .getByRole('button', {
+          name: `Mark ${KETTLE_ASSUMPTION} ${run}`,
+          exact: true
+        })
+        .click()
+      await expectNoAxeViolations(page)
+    })
+
+    test('the Problems screens and the delete dialog pass the accessibility scan', async ({
+      page
+    }) => {
+      const problem = `${KETTLE_PROBLEM} ${randomSuffix()}`
+      await page.goto('/login')
+      await logInThroughFake(page)
+      await page.goto('/problems')
+      await page.getByLabel('Problem statement', {exact: true}).fill(problem)
+      await page.getByRole('button', {name: 'Add Problem', exact: true}).click()
+      await expectNoAxeViolations(page)
+
+      await page.getByRole('link', {name: problem, exact: true}).click()
+      await expect(
+        page.getByRole('heading', {name: problem, exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page
+        .getByRole('button', {name: 'Delete Problem', exact: true})
+        .click()
+      await expect(page.getByRole('dialog')).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+  })
+}
