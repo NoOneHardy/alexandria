@@ -1,0 +1,44 @@
+# Adding a part of an Idea
+
+A **part** is something an Idea holds a list of, with its own id and Contributions: Questions and Assumptions are the prior art. Copy the Assumptions feature (#58) file by file, and walk this checklist so nothing is left out. `<part>` stands for the part's name in kebab-case, such as `assumption`.
+
+## `common/src`
+
+- [ ] `<part>-schema.ts`: the part as the API returns it, with its id.
+- [ ] One schema per text field (`<part>-text-schema.ts`), with its length limit in its own `<part>-text-max-length.ts`. The spec sets the limits.
+- [ ] One `<verb>-<part>-body-schema.ts` per write, each with `version`, and a `<verb>-<part>-schema.ts` that extends `ideaIdSchema` (and the path schema) for the MCP tool and the model.
+- [ ] `idea-and-<part>-path-schema.ts` for the routes that address one part.
+- [ ] `idea-schema.ts`: the Idea carries the array.
+- [ ] `capture-idea-schema.ts`, if the part can be given while capturing.
+- [ ] `contribution-kind-schema.ts`: one kind per change (`<part>-added`, `<part>-edited`, …). A change that alters nothing records nothing.
+- [ ] `contribution-schema.ts`: a nullable `<part>Id`.
+
+## `backend`
+
+- [ ] `src/ideas/tables/<part>s.table.ts`, with `idea_id` cascading on delete.
+- [ ] `src/ideas/tables/contributions.table.ts`: a `<part>_id` column referencing the new table.
+- [ ] Generate the migration with `pnpm --filter @alexandria/backend db:generate --name <part>s`. If existing Contributions already hold the part (as captured Assumptions did), append a data migration to the generated file that moves them into the new table and rewrites their kind.
+- [ ] `src/ideas/create-ideas.ts`: find, insert and update helpers; the part in `assembleIdea`; the id in `recordContributions`; each write through `changeIdea`.
+- [ ] `src/ideas/models/ideas.ts`: the operations, with `@throws` for each domain error.
+- [ ] `src/ideas/errors/<part>-not-found.error.ts`, exported from `src/ideas/index.ts` and mapped to a 404 in `src/app/register-problem-details.ts`.
+- [ ] `src/ideas/routes/ideas.routes.ts`: one route per write.
+- [ ] `src/ideas/tools/<verb>-<part>.tool.ts` per write, each with a spec, exported from `src/ideas/index.ts`, registered in `src/mcp/build-mcp-server.ts`, and its name added to the tool list in `src/mcp/build-mcp-server.spec.ts`.
+- [ ] `src/ideas/testing/`: an `<verb>-<part>-over-http.ts` helper, a `save-idea-…-over-mcp.ts` helper if capture takes the part, and the test values, named after their role.
+- [ ] `src/ideas/<part>s.spec.ts`: the flow over HTTP, including the length limits, a stale write, an unknown part and a part of another Idea.
+- [ ] `src/ideas/testing/build-contribution.ts`: a default for the new `<part>Id`, so the specs that compare whole Contributions keep passing.
+
+## `frontend/src/app/ideas`
+
+- [ ] `services/ideas.service.ts` and its spec: one method per write.
+- [ ] `components/idea-<part>s/`: the panel, wired into `components/idea-detail/`.
+- [ ] `components/idea-list/`, if the list shows something about the part.
+- [ ] `components/capture-idea/`, with the length limit as a validator, if capture takes the part.
+- [ ] `models/` for label maps and `pipes/` for anything the templates derive.
+
+## `e2e`
+
+- [ ] `e2e/<part>s.spec.ts`: the flow a person goes through in the browser.
+
+## Docs
+
+- [ ] `GLOSSARY.md` for any new term, and the spec issue if a Contribution kind or limit was decided along the way.
