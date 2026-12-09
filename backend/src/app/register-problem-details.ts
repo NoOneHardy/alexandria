@@ -1,7 +1,11 @@
 import type {ProblemDetails} from '@alexandria/common/problem-details-schema'
 import type {FastifyInstance} from 'fastify'
 import {ZodError} from 'zod'
-import {IdeaNotFoundError, IdeaVersionConflictError} from '../ideas/index.ts'
+import {
+  IdeaNotFoundError,
+  IdeaVersionConflictError,
+  UnknownProblemIdsError
+} from '../ideas/index.ts'
 import {
   ProblemNotFoundError,
   ProblemStillLinkedError,
@@ -45,6 +49,9 @@ function mapErrorToProblem(error: unknown): ProblemDetails {
   }
   if (error instanceof ProblemNotFoundError) {
     return createProblem(404, 'Problem not found', error.message)
+  }
+  if (error instanceof UnknownProblemIdsError) {
+    return createProblem(400, 'Unknown Problem', error.message)
   }
   if (error instanceof ProblemStillLinkedError) {
     return createProblem(409, 'Problem still linked', error.message)

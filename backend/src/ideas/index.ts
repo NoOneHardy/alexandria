@@ -1,6 +1,7 @@
 export {createIdeas} from './create-ideas.ts'
 export {IdeaNotFoundError} from './errors/idea-not-found.error.ts'
 export {IdeaVersionConflictError} from './errors/idea-version-conflict.error.ts'
+export {UnknownProblemIdsError} from './errors/unknown-problem-ids.error.ts'
 export type {Ideas} from './models/ideas.ts'
 export {ideasRoutes} from './routes/ideas.routes.ts'
 export {getIdeaTool} from './tools/get-idea.tool.ts'

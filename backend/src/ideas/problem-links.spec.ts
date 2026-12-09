@@ -256,7 +256,7 @@ describe('POST /api/ideas with Problem IDs', () => {
     ])
   })
 
-  it('refuses a capture naming a Problem that does not exist and stores nothing', async () => {
+  it('refuses a capture naming a Problem that does not exist as a bad request and stores nothing', async () => {
     const response = await app.inject({
       method: 'POST',
       url: '/api/ideas',
@@ -268,7 +268,11 @@ describe('POST /api/ideas with Problem IDs', () => {
       }
     })
 
-    expect(response.statusCode).toBe(404)
+    expect(response.statusCode).toBe(400)
+    expect(problemDetailsSchema.parse(response.json())).toMatchObject({
+      title: 'Unknown Problem',
+      detail: 'No Problem has the id no-such-problem'
+    })
     const listed = await app.inject({method: 'GET', url: '/api/ideas', cookies})
     expect(listed.json()).toEqual([])
   })

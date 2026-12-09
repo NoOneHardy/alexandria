@@ -4,7 +4,7 @@ import type {Idea} from '@alexandria/common/idea-schema'
 import type {Actor} from '../../shared/models/actor.ts'
 
 export interface Ideas {
-  /** @throws ProblemNotFoundError */
+  /** @throws UnknownProblemIdsError */
   capture(actor: Actor, input: CaptureIdea): Idea
   list(filter?: {problemId?: string}): Idea[]
   /** @throws IdeaNotFoundError */

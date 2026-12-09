@@ -3,10 +3,12 @@ import type {Contribution} from '@alexandria/common/contribution-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {and, eq, inArray, sql} from 'drizzle-orm'
 import type {Database} from '../db/models/database.ts'
-import type {Problems} from '../problems/index.ts'
+import type {Problem} from '@alexandria/common/problem-schema'
+import {ProblemNotFoundError, type Problems} from '../problems/index.ts'
 import type {Actor} from '../shared/models/actor.ts'
 import {IdeaNotFoundError} from './errors/idea-not-found.error.ts'
 import {IdeaVersionConflictError} from './errors/idea-version-conflict.error.ts'
+import {UnknownProblemIdsError} from './errors/unknown-problem-ids.error.ts'
 import type {Ideas} from './models/ideas.ts'
 import {contributions as contributionsTable} from './tables/contributions.table.ts'
 import {ideaProblems as ideaProblemsTable} from './tables/idea-problems.table.ts'
@@ -40,6 +42,18 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     return problems
       .getMany(linkedIds)
       .map(({id, statement}) => ({id, statement}))
+  }
+
+  // Unknown ids in a capture are invalid input, not a missing resource.
+  function findCapturedProblems(problemIds: string[]): Problem[] {
+    try {
+      return problems.getMany([...new Set(problemIds)])
+    } catch (error) {
+      if (error instanceof ProblemNotFoundError) {
+        throw new UnknownProblemIdsError(error.problemIds)
+      }
+      throw error
+    }
   }
 
   function assembleIdea(row: IdeaRow): Idea {
@@ -120,7 +134,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         version: 1
       }
       return db.transaction(() => {
-        const linkedProblems = problems.getMany([...new Set(input.problemIds)])
+        const linkedProblems = findCapturedProblems(input.problemIds)
         db.insert(ideasTable).values(row).run()
         if (linkedProblems.length > 0) {
           db.insert(ideaProblemsTable)
