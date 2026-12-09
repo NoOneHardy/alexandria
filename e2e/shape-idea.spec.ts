@@ -1,14 +1,18 @@
 import {expect, test} from '@playwright/test'
 import {logInThroughFake} from './log-in.ts'
 import {randomSuffix} from './random-suffix.ts'
+import {COLD_TEA} from './cold-tea.ts'
+import {WHO_SHARES} from './who-shares.ts'
+import {EVERYONE} from './everyone.ts'
+import {WARM_KETTLE} from './warm-kettle.ts'
 
 test('a person sets a Scale, answers a Blocking Question and moves an Explored Idea to Shaped', async ({
   page
 }) => {
   const run = randomSuffix()
-  const problem = `Tea goes cold before anyone drinks it ${run}`
-  const idea = `A kettle that keeps tea warm ${run}`
-  const question = `Who shares a kettle? ${run}`
+  const problem = `${COLD_TEA} ${run}`
+  const idea = `${WARM_KETTLE} ${run}`
+  const question = `${WHO_SHARES} ${run}`
   await page.goto('/login')
   await logInThroughFake(page)
   await page.getByLabel('Core Statement', {exact: true}).fill(idea)
@@ -62,9 +66,7 @@ test('a person sets a Scale, answers a Blocking Question and moves an Explored I
   await page
     .getByRole('button', {name: `Answer ${question}`, exact: true})
     .click()
-  await page
-    .getByLabel('Answer', {exact: true})
-    .fill('Everyone in a shared flat')
+  await page.getByLabel('Answer', {exact: true}).fill(EVERYONE)
   await page.getByRole('button', {name: 'Save answer', exact: true}).click()
   await page.getByRole('button', {name: 'Move to Shaped', exact: true}).click()
   await expect(

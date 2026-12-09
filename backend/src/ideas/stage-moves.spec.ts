@@ -13,10 +13,10 @@ import {answerQuestionOverHttp} from './testing/answer-question-over-http.ts'
 import {captureIdeaOverHttp} from './testing/capture-idea-over-http.ts'
 import {linkProblemOverHttp} from './testing/link-problem-over-http.ts'
 import {setScaleOverHttp} from './testing/set-scale-over-http.ts'
-
-const KETTLE_STATEMENT = 'A kettle that remembers how each person takes tea'
-const COLD_TEA = 'Tea goes cold before anyone drinks it'
-const WHO_SHARES = 'Who shares a kettle?'
+import {KETTLE_STATEMENT} from './testing/kettle-statement.ts'
+import {COLD_TEA} from '../problems/testing/cold-tea.ts'
+import {WHO_SHARES} from './testing/who-shares.ts'
+import {EVERYONE} from './testing/everyone.ts'
 
 let app: FastifyInstance
 let cookies: Record<string, string>
@@ -131,7 +131,7 @@ describe('moving to Shaped', () => {
       (
         await answerQuestionOverHttp(app, cookies, asked, {
           questionId: question?.id ?? '',
-          answer: 'Everyone in a shared flat'
+          answer: EVERYONE
         })
       ).json()
     )

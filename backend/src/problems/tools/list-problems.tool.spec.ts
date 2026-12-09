@@ -5,9 +5,8 @@ import type {FastifyInstance} from 'fastify'
 import {afterEach, describe, expect, it} from 'vitest'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
-
-const COLD_TEA = 'Tea goes cold before anyone drinks it'
-const NOISY_KITCHEN = 'Kitchens get loud when everyone makes tea at once'
+import {COLD_TEA} from '../testing/cold-tea.ts'
+import {NOISY_KITCHEN} from '../testing/noisy-kitchen.ts'
 
 let app: FastifyInstance
 

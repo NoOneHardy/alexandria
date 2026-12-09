@@ -4,9 +4,8 @@ import {afterEach, describe, expect, it} from 'vitest'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
 import {saveIdeaAndProblemOverMcp} from '../testing/save-idea-and-problem-over-mcp.ts'
-
-const KETTLE_STATEMENT = 'A kettle that remembers how each person takes tea'
-const COLD_TEA = 'Tea goes cold before anyone drinks it'
+import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
+import {COLD_TEA} from '../../problems/testing/cold-tea.ts'
 
 let app: FastifyInstance
 

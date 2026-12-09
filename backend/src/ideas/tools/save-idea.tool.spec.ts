@@ -5,12 +5,12 @@ import type {FastifyInstance} from 'fastify'
 import {afterEach, describe, expect, it} from 'vitest'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
+import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
+import {COLD_TEA} from '../../problems/testing/cold-tea.ts'
+import {WHO_SHARES} from '../testing/who-shares.ts'
 
-const KETTLE_STATEMENT = 'A kettle that remembers how each person takes tea'
-const KETTLE_QUESTION = 'Who shares a kettle?'
 const KETTLE_ASSUMPTION = 'People tell the kettle how they take tea'
 const RAIN_STATEMENT = 'A stray thought about rain'
-const COLD_TEA = 'Tea goes cold before anyone drinks it'
 
 let app: FastifyInstance
 
@@ -28,7 +28,7 @@ describe('save_idea', () => {
       arguments: {
         coreStatement: KETTLE_STATEMENT,
         ideaType: 'software',
-        questions: [KETTLE_QUESTION],
+        questions: [WHO_SHARES],
         assumptions: [KETTLE_ASSUMPTION]
       }
     })
@@ -39,10 +39,10 @@ describe('save_idea', () => {
       ideaType: 'software',
       stage: 'spark',
       version: 1,
-      questions: [{text: KETTLE_QUESTION, blocking: false, answer: null}],
+      questions: [{text: WHO_SHARES, blocking: false, answer: null}],
       contributions: [
         {kind: 'captured'},
-        {kind: 'question-added', body: KETTLE_QUESTION},
+        {kind: 'question-added', body: WHO_SHARES},
         {kind: 'assumption', body: KETTLE_ASSUMPTION}
       ]
     })

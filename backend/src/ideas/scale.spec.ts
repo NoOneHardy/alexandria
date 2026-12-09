@@ -8,8 +8,7 @@ import {logInThroughFake} from '../auth/testing/log-in-through-fake.ts'
 import {readSessionCookie} from '../auth/testing/read-session-cookie.ts'
 import {captureIdeaOverHttp} from './testing/capture-idea-over-http.ts'
 import {setScaleOverHttp} from './testing/set-scale-over-http.ts'
-
-const KETTLE_STATEMENT = 'A kettle that remembers how each person takes tea'
+import {KETTLE_STATEMENT} from './testing/kettle-statement.ts'
 
 let app: FastifyInstance
 let cookies: Record<string, string>

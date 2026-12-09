@@ -1,11 +1,12 @@
 import {expect, test} from '@playwright/test'
 import {logInThroughFake} from './log-in.ts'
 import {randomSuffix} from './random-suffix.ts'
+import {KETTLE_STATEMENT} from './kettle-statement.ts'
 
 test('a person captures a Spark from the keyboard and sees it in the list', async ({
   page
 }) => {
-  const idea = `A kettle that remembers how each person takes tea ${randomSuffix()}`
+  const idea = `${KETTLE_STATEMENT} ${randomSuffix()}`
   await page.goto('/login')
   await logInThroughFake(page)
   await expect(

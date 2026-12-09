@@ -8,9 +8,11 @@ import {beforeEach, describe, expect, it} from 'vitest'
 import {flushResponse} from '../../shared/testing/flush-response'
 import {IdeasService} from './ideas.service'
 
+const KETTLE_STATEMENT = 'A kettle that remembers how each person takes tea'
+
 const SAVED_IDEA = {
   id: 'idea-1',
-  coreStatement: 'A kettle that remembers how each person takes tea',
+  coreStatement: KETTLE_STATEMENT,
   ideaType: 'software',
   stage: 'spark',
   scale: null,
@@ -21,7 +23,7 @@ const SAVED_IDEA = {
   contributions: [
     {
       kind: 'captured',
-      body: 'A kettle that remembers how each person takes tea',
+      body: KETTLE_STATEMENT,
       questionId: null,
       accountId: 'account-1',
       agentClientId: null
