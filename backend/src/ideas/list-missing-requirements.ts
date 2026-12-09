@@ -3,10 +3,7 @@ import {
   lifecycleStageSchema
 } from '@alexandria/common/lifecycle-stage-schema'
 import type {StageRequirement} from '@alexandria/common/stage-requirement-schema'
-
-interface GateFacts {
-  problemCount: number
-}
+import type {GateFacts} from './models/gate-facts.ts'
 
 const GATES: Record<
   LifecycleStage,
@@ -15,6 +12,14 @@ const GATES: Record<
   spark: [],
   explored: [
     {requirement: 'problem', isMet: ({problemCount}) => problemCount > 0}
+  ],
+  shaped: [
+    {requirement: 'scale', isMet: ({hasScale}) => hasScale},
+    {
+      requirement: 'answered-blocking-questions',
+      isMet: ({unansweredBlockingQuestionCount}) =>
+        unansweredBlockingQuestionCount === 0
+    }
   ]
 }
 

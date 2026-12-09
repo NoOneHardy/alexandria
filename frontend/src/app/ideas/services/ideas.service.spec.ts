@@ -13,6 +13,7 @@ const SAVED_IDEA = {
   coreStatement: 'A kettle that remembers how each person takes tea',
   ideaType: 'software',
   stage: 'spark',
+  scale: null,
   missingRequirements: ['problem'],
   version: 1,
   problems: [],

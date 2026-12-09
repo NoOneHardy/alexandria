@@ -8,11 +8,15 @@ import {buildTestApp} from '../app/testing/build-test-app.ts'
 import {logInThroughFake} from '../auth/testing/log-in-through-fake.ts'
 import {readSessionCookie} from '../auth/testing/read-session-cookie.ts'
 import {createProblemOverHttp} from '../problems/testing/create-problem-over-http.ts'
+import {addQuestionOverHttp} from './testing/add-question-over-http.ts'
+import {answerQuestionOverHttp} from './testing/answer-question-over-http.ts'
 import {captureIdeaOverHttp} from './testing/capture-idea-over-http.ts'
 import {linkProblemOverHttp} from './testing/link-problem-over-http.ts'
+import {setScaleOverHttp} from './testing/set-scale-over-http.ts'
 
 const KETTLE_STATEMENT = 'A kettle that remembers how each person takes tea'
 const COLD_TEA = 'Tea goes cold before anyone drinks it'
+const WHO_SHARES = 'Who shares a kettle?'
 
 let app: FastifyInstance
 let cookies: Record<string, string>
@@ -72,6 +76,128 @@ async function captureExploredIdea(): Promise<Idea> {
   )
   return ideaSchema.parse((await moveStage(linked, 'explored')).json())
 }
+
+async function setScale(idea: Idea, scale: string): Promise<Idea> {
+  return ideaSchema.parse(
+    (await setScaleOverHttp(app, cookies, idea, scale)).json()
+  )
+}
+
+async function askBlockingQuestion(idea: Idea): Promise<Idea> {
+  return ideaSchema.parse(
+    (
+      await addQuestionOverHttp(app, cookies, idea, {
+        text: WHO_SHARES,
+        blocking: true
+      })
+    ).json()
+  )
+}
+
+describe('moving to Shaped', () => {
+  it('moves an Explored Idea with a Scale and no open Blocking Question to Shaped', async () => {
+    const small = await setScale(await captureExploredIdea(), 'small')
+
+    const response = await moveStage(small, 'shaped')
+
+    expect(response.statusCode).toBe(200)
+    const shaped = ideaSchema.parse(response.json())
+    expect(shaped.stage).toBe('shaped')
+    expect(shaped.contributions.at(-1)).toMatchObject({
+      kind: 'stage-changed',
+      body: 'shaped'
+    })
+  })
+
+  it('refuses a move without a Scale and with an unanswered Blocking Question, lists both and changes nothing', async () => {
+    const asked = await askBlockingQuestion(await captureExploredIdea())
+
+    const response = await moveStage(asked, 'shaped')
+
+    expect(response.statusCode).toBe(409)
+    expect(stageMoveRefusedSchema.parse(response.json())).toMatchObject({
+      title: 'Stage requirements missing',
+      missingRequirements: ['scale', 'answered-blocking-questions']
+    })
+    expect(await readIdea(asked.id)).toEqual(asked)
+  })
+
+  it('moves an Idea whose Blocking Question is answered to Shaped', async () => {
+    const asked = await askBlockingQuestion(
+      await setScale(await captureExploredIdea(), 'large')
+    )
+    const [question] = asked.questions
+    const answered = ideaSchema.parse(
+      (
+        await answerQuestionOverHttp(app, cookies, asked, {
+          questionId: question?.id ?? '',
+          answer: 'Everyone in a shared flat'
+        })
+      ).json()
+    )
+
+    const response = await moveStage(answered, 'shaped')
+
+    expect(response.statusCode).toBe(200)
+  })
+
+  it('refuses a Spark moving straight to Shaped, even when it meets every requirement', async () => {
+    const kettle = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
+    const cold = await createProblemOverHttp(app, cookies, COLD_TEA)
+    const linked = ideaSchema.parse(
+      (await linkProblemOverHttp(app, cookies, kettle, cold.id)).json()
+    )
+    const small = await setScale(linked, 'small')
+
+    const response = await moveStage(small, 'shaped')
+
+    expect(response.statusCode).toBe(409)
+    expect(problemDetailsSchema.parse(response.json())).toMatchObject({
+      title: 'Stage skipped'
+    })
+    expect(await readIdea(small.id)).toEqual(small)
+  })
+
+  it('refuses an Explored Idea that lost its Problem and lists the Problem', async () => {
+    const small = await setScale(await captureExploredIdea(), 'small')
+    const unlinked = await unlinkEveryProblem(small)
+
+    const response = await moveStage(unlinked, 'shaped')
+
+    expect(response.statusCode).toBe(409)
+    expect(stageMoveRefusedSchema.parse(response.json())).toMatchObject({
+      missingRequirements: ['problem']
+    })
+  })
+
+  it.each(['explored', 'spark'])(
+    'moves a Shaped Idea back to %s even when its requirements are no longer met',
+    async (stage) => {
+      const small = await setScale(await captureExploredIdea(), 'small')
+      const shaped = ideaSchema.parse((await moveStage(small, 'shaped')).json())
+      const unlinked = await unlinkEveryProblem(
+        await askBlockingQuestion(shaped)
+      )
+
+      const response = await moveStage(unlinked, stage)
+
+      expect(response.statusCode).toBe(200)
+      expect(ideaSchema.parse(response.json()).stage).toBe(stage)
+    }
+  )
+
+  it('keeps a Shaped Idea that gains an unanswered Blocking Question at Shaped and lists it as missing', async () => {
+    const small = await setScale(await captureExploredIdea(), 'small')
+    const shaped = ideaSchema.parse((await moveStage(small, 'shaped')).json())
+
+    const asked = await askBlockingQuestion(shaped)
+
+    expect(asked).toMatchObject({
+      stage: 'shaped',
+      missingRequirements: ['answered-blocking-questions']
+    })
+  })
+})
 
 describe('PUT /api/ideas/:ideaId/stage', () => {
   it('moves a Spark with a linked Problem to Explored and records the move for the Account', async () => {
@@ -210,7 +336,7 @@ describe('missing requirements', () => {
 
     expect(unlinked).toMatchObject({
       stage: 'explored',
-      missingRequirements: ['problem']
+      missingRequirements: ['problem', 'scale']
     })
   })
 

@@ -52,8 +52,10 @@ test('a person links a Problem to a Spark, moves it to Explored and back', async
     page.getByText('Current stage: Explored', {exact: true})
   ).toBeVisible()
   await expect(
-    page.getByRole('list', {name: 'Still missing for Explored:', exact: true})
-  ).toHaveText(['A linked Problem'])
+    page
+      .getByRole('list', {name: 'Still missing for Shaped:', exact: true})
+      .getByRole('listitem')
+  ).toHaveText(['A linked Problem', 'A Scale'])
 
   await page
     .getByRole('button', {name: 'Move back to Spark', exact: true})
