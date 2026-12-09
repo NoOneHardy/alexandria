@@ -82,8 +82,8 @@ export class CaptureIdeaComponent {
         coreStatement: coreStatement.trim(),
         ideaType,
         problemIds: [],
-        questions: withoutBlanks(questions),
-        assumptions: withoutBlanks(assumptions)
+        questions: dropBlankEntries(questions),
+        assumptions: dropBlankEntries(assumptions)
       })
       this.form.reset()
       this.form.controls.questions.clear()
@@ -106,6 +106,6 @@ function trimmedMaxLength(max: number) {
       : null
 }
 
-function withoutBlanks(entries: string[]): string[] {
+function dropBlankEntries(entries: string[]): string[] {
   return entries.map((entry) => entry.trim()).filter((entry) => entry !== '')
 }

@@ -20,7 +20,7 @@ import {MatButton, MatIconButton} from '@angular/material/button'
 import {map, startWith, switchMap} from 'rxjs'
 import {AutofocusDirective} from '../../directives/autofocus.directive'
 
-export function createEntryControl(maxLength: number): FormControl<string> {
+function createEntryControl(maxLength: number): FormControl<string> {
   return new FormControl('', {
     nonNullable: true,
     validators: [Validators.maxLength(maxLength)]
@@ -81,7 +81,7 @@ export class EntryListComponent {
     )
   }
 
-  protected keyDown(event: KeyboardEvent, index: number): void {
+  protected addOrRemoveOnKey(event: KeyboardEvent, index: number): void {
     if (event.key === 'Enter') {
       event.preventDefault()
       this.add(index)

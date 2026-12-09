@@ -14,7 +14,7 @@
           [attr.aria-invalid]="control.invalid"
           [attr.aria-describedby]="hintId"
           [placeholder]="placeholder()"
-          (keydown)="keyDown($event, index)"
+          (keydown)="addOrRemoveOnKey($event, index)"
           (input)="joinLines(control)"
         ></textarea>
         <button

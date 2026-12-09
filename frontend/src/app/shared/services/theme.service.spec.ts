@@ -1,5 +1,6 @@
 import {TestBed} from '@angular/core/testing'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
+import {THEME_STORAGE_KEY} from '../models/theme-storage-key'
 import {ThemeService} from './theme.service'
 
 function prefersDark(dark: boolean): void {
@@ -34,7 +35,7 @@ describe('ThemeService', () => {
 
   it('starts from the saved choice over the system preference', () => {
     prefersDark(true)
-    localStorage.setItem('alexandria-theme', 'light')
+    localStorage.setItem(THEME_STORAGE_KEY, 'light')
 
     expect(TestBed.inject(ThemeService).mode()).toBe('light')
     expect(document.documentElement.style.colorScheme).toBe('light')
@@ -48,6 +49,6 @@ describe('ThemeService', () => {
 
     expect(theme.mode()).toBe('dark')
     expect(document.documentElement.style.colorScheme).toBe('dark')
-    expect(localStorage.getItem('alexandria-theme')).toBe('dark')
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark')
   })
 })
