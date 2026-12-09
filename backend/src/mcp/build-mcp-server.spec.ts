@@ -17,9 +17,11 @@ describe('the tools an Agent gets', () => {
     const {tools} = await mcp.listTools()
 
     expect(tools.map(({name}) => name).sort()).toEqual([
+      'add_assumption',
       'add_question',
       'answer_question',
       'create_problem',
+      'edit_assumption',
       'edit_question',
       'get_idea',
       'link_problem',
@@ -27,6 +29,7 @@ describe('the tools an Agent gets', () => {
       'move_stage',
       'reopen_question',
       'save_idea',
+      'set_assumption_state',
       'set_question_blocking',
       'set_scale',
       'unlink_problem',

@@ -336,6 +336,8 @@ describe('POST /api/ideas/:ideaId/questions', () => {
       kind: 'question-added',
       body: WHO_SHARES,
       questionId: question?.id,
+      assumptionId: null,
+      note: null,
       accountId: me.id,
       agentClientId: null
     })

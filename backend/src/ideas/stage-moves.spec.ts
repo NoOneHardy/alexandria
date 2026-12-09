@@ -219,6 +219,8 @@ describe('PUT /api/ideas/:ideaId/stage', () => {
       kind: 'stage-changed',
       body: 'explored',
       questionId: null,
+      assumptionId: null,
+      note: null,
       accountId: me.id,
       agentClientId: null
     })

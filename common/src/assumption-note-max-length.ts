@@ -1,0 +1,1 @@
+export const ASSUMPTION_NOTE_MAX_LENGTH = 5000

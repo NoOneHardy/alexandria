@@ -55,6 +55,8 @@ describe('PUT /api/ideas/:ideaId/scale', () => {
       kind: 'scale-set',
       body: 'small',
       questionId: null,
+      assumptionId: null,
+      note: null,
       accountId: me.id,
       agentClientId: null
     })

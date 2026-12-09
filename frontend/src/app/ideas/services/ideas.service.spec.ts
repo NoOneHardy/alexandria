@@ -20,11 +20,14 @@ const SAVED_IDEA = {
   version: 1,
   problems: [],
   questions: [],
+  assumptions: [],
   contributions: [
     {
       kind: 'captured',
       body: KETTLE_STATEMENT,
       questionId: null,
+      assumptionId: null,
+      note: null,
       accountId: 'account-1',
       agentClientId: null
     }

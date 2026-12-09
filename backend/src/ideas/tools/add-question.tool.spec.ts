@@ -42,6 +42,8 @@ describe('add_question', () => {
       kind: 'question-added',
       body: HOW_HOT,
       questionId: question?.id,
+      assumptionId: null,
+      note: null,
       accountId: account.id,
       agentClientId: client.client_id
     })

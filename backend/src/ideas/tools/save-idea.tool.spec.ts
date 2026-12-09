@@ -5,11 +5,11 @@ import type {FastifyInstance} from 'fastify'
 import {afterEach, describe, expect, it} from 'vitest'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
+import {KETTLE_ASSUMPTION} from '../testing/kettle-assumption.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
 import {COLD_TEA} from '../../problems/testing/cold-tea.ts'
 import {WHO_SHARES} from '../testing/who-shares.ts'
 
-const KETTLE_ASSUMPTION = 'People tell the kettle how they take tea'
 const RAIN_STATEMENT = 'A stray thought about rain'
 
 let app: FastifyInstance
@@ -40,10 +40,11 @@ describe('save_idea', () => {
       stage: 'spark',
       version: 1,
       questions: [{text: WHO_SHARES, blocking: false, answer: null}],
+      assumptions: [{text: KETTLE_ASSUMPTION, state: 'untested', note: null}],
       contributions: [
         {kind: 'captured'},
         {kind: 'question-added', body: WHO_SHARES},
-        {kind: 'assumption', body: KETTLE_ASSUMPTION}
+        {kind: 'assumption-added', body: KETTLE_ASSUMPTION}
       ]
     })
     await mcp.close()
@@ -66,6 +67,8 @@ describe('save_idea', () => {
         kind: 'captured',
         body: RAIN_STATEMENT,
         questionId: null,
+        assumptionId: null,
+        note: null,
         accountId: account.id,
         agentClientId: client.client_id
       }

@@ -1,4 +1,5 @@
 import * as z from 'zod'
+import {assumptionTextSchema} from './assumption-text-schema.ts'
 import {ideaTypeSchema} from './idea-type-schema.ts'
 import {questionTextSchema} from './question-text-schema.ts'
 
@@ -11,7 +12,7 @@ export const captureIdeaSchema = z.object({
   ideaType: ideaTypeSchema,
   problemIds: z.array(z.string()).default([]),
   questions: z.array(questionTextSchema).default([]),
-  assumptions: z.array(sentenceSchema).default([])
+  assumptions: z.array(assumptionTextSchema).default([])
 })
 
 export type CaptureIdea = z.infer<typeof captureIdeaSchema>
