@@ -165,6 +165,18 @@ describe('PUT /api/ideas/:ideaId/stage', () => {
     })
   })
 
+  it('refuses an unknown Idea as not found', async () => {
+    const response = await moveStage(
+      {id: 'no-such-idea', version: 1},
+      'explored'
+    )
+
+    expect(response.statusCode).toBe(404)
+    expect(problemDetailsSchema.parse(response.json())).toMatchObject({
+      title: 'Idea not found'
+    })
+  })
+
   it('refuses a stage outside the Lifecycle as a bad request', async () => {
     const kettle = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
 
