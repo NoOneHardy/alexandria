@@ -15,9 +15,11 @@ import {IdeaNotFoundError} from './errors/idea-not-found.error.ts'
 import {IdeaVersionConflictError} from './errors/idea-version-conflict.error.ts'
 import {IdeaOutsideLifecycleError} from './errors/idea-outside-lifecycle.error.ts'
 import {QuestionNotFoundError} from './errors/question-not-found.error.ts'
+import {StageSkippedError} from './errors/stage-skipped.error.ts'
 import {StageRequirementsMissingError} from './errors/stage-requirements-missing.error.ts'
 import {UnknownProblemIdsError} from './errors/unknown-problem-ids.error.ts'
 import {listMissingRequirements} from './list-missing-requirements.ts'
+import type {GateFacts} from './models/gate-facts.ts'
 import type {Ideas} from './models/ideas.ts'
 import {contributions as contributionsTable} from './tables/contributions.table.ts'
 import {ideaProblems as ideaProblemsTable} from './tables/idea-problems.table.ts'
@@ -84,18 +86,34 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     }
   }
 
+  function collectGateFacts(
+    row: IdeaRow,
+    linkedProblems: Idea['problems'],
+    questions: Question[]
+  ): GateFacts {
+    return {
+      problemCount: linkedProblems.length,
+      hasScale: row.scale !== null,
+      unansweredBlockingQuestionCount: questions.filter(
+        ({blocking, answer}) => blocking && answer === null
+      ).length
+    }
+  }
+
   function assembleIdea(row: IdeaRow): Idea {
     const linkedProblems = findLinkedProblems(row.id)
+    const questions = findQuestions(row.id)
     return {
       ...row,
       missingRequirements:
         row.stage === null
           ? []
-          : listMissingRequirements(findGateStage(row.stage), {
-              problemCount: linkedProblems.length
-            }),
+          : listMissingRequirements(
+              findGateStage(row.stage),
+              collectGateFacts(row, linkedProblems, questions)
+            ),
       problems: linkedProblems,
-      questions: findQuestions(row.id),
+      questions,
       contributions: findContributions(row.id)
     }
   }
@@ -194,6 +212,25 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
       .run()
   }
 
+  function refuseUnreadyForwardMove(
+    current: IdeaRow,
+    from: LifecycleStage,
+    stage: LifecycleStage
+  ): void {
+    if (stage !== findGateStage(from)) throw new StageSkippedError(from, stage)
+    const missingRequirements = listMissingRequirements(
+      stage,
+      collectGateFacts(
+        current,
+        findLinkedProblems(current.id),
+        findQuestions(current.id)
+      )
+    )
+    if (missingRequirements.length > 0) {
+      throw new StageRequirementsMissingError(stage, missingRequirements)
+    }
+  }
+
   // Runs the change in one transaction against the version the caller read,
   // so a stale write changes nothing.
   function changeIdea(
@@ -224,6 +261,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         coreStatement: input.coreStatement,
         ideaType: input.ideaType,
         stage: input.ideaType === 'other' ? null : 'spark',
+        scale: null,
         version: 1
       }
       return db.transaction(() => {
@@ -303,17 +341,24 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
       return changeIdea(actor, ideaId, version, (current) => {
         if (current.stage === null) throw new IdeaOutsideLifecycleError(ideaId)
         if (current.stage === stage) return []
-        const missingRequirements = listMissingRequirements(stage, {
-          problemCount: findLinkedProblems(ideaId).length
-        })
-        if (missingRequirements.length > 0) {
-          throw new StageRequirementsMissingError(stage, missingRequirements)
+        if (stages.indexOf(stage) > stages.indexOf(current.stage)) {
+          refuseUnreadyForwardMove(current, current.stage, stage)
         }
         db.update(ideasTable)
           .set({stage})
           .where(eq(ideasTable.id, ideaId))
           .run()
         return [{kind: 'stage-changed', body: stage}]
+      })
+    },
+    setScale(actor, {ideaId, scale, version}) {
+      return changeIdea(actor, ideaId, version, (current) => {
+        if (current.scale === scale) return []
+        db.update(ideasTable)
+          .set({scale})
+          .where(eq(ideasTable.id, ideaId))
+          .run()
+        return [{kind: 'scale-set', body: scale}]
       })
     },
     addQuestion(actor, {ideaId, text, blocking, version}) {

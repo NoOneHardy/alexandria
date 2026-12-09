@@ -28,6 +28,7 @@ describe('the tools an Agent gets', () => {
       'reopen_question',
       'save_idea',
       'set_question_blocking',
+      'set_scale',
       'unlink_problem',
       'whoami'
     ])

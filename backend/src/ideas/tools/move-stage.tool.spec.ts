@@ -68,4 +68,24 @@ describe('move_stage', () => {
     )
     await mcp.close()
   })
+
+  it('refuses a Spark moving straight to Shaped as a tool error', async () => {
+    app = buildTestApp()
+    const {mcp} = await connectAgentOverMcp(app)
+    const {idea} = await saveIdeaAndProblemOverMcp(mcp, {
+      coreStatement: KETTLE_STATEMENT,
+      statement: COLD_TEA
+    })
+
+    const result = await mcp.callTool({
+      name: 'move_stage',
+      arguments: {ideaId: idea.id, stage: 'shaped', version: 1}
+    })
+
+    expect(result.isError).toBe(true)
+    expect(JSON.stringify(result.content)).toContain(
+      'The Idea cannot move from spark straight to shaped'
+    )
+    await mcp.close()
+  })
 })

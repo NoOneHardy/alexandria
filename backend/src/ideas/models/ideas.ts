@@ -6,6 +6,7 @@ import type {IdeaAndProblem} from '@alexandria/common/idea-and-problem-schema'
 import type {IdeaAndQuestion} from '@alexandria/common/idea-and-question-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import type {MoveStage} from '@alexandria/common/move-stage-schema'
+import type {SetScale} from '@alexandria/common/set-scale-schema'
 import type {SetQuestionBlocking} from '@alexandria/common/set-question-blocking-schema'
 import type {Actor} from '../../shared/models/actor.ts'
 
@@ -19,8 +20,10 @@ export interface Ideas {
   linkProblem(actor: Actor, change: IdeaAndProblem): Idea
   /** @throws IdeaNotFoundError, IdeaVersionConflictError */
   unlinkProblem(actor: Actor, change: IdeaAndProblem): Idea
-  /** @throws IdeaNotFoundError, IdeaVersionConflictError, IdeaOutsideLifecycleError, StageRequirementsMissingError */
+  /** @throws IdeaNotFoundError, IdeaVersionConflictError, IdeaOutsideLifecycleError, StageSkippedError, StageRequirementsMissingError */
   moveStage(actor: Actor, move: MoveStage): Idea
+  /** @throws IdeaNotFoundError, IdeaVersionConflictError */
+  setScale(actor: Actor, change: SetScale): Idea
   /** @throws IdeaNotFoundError, IdeaVersionConflictError */
   addQuestion(actor: Actor, question: AddQuestion): Idea
   /** @throws IdeaNotFoundError, IdeaVersionConflictError, QuestionNotFoundError */

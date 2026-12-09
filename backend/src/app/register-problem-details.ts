@@ -8,6 +8,7 @@ import {
   IdeaVersionConflictError,
   QuestionNotFoundError,
   StageRequirementsMissingError,
+  StageSkippedError,
   UnknownProblemIdsError
 } from '../ideas/index.ts'
 import {
@@ -56,6 +57,9 @@ function mapErrorToProblem(error: unknown): ProblemDetails | StageMoveRefused {
   }
   if (error instanceof IdeaOutsideLifecycleError) {
     return createProblem(409, 'Idea outside the Lifecycle', error.message)
+  }
+  if (error instanceof StageSkippedError) {
+    return createProblem(409, 'Stage skipped', error.message)
   }
   if (error instanceof IdeaNotFoundError) {
     return createProblem(404, 'Idea not found', error.message)

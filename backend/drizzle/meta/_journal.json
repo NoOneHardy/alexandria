@@ -43,6 +43,13 @@
       "when": 1796830390556,
       "tag": "0005_questions",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1796841357415,
+      "tag": "0006_idea_scale",
+      "breakpoints": true
     }
   ]
 }

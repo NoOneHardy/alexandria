@@ -13,6 +13,7 @@ const SAVED_IDEA = {
   coreStatement: 'A kettle that remembers how each person takes tea',
   ideaType: 'software',
   stage: 'spark',
+  scale: null,
   missingRequirements: ['problem'],
   version: 1,
   problems: [],
@@ -150,6 +151,20 @@ describe('IdeasService', () => {
     flushResponse(request, explored)
 
     expect(await moving).toEqual({status: 'saved', value: explored})
+  })
+
+  it('sets the Scale of the version of the Idea it read', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const setting = ideas.setScale({id: 'idea-1', version: 2}, 'large')
+    const request = TestBed.inject(HttpTestingController).expectOne({
+      method: 'PUT',
+      url: '/api/ideas/idea-1/scale'
+    })
+    expect(request.request.body).toEqual({scale: 'large', version: 2})
+    const large = {...SAVED_IDEA, scale: 'large', version: 3}
+    flushResponse(request, large)
+
+    expect(await setting).toEqual({status: 'saved', value: large})
   })
 
   it('adds a Question to the version of the Idea it read', async () => {

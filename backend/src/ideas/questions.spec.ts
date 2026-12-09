@@ -7,6 +7,8 @@ import {afterEach, beforeEach, describe, expect, it} from 'vitest'
 import {buildTestApp} from '../app/testing/build-test-app.ts'
 import {logInThroughFake} from '../auth/testing/log-in-through-fake.ts'
 import {readSessionCookie} from '../auth/testing/read-session-cookie.ts'
+import {addQuestionOverHttp} from './testing/add-question-over-http.ts'
+import {answerQuestionOverHttp} from './testing/answer-question-over-http.ts'
 import {captureIdeaOverHttp} from './testing/capture-idea-over-http.ts'
 
 const KETTLE_STATEMENT = 'A kettle that remembers how each person takes tea'
@@ -42,12 +44,7 @@ function addQuestion(
   idea: Pick<Idea, 'id' | 'version'>,
   question: {text: string; blocking?: boolean}
 ): Promise<LightMyRequestResponse> {
-  return app.inject({
-    method: 'POST',
-    url: `/api/ideas/${idea.id}/questions`,
-    cookies,
-    payload: {...question, version: idea.version}
-  })
+  return addQuestionOverHttp(app, cookies, idea, question)
 }
 
 function changeQuestion(
@@ -75,11 +72,7 @@ function answerQuestion(
   questionId: string,
   answer: string
 ): Promise<LightMyRequestResponse> {
-  return changeQuestion(idea, questionId, {
-    method: 'PUT',
-    part: 'answer',
-    payload: {answer}
-  })
+  return answerQuestionOverHttp(app, cookies, idea, {questionId, answer})
 }
 
 async function captureIdeaAsking(text: string): Promise<{

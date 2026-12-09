@@ -4,6 +4,7 @@ import {ideaTypeSchema} from './idea-type-schema.ts'
 import {lifecycleStageSchema} from './lifecycle-stage-schema.ts'
 import {problemSchema} from './problem-schema.ts'
 import {questionSchema} from './question-schema.ts'
+import {scaleSchema} from './scale-schema.ts'
 import {stageRequirementSchema} from './stage-requirement-schema.ts'
 
 export const ideaSchema = z.object({
@@ -11,6 +12,7 @@ export const ideaSchema = z.object({
   coreStatement: z.string(),
   ideaType: ideaTypeSchema,
   stage: lifecycleStageSchema.nullable(),
+  scale: scaleSchema.nullable(),
   missingRequirements: z.array(stageRequirementSchema),
   version: z.number().int(),
   problems: z.array(problemSchema.pick({id: true, statement: true})),

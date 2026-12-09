@@ -7,6 +7,8 @@ import type {EditQuestionBody} from '@alexandria/common/edit-question-body-schem
 import {type Idea, ideaSchema} from '@alexandria/common/idea-schema'
 import type {LifecycleStage} from '@alexandria/common/lifecycle-stage-schema'
 import type {Question} from '@alexandria/common/question-schema'
+import type {Scale} from '@alexandria/common/scale-schema'
+import type {SetScaleBody} from '@alexandria/common/set-scale-body-schema'
 import type {SetQuestionBlockingBody} from '@alexandria/common/set-question-blocking-body-schema'
 import {firstValueFrom} from 'rxjs'
 import type {WriteOutcome} from '../../shared/models/write-outcome'
@@ -70,6 +72,17 @@ export class IdeasService {
     return this.versionedWrite.send(
       this.http.put(`/api/ideas/${id}/stage`, {stage, version}),
       (body) => ideaSchema.parse(body)
+    )
+  }
+
+  setScale(
+    {id, version}: IdeaVersion,
+    scale: Scale
+  ): Promise<WriteOutcome<Idea>> {
+    const body: SetScaleBody = {scale, version}
+    return this.versionedWrite.send(
+      this.http.put(`/api/ideas/${id}/scale`, body),
+      (saved) => ideaSchema.parse(saved)
     )
   }
 

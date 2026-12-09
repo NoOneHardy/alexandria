@@ -7,6 +7,9 @@
     <p>
       {{ ideaTypeLabels[idea.ideaType] }} ·
       {{ idea.stage | stageLabel }}
+      @if (idea.scale !== null) {
+        · {{ scaleLabels[idea.scale] }}
+      }
     </p>
 
     @if (changedElsewhere()) {
@@ -50,6 +53,33 @@
         }
       </section>
     }
+
+    <section aria-labelledby="scale-heading">
+      <h2 id="scale-heading">Scale</h2>
+      <p>
+        @if (idea.scale === null) {
+          No Scale is set yet.
+        } @else {
+          Scale: {{ scaleLabels[idea.scale] }}
+        }
+      </p>
+      <form [formGroup]="scaleForm" (ngSubmit)="setScale(idea)">
+        <mat-form-field>
+          <mat-label>Scale</mat-label>
+          <mat-select formControlName="scale">
+            @for (scale of scales; track scale) {
+              <mat-option [value]="scale">{{ scaleLabels[scale] }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <button matButton="filled" type="submit">Set Scale</button>
+        @if (
+          scaleForm.controls.scale.invalid && scaleForm.controls.scale.touched
+        ) {
+          <p role="alert">Choose a Scale.</p>
+        }
+      </form>
+    </section>
 
     <section aria-labelledby="problems-heading">
       <h2 id="problems-heading">Problems</h2>
