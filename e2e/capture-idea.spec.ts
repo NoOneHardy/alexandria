@@ -126,6 +126,7 @@ test('a person removes a listed Question with its remove button', async ({
   await expect(page.getByLabel('Question 1', {exact: true})).toBeFocused()
   await page.keyboard.type(KETTLE_QUESTION)
   await page.keyboard.press('Enter')
+  await expect(page.getByLabel('Question 2', {exact: true})).toBeFocused()
   await page.keyboard.type(LONG_KETTLE_QUESTION)
 
   await page
@@ -146,6 +147,7 @@ test('a person is told which Question is over the limit', async ({page}) => {
   await expect(page.getByLabel('Question 1', {exact: true})).toBeFocused()
   await page.keyboard.type(KETTLE_QUESTION)
   await page.keyboard.press('Enter')
+  await expect(page.getByLabel('Question 2', {exact: true})).toBeFocused()
   await page.keyboard.insertText(LONG_KETTLE_QUESTION.repeat(2))
 
   await expect(page.getByLabel('Question 2', {exact: true})).toHaveAttribute(
