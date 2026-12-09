@@ -17,7 +17,7 @@ test('the proxy serves the app shell and a healthy backend', async ({page}) => {
 
   await expect(page).toHaveTitle('Ideas · Alexandria')
   await expect(
-    page.getByRole('heading', {name: 'Alexandria', level: 1})
+    page.getByRole('heading', {name: 'Alexandria', level: 1, exact: true})
   ).toBeVisible()
 
   const health = await healthResponse

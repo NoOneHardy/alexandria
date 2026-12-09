@@ -36,15 +36,15 @@ test('a person logs in and allows an Agent to connect', async ({
 }) => {
   await page.goto(await createAuthorizationUrl(request))
 
-  await page.getByLabel('GitHub user ID').fill('1')
-  await page.getByLabel('Display name').fill('Ada Lovelace')
-  await page.getByRole('button', {name: 'Log in'}).click()
+  await page.getByLabel('GitHub user ID', {exact: true}).fill('1')
+  await page.getByLabel('Display name', {exact: true}).fill('Ada Lovelace')
+  await page.getByRole('button', {name: 'Log in', exact: true}).click()
 
   await expect(
-    page.getByRole('heading', {name: 'Connect E2E Agent?'})
+    page.getByRole('heading', {name: 'Connect E2E Agent?', exact: true})
   ).toBeVisible()
   await expect(page.getByText('localhost:8080', {exact: true})).toBeVisible()
-  await page.getByRole('button', {name: 'Allow'}).click()
+  await page.getByRole('button', {name: 'Allow', exact: true}).click()
 
   await page.waitForURL(/\/e2e-agent-callback\?code=[^&]+&state=e2e/)
 })
@@ -54,10 +54,10 @@ test('a person denies an Agent and it gets an error', async ({
   request
 }) => {
   await page.goto(await createAuthorizationUrl(request))
-  await page.getByLabel('GitHub user ID').fill('1')
-  await page.getByRole('button', {name: 'Log in'}).click()
+  await page.getByLabel('GitHub user ID', {exact: true}).fill('1')
+  await page.getByRole('button', {name: 'Log in', exact: true}).click()
 
-  await page.getByRole('button', {name: 'Deny'}).click()
+  await page.getByRole('button', {name: 'Deny', exact: true}).click()
 
   await page.waitForURL(/\/e2e-agent-callback\?error=access_denied/)
 })

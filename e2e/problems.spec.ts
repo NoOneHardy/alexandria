@@ -10,55 +10,71 @@ test('a person links an Idea to a Problem, unlinks it and then deletes the Probl
   await page.goto('/login')
   await logInThroughFake(page)
 
-  await page.getByLabel('Core Statement').fill(idea)
-  await page.getByRole('radio', {name: 'Software'}).check()
-  await page.getByRole('button', {name: 'Capture'}).click()
+  await page.getByLabel('Core Statement', {exact: true}).fill(idea)
+  await page.getByRole('radio', {name: 'Software', exact: true}).check()
+  await page.getByRole('button', {name: 'Capture', exact: true}).click()
 
   await page
-    .getByRole('navigation', {name: 'Main'})
-    .getByRole('link', {name: 'Problems'})
+    .getByRole('navigation', {name: 'Main', exact: true})
+    .getByRole('link', {name: 'Problems', exact: true})
     .click()
-  await page.getByLabel('Problem statement').fill(problem)
-  await page.getByRole('button', {name: 'Add Problem'}).click()
-  await page.getByLabel('Search Problems').fill(run)
+  await page.getByLabel('Problem statement', {exact: true}).fill(problem)
+  await page.getByRole('button', {name: 'Add Problem', exact: true}).click()
+  await page.getByLabel('Search Problems', {exact: true}).fill(run)
   await expect(
-    page.getByRole('list', {name: 'Problems'}).getByRole('link')
+    page.getByRole('list', {name: 'Problems', exact: true}).getByRole('link')
   ).toHaveText([problem])
 
   await page
-    .getByRole('navigation', {name: 'Main'})
-    .getByRole('link', {name: 'Ideas'})
+    .getByRole('navigation', {name: 'Main', exact: true})
+    .getByRole('link', {name: 'Ideas', exact: true})
     .click()
-  await page.getByRole('link', {name: idea}).click()
-  await page.getByRole('combobox', {name: 'Problem to link'}).click()
-  await page.getByRole('option', {name: problem}).click()
-  await page.getByRole('button', {name: 'Link Problem'}).click()
-  const linkedProblems = page.getByRole('list', {name: 'Problems'})
-  await expect(linkedProblems.getByRole('link', {name: problem})).toBeVisible()
-
-  await linkedProblems.getByRole('link', {name: problem}).click()
-  await expect(page.getByRole('heading', {name: problem})).toBeVisible()
+  await page.getByRole('link', {name: idea, exact: true}).click()
+  await page
+    .getByRole('combobox', {name: 'Problem to link', exact: true})
+    .click()
+  await page.getByRole('option', {name: problem, exact: true}).click()
+  await page.getByRole('button', {name: 'Link Problem', exact: true}).click()
+  const linkedProblems = page.getByRole('list', {name: 'Problems', exact: true})
   await expect(
-    page.getByRole('list', {name: 'Linked Ideas'}).getByRole('link')
-  ).toHaveText([idea])
-  await expect(
-    page.getByText('Unlink every Idea before deleting this Problem.')
+    linkedProblems.getByRole('link', {name: problem, exact: true})
   ).toBeVisible()
 
-  await page.getByRole('link', {name: idea}).click()
-  await page.getByRole('button', {name: `Unlink ${problem}`}).click()
-  await expect(page.getByText('No Problem is linked yet.')).toBeVisible()
+  await linkedProblems.getByRole('link', {name: problem, exact: true}).click()
+  await expect(
+    page.getByRole('heading', {name: problem, exact: true})
+  ).toBeVisible()
+  await expect(
+    page
+      .getByRole('list', {name: 'Linked Ideas', exact: true})
+      .getByRole('link')
+  ).toHaveText([idea])
+  await expect(
+    page.getByText('Unlink every Idea before deleting this Problem.', {
+      exact: true
+    })
+  ).toBeVisible()
+
+  await page.getByRole('link', {name: idea, exact: true}).click()
+  await page
+    .getByRole('button', {name: `Unlink ${problem}`, exact: true})
+    .click()
+  await expect(
+    page.getByText('No Problem is linked yet.', {exact: true})
+  ).toBeVisible()
 
   await page.goBack()
   await page.reload()
-  await page.getByRole('button', {name: 'Delete Problem'}).click()
+  await page.getByRole('button', {name: 'Delete Problem', exact: true}).click()
   await page
-    .getByRole('dialog', {name: 'Delete this Problem?'})
-    .getByRole('button', {name: 'Delete'})
+    .getByRole('dialog', {name: 'Delete this Problem?', exact: true})
+    .getByRole('button', {name: 'Delete', exact: true})
     .click()
   await expect(
     page.getByRole('heading', {name: 'Problems', exact: true})
   ).toBeVisible()
-  await page.getByLabel('Search Problems').fill(run)
-  await expect(page.getByText('No Problem matches the search.')).toBeVisible()
+  await page.getByLabel('Search Problems', {exact: true}).fill(run)
+  await expect(
+    page.getByText('No Problem matches the search.', {exact: true})
+  ).toBeVisible()
 })

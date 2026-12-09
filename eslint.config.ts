@@ -24,6 +24,10 @@ const COMMON_STAYS_PORTABLE =
 const RENDERING_BELONGS_IN_E2E =
   'Frontend unit tests cover class logic only. Test rendering in the Playwright e2e suite.'
 
+const STATE_HOW_TEXT_MATCHES =
+  'Match the text exactly with `exact: true`; pass `exact: false` only for huge text.'
+const TEXT_LOCATOR = '/^getBy(Text|Label|Placeholder|AltText|Title)$/'
+
 const processEnvImports: RestrictedPath[] = ['node:process', 'process'].map(
   (name) => ({
     name,
@@ -348,6 +352,27 @@ export default defineConfig(
           selector:
             "CallExpression[callee.object.name='TestBed'][callee.property.name='createComponent']",
           message: RENDERING_BELONGS_IN_E2E
+        }
+      ]
+    }
+  },
+  {
+    files: ['e2e/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "CallExpression[callee.property.name='getByRole'] > ObjectExpression:has(> Property[key.name='name']:not([value.regex])):not(:has(> Property[key.name='exact']))",
+          message: STATE_HOW_TEXT_MATCHES
+        },
+        {
+          selector: `CallExpression[callee.property.name=${TEXT_LOCATOR}][arguments.length=1]:not([arguments.0.regex])`,
+          message: STATE_HOW_TEXT_MATCHES
+        },
+        {
+          selector: `CallExpression[callee.property.name=${TEXT_LOCATOR}] > ObjectExpression:not(:has(> Property[key.name='exact']))`,
+          message: STATE_HOW_TEXT_MATCHES
         }
       ]
     }
