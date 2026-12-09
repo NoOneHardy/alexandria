@@ -13,7 +13,8 @@ for (const scheme of ['dark', 'light'] as const) {
     test.beforeEach(async ({page}) => {
       // Each scan reads the whole page, and the Ideas list grows every run.
       test.slow()
-      await page.emulateMedia({colorScheme: scheme})
+      // Without motion nothing is scanned half faded in, like an opening dialog.
+      await page.emulateMedia({colorScheme: scheme, reducedMotion: 'reduce'})
     })
 
     test('Log in and Not allowed pass the accessibility scan', async ({
