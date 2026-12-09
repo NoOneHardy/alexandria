@@ -1,13 +1,19 @@
 import {Component, inject, signal} from '@angular/core'
 import {RouterLink} from '@angular/router'
 import {IDEA_TYPE_LABELS} from '../../models/idea-type-labels'
+import {HasRefutedAssumptionPipe} from '../../pipes/has-refuted-assumption.pipe'
 import {StageLabelPipe} from '../../pipes/stage-label.pipe'
 import {IdeasService} from '../../services/ideas.service'
 import {CaptureIdeaComponent} from '../capture-idea/capture-idea.component'
 
 @Component({
   selector: 'alx-idea-list',
-  imports: [CaptureIdeaComponent, RouterLink, StageLabelPipe],
+  imports: [
+    CaptureIdeaComponent,
+    HasRefutedAssumptionPipe,
+    RouterLink,
+    StageLabelPipe
+  ],
   templateUrl: './idea-list.component.html'
 })
 export class IdeaListComponent {

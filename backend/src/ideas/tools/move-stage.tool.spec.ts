@@ -42,6 +42,8 @@ describe('move_stage', () => {
       kind: 'stage-changed',
       body: 'explored',
       questionId: null,
+      assumptionId: null,
+      note: null,
       accountId: account.id,
       agentClientId: client.client_id
     })

@@ -1,11 +1,14 @@
+import type {AddAssumption} from '@alexandria/common/add-assumption-schema'
 import type {AddQuestion} from '@alexandria/common/add-question-schema'
 import type {AnswerQuestion} from '@alexandria/common/answer-question-schema'
 import type {CaptureIdea} from '@alexandria/common/capture-idea-schema'
+import type {EditAssumption} from '@alexandria/common/edit-assumption-schema'
 import type {EditQuestion} from '@alexandria/common/edit-question-schema'
 import type {IdeaAndProblem} from '@alexandria/common/idea-and-problem-schema'
 import type {IdeaAndQuestion} from '@alexandria/common/idea-and-question-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import type {MoveStage} from '@alexandria/common/move-stage-schema'
+import type {SetAssumptionState} from '@alexandria/common/set-assumption-state-schema'
 import type {SetScale} from '@alexandria/common/set-scale-schema'
 import type {SetQuestionBlocking} from '@alexandria/common/set-question-blocking-schema'
 import type {Actor} from '../../shared/models/actor.ts'
@@ -34,4 +37,10 @@ export interface Ideas {
   setQuestionBlocking(actor: Actor, change: SetQuestionBlocking): Idea
   /** @throws IdeaNotFoundError, IdeaVersionConflictError, QuestionNotFoundError */
   editQuestion(actor: Actor, edit: EditQuestion): Idea
+  /** @throws IdeaNotFoundError, IdeaVersionConflictError */
+  addAssumption(actor: Actor, assumption: AddAssumption): Idea
+  /** @throws IdeaNotFoundError, IdeaVersionConflictError, AssumptionNotFoundError */
+  editAssumption(actor: Actor, edit: EditAssumption): Idea
+  /** @throws IdeaNotFoundError, IdeaVersionConflictError, AssumptionNotFoundError */
+  setAssumptionState(actor: Actor, change: SetAssumptionState): Idea
 }

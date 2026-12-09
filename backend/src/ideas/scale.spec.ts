@@ -7,6 +7,7 @@ import {buildTestApp} from '../app/testing/build-test-app.ts'
 import {logInThroughFake} from '../auth/testing/log-in-through-fake.ts'
 import {readSessionCookie} from '../auth/testing/read-session-cookie.ts'
 import {captureIdeaOverHttp} from './testing/capture-idea-over-http.ts'
+import {readIdeaOverHttp} from './testing/read-idea-over-http.ts'
 import {setScaleOverHttp} from './testing/set-scale-over-http.ts'
 import {KETTLE_STATEMENT} from './testing/kettle-statement.ts'
 
@@ -31,12 +32,8 @@ function setScale(
   return setScaleOverHttp(app, cookies, idea, scale)
 }
 
-async function readIdea(ideaId: string): Promise<Idea> {
-  return ideaSchema.parse(
-    (
-      await app.inject({method: 'GET', url: `/api/ideas/${ideaId}`, cookies})
-    ).json()
-  )
+function readIdea(ideaId: string): Promise<Idea> {
+  return readIdeaOverHttp(app, cookies, ideaId)
 }
 
 describe('PUT /api/ideas/:ideaId/scale', () => {
@@ -55,6 +52,8 @@ describe('PUT /api/ideas/:ideaId/scale', () => {
       kind: 'scale-set',
       body: 'small',
       questionId: null,
+      assumptionId: null,
+      note: null,
       accountId: me.id,
       agentClientId: null
     })

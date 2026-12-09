@@ -17,6 +17,7 @@ import {MatButton} from '@angular/material/button'
 import {MatFormField, MatLabel} from '@angular/material/form-field'
 import {MatOption, MatSelect} from '@angular/material/select'
 import {RouterLink} from '@angular/router'
+import type {Assumption} from '@alexandria/common/assumption-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {
   type LifecycleStage,
@@ -25,13 +26,16 @@ import {
 import type {Problem} from '@alexandria/common/problem-schema'
 import type {Question} from '@alexandria/common/question-schema'
 import {type Scale, scaleSchema} from '@alexandria/common/scale-schema'
+import type {SetAssumptionState} from '@alexandria/common/set-assumption-state-schema'
 import type {WriteOutcome} from '../../../shared/models/write-outcome'
 import {ProblemsService} from '../../../shared/services/problems.service'
 import {IDEA_TYPE_LABELS} from '../../models/idea-type-labels'
 import {SCALE_LABELS} from '../../models/scale-labels'
 import {STAGE_REQUIREMENT_LABELS} from '../../models/stage-requirement-labels'
+import {HasRefutedAssumptionPipe} from '../../pipes/has-refuted-assumption.pipe'
 import {StageLabelPipe} from '../../pipes/stage-label.pipe'
 import {IdeasService} from '../../services/ideas.service'
+import {IdeaAssumptionsComponent} from '../idea-assumptions/idea-assumptions.component'
 import {IdeaQuestionsComponent} from '../idea-questions/idea-questions.component'
 
 const stages = lifecycleStageSchema.options
@@ -39,6 +43,8 @@ const stages = lifecycleStageSchema.options
 @Component({
   selector: 'alx-idea-detail',
   imports: [
+    HasRefutedAssumptionPipe,
+    IdeaAssumptionsComponent,
     IdeaQuestionsComponent,
     MatButton,
     MatFormField,
@@ -64,6 +70,7 @@ export class IdeaDetailComponent {
   protected readonly changedElsewhere = signal(false)
   private readonly allProblems = signal<Problem[]>([])
   private readonly questionsPanel = viewChild(IdeaQuestionsComponent)
+  private readonly assumptionsPanel = viewChild(IdeaAssumptionsComponent)
   protected readonly unlinkedProblems = computed(() => {
     const linkedIds = new Set(this.idea()?.problems.map(({id}) => id))
     return this.allProblems().filter(({id}) => !linkedIds.has(id))
@@ -185,6 +192,37 @@ export class IdeaDetailComponent {
       ))
     ) {
       this.questionsPanel()?.undoBlockingChange()
+    }
+  }
+
+  protected async addAssumption(idea: Idea, text: string): Promise<void> {
+    if (await this.save(() => this.ideas.addAssumption(idea, text))) {
+      this.assumptionsPanel()?.clearNewAssumption()
+    }
+  }
+
+  protected async editAssumption(
+    idea: Idea,
+    {id, text}: Pick<Assumption, 'id' | 'text'>
+  ): Promise<void> {
+    if (await this.save(() => this.ideas.editAssumption(idea, id, text))) {
+      this.assumptionsPanel()?.closeEditor()
+    }
+  }
+
+  protected async setAssumptionState(
+    idea: Idea,
+    {
+      assumptionId,
+      ...change
+    }: Pick<SetAssumptionState, 'assumptionId' | 'state' | 'note'>
+  ): Promise<void> {
+    if (
+      await this.save(() =>
+        this.ideas.setAssumptionState(idea, assumptionId, change)
+      )
+    ) {
+      this.assumptionsPanel()?.closeEditor()
     }
   }
 

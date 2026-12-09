@@ -11,6 +11,13 @@
         · {{ scaleLabels[idea.scale] }}
       }
     </p>
+    <div role="status">
+      @if (idea | hasRefutedAssumption) {
+        <p>
+          Warning: an Assumption is Refuted, so this Idea may need rethinking.
+        </p>
+      }
+    </div>
 
     @if (changedElsewhere()) {
       <div role="alert">
@@ -141,6 +148,13 @@
       (answered)="answerQuestion(idea, $event)"
       (reopened)="reopenQuestion(idea, $event)"
       (blockingChanged)="setQuestionBlocking(idea, $event)"
+    />
+
+    <alx-idea-assumptions
+      [assumptions]="idea.assumptions"
+      (added)="addAssumption(idea, $event)"
+      (edited)="editAssumption(idea, $event)"
+      (stateChanged)="setAssumptionState(idea, $event)"
     />
   }
 }

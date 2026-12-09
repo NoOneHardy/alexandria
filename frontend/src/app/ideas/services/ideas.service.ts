@@ -1,6 +1,10 @@
 import {HttpClient} from '@angular/common/http'
 import {Injectable, inject, signal} from '@angular/core'
+import type {AddAssumptionBody} from '@alexandria/common/add-assumption-body-schema'
 import type {AddQuestionBody} from '@alexandria/common/add-question-body-schema'
+import type {EditAssumptionBody} from '@alexandria/common/edit-assumption-body-schema'
+import type {SetAssumptionStateBody} from '@alexandria/common/set-assumption-state-body-schema'
+import type {SetAssumptionState} from '@alexandria/common/set-assumption-state-schema'
 import type {AnswerQuestionBody} from '@alexandria/common/answer-question-body-schema'
 import type {CaptureIdea} from '@alexandria/common/capture-idea-schema'
 import type {EditQuestionBody} from '@alexandria/common/edit-question-body-schema'
@@ -133,6 +137,50 @@ export class IdeasService {
         params: {version}
       }),
       (body) => ideaSchema.parse(body)
+    )
+  }
+
+  addAssumption(
+    {id, version}: IdeaVersion,
+    text: string
+  ): Promise<WriteOutcome<Idea>> {
+    const body: AddAssumptionBody = {text, version}
+    return this.versionedWrite.send(
+      this.http.post(`/api/ideas/${id}/assumptions`, body),
+      (saved) => ideaSchema.parse(saved)
+    )
+  }
+
+  editAssumption(
+    idea: IdeaVersion,
+    assumptionId: string,
+    text: string
+  ): Promise<WriteOutcome<Idea>> {
+    const body: EditAssumptionBody = {text, version: idea.version}
+    return this.putAssumptionPart(idea.id, assumptionId, 'text', body)
+  }
+
+  setAssumptionState(
+    idea: IdeaVersion,
+    assumptionId: string,
+    change: Pick<SetAssumptionState, 'state' | 'note'>
+  ): Promise<WriteOutcome<Idea>> {
+    const body: SetAssumptionStateBody = {...change, version: idea.version}
+    return this.putAssumptionPart(idea.id, assumptionId, 'state', body)
+  }
+
+  private putAssumptionPart(
+    ideaId: string,
+    assumptionId: string,
+    part: 'text' | 'state',
+    body: EditAssumptionBody | SetAssumptionStateBody
+  ): Promise<WriteOutcome<Idea>> {
+    return this.versionedWrite.send(
+      this.http.put(
+        `/api/ideas/${ideaId}/assumptions/${assumptionId}/${part}`,
+        body
+      ),
+      (saved) => ideaSchema.parse(saved)
     )
   }
 

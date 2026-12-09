@@ -1,12 +1,16 @@
+import {addAssumptionBodySchema} from '@alexandria/common/add-assumption-body-schema'
 import {addQuestionBodySchema} from '@alexandria/common/add-question-body-schema'
 import {answerQuestionBodySchema} from '@alexandria/common/answer-question-body-schema'
 import {captureIdeaSchema} from '@alexandria/common/capture-idea-schema'
+import {editAssumptionBodySchema} from '@alexandria/common/edit-assumption-body-schema'
 import {editQuestionBodySchema} from '@alexandria/common/edit-question-body-schema'
+import {ideaAndAssumptionPathSchema} from '@alexandria/common/idea-and-assumption-path-schema'
 import {ideaAndProblemPathSchema} from '@alexandria/common/idea-and-problem-path-schema'
 import {ideaAndQuestionPathSchema} from '@alexandria/common/idea-and-question-path-schema'
 import {ideaIdSchema} from '@alexandria/common/idea-id-schema'
 import {type Idea, ideaSchema} from '@alexandria/common/idea-schema'
 import {moveStageBodySchema} from '@alexandria/common/move-stage-body-schema'
+import {setAssumptionStateBodySchema} from '@alexandria/common/set-assumption-state-body-schema'
 import {setScaleBodySchema} from '@alexandria/common/set-scale-body-schema'
 import {setQuestionBlockingBodySchema} from '@alexandria/common/set-question-blocking-body-schema'
 import {versionBodySchema} from '@alexandria/common/version-body-schema'
@@ -120,5 +124,40 @@ export const ideasRoutes: FastifyPluginCallback<{ideas: Ideas}> = (
     }
     return ideaSchema.parse(ideas.editQuestion(requireActor(request), edit))
   })
+
+  app.post('/api/ideas/:ideaId/assumptions', (request, reply): Idea => {
+    const assumption = {
+      ...ideaIdSchema.parse(request.params),
+      ...addAssumptionBodySchema.parse(request.body)
+    }
+    reply.code(201)
+    return ideaSchema.parse(
+      ideas.addAssumption(requireActor(request), assumption)
+    )
+  })
+
+  app.put(
+    '/api/ideas/:ideaId/assumptions/:assumptionId/state',
+    (request): Idea => {
+      const change = {
+        ...ideaAndAssumptionPathSchema.parse(request.params),
+        ...setAssumptionStateBodySchema.parse(request.body)
+      }
+      return ideaSchema.parse(
+        ideas.setAssumptionState(requireActor(request), change)
+      )
+    }
+  )
+
+  app.put(
+    '/api/ideas/:ideaId/assumptions/:assumptionId/text',
+    (request): Idea => {
+      const edit = {
+        ...ideaAndAssumptionPathSchema.parse(request.params),
+        ...editAssumptionBodySchema.parse(request.body)
+      }
+      return ideaSchema.parse(ideas.editAssumption(requireActor(request), edit))
+    }
+  )
   done()
 }

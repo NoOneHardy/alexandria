@@ -11,6 +11,8 @@ import {createProblemOverHttp} from '../problems/testing/create-problem-over-htt
 import {addQuestionOverHttp} from './testing/add-question-over-http.ts'
 import {answerQuestionOverHttp} from './testing/answer-question-over-http.ts'
 import {captureIdeaOverHttp} from './testing/capture-idea-over-http.ts'
+import {moveStageOverHttp} from './testing/move-stage-over-http.ts'
+import {readIdeaOverHttp} from './testing/read-idea-over-http.ts'
 import {linkProblemOverHttp} from './testing/link-problem-over-http.ts'
 import {setScaleOverHttp} from './testing/set-scale-over-http.ts'
 import {KETTLE_STATEMENT} from './testing/kettle-statement.ts'
@@ -36,20 +38,11 @@ function moveStage(
   idea: Pick<Idea, 'id' | 'version'>,
   stage: string
 ): Promise<LightMyRequestResponse> {
-  return app.inject({
-    method: 'PUT',
-    url: `/api/ideas/${idea.id}/stage`,
-    cookies,
-    payload: {stage, version: idea.version}
-  })
+  return moveStageOverHttp(app, cookies, idea, stage)
 }
 
-async function readIdea(ideaId: string): Promise<Idea> {
-  return ideaSchema.parse(
-    (
-      await app.inject({method: 'GET', url: `/api/ideas/${ideaId}`, cookies})
-    ).json()
-  )
+function readIdea(ideaId: string): Promise<Idea> {
+  return readIdeaOverHttp(app, cookies, ideaId)
 }
 
 async function unlinkEveryProblem(idea: Idea): Promise<Idea> {
@@ -219,6 +212,8 @@ describe('PUT /api/ideas/:ideaId/stage', () => {
       kind: 'stage-changed',
       body: 'explored',
       questionId: null,
+      assumptionId: null,
+      note: null,
       accountId: me.id,
       agentClientId: null
     })

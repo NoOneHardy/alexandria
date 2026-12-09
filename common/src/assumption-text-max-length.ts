@@ -1,0 +1,1 @@
+export const ASSUMPTION_TEXT_MAX_LENGTH = 300

@@ -41,6 +41,8 @@ describe('link_problem', () => {
       kind: 'problem-linked',
       body: COLD_TEA,
       questionId: null,
+      assumptionId: null,
+      note: null,
       accountId: account.id,
       agentClientId: client.client_id
     })

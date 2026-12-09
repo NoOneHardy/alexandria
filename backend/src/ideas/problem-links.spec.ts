@@ -83,6 +83,8 @@ describe('PUT /api/ideas/:ideaId/problems/:problemId', () => {
       kind: 'problem-linked',
       body: COLD_TEA,
       questionId: null,
+      assumptionId: null,
+      note: null,
       accountId: me.id,
       agentClientId: null
     })

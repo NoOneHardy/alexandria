@@ -3,6 +3,7 @@ import type {StageMoveRefused} from '@alexandria/common/stage-move-refused-schem
 import type {FastifyInstance} from 'fastify'
 import {ZodError} from 'zod'
 import {
+  AssumptionNotFoundError,
   IdeaNotFoundError,
   IdeaOutsideLifecycleError,
   IdeaVersionConflictError,
@@ -66,6 +67,9 @@ function mapErrorToProblem(error: unknown): ProblemDetails | StageMoveRefused {
   }
   if (error instanceof QuestionNotFoundError) {
     return createProblem(404, 'Question not found', error.message)
+  }
+  if (error instanceof AssumptionNotFoundError) {
+    return createProblem(404, 'Assumption not found', error.message)
   }
   if (error instanceof ProblemNotFoundError) {
     return createProblem(404, 'Problem not found', error.message)

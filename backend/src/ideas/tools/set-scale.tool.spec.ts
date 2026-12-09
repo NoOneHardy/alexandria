@@ -40,6 +40,8 @@ describe('set_scale', () => {
       kind: 'scale-set',
       body: 'large',
       questionId: null,
+      assumptionId: null,
+      note: null,
       accountId: account.id,
       agentClientId: client.client_id
     })

@@ -8,6 +8,7 @@ import {createProblems} from '../problems/index.ts'
 import type {Actor} from '../shared/models/actor.ts'
 import {createIdeas} from './create-ideas.ts'
 import type {Ideas} from './models/ideas.ts'
+import {KETTLE_ASSUMPTION} from './testing/kettle-assumption.ts'
 import {KETTLE_STATEMENT} from './testing/kettle-statement.ts'
 import {WHO_SHARES} from './testing/who-shares.ts'
 import {HOW_HOT} from './testing/how-hot.ts'
@@ -81,6 +82,8 @@ describe('capturing an Idea', () => {
         kind: 'captured',
         body: KETTLE_STATEMENT,
         questionId: null,
+        assumptionId: null,
+        note: null,
         accountId: person.accountId,
         agentClientId: null
       }
@@ -92,10 +95,13 @@ describe('capturing an Idea', () => {
       person,
       buildCapture({
         questions: [WHO_SHARES, HOW_HOT],
-        assumptions: ['People tell the kettle how they take tea']
+        assumptions: [KETTLE_ASSUMPTION]
       })
     )
 
+    expect(idea.assumptions).toMatchObject([
+      {text: KETTLE_ASSUMPTION, state: 'untested', note: null}
+    ])
     expect(idea.contributions.map(({kind, body}) => ({kind, body}))).toEqual([
       {
         kind: 'captured',
@@ -103,7 +109,7 @@ describe('capturing an Idea', () => {
       },
       {kind: 'question-added', body: WHO_SHARES},
       {kind: 'question-added', body: HOW_HOT},
-      {kind: 'assumption', body: 'People tell the kettle how they take tea'}
+      {kind: 'assumption-added', body: KETTLE_ASSUMPTION}
     ])
   })
 

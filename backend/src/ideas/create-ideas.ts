@@ -9,8 +9,10 @@ import {and, eq, inArray, sql} from 'drizzle-orm'
 import type {Database} from '../db/models/database.ts'
 import type {Problem} from '@alexandria/common/problem-schema'
 import type {Question} from '@alexandria/common/question-schema'
+import type {Assumption} from '@alexandria/common/assumption-schema'
 import {ProblemNotFoundError, type Problems} from '../problems/index.ts'
 import type {Actor} from '../shared/models/actor.ts'
+import {AssumptionNotFoundError} from './errors/assumption-not-found.error.ts'
 import {IdeaNotFoundError} from './errors/idea-not-found.error.ts'
 import {IdeaVersionConflictError} from './errors/idea-version-conflict.error.ts'
 import {IdeaOutsideLifecycleError} from './errors/idea-outside-lifecycle.error.ts'
@@ -21,6 +23,7 @@ import {UnknownProblemIdsError} from './errors/unknown-problem-ids.error.ts'
 import {listMissingRequirements} from './list-missing-requirements.ts'
 import type {GateFacts} from './models/gate-facts.ts'
 import type {Ideas} from './models/ideas.ts'
+import {assumptions as assumptionsTable} from './tables/assumptions.table.ts'
 import {contributions as contributionsTable} from './tables/contributions.table.ts'
 import {ideaProblems as ideaProblemsTable} from './tables/idea-problems.table.ts'
 import {ideas as ideasTable} from './tables/ideas.table.ts'
@@ -29,6 +32,8 @@ import {questions as questionsTable} from './tables/questions.table.ts'
 type IdeaRow = typeof ideasTable.$inferSelect
 type ContributionDraft = Pick<Contribution, 'kind' | 'body'> & {
   questionId?: string
+  assumptionId?: string
+  note?: string | null
 }
 
 const stages = lifecycleStageSchema.options
@@ -38,6 +43,13 @@ const questionColumns = {
   text: questionsTable.text,
   blocking: questionsTable.blocking,
   answer: questionsTable.answer
+}
+
+const assumptionColumns = {
+  id: assumptionsTable.id,
+  text: assumptionsTable.text,
+  state: assumptionsTable.state,
+  note: assumptionsTable.note
 }
 
 // The stage whose requirements an Idea reports: the next one, or its own at
@@ -53,6 +65,8 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         kind: contributionsTable.kind,
         body: contributionsTable.body,
         questionId: contributionsTable.questionId,
+        assumptionId: contributionsTable.assumptionId,
+        note: contributionsTable.note,
         accountId: contributionsTable.accountId,
         agentClientId: contributionsTable.agentClientId
       })
@@ -114,8 +128,65 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
             ),
       problems: linkedProblems,
       questions,
+      assumptions: findAssumptions(row.id),
       contributions: findContributions(row.id)
     }
+  }
+
+  function findAssumptions(ideaId: string): Assumption[] {
+    return db
+      .select(assumptionColumns)
+      .from(assumptionsTable)
+      .where(eq(assumptionsTable.ideaId, ideaId))
+      .orderBy(sql`rowid`)
+      .all()
+  }
+
+  function findAssumption(ideaId: string, assumptionId: string): Assumption {
+    const assumption = db
+      .select(assumptionColumns)
+      .from(assumptionsTable)
+      .where(
+        and(
+          eq(assumptionsTable.id, assumptionId),
+          eq(assumptionsTable.ideaId, ideaId)
+        )
+      )
+      .get()
+    if (assumption === undefined) {
+      throw new AssumptionNotFoundError(ideaId, assumptionId)
+    }
+    return assumption
+  }
+
+  function updateAssumption(
+    assumptionId: string,
+    change: Partial<Pick<Assumption, 'text' | 'state' | 'note'>>
+  ): void {
+    db.update(assumptionsTable)
+      .set(change)
+      .where(eq(assumptionsTable.id, assumptionId))
+      .run()
+  }
+
+  function insertAssumptions(
+    ideaId: string,
+    texts: string[]
+  ): ContributionDraft[] {
+    if (texts.length === 0) return []
+    const rows = texts.map((text) => ({
+      id: randomUUID(),
+      ideaId,
+      text,
+      state: 'untested' as const,
+      note: null
+    }))
+    db.insert(assumptionsTable).values(rows).run()
+    return rows.map(({id, text}) => ({
+      kind: 'assumption-added',
+      body: text,
+      assumptionId: id
+    }))
   }
 
   function findQuestions(ideaId: string): Question[] {
@@ -206,7 +277,9 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
           agentClientId: actor.agent?.clientId ?? null,
           kind: draft.kind,
           body: draft.body,
-          questionId: draft.questionId ?? null
+          questionId: draft.questionId ?? null,
+          assumptionId: draft.assumptionId ?? null,
+          note: draft.note ?? null
         }))
       )
       .run()
@@ -284,10 +357,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
             row.id,
             input.questions.map((text) => ({text, blocking: false}))
           ),
-          ...input.assumptions.map((body): ContributionDraft => ({
-            kind: 'assumption',
-            body
-          }))
+          ...insertAssumptions(row.id, input.assumptions)
         ])
         return assembleIdea(row)
       })
@@ -399,6 +469,37 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         if (findQuestion(ideaId, questionId).text === text) return []
         updateQuestion(questionId, {text})
         return [{kind: 'question-edited', body: text, questionId}]
+      })
+    },
+    addAssumption(actor, {ideaId, text, version}) {
+      return changeIdea(actor, ideaId, version, () =>
+        insertAssumptions(ideaId, [text])
+      )
+    },
+    editAssumption(actor, {ideaId, assumptionId, text, version}) {
+      return changeIdea(actor, ideaId, version, () => {
+        if (findAssumption(ideaId, assumptionId).text === text) return []
+        updateAssumption(assumptionId, {text})
+        return [{kind: 'assumption-edited', body: text, assumptionId}]
+      })
+    },
+    setAssumptionState(actor, {ideaId, assumptionId, state, note, version}) {
+      return changeIdea(actor, ideaId, version, () => {
+        const current = findAssumption(ideaId, assumptionId)
+        const newNote = note ?? null
+        if (current.state === state && current.note === newNote) return []
+        updateAssumption(assumptionId, {state, note: newNote})
+        return [
+          {
+            kind:
+              current.state === state
+                ? 'assumption-note-changed'
+                : 'assumption-state-changed',
+            body: state,
+            assumptionId,
+            note: newNote
+          }
+        ]
       })
     }
   }

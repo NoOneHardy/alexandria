@@ -1,4 +1,5 @@
 import {accountSchema} from '@alexandria/common/account-schema'
+import {ASSUMPTION_TEXT_MAX_LENGTH} from '@alexandria/common/assumption-text-max-length'
 import {ideaSchema} from '@alexandria/common/idea-schema'
 import {problemDetailsSchema} from '@alexandria/common/problem-details-schema'
 import {afterEach, describe, expect, it} from 'vitest'
@@ -6,6 +7,7 @@ import type {FastifyInstance} from 'fastify'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {logInThroughFake} from '../../auth/testing/log-in-through-fake.ts'
 import {readSessionCookie} from '../../auth/testing/read-session-cookie.ts'
+import {KETTLE_ASSUMPTION} from '../testing/kettle-assumption.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
 import {WHO_SHARES} from '../testing/who-shares.ts'
 
@@ -72,6 +74,14 @@ describe('POST /api/ideas', () => {
     [
       'with a Core Statement over 500 characters',
       {coreStatement: 'x'.repeat(501), ideaType: 'business'}
+    ],
+    [
+      `with an Assumption over ${String(ASSUMPTION_TEXT_MAX_LENGTH)} characters`,
+      {
+        coreStatement: KETTLE_STATEMENT,
+        ideaType: 'software',
+        assumptions: ['x'.repeat(ASSUMPTION_TEXT_MAX_LENGTH + 1)]
+      }
     ],
     [
       'with a blank Core Statement',
@@ -178,7 +188,7 @@ describe('POST /api/ideas with Questions and Assumptions', () => {
         coreStatement: KETTLE_STATEMENT,
         ideaType: 'software',
         questions: [WHO_SHARES],
-        assumptions: ['People tell the kettle how they take tea']
+        assumptions: [KETTLE_ASSUMPTION]
       }
     })
 
@@ -194,7 +204,11 @@ describe('POST /api/ideas with Questions and Assumptions', () => {
         body: WHO_SHARES,
         questionId: idea.questions[0]?.id
       },
-      {kind: 'assumption', body: 'People tell the kettle how they take tea'}
+      {
+        kind: 'assumption-added',
+        body: KETTLE_ASSUMPTION,
+        assumptionId: idea.assumptions[0]?.id
+      }
     ])
   })
 })

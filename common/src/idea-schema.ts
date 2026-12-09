@@ -1,4 +1,5 @@
 import * as z from 'zod'
+import {assumptionSchema} from './assumption-schema.ts'
 import {contributionSchema} from './contribution-schema.ts'
 import {ideaTypeSchema} from './idea-type-schema.ts'
 import {lifecycleStageSchema} from './lifecycle-stage-schema.ts'
@@ -17,6 +18,7 @@ export const ideaSchema = z.object({
   version: z.number().int(),
   problems: z.array(problemSchema.pick({id: true, statement: true})),
   questions: z.array(questionSchema),
+  assumptions: z.array(assumptionSchema),
   contributions: z.array(contributionSchema)
 })
 
