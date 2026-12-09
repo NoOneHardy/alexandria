@@ -8,3 +8,8 @@ pre-commit:
       priority: 2
       run: pnpm exec eslint --fix --no-warn-ignored {staged_files}
       stage_fixed: true
+    stylelint:
+      priority: 2
+      glob: '*.scss'
+      run: pnpm exec stylelint --fix {staged_files}
+      stage_fixed: true
