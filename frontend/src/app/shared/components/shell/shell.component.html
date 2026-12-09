@@ -1,6 +1,23 @@
 <header>
   <mat-toolbar>
     <h1>Alexandria</h1>
+    <nav aria-label="Main">
+      <a
+        matButton
+        routerLink="/"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="{exact: true}"
+        >Ideas</a
+      >
+      <a
+        matButton
+        routerLink="/problems"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        >Problems</a
+      >
+    </nav>
     <span>{{ account()?.displayName }}</span>
     <button matButton type="button" (click)="logOut()">Log out</button>
   </mat-toolbar>

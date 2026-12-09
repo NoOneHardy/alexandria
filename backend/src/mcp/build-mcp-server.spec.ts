@@ -1,0 +1,30 @@
+import type {FastifyInstance} from 'fastify'
+import {afterEach, describe, expect, it} from 'vitest'
+import {buildTestApp} from '../app/testing/build-test-app.ts'
+import {connectAgentOverMcp} from './testing/connect-agent-over-mcp.ts'
+
+let app: FastifyInstance
+
+afterEach(async () => {
+  await app.close()
+})
+
+describe('the tools an Agent gets', () => {
+  it('include no way to delete a Problem or an Idea, or to rewrite a Problem', async () => {
+    app = buildTestApp()
+    const {mcp} = await connectAgentOverMcp(app)
+
+    const {tools} = await mcp.listTools()
+
+    expect(tools.map(({name}) => name).sort()).toEqual([
+      'create_problem',
+      'get_idea',
+      'link_problem',
+      'list_problems',
+      'save_idea',
+      'unlink_problem',
+      'whoami'
+    ])
+    await mcp.close()
+  })
+})

@@ -1,0 +1,66 @@
+<p><a routerLink="/problems">All Problems</a></p>
+@if (loadFailed()) {
+  <p role="alert">The Problem could not be loaded. It may have been deleted.</p>
+} @else {
+  @if (problem(); as problem) {
+    <h1>{{ problem.statement }}</h1>
+
+    @if (changedElsewhere()) {
+      <div role="alert">
+        <p>This Problem changed since you opened it. Nothing was saved.</p>
+        <button matButton="outlined" type="button" (click)="reload()">
+          Reload the Problem
+        </button>
+      </div>
+    }
+    @if (linkedElsewhere()) {
+      <div role="alert">
+        <p>
+          An Idea was linked to this Problem since you opened it, so it was not
+          deleted.
+        </p>
+        <button matButton="outlined" type="button" (click)="reload()">
+          Reload the Problem
+        </button>
+      </div>
+    }
+    @if (saveFailed()) {
+      <p role="alert">The change was not saved. Try again.</p>
+    }
+
+    <section aria-labelledby="rewrite-heading">
+      <h2 id="rewrite-heading">Rewrite the statement</h2>
+      <alx-problem-statement-form
+        submitLabel="Save statement"
+        [statement]="problem.statement"
+        (submitted)="rewrite(problem, $event)"
+      />
+    </section>
+
+    <section aria-labelledby="linked-ideas-heading">
+      <h2 id="linked-ideas-heading">Linked Ideas</h2>
+      @if (problem.linkedIdeas.length === 0) {
+        <p>No Idea is linked to this Problem yet.</p>
+      } @else {
+        <ul aria-labelledby="linked-ideas-heading">
+          @for (idea of problem.linkedIdeas; track idea.id) {
+            <li>
+              <a [routerLink]="['/ideas', idea.id]">{{ idea.coreStatement }}</a>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section aria-labelledby="delete-heading">
+      <h2 id="delete-heading">Delete</h2>
+      @if (problem.linkedIdeas.length === 0) {
+        <button matButton="outlined" type="button" (click)="delete(problem)">
+          Delete Problem
+        </button>
+      } @else {
+        <p>Unlink every Idea before deleting this Problem.</p>
+      }
+    </section>
+  }
+}

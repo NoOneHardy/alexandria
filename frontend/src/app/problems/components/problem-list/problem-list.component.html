@@ -1,0 +1,43 @@
+<h1>Problems</h1>
+
+<section aria-labelledby="add-problem-heading">
+  <h2 id="add-problem-heading">Add a Problem</h2>
+  <alx-problem-statement-form
+    submitLabel="Add Problem"
+    (submitted)="create($event)"
+  />
+  @if (createFailed()) {
+    <p role="alert">The Problem was not added. Try again.</p>
+  }
+</section>
+
+<section aria-labelledby="all-problems-heading">
+  <h2 id="all-problems-heading">All Problems</h2>
+  <mat-form-field>
+    <mat-label>Search Problems</mat-label>
+    <input matInput type="search" [formControl]="search" />
+  </mat-form-field>
+  @if (loadFailed()) {
+    <p role="alert">
+      The Problems could not be loaded. Reload the page to try again.
+    </p>
+  } @else if (problems().length === 0) {
+    <p role="status">
+      {{
+        search.value.trim() === ''
+          ? 'No Problems yet. Add the first one above.'
+          : 'No Problem matches the search.'
+      }}
+    </p>
+  } @else {
+    <ul aria-label="Problems">
+      @for (problem of problems(); track problem.id) {
+        <li>
+          <a [routerLink]="['/problems', problem.id]">{{
+            problem.statement
+          }}</a>
+        </li>
+      }
+    </ul>
+  }
+</section>

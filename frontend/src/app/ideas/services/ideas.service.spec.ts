@@ -14,6 +14,7 @@ const SAVED_IDEA = {
   ideaType: 'software',
   stage: 'spark',
   version: 1,
+  problems: [],
   contributions: [
     {
       kind: 'captured',
@@ -55,6 +56,7 @@ describe('IdeasService', () => {
     const capturing = ideas.capture({
       coreStatement: 'A stray thought about rain',
       ideaType: 'other',
+      problemIds: [],
       questions: [],
       assumptions: []
     })
@@ -65,6 +67,7 @@ describe('IdeasService', () => {
     expect(request.request.body).toEqual({
       coreStatement: 'A stray thought about rain',
       ideaType: 'other',
+      problemIds: [],
       questions: [],
       assumptions: []
     })
@@ -72,5 +75,68 @@ describe('IdeasService', () => {
     await capturing
 
     expect(ideas.ideas().map((idea) => idea.id)).toEqual(['idea-1', 'idea-2'])
+  })
+
+  it('reads one Idea', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const reading = ideas.get('idea-1')
+    flushResponse(
+      TestBed.inject(HttpTestingController).expectOne('/api/ideas/idea-1'),
+      SAVED_IDEA
+    )
+
+    expect(await reading).toEqual(SAVED_IDEA)
+  })
+
+  it('links a Problem to the version of the Idea it read', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const linking = ideas.linkProblem({id: 'idea-1', version: 1}, 'problem-1')
+    const request = TestBed.inject(HttpTestingController).expectOne({
+      method: 'PUT',
+      url: '/api/ideas/idea-1/problems/problem-1'
+    })
+    expect(request.request.body).toEqual({version: 1})
+    const linked = {
+      ...SAVED_IDEA,
+      version: 2,
+      problems: [{id: 'problem-1', statement: 'Tea goes cold'}]
+    }
+    flushResponse(request, linked)
+
+    expect(await linking).toEqual({status: 'saved', value: linked})
+  })
+
+  it('unlinks a Problem from the version of the Idea it read', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const unlinking = ideas.unlinkProblem(
+      {id: 'idea-1', version: 2},
+      'problem-1'
+    )
+    flushResponse(
+      TestBed.inject(HttpTestingController).expectOne({
+        method: 'DELETE',
+        url: '/api/ideas/idea-1/problems/problem-1?version=2'
+      }),
+      {...SAVED_IDEA, version: 3}
+    )
+
+    expect(await unlinking).toEqual({
+      status: 'saved',
+      value: {...SAVED_IDEA, version: 3}
+    })
+  })
+
+  it('reports a link to a stale version as a conflict', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const linking = ideas.linkProblem({id: 'idea-1', version: 1}, 'problem-1')
+    flushResponse(
+      TestBed.inject(HttpTestingController).expectOne(
+        '/api/ideas/idea-1/problems/problem-1'
+      ),
+      {type: 'about:blank', title: 'Version conflict', status: 409},
+      409
+    )
+
+    expect(await linking).toEqual({status: 'conflict'})
   })
 })

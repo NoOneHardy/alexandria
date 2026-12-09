@@ -1,0 +1,1 @@
+export const PROBLEM_STATEMENT_MAX_LENGTH = 300

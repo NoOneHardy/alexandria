@@ -4,6 +4,7 @@ import {afterEach, beforeEach, describe, expect, it} from 'vitest'
 import {createAccounts} from '../accounts/index.ts'
 import type {Database} from '../db/models/database.ts'
 import {openDatabase} from '../db/open-database.ts'
+import {createProblems} from '../problems/index.ts'
 import type {Actor} from '../shared/models/actor.ts'
 import {createIdeas} from './create-ideas.ts'
 import type {Ideas} from './models/ideas.ts'
@@ -14,7 +15,7 @@ let person: Actor
 
 beforeEach(() => {
   db = openDatabase(':memory:')
-  ideas = createIdeas(db)
+  ideas = createIdeas(db, createProblems(db))
   const account = createAccounts(db).recordLogin({
     provider: 'github',
     subject: '1',
@@ -37,6 +38,7 @@ function buildCapture(overrides: Partial<CaptureIdea> = {}): CaptureIdea {
   return {
     coreStatement: 'A kettle that remembers how each person takes tea',
     ideaType: 'software',
+    problemIds: [],
     questions: [],
     assumptions: [],
     ...overrides

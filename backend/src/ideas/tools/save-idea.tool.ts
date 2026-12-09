@@ -14,7 +14,7 @@ export function saveIdeaTool(
     {
       title: 'Save an Idea',
       description:
-        'Save a new Idea to the collection. Always pick its ideaType: software, physical-product, business or creative-work for Ideas that can mature, or other for stray thoughts that stay outside the lifecycle. Also supply the questions that are still open about it and the assumptions it takes for granted, so they are recorded from the start. A new Idea starts as a Spark.',
+        'Save a new Idea to the collection. Always pick its ideaType: software, physical-product, business or creative-work for Ideas that can mature, or other for stray thoughts that stay outside the lifecycle. Also supply the questions that are still open about it and the assumptions it takes for granted, so they are recorded from the start. Link the Problems it addresses by passing their problemIds; find them with list_problems or create them with create_problem first. A new Idea starts as a Spark.',
       inputSchema: captureIdeaSchema,
       outputSchema: ideaSchema
     },

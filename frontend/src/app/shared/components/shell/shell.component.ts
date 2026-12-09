@@ -1,12 +1,17 @@
 import {Component, inject} from '@angular/core'
 import {MatButton} from '@angular/material/button'
 import {MatToolbar} from '@angular/material/toolbar'
-import {Router, RouterOutlet} from '@angular/router'
+import {
+  Router,
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet
+} from '@angular/router'
 import {SessionService} from '../../services/session.service'
 
 @Component({
   selector: 'alx-shell',
-  imports: [MatButton, MatToolbar, RouterOutlet],
+  imports: [MatButton, MatToolbar, RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss'
 })

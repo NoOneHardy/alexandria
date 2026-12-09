@@ -1,0 +1,108 @@
+import {provideHttpClient} from '@angular/common/http'
+import {
+  HttpTestingController,
+  provideHttpClientTesting
+} from '@angular/common/http/testing'
+import {TestBed} from '@angular/core/testing'
+import {beforeEach, describe, expect, it} from 'vitest'
+import {flushResponse} from '../testing/flush-response'
+import {ProblemsService} from './problems.service'
+
+const COLD_TEA = {
+  id: 'problem-1',
+  statement: 'Tea goes cold before anyone drinks it',
+  version: 1
+}
+
+describe('ProblemsService', () => {
+  let problems: ProblemsService
+  let http: HttpTestingController
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()]
+    })
+    problems = TestBed.inject(ProblemsService)
+    http = TestBed.inject(HttpTestingController)
+  })
+
+  it('lists the Problems matching a search', async () => {
+    const listing = problems.list('cold')
+    flushResponse(http.expectOne('/api/problems?search=cold'), [COLD_TEA])
+
+    expect(await listing).toEqual([COLD_TEA])
+  })
+
+  it('lists every Problem without a search', async () => {
+    const listing = problems.list('  ')
+    flushResponse(http.expectOne('/api/problems'), [COLD_TEA])
+
+    expect(await listing).toEqual([COLD_TEA])
+  })
+
+  it('creates a Problem', async () => {
+    const creating = problems.create({statement: COLD_TEA.statement})
+    const request = http.expectOne({method: 'POST', url: '/api/problems'})
+    expect(request.request.body).toEqual({statement: COLD_TEA.statement})
+    flushResponse(request, COLD_TEA, 201)
+
+    expect(await creating).toEqual(COLD_TEA)
+  })
+
+  it('reads a Problem with its linked Ideas', async () => {
+    const withIdeas = {...COLD_TEA, linkedIdeas: []}
+    const reading = problems.get('problem-1')
+    flushResponse(http.expectOne('/api/problems/problem-1'), withIdeas)
+
+    expect(await reading).toEqual(withIdeas)
+  })
+
+  it('saves a rewrite of the version it read', async () => {
+    const rewriting = problems.rewrite(COLD_TEA, 'Tea cools too fast')
+    const request = http.expectOne({
+      method: 'PUT',
+      url: '/api/problems/problem-1'
+    })
+    expect(request.request.body).toEqual({
+      statement: 'Tea cools too fast',
+      version: 1
+    })
+    const rewritten = {...COLD_TEA, statement: 'Tea cools too fast', version: 2}
+    flushResponse(request, rewritten)
+
+    expect(await rewriting).toEqual({status: 'saved', value: rewritten})
+  })
+
+  it('reports a rewrite of a stale version as a conflict', async () => {
+    const rewriting = problems.rewrite(COLD_TEA, 'Tea cools too fast')
+    flushResponse(
+      http.expectOne('/api/problems/problem-1'),
+      {type: 'about:blank', title: 'Version conflict', status: 409},
+      409
+    )
+
+    expect(await rewriting).toEqual({status: 'conflict'})
+  })
+
+  it('deletes a Problem', async () => {
+    const deleting = problems.delete('problem-1')
+    flushResponse(
+      http.expectOne({method: 'DELETE', url: '/api/problems/problem-1'}),
+      null,
+      204
+    )
+
+    expect(await deleting).toBe('deleted')
+  })
+
+  it('reports a Problem that is still linked as not deleted', async () => {
+    const deleting = problems.delete('problem-1')
+    flushResponse(
+      http.expectOne('/api/problems/problem-1'),
+      {type: 'about:blank', title: 'Problem still linked', status: 409},
+      409
+    )
+
+    expect(await deleting).toBe('still-linked')
+  })
+})

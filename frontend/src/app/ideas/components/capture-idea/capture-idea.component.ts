@@ -71,6 +71,7 @@ export class CaptureIdeaComponent {
       await this.ideas.capture({
         coreStatement: coreStatement.trim(),
         ideaType,
+        problemIds: [],
         questions: splitLines(questions),
         assumptions: splitLines(assumptions)
       })

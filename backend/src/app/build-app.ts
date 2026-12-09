@@ -2,6 +2,7 @@ import fastifyCookie from '@fastify/cookie'
 import Fastify, {type FastifyInstance} from 'fastify'
 import {createAccounts, meRoutes} from '../accounts/index.ts'
 import {createIdeas, ideasRoutes} from '../ideas/index.ts'
+import {createProblems, problemsRoutes} from '../problems/index.ts'
 import {
   authRoutes,
   connectRoutes,
@@ -50,7 +51,8 @@ export function buildApp(
   })
 
   const accounts = createAccounts(db)
-  const ideas = createIdeas(db)
+  const problems = createProblems(db)
+  const ideas = createIdeas(db, problems)
   const auth = createAuth({
     db,
     accounts,
@@ -78,9 +80,10 @@ export function buildApp(
   void app.register(authRoutes, {auth, cookieOptions})
   void app.register(meRoutes, {accounts})
   void app.register(ideasRoutes, {ideas})
+  void app.register(problemsRoutes, {problems, ideas})
   void app.register(oauthRoutes, {authorizationServer})
   void app.register(connectRoutes, {authorizationServer})
-  void app.register(mcpRoutes, {authorizationServer, ideas})
+  void app.register(mcpRoutes, {authorizationServer, ideas, problems})
   if (config.AUTH_PROVIDER === 'fake') void app.register(fakeLoginPageRoutes)
   return app
 }
