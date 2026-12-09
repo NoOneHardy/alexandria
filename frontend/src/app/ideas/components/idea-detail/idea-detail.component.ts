@@ -24,9 +24,11 @@ import {
 } from '@alexandria/common/lifecycle-stage-schema'
 import type {Problem} from '@alexandria/common/problem-schema'
 import type {Question} from '@alexandria/common/question-schema'
+import {type Scale, scaleSchema} from '@alexandria/common/scale-schema'
 import type {WriteOutcome} from '../../../shared/models/write-outcome'
 import {ProblemsService} from '../../../shared/services/problems.service'
 import {IDEA_TYPE_LABELS} from '../../models/idea-type-labels'
+import {SCALE_LABELS} from '../../models/scale-labels'
 import {STAGE_REQUIREMENT_LABELS} from '../../models/stage-requirement-labels'
 import {StageLabelPipe} from '../../pipes/stage-label.pipe'
 import {IdeasService} from '../../services/ideas.service'
@@ -54,6 +56,8 @@ export class IdeaDetailComponent {
   private readonly problemsService = inject(ProblemsService)
   readonly ideaId = input.required<string>()
   protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
+  protected readonly scaleLabels = SCALE_LABELS
+  protected readonly scales = scaleSchema.options
   protected readonly idea = signal<Idea | null>(null)
   protected readonly loadFailed = signal(false)
   protected readonly saveFailed = signal(false)
@@ -82,9 +86,18 @@ export class IdeaDetailComponent {
     )
   })
 
+  protected readonly scaleForm = new FormGroup({
+    scale: new FormControl<Scale | null>(null, (control) =>
+      Validators.required(control)
+    )
+  })
+
   constructor() {
     effect(() => {
       void this.reload(this.ideaId())
+    })
+    effect(() => {
+      this.scaleForm.reset({scale: this.idea()?.scale ?? null})
     })
   }
 
@@ -116,6 +129,15 @@ export class IdeaDetailComponent {
 
   protected async unlink(idea: Idea, problemId: string): Promise<void> {
     await this.save(() => this.ideas.unlinkProblem(idea, problemId))
+  }
+
+  protected async setScale(idea: Idea): Promise<void> {
+    const {scale} = this.scaleForm.getRawValue()
+    if (scale === null) {
+      this.scaleForm.markAllAsTouched()
+      return
+    }
+    await this.save(() => this.ideas.setScale(idea, scale))
   }
 
   protected async moveTo(idea: Idea, stage: LifecycleStage): Promise<void> {
