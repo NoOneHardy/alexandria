@@ -10,8 +10,8 @@ import {captureIdeaOverHttp} from '../../ideas/testing/capture-idea-over-http.ts
 import {linkProblemOverHttp} from '../../ideas/testing/link-problem-over-http.ts'
 import {createProblemOverHttp} from '../testing/create-problem-over-http.ts'
 import {KETTLE_STATEMENT} from '../../ideas/testing/kettle-statement.ts'
-import {COLD_TEA} from '../testing/cold-tea.ts'
-import {NOISY_KITCHEN} from '../testing/noisy-kitchen.ts'
+import {KETTLE_PROBLEM} from '../testing/kettle-problem.ts'
+import {SECOND_PROBLEM} from '../testing/second-problem.ts'
 
 let app: FastifyInstance
 let cookies: Record<string, string>
@@ -37,12 +37,12 @@ describe('POST /api/problems', () => {
       method: 'POST',
       url: '/api/problems',
       cookies,
-      payload: {statement: `  ${COLD_TEA}  `}
+      payload: {statement: `  ${KETTLE_PROBLEM}  `}
     })
 
     expect(response.statusCode).toBe(201)
     expect(problemSchema.parse(response.json())).toMatchObject({
-      statement: COLD_TEA,
+      statement: KETTLE_PROBLEM,
       version: 1
     })
   })
@@ -69,7 +69,7 @@ describe('POST /api/problems', () => {
     const response = await app.inject({
       method: 'POST',
       url: '/api/problems',
-      payload: {statement: COLD_TEA}
+      payload: {statement: KETTLE_PROBLEM}
     })
 
     expect(response.statusCode).toBe(401)
@@ -78,8 +78,8 @@ describe('POST /api/problems', () => {
 
 describe('GET /api/problems', () => {
   it('lists every Problem in alphabetical order', async () => {
-    const noisy = await createProblem(NOISY_KITCHEN)
-    const cold = await createProblem(COLD_TEA)
+    const noisy = await createProblem(SECOND_PROBLEM)
+    const cold = await createProblem(KETTLE_PROBLEM)
 
     const response = await app.inject({
       method: 'GET',
@@ -92,8 +92,8 @@ describe('GET /api/problems', () => {
   })
 
   it('lists only the Problems whose statement contains the search, ignoring case', async () => {
-    const cold = await createProblem(COLD_TEA)
-    await createProblem(NOISY_KITCHEN)
+    const cold = await createProblem(KETTLE_PROBLEM)
+    await createProblem(SECOND_PROBLEM)
 
     const response = await app.inject({
       method: 'GET',
@@ -105,7 +105,7 @@ describe('GET /api/problems', () => {
   })
 
   it('treats % in the search as a plain character', async () => {
-    await createProblem(COLD_TEA)
+    await createProblem(KETTLE_PROBLEM)
     const percent = await createProblem('Only 5% of tea is drunk hot')
 
     const response = await app.inject({
@@ -120,7 +120,7 @@ describe('GET /api/problems', () => {
 
 describe('GET /api/problems/:problemId', () => {
   it('reads a Problem with no linked Ideas', async () => {
-    const cold = await createProblem(COLD_TEA)
+    const cold = await createProblem(KETTLE_PROBLEM)
 
     const response = await app.inject({
       method: 'GET',
@@ -152,25 +152,25 @@ describe('GET /api/problems/:problemId', () => {
 
 describe('PUT /api/problems/:problemId', () => {
   it('rewrites the statement and moves to the next version', async () => {
-    const cold = await createProblem(COLD_TEA)
+    const cold = await createProblem(KETTLE_PROBLEM)
 
     const response = await app.inject({
       method: 'PUT',
       url: `/api/problems/${cold.id}`,
       cookies,
-      payload: {statement: NOISY_KITCHEN, version: 1}
+      payload: {statement: SECOND_PROBLEM, version: 1}
     })
 
     expect(response.statusCode).toBe(200)
     expect(problemSchema.parse(response.json())).toEqual({
       id: cold.id,
-      statement: NOISY_KITCHEN,
+      statement: SECOND_PROBLEM,
       version: 2
     })
   })
 
   it('refuses a rewrite of a version that is no longer current and changes nothing', async () => {
-    const cold = await createProblem(COLD_TEA)
+    const cold = await createProblem(KETTLE_PROBLEM)
     await app.inject({
       method: 'PUT',
       url: `/api/problems/${cold.id}`,
@@ -182,7 +182,7 @@ describe('PUT /api/problems/:problemId', () => {
       method: 'PUT',
       url: `/api/problems/${cold.id}`,
       cookies,
-      payload: {statement: NOISY_KITCHEN, version: 1}
+      payload: {statement: SECOND_PROBLEM, version: 1}
     })
 
     expect(response.statusCode).toBe(409)
@@ -201,7 +201,7 @@ describe('PUT /api/problems/:problemId', () => {
   })
 
   it('refuses a statement over 300 characters', async () => {
-    const cold = await createProblem(COLD_TEA)
+    const cold = await createProblem(KETTLE_PROBLEM)
 
     const response = await app.inject({
       method: 'PUT',
@@ -218,7 +218,7 @@ describe('PUT /api/problems/:problemId', () => {
       method: 'PUT',
       url: '/api/problems/no-such-problem',
       cookies,
-      payload: {statement: COLD_TEA, version: 1}
+      payload: {statement: KETTLE_PROBLEM, version: 1}
     })
 
     expect(response.statusCode).toBe(404)
@@ -227,7 +227,7 @@ describe('PUT /api/problems/:problemId', () => {
 
 describe('DELETE /api/problems/:problemId', () => {
   it('deletes a Problem no Idea is linked to', async () => {
-    const cold = await createProblem(COLD_TEA)
+    const cold = await createProblem(KETTLE_PROBLEM)
 
     const response = await app.inject({
       method: 'DELETE',
@@ -257,7 +257,7 @@ describe('DELETE /api/problems/:problemId', () => {
 
 describe('a Problem with linked Ideas', () => {
   it('shows every Idea linked to it', async () => {
-    const cold = await createProblem(COLD_TEA)
+    const cold = await createProblem(KETTLE_PROBLEM)
     const kettle = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
     await linkProblemOverHttp(app, cookies, kettle, cold.id)
     await captureIdeaOverHttp(app, cookies, 'An unrelated Idea')
@@ -282,7 +282,7 @@ describe('a Problem with linked Ideas', () => {
   })
 
   it('refuses to be deleted and stays in the collection', async () => {
-    const cold = await createProblem(COLD_TEA)
+    const cold = await createProblem(KETTLE_PROBLEM)
     const kettle = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
     await linkProblemOverHttp(app, cookies, kettle, cold.id)
 
@@ -306,7 +306,7 @@ describe('a Problem with linked Ideas', () => {
   })
 
   it('can be deleted once its last Idea is unlinked', async () => {
-    const cold = await createProblem(COLD_TEA)
+    const cold = await createProblem(KETTLE_PROBLEM)
     const kettle = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
     await linkProblemOverHttp(app, cookies, kettle, cold.id)
     await app.inject({

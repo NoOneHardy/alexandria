@@ -16,9 +16,9 @@ import {readIdeaOverHttp} from './testing/read-idea-over-http.ts'
 import {linkProblemOverHttp} from './testing/link-problem-over-http.ts'
 import {setScaleOverHttp} from './testing/set-scale-over-http.ts'
 import {KETTLE_STATEMENT} from './testing/kettle-statement.ts'
-import {COLD_TEA} from '../problems/testing/cold-tea.ts'
-import {WHO_SHARES} from './testing/who-shares.ts'
-import {EVERYONE} from './testing/everyone.ts'
+import {KETTLE_PROBLEM} from '../problems/testing/kettle-problem.ts'
+import {KETTLE_QUESTION} from './testing/kettle-question.ts'
+import {KETTLE_ANSWER} from './testing/kettle-answer.ts'
 
 let app: FastifyInstance
 let cookies: Record<string, string>
@@ -63,7 +63,7 @@ async function unlinkEveryProblem(idea: Idea): Promise<Idea> {
 
 async function captureExploredIdea(): Promise<Idea> {
   const kettle = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
-  const cold = await createProblemOverHttp(app, cookies, COLD_TEA)
+  const cold = await createProblemOverHttp(app, cookies, KETTLE_PROBLEM)
   const linked = ideaSchema.parse(
     (await linkProblemOverHttp(app, cookies, kettle, cold.id)).json()
   )
@@ -80,7 +80,7 @@ async function askBlockingQuestion(idea: Idea): Promise<Idea> {
   return ideaSchema.parse(
     (
       await addQuestionOverHttp(app, cookies, idea, {
-        text: WHO_SHARES,
+        text: KETTLE_QUESTION,
         blocking: true
       })
     ).json()
@@ -124,7 +124,7 @@ describe('moving to Shaped', () => {
       (
         await answerQuestionOverHttp(app, cookies, asked, {
           questionId: question?.id ?? '',
-          answer: EVERYONE
+          answer: KETTLE_ANSWER
         })
       ).json()
     )
@@ -136,7 +136,7 @@ describe('moving to Shaped', () => {
 
   it('refuses a Spark moving straight to Shaped, even when it meets every requirement', async () => {
     const kettle = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
-    const cold = await createProblemOverHttp(app, cookies, COLD_TEA)
+    const cold = await createProblemOverHttp(app, cookies, KETTLE_PROBLEM)
     const linked = ideaSchema.parse(
       (await linkProblemOverHttp(app, cookies, kettle, cold.id)).json()
     )
@@ -198,7 +198,7 @@ describe('PUT /api/ideas/:ideaId/stage', () => {
       (await app.inject({method: 'GET', url: '/api/me', cookies})).json()
     )
     const kettle = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
-    const cold = await createProblemOverHttp(app, cookies, COLD_TEA)
+    const cold = await createProblemOverHttp(app, cookies, KETTLE_PROBLEM)
     const linked = ideaSchema.parse(
       (await linkProblemOverHttp(app, cookies, kettle, cold.id)).json()
     )
@@ -282,7 +282,7 @@ describe('PUT /api/ideas/:ideaId/stage', () => {
 
   it('refuses a move from a version that is no longer current', async () => {
     const kettle = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
-    const cold = await createProblemOverHttp(app, cookies, COLD_TEA)
+    const cold = await createProblemOverHttp(app, cookies, KETTLE_PROBLEM)
     await linkProblemOverHttp(app, cookies, kettle, cold.id)
 
     const response = await moveStage(kettle, 'explored')
@@ -323,7 +323,7 @@ describe('missing requirements', () => {
 
   it('lists nothing missing once a Problem is linked', async () => {
     const kettle = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
-    const cold = await createProblemOverHttp(app, cookies, COLD_TEA)
+    const cold = await createProblemOverHttp(app, cookies, KETTLE_PROBLEM)
 
     const response = await linkProblemOverHttp(app, cookies, kettle, cold.id)
 

@@ -5,8 +5,8 @@ import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
 import {saveIdeaAskingOverMcp} from '../testing/save-idea-asking-over-mcp.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
-import {WHO_SHARES} from '../testing/who-shares.ts'
-import {EVERYONE} from '../testing/everyone.ts'
+import {KETTLE_QUESTION} from '../testing/kettle-question.ts'
+import {KETTLE_ANSWER} from '../testing/kettle-answer.ts'
 
 let app: FastifyInstance
 
@@ -20,20 +20,25 @@ describe('answer_question', () => {
     const {client, mcp} = await connectAgentOverMcp(app)
     const {idea, questionId} = await saveIdeaAskingOverMcp(mcp, {
       coreStatement: KETTLE_STATEMENT,
-      question: WHO_SHARES
+      question: KETTLE_QUESTION
     })
 
     const result = await mcp.callTool({
       name: 'answer_question',
-      arguments: {ideaId: idea.id, questionId, answer: EVERYONE, version: 1}
+      arguments: {
+        ideaId: idea.id,
+        questionId,
+        answer: KETTLE_ANSWER,
+        version: 1
+      }
     })
 
     expect(result.isError).not.toBe(true)
     const answered = ideaSchema.parse(result.structuredContent)
-    expect(answered.questions[0]?.answer).toBe(EVERYONE)
+    expect(answered.questions[0]?.answer).toBe(KETTLE_ANSWER)
     expect(answered.contributions.at(-1)).toMatchObject({
       kind: 'question-answered',
-      body: EVERYONE,
+      body: KETTLE_ANSWER,
       questionId,
       agentClientId: client.client_id
     })
@@ -45,7 +50,7 @@ describe('answer_question', () => {
     const {mcp} = await connectAgentOverMcp(app)
     const {idea} = await saveIdeaAskingOverMcp(mcp, {
       coreStatement: KETTLE_STATEMENT,
-      question: WHO_SHARES
+      question: KETTLE_QUESTION
     })
 
     const result = await mcp.callTool({
@@ -53,7 +58,7 @@ describe('answer_question', () => {
       arguments: {
         ideaId: idea.id,
         questionId: 'no-such-question',
-        answer: EVERYONE,
+        answer: KETTLE_ANSWER,
         version: 1
       }
     })

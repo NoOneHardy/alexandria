@@ -1,15 +1,15 @@
 import {expect, test} from '@playwright/test'
 import {logInThroughFake} from './log-in.ts'
 import {randomSuffix} from './random-suffix.ts'
-import {COLD_TEA} from './cold-tea.ts'
-import {WARM_KETTLE} from './warm-kettle.ts'
+import {KETTLE_PROBLEM} from './kettle-problem.ts'
+import {SECOND_KETTLE_STATEMENT} from './second-kettle-statement.ts'
 
 test('a person links a Problem to a Spark, moves it to Explored and back', async ({
   page
 }) => {
   const run = randomSuffix()
-  const problem = `${COLD_TEA} ${run}`
-  const idea = `${WARM_KETTLE} ${run}`
+  const problem = `${KETTLE_PROBLEM} ${run}`
+  const idea = `${SECOND_KETTLE_STATEMENT} ${run}`
   await page.goto('/login')
   await logInThroughFake(page)
 

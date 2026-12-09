@@ -5,8 +5,8 @@ import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
 import {saveIdeaAskingOverMcp} from '../testing/save-idea-asking-over-mcp.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
-import {WHO_SHARES} from '../testing/who-shares.ts'
-import {EVERYONE} from '../testing/everyone.ts'
+import {KETTLE_QUESTION} from '../testing/kettle-question.ts'
+import {KETTLE_ANSWER} from '../testing/kettle-answer.ts'
 
 let app: FastifyInstance
 
@@ -20,11 +20,16 @@ describe('reopen_question', () => {
     const {client, mcp} = await connectAgentOverMcp(app)
     const {idea, questionId} = await saveIdeaAskingOverMcp(mcp, {
       coreStatement: KETTLE_STATEMENT,
-      question: WHO_SHARES
+      question: KETTLE_QUESTION
     })
     await mcp.callTool({
       name: 'answer_question',
-      arguments: {ideaId: idea.id, questionId, answer: EVERYONE, version: 1}
+      arguments: {
+        ideaId: idea.id,
+        questionId,
+        answer: KETTLE_ANSWER,
+        version: 1
+      }
     })
 
     const result = await mcp.callTool({
@@ -37,7 +42,7 @@ describe('reopen_question', () => {
     expect(reopened.questions[0]?.answer).toBeNull()
     expect(reopened.contributions.at(-1)).toMatchObject({
       kind: 'question-reopened',
-      body: EVERYONE,
+      body: KETTLE_ANSWER,
       questionId,
       agentClientId: client.client_id
     })

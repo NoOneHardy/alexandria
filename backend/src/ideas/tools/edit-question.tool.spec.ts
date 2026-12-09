@@ -6,8 +6,8 @@ import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
 import {saveIdeaAskingOverMcp} from '../testing/save-idea-asking-over-mcp.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
-import {WHO_SHARES} from '../testing/who-shares.ts'
-import {WHO_SHARES_AT_HOME} from '../testing/who-shares-at-home.ts'
+import {KETTLE_QUESTION} from '../testing/kettle-question.ts'
+import {REWORDED_KETTLE_QUESTION} from '../testing/reworded-kettle-question.ts'
 
 let app: FastifyInstance
 
@@ -21,7 +21,7 @@ describe('edit_question', () => {
     const {client, mcp} = await connectAgentOverMcp(app)
     const {idea, questionId} = await saveIdeaAskingOverMcp(mcp, {
       coreStatement: KETTLE_STATEMENT,
-      question: WHO_SHARES
+      question: KETTLE_QUESTION
     })
 
     const result = await mcp.callTool({
@@ -29,17 +29,17 @@ describe('edit_question', () => {
       arguments: {
         ideaId: idea.id,
         questionId,
-        text: WHO_SHARES_AT_HOME,
+        text: REWORDED_KETTLE_QUESTION,
         version: 1
       }
     })
 
     expect(result.isError).not.toBe(true)
     const edited = ideaSchema.parse(result.structuredContent)
-    expect(edited.questions[0]?.text).toBe(WHO_SHARES_AT_HOME)
+    expect(edited.questions[0]?.text).toBe(REWORDED_KETTLE_QUESTION)
     expect(edited.contributions.at(-1)).toMatchObject({
       kind: 'question-edited',
-      body: WHO_SHARES_AT_HOME,
+      body: REWORDED_KETTLE_QUESTION,
       questionId,
       agentClientId: client.client_id
     })
@@ -51,7 +51,7 @@ describe('edit_question', () => {
     const {mcp} = await connectAgentOverMcp(app)
     const {idea, questionId} = await saveIdeaAskingOverMcp(mcp, {
       coreStatement: KETTLE_STATEMENT,
-      question: WHO_SHARES
+      question: KETTLE_QUESTION
     })
 
     const result = await mcp.callTool({

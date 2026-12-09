@@ -7,8 +7,8 @@ import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
 import {KETTLE_ASSUMPTION} from '../testing/kettle-assumption.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
-import {COLD_TEA} from '../../problems/testing/cold-tea.ts'
-import {WHO_SHARES} from '../testing/who-shares.ts'
+import {KETTLE_PROBLEM} from '../../problems/testing/kettle-problem.ts'
+import {KETTLE_QUESTION} from '../testing/kettle-question.ts'
 
 const RAIN_STATEMENT = 'A stray thought about rain'
 
@@ -28,7 +28,7 @@ describe('save_idea', () => {
       arguments: {
         coreStatement: KETTLE_STATEMENT,
         ideaType: 'software',
-        questions: [WHO_SHARES],
+        questions: [KETTLE_QUESTION],
         assumptions: [KETTLE_ASSUMPTION]
       }
     })
@@ -39,11 +39,11 @@ describe('save_idea', () => {
       ideaType: 'software',
       stage: 'spark',
       version: 1,
-      questions: [{text: WHO_SHARES, blocking: false, answer: null}],
+      questions: [{text: KETTLE_QUESTION, blocking: false, answer: null}],
       assumptions: [{text: KETTLE_ASSUMPTION, state: 'untested', note: null}],
       contributions: [
         {kind: 'captured'},
-        {kind: 'question-added', body: WHO_SHARES},
+        {kind: 'question-added', body: KETTLE_QUESTION},
         {kind: 'assumption-added', body: KETTLE_ASSUMPTION}
       ]
     })
@@ -99,7 +99,7 @@ describe('save_idea', () => {
       (
         await mcp.callTool({
           name: 'create_problem',
-          arguments: {statement: COLD_TEA}
+          arguments: {statement: KETTLE_PROBLEM}
         })
       ).structuredContent
     )
@@ -114,10 +114,10 @@ describe('save_idea', () => {
     })
 
     expect(ideaSchema.parse(result.structuredContent)).toMatchObject({
-      problems: [{id: problem.id, statement: COLD_TEA}],
+      problems: [{id: problem.id, statement: KETTLE_PROBLEM}],
       contributions: [
         {kind: 'captured'},
-        {kind: 'problem-linked', body: COLD_TEA}
+        {kind: 'problem-linked', body: KETTLE_PROBLEM}
       ]
     })
     await mcp.close()

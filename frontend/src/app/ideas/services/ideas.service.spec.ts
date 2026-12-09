@@ -34,13 +34,15 @@ const SAVED_IDEA = {
   ]
 }
 
-const WHO_SHARES = 'Who shares a kettle?'
+const KETTLE_QUESTION = 'Who shares a kettle?'
 const QUESTION_ID = 'question-1'
 
 const ASKED_IDEA = {
   ...SAVED_IDEA,
   version: 2,
-  questions: [{id: QUESTION_ID, text: WHO_SHARES, blocking: true, answer: null}]
+  questions: [
+    {id: QUESTION_ID, text: KETTLE_QUESTION, blocking: true, answer: null}
+  ]
 }
 
 const KETTLE_ASSUMPTION = 'People tell the kettle how they take tea'
@@ -190,14 +192,14 @@ describe('IdeasService', () => {
     const ideas = TestBed.inject(IdeasService)
     const adding = ideas.addQuestion(
       {id: 'idea-1', version: 1},
-      {text: WHO_SHARES, blocking: true}
+      {text: KETTLE_QUESTION, blocking: true}
     )
     const request = TestBed.inject(HttpTestingController).expectOne({
       method: 'POST',
       url: '/api/ideas/idea-1/questions'
     })
     expect(request.request.body).toEqual({
-      text: WHO_SHARES,
+      text: KETTLE_QUESTION,
       blocking: true,
       version: 1
     })

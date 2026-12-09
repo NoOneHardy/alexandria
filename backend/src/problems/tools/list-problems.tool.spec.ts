@@ -5,8 +5,8 @@ import type {FastifyInstance} from 'fastify'
 import {afterEach, describe, expect, it} from 'vitest'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
-import {COLD_TEA} from '../testing/cold-tea.ts'
-import {NOISY_KITCHEN} from '../testing/noisy-kitchen.ts'
+import {KETTLE_PROBLEM} from '../testing/kettle-problem.ts'
+import {SECOND_PROBLEM} from '../testing/second-problem.ts'
 
 let app: FastifyInstance
 
@@ -26,8 +26,8 @@ describe('list_problems', () => {
   it('lists every Problem alphabetically', async () => {
     app = buildTestApp()
     const {mcp} = await connectAgentOverMcp(app)
-    const cold = await createProblem(mcp, COLD_TEA)
-    const noisy = await createProblem(mcp, NOISY_KITCHEN)
+    const cold = await createProblem(mcp, KETTLE_PROBLEM)
+    const noisy = await createProblem(mcp, SECOND_PROBLEM)
 
     const result = await mcp.callTool({name: 'list_problems', arguments: {}})
 
@@ -41,8 +41,8 @@ describe('list_problems', () => {
   it('keeps only the Problems whose statement contains the search', async () => {
     app = buildTestApp()
     const {mcp} = await connectAgentOverMcp(app)
-    const cold = await createProblem(mcp, COLD_TEA)
-    await createProblem(mcp, NOISY_KITCHEN)
+    const cold = await createProblem(mcp, KETTLE_PROBLEM)
+    await createProblem(mcp, SECOND_PROBLEM)
 
     const result = await mcp.callTool({
       name: 'list_problems',

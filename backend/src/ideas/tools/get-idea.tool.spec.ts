@@ -5,7 +5,7 @@ import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
 import {saveIdeaAndProblemOverMcp} from '../testing/save-idea-and-problem-over-mcp.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
-import {COLD_TEA} from '../../problems/testing/cold-tea.ts'
+import {KETTLE_PROBLEM} from '../../problems/testing/kettle-problem.ts'
 
 let app: FastifyInstance
 
@@ -19,7 +19,7 @@ describe('get_idea', () => {
     const {mcp} = await connectAgentOverMcp(app)
     const {idea, problem} = await saveIdeaAndProblemOverMcp(mcp, {
       coreStatement: KETTLE_STATEMENT,
-      statement: COLD_TEA
+      statement: KETTLE_PROBLEM
     })
     const linked = ideaSchema.parse(
       (

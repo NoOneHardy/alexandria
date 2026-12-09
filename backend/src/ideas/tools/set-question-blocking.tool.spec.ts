@@ -5,7 +5,7 @@ import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
 import {saveIdeaAskingOverMcp} from '../testing/save-idea-asking-over-mcp.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
-import {WHO_SHARES} from '../testing/who-shares.ts'
+import {KETTLE_QUESTION} from '../testing/kettle-question.ts'
 
 let app: FastifyInstance
 
@@ -19,7 +19,7 @@ describe('set_question_blocking', () => {
     const {client, mcp} = await connectAgentOverMcp(app)
     const {idea, questionId} = await saveIdeaAskingOverMcp(mcp, {
       coreStatement: KETTLE_STATEMENT,
-      question: WHO_SHARES
+      question: KETTLE_QUESTION
     })
 
     const result = await mcp.callTool({
