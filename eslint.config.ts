@@ -6,6 +6,8 @@ import tseslint from 'typescript-eslint'
 import angular from 'angular-eslint'
 import checkFile from 'eslint-plugin-check-file'
 import vitest from '@vitest/eslint-plugin'
+import {ideaStageSchema} from './common/src/idea-stage-schema.ts'
+import {ideaTypeSchema} from './common/src/idea-type-schema.ts'
 
 interface RestrictedPattern {
   regex: string
@@ -125,10 +127,21 @@ interface SyntaxRestriction {
   message: string
 }
 
+const enumLiteral = `/^(${[...ideaStageSchema.options, ...ideaTypeSchema.options].join('|')})$/`
+const NAME_ENUM_VALUES =
+  'Name a stage or Idea type through its schema enum, such as `ideaStageSchema.enum.shelved`.'
+const enumLiteralRestrictions: SyntaxRestriction[] = [
+  `BinaryExpression[operator=/^[!=]==$/] > Literal[value=${enumLiteral}]`,
+  `Property > Literal.value[value=${enumLiteral}]`,
+  `ConditionalExpression > Literal[value=${enumLiteral}]`,
+  `SwitchCase > Literal.test[value=${enumLiteral}]`
+].map((selector) => ({selector, message: NAME_ENUM_VALUES}))
+
 const injectedField =
   "PropertyDefinition[value.type='CallExpression'][value.callee.name='inject']"
 
 const frontendSyntaxRestrictions: SyntaxRestriction[] = [
+  ...enumLiteralRestrictions,
   {
     selector: `${injectedField}[readonly!=true]`,
     message: 'A field set with inject() is readonly.'
@@ -469,6 +482,13 @@ export default defineConfig(
     files: [`${BACKEND_SRC}/**/*.ts`],
     rules: {
       'no-console': 'error'
+    }
+  },
+  {
+    files: [`${BACKEND_SRC}/**/*.ts`],
+    ignores: testFiles,
+    rules: {
+      'no-restricted-syntax': ['error', ...enumLiteralRestrictions]
     }
   },
   {
