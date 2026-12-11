@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto'
 import type {Contribution} from '@alexandria/common/contribution-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {ideaStageSchema} from '@alexandria/common/idea-stage-schema'
+import {ideaTypeSchema} from '@alexandria/common/idea-type-schema'
 import {
   type LifecycleStage,
   lifecycleStageSchema
@@ -41,6 +42,7 @@ type ContributionDraft = Pick<Contribution, 'kind' | 'body'> & {
 const stages = lifecycleStageSchema.options
 const {spark} = lifecycleStageSchema.enum
 const {shelved} = ideaStageSchema.enum
+const {other} = ideaTypeSchema.enum
 
 const questionColumns = {
   id: questionsTable.id,
@@ -338,7 +340,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         id: randomUUID(),
         coreStatement: input.coreStatement,
         ideaType: input.ideaType,
-        stage: input.ideaType === 'other' ? null : spark,
+        stage: input.ideaType === other ? null : spark,
         shelvedFrom: null,
         scale: null,
         firstStep: null,
