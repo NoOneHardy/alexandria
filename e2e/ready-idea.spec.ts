@@ -62,3 +62,31 @@ test('a person is told a First Step is too long', async ({page}) => {
     )
   ).toBeVisible()
 })
+
+test('a person clears the First Step with the cross in its field', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  await logInAndCaptureExploredIdea(page, {
+    idea: `${SECOND_KETTLE_STATEMENT} ${run}`,
+    problem: `${KETTLE_PROBLEM} ${run}`
+  })
+  const firstStep = page.getByRole('textbox', {name: 'First Step', exact: true})
+  await firstStep.fill(KETTLE_FIRST_STEP)
+  await page.getByRole('button', {name: 'Save First Step', exact: true}).click()
+  await expect(
+    page.getByText('No First Step is set yet.', {exact: true})
+  ).toBeHidden()
+
+  await page
+    .getByRole('button', {name: 'Clear First Step', exact: true})
+    .click()
+
+  await expect(
+    page.getByText('No First Step is set yet.', {exact: true})
+  ).toBeVisible()
+  await expect(firstStep).toHaveValue('')
+  await expect(
+    page.getByRole('button', {name: 'Clear First Step', exact: true})
+  ).toBeHidden()
+})

@@ -102,6 +102,13 @@ export class IdeasService {
     )
   }
 
+  clearFirstStep({id, version}: IdeaVersion): Promise<WriteOutcome<Idea>> {
+    return this.versionedWrite.send(
+      this.http.delete(`/api/ideas/${id}/first-step`, {params: {version}}),
+      (body) => ideaSchema.parse(body)
+    )
+  }
+
   addQuestion(
     {id, version}: IdeaVersion,
     question: Pick<Question, 'text' | 'blocking'>

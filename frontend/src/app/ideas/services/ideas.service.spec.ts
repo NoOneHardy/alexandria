@@ -211,6 +211,23 @@ describe('IdeasService', () => {
     expect(await setting).toEqual({status: 'saved', value: stepped})
   })
 
+  it('clears the First Step of the version of the Idea it read', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const clearing = ideas.clearFirstStep({id: 'idea-1', version: 3})
+    flushResponse(
+      TestBed.inject(HttpTestingController).expectOne({
+        method: 'DELETE',
+        url: '/api/ideas/idea-1/first-step?version=3'
+      }),
+      {...SAVED_IDEA, version: 4}
+    )
+
+    expect(await clearing).toEqual({
+      status: 'saved',
+      value: {...SAVED_IDEA, version: 4}
+    })
+  })
+
   it('adds a Question to the version of the Idea it read', async () => {
     const ideas = TestBed.inject(IdeasService)
     const adding = ideas.addQuestion(

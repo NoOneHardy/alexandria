@@ -106,6 +106,17 @@
         <mat-form-field>
           <mat-label>First Step</mat-label>
           <textarea matInput rows="2" formControlName="firstStep"></textarea>
+          @if (idea.firstStep !== null) {
+            <button
+              matIconButton
+              matSuffix
+              type="button"
+              aria-label="Clear First Step"
+              (click)="clearFirstStep(idea)"
+            >
+              <span aria-hidden="true">✕</span>
+            </button>
+          }
           <mat-hint align="end">
             {{ firstStepForm.controls.firstStep.value.length }} /
             {{ firstStepLimit }}
