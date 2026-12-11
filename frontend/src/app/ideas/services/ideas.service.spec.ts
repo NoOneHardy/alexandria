@@ -35,6 +35,8 @@ const SAVED_IDEA = {
   ]
 }
 
+const KETTLE_FIRST_STEP = 'Ask five tea drinkers how they take their tea'
+
 const KETTLE_QUESTION = 'Who shares a kettle?'
 const QUESTION_ID = 'question-1'
 
@@ -187,6 +189,26 @@ describe('IdeasService', () => {
     flushResponse(request, large)
 
     expect(await setting).toEqual({status: 'saved', value: large})
+  })
+
+  it('sets the First Step of the version of the Idea it read', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const setting = ideas.setFirstStep(
+      {id: 'idea-1', version: 2},
+      KETTLE_FIRST_STEP
+    )
+    const request = TestBed.inject(HttpTestingController).expectOne({
+      method: 'PUT',
+      url: '/api/ideas/idea-1/first-step'
+    })
+    expect(request.request.body).toEqual({
+      firstStep: KETTLE_FIRST_STEP,
+      version: 2
+    })
+    const stepped = {...SAVED_IDEA, firstStep: KETTLE_FIRST_STEP, version: 3}
+    flushResponse(request, stepped)
+
+    expect(await setting).toEqual({status: 'saved', value: stepped})
   })
 
   it('adds a Question to the version of the Idea it read', async () => {

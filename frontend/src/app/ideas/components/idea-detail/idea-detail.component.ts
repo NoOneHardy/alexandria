@@ -14,9 +14,16 @@ import {
   Validators
 } from '@angular/forms'
 import {MatButton} from '@angular/material/button'
-import {MatFormField, MatLabel} from '@angular/material/form-field'
+import {
+  MatError,
+  MatFormField,
+  MatHint,
+  MatLabel
+} from '@angular/material/form-field'
+import {MatInput} from '@angular/material/input'
 import {MatOption, MatSelect} from '@angular/material/select'
 import {RouterLink} from '@angular/router'
+import {FIRST_STEP_MAX_LENGTH} from '@alexandria/common/first-step-max-length'
 import type {Assumption} from '@alexandria/common/assumption-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {
@@ -49,7 +56,10 @@ const stages = lifecycleStageSchema.options
     IdeaQuestionsComponent,
     LifecycleProgressComponent,
     MatButton,
+    MatError,
     MatFormField,
+    MatHint,
+    MatInput,
     MatLabel,
     MatOption,
     MatSelect,
@@ -67,6 +77,7 @@ export class IdeaDetailComponent {
   protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
   protected readonly scaleLabels = SCALE_LABELS
   protected readonly scales = scaleSchema.options
+  protected readonly firstStepLimit = FIRST_STEP_MAX_LENGTH
   protected readonly idea = signal<Idea | null>(null)
   protected readonly loadFailed = signal(false)
   protected readonly saveFailed = signal(false)
@@ -102,12 +113,30 @@ export class IdeaDetailComponent {
     )
   })
 
+  protected readonly firstStepForm = new FormGroup({
+    firstStep: new FormControl('', {
+      nonNullable: true,
+      validators: [
+        (control) => Validators.required(control),
+        Validators.pattern(/\S/),
+        Validators.maxLength(FIRST_STEP_MAX_LENGTH)
+      ]
+    })
+  })
+
+  // Only a change to the saved First Step refills the field, so another
+  // change to the Idea leaves an unsaved draft alone.
+  private readonly savedFirstStep = computed(() => this.idea()?.firstStep ?? '')
+
   constructor() {
     effect(() => {
       void this.reload(this.ideaId())
     })
     effect(() => {
       this.scaleForm.reset({scale: this.idea()?.scale ?? null})
+    })
+    effect(() => {
+      this.firstStepForm.reset({firstStep: this.savedFirstStep()})
     })
   }
 
@@ -148,6 +177,15 @@ export class IdeaDetailComponent {
       return
     }
     await this.save(() => this.ideas.setScale(idea, scale))
+  }
+
+  protected async setFirstStep(idea: Idea): Promise<void> {
+    if (this.firstStepForm.invalid) {
+      this.firstStepForm.markAllAsTouched()
+      return
+    }
+    const firstStep = this.firstStepForm.getRawValue().firstStep.trim()
+    await this.save(() => this.ideas.setFirstStep(idea, firstStep))
   }
 
   protected async moveTo(idea: Idea, stage: LifecycleStage): Promise<void> {

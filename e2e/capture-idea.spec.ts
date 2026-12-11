@@ -29,7 +29,7 @@ test('a person captures a Spark from the keyboard and sees it in the list', asyn
   await expect(entry.getByText(idea, {exact: true})).toBeVisible()
   await expect(entry.getByText('Software', {exact: true})).toBeVisible()
   await expect(
-    entry.getByRole('img', {name: 'Stage 1 of 3: Spark', exact: true})
+    entry.getByRole('img', {name: 'Stage 1 of 4: Spark', exact: true})
   ).toBeVisible()
 })
 

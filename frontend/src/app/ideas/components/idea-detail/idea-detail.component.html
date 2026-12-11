@@ -93,6 +93,39 @@
       </form>
     </section>
 
+    <section aria-labelledby="first-step-heading" class="alx-surface">
+      <h2 id="first-step-heading">First Step</h2>
+      @if (idea.firstStep === null) {
+        <p>No First Step is set yet.</p>
+      }
+      <form
+        [formGroup]="firstStepForm"
+        class="stacked"
+        (ngSubmit)="setFirstStep(idea)"
+      >
+        <mat-form-field>
+          <mat-label>First Step</mat-label>
+          <textarea matInput rows="2" formControlName="firstStep"></textarea>
+          <mat-hint align="end">
+            {{ firstStepForm.controls.firstStep.value.length }} /
+            {{ firstStepLimit }}
+          </mat-hint>
+          @if (
+            firstStepForm.controls.firstStep.hasError('required') ||
+            firstStepForm.controls.firstStep.hasError('pattern')
+          ) {
+            <mat-error>Write the one action that starts the work.</mat-error>
+          }
+          @if (firstStepForm.controls.firstStep.hasError('maxlength')) {
+            <mat-error
+              >Keep it to {{ firstStepLimit }} characters or fewer.</mat-error
+            >
+          }
+        </mat-form-field>
+        <button matButton="filled" type="submit">Save First Step</button>
+      </form>
+    </section>
+
     <section aria-labelledby="problems-heading" class="alx-surface">
       <h2 id="problems-heading">Problems</h2>
       @if (idea.problems.length === 0) {
