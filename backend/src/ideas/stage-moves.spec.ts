@@ -23,6 +23,7 @@ import {KETTLE_PROBLEM} from '../problems/testing/kettle-problem.ts'
 import {KETTLE_QUESTION} from './testing/kettle-question.ts'
 import {KETTLE_ANSWER} from './testing/kettle-answer.ts'
 import {KETTLE_FIRST_STEP} from './testing/kettle-first-step.ts'
+import {UNKNOWN_IDEA} from './testing/unknown-idea.ts'
 
 let app: FastifyInstance
 let cookies: Record<string, string>
@@ -417,10 +418,7 @@ describe('PUT /api/ideas/:ideaId/stage', () => {
   })
 
   it('refuses an unknown Idea as not found', async () => {
-    const response = await moveStage(
-      {id: 'no-such-idea', version: 1},
-      'explored'
-    )
+    const response = await moveStage(UNKNOWN_IDEA, 'explored')
 
     expect(response.statusCode).toBe(404)
     expect(problemDetailsSchema.parse(response.json())).toMatchObject({

@@ -13,6 +13,7 @@ import {linkProblemOverHttp} from './testing/link-problem-over-http.ts'
 import {KETTLE_STATEMENT} from './testing/kettle-statement.ts'
 import {KETTLE_PROBLEM} from '../problems/testing/kettle-problem.ts'
 import {SECOND_PROBLEM} from '../problems/testing/second-problem.ts'
+import {UNKNOWN_IDEA} from './testing/unknown-idea.ts'
 
 let app: FastifyInstance
 let cookies: Record<string, string>
@@ -53,7 +54,7 @@ describe('GET /api/ideas/:ideaId', () => {
   it('refuses an unknown Idea as not found', async () => {
     const response = await app.inject({
       method: 'GET',
-      url: '/api/ideas/no-such-idea',
+      url: `/api/ideas/${UNKNOWN_IDEA.id}`,
       cookies
     })
 
@@ -164,7 +165,7 @@ describe('PUT /api/ideas/:ideaId/problems/:problemId', () => {
     const response = await linkProblemOverHttp(
       app,
       cookies,
-      {id: 'no-such-idea', version: 1},
+      UNKNOWN_IDEA,
       cold.id
     )
 

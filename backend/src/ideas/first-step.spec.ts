@@ -15,6 +15,7 @@ import {setFirstStepOverHttp} from './testing/set-first-step-over-http.ts'
 import {KETTLE_FIRST_STEP} from './testing/kettle-first-step.ts'
 import {KETTLE_STATEMENT} from './testing/kettle-statement.ts'
 import {REWRITTEN_KETTLE_FIRST_STEP} from './testing/rewritten-kettle-first-step.ts'
+import {UNKNOWN_IDEA} from './testing/unknown-idea.ts'
 
 let app: FastifyInstance
 let cookies: Record<string, string>
@@ -138,10 +139,7 @@ describe('PUT /api/ideas/:ideaId/first-step', () => {
   })
 
   it('refuses an unknown Idea as not found', async () => {
-    const response = await setFirstStep(
-      {id: 'no-such-idea', version: 1},
-      KETTLE_FIRST_STEP
-    )
+    const response = await setFirstStep(UNKNOWN_IDEA, KETTLE_FIRST_STEP)
 
     expect(response.statusCode).toBe(404)
     expect(problemDetailsSchema.parse(response.json())).toMatchObject({
@@ -195,10 +193,7 @@ describe('DELETE /api/ideas/:ideaId/first-step', () => {
   })
 
   it('refuses an unknown Idea as not found', async () => {
-    const response = await clearFirstStepOverHttp(app, cookies, {
-      id: 'no-such-idea',
-      version: 1
-    })
+    const response = await clearFirstStepOverHttp(app, cookies, UNKNOWN_IDEA)
 
     expect(response.statusCode).toBe(404)
   })
