@@ -12,6 +12,7 @@ import {buildContribution} from './testing/build-contribution.ts'
 import {addQuestionOverHttp} from './testing/add-question-over-http.ts'
 import {answerQuestionOverHttp} from './testing/answer-question-over-http.ts'
 import {captureIdeaOverHttp} from './testing/capture-idea-over-http.ts'
+import {clearFirstStepOverHttp} from './testing/clear-first-step-over-http.ts'
 import {moveStageOverHttp} from './testing/move-stage-over-http.ts'
 import {readIdeaOverHttp} from './testing/read-idea-over-http.ts'
 import {linkProblemOverHttp} from './testing/link-problem-over-http.ts'
@@ -301,6 +302,17 @@ describe('moving to Ready', () => {
     expect(unlinked).toMatchObject({
       stage: 'ready',
       missingRequirements: ['problem']
+    })
+  })
+
+  it('keeps a Ready Idea whose First Step is cleared at Ready and lists the First Step as missing', async () => {
+    const ready = await captureReadyIdea()
+
+    const response = await clearFirstStepOverHttp(app, cookies, ready)
+
+    expect(ideaSchema.parse(response.json())).toMatchObject({
+      stage: 'ready',
+      missingRequirements: ['first-step']
     })
   })
 })

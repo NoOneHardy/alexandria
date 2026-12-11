@@ -2,6 +2,7 @@ import type {AddAssumption} from '@alexandria/common/add-assumption-schema'
 import type {AddQuestion} from '@alexandria/common/add-question-schema'
 import type {AnswerQuestion} from '@alexandria/common/answer-question-schema'
 import type {CaptureIdea} from '@alexandria/common/capture-idea-schema'
+import type {ClearFirstStep} from '@alexandria/common/clear-first-step-schema'
 import type {EditAssumption} from '@alexandria/common/edit-assumption-schema'
 import type {EditQuestion} from '@alexandria/common/edit-question-schema'
 import type {IdeaAndProblem} from '@alexandria/common/idea-and-problem-schema'
@@ -30,6 +31,8 @@ export interface Ideas {
   setScale(actor: Actor, change: SetScale): Idea
   /** @throws IdeaNotFoundError, IdeaVersionConflictError */
   setFirstStep(actor: Actor, change: SetFirstStep): Idea
+  /** @throws IdeaNotFoundError, IdeaVersionConflictError */
+  clearFirstStep(actor: Actor, change: ClearFirstStep): Idea
   /** @throws IdeaNotFoundError, IdeaVersionConflictError */
   addQuestion(actor: Actor, question: AddQuestion): Idea
   /** @throws IdeaNotFoundError, IdeaVersionConflictError, QuestionNotFoundError */

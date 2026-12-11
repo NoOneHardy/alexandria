@@ -9,6 +9,7 @@ import {logInThroughFake} from '../auth/testing/log-in-through-fake.ts'
 import {readSessionCookie} from '../auth/testing/read-session-cookie.ts'
 import {buildContribution} from './testing/build-contribution.ts'
 import {captureIdeaOverHttp} from './testing/capture-idea-over-http.ts'
+import {clearFirstStepOverHttp} from './testing/clear-first-step-over-http.ts'
 import {readIdeaOverHttp} from './testing/read-idea-over-http.ts'
 import {setFirstStepOverHttp} from './testing/set-first-step-over-http.ts'
 import {KETTLE_FIRST_STEP} from './testing/kettle-first-step.ts'
@@ -146,5 +147,59 @@ describe('PUT /api/ideas/:ideaId/first-step', () => {
     expect(problemDetailsSchema.parse(response.json())).toMatchObject({
       title: 'Idea not found'
     })
+  })
+})
+
+describe('DELETE /api/ideas/:ideaId/first-step', () => {
+  it('clears the First Step and records the cleared text for the Account', async () => {
+    const me = accountSchema.parse(
+      (await app.inject({method: 'GET', url: '/api/me', cookies})).json()
+    )
+    const kettle = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
+    const stepped = ideaSchema.parse(
+      (await setFirstStep(kettle, KETTLE_FIRST_STEP)).json()
+    )
+
+    const response = await clearFirstStepOverHttp(app, cookies, stepped)
+
+    expect(response.statusCode).toBe(200)
+    const cleared = ideaSchema.parse(response.json())
+    expect(cleared).toMatchObject({firstStep: null, version: 3})
+    expect(cleared.contributions.at(-1)).toEqual(
+      buildContribution({
+        kind: 'first-step-cleared',
+        body: KETTLE_FIRST_STEP,
+        accountId: me.id
+      })
+    )
+  })
+
+  it('changes nothing when the Idea has no First Step', async () => {
+    const kettle = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
+
+    const response = await clearFirstStepOverHttp(app, cookies, kettle)
+
+    expect(ideaSchema.parse(response.json())).toEqual(kettle)
+  })
+
+  it('refuses a clear from a version that is no longer current and changes nothing', async () => {
+    const kettle = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
+    const stepped = ideaSchema.parse(
+      (await setFirstStep(kettle, KETTLE_FIRST_STEP)).json()
+    )
+
+    const response = await clearFirstStepOverHttp(app, cookies, kettle)
+
+    expect(response.statusCode).toBe(409)
+    expect(await readIdea(kettle.id)).toEqual(stepped)
+  })
+
+  it('refuses an unknown Idea as not found', async () => {
+    const response = await clearFirstStepOverHttp(app, cookies, {
+      id: 'no-such-idea',
+      version: 1
+    })
+
+    expect(response.statusCode).toBe(404)
   })
 })

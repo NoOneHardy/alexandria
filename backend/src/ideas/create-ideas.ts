@@ -443,6 +443,16 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         return [{kind: 'first-step-set', body: firstStep}]
       })
     },
+    clearFirstStep(actor, {ideaId, version}) {
+      return changeIdea(actor, ideaId, version, ({firstStep}) => {
+        if (firstStep === null) return []
+        db.update(ideasTable)
+          .set({firstStep: null})
+          .where(eq(ideasTable.id, ideaId))
+          .run()
+        return [{kind: 'first-step-cleared', body: firstStep}]
+      })
+    },
     addQuestion(actor, {ideaId, text, blocking, version}) {
       return changeIdea(actor, ideaId, version, () =>
         insertQuestions(ideaId, [{text, blocking}])
