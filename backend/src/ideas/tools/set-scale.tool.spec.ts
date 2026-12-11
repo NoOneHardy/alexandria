@@ -5,6 +5,7 @@ import {afterEach, describe, expect, it} from 'vitest'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
 import {buildContribution} from '../testing/build-contribution.ts'
+import {saveIdeaOverMcp} from '../testing/save-idea-over-mcp.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
 
 let app: FastifyInstance
@@ -20,14 +21,7 @@ describe('set_scale', () => {
     const {account} = whoamiOutputSchema.parse(
       (await mcp.callTool({name: 'whoami', arguments: {}})).structuredContent
     )
-    const idea = ideaSchema.parse(
-      (
-        await mcp.callTool({
-          name: 'save_idea',
-          arguments: {coreStatement: KETTLE_STATEMENT, ideaType: 'software'}
-        })
-      ).structuredContent
-    )
+    const idea = await saveIdeaOverMcp(mcp, KETTLE_STATEMENT)
 
     const result = await mcp.callTool({
       name: 'set_scale',
@@ -51,14 +45,7 @@ describe('set_scale', () => {
   it('refuses a stale version as a tool error', async () => {
     app = buildTestApp()
     const {mcp} = await connectAgentOverMcp(app)
-    const idea = ideaSchema.parse(
-      (
-        await mcp.callTool({
-          name: 'save_idea',
-          arguments: {coreStatement: KETTLE_STATEMENT, ideaType: 'software'}
-        })
-      ).structuredContent
-    )
+    const idea = await saveIdeaOverMcp(mcp, KETTLE_STATEMENT)
     await mcp.callTool({
       name: 'set_scale',
       arguments: {ideaId: idea.id, scale: 'small', version: 1}
