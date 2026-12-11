@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["eslint.config.ts", "scripts", "e2e"]
+  "include": ["eslint.config.ts", "playwright.config.ts", "scripts", "e2e"]
 }
