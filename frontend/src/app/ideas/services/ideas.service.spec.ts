@@ -16,6 +16,7 @@ const SAVED_IDEA = {
   ideaType: 'software',
   stage: 'spark',
   scale: null,
+  firstStep: null,
   missingRequirements: ['problem'],
   version: 1,
   problems: [],
@@ -33,6 +34,8 @@ const SAVED_IDEA = {
     }
   ]
 }
+
+const KETTLE_FIRST_STEP = 'Ask five tea drinkers how they take their tea'
 
 const KETTLE_QUESTION = 'Who shares a kettle?'
 const QUESTION_ID = 'question-1'
@@ -186,6 +189,43 @@ describe('IdeasService', () => {
     flushResponse(request, large)
 
     expect(await setting).toEqual({status: 'saved', value: large})
+  })
+
+  it('sets the First Step of the version of the Idea it read', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const setting = ideas.setFirstStep(
+      {id: 'idea-1', version: 2},
+      KETTLE_FIRST_STEP
+    )
+    const request = TestBed.inject(HttpTestingController).expectOne({
+      method: 'PUT',
+      url: '/api/ideas/idea-1/first-step'
+    })
+    expect(request.request.body).toEqual({
+      firstStep: KETTLE_FIRST_STEP,
+      version: 2
+    })
+    const stepped = {...SAVED_IDEA, firstStep: KETTLE_FIRST_STEP, version: 3}
+    flushResponse(request, stepped)
+
+    expect(await setting).toEqual({status: 'saved', value: stepped})
+  })
+
+  it('clears the First Step of the version of the Idea it read', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const clearing = ideas.clearFirstStep({id: 'idea-1', version: 3})
+    flushResponse(
+      TestBed.inject(HttpTestingController).expectOne({
+        method: 'DELETE',
+        url: '/api/ideas/idea-1/first-step?version=3'
+      }),
+      {...SAVED_IDEA, version: 4}
+    )
+
+    expect(await clearing).toEqual({
+      status: 'saved',
+      value: {...SAVED_IDEA, version: 4}
+    })
   })
 
   it('adds a Question to the version of the Idea it read', async () => {

@@ -2,6 +2,7 @@ import {
   Component,
   computed,
   effect,
+  type ElementRef,
   inject,
   input,
   signal,
@@ -13,10 +14,18 @@ import {
   ReactiveFormsModule,
   Validators
 } from '@angular/forms'
-import {MatButton} from '@angular/material/button'
-import {MatFormField, MatLabel} from '@angular/material/form-field'
+import {MatButton, MatIconButton} from '@angular/material/button'
+import {
+  MatError,
+  MatFormField,
+  MatHint,
+  MatLabel,
+  MatSuffix
+} from '@angular/material/form-field'
+import {MatInput} from '@angular/material/input'
 import {MatOption, MatSelect} from '@angular/material/select'
 import {RouterLink} from '@angular/router'
+import {FIRST_STEP_MAX_LENGTH} from '@alexandria/common/first-step-max-length'
 import type {Assumption} from '@alexandria/common/assumption-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {
@@ -49,10 +58,15 @@ const stages = lifecycleStageSchema.options
     IdeaQuestionsComponent,
     LifecycleProgressComponent,
     MatButton,
+    MatError,
     MatFormField,
+    MatHint,
+    MatIconButton,
+    MatInput,
     MatLabel,
     MatOption,
     MatSelect,
+    MatSuffix,
     ReactiveFormsModule,
     RouterLink,
     StageLabelPipe
@@ -67,6 +81,7 @@ export class IdeaDetailComponent {
   protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
   protected readonly scaleLabels = SCALE_LABELS
   protected readonly scales = scaleSchema.options
+  protected readonly firstStepLimit = FIRST_STEP_MAX_LENGTH
   protected readonly idea = signal<Idea | null>(null)
   protected readonly loadFailed = signal(false)
   protected readonly saveFailed = signal(false)
@@ -74,6 +89,8 @@ export class IdeaDetailComponent {
   private readonly allProblems = signal<Problem[]>([])
   private readonly questionsPanel = viewChild(IdeaQuestionsComponent)
   private readonly assumptionsPanel = viewChild(IdeaAssumptionsComponent)
+  private readonly firstStepField =
+    viewChild<ElementRef<HTMLTextAreaElement>>('firstStepField')
   protected readonly unlinkedProblems = computed(() => {
     const linkedIds = new Set(this.idea()?.problems.map(({id}) => id))
     return this.allProblems().filter(({id}) => !linkedIds.has(id))
@@ -102,12 +119,30 @@ export class IdeaDetailComponent {
     )
   })
 
+  protected readonly firstStepForm = new FormGroup({
+    firstStep: new FormControl('', {
+      nonNullable: true,
+      validators: [
+        (control) => Validators.required(control),
+        Validators.pattern(/\S/),
+        Validators.maxLength(FIRST_STEP_MAX_LENGTH)
+      ]
+    })
+  })
+
+  // Only a change to the saved First Step refills the field, so another
+  // change to the Idea leaves an unsaved draft alone.
+  private readonly savedFirstStep = computed(() => this.idea()?.firstStep ?? '')
+
   constructor() {
     effect(() => {
       void this.reload(this.ideaId())
     })
     effect(() => {
       this.scaleForm.reset({scale: this.idea()?.scale ?? null})
+    })
+    effect(() => {
+      this.firstStepForm.reset({firstStep: this.savedFirstStep()})
     })
   }
 
@@ -148,6 +183,21 @@ export class IdeaDetailComponent {
       return
     }
     await this.save(() => this.ideas.setScale(idea, scale))
+  }
+
+  protected async setFirstStep(idea: Idea): Promise<void> {
+    if (this.firstStepForm.invalid) {
+      this.firstStepForm.markAllAsTouched()
+      return
+    }
+    const firstStep = this.firstStepForm.getRawValue().firstStep.trim()
+    await this.save(() => this.ideas.setFirstStep(idea, firstStep))
+  }
+
+  protected async clearFirstStep(idea: Idea): Promise<void> {
+    if (await this.save(() => this.ideas.clearFirstStep(idea))) {
+      this.firstStepField()?.nativeElement.focus()
+    }
   }
 
   protected async moveTo(idea: Idea, stage: LifecycleStage): Promise<void> {

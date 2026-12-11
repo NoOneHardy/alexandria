@@ -1,0 +1,1 @@
+export const FIRST_STEP_MAX_LENGTH = 300

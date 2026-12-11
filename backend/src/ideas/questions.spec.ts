@@ -17,6 +17,7 @@ import {KETTLE_QUESTION} from './testing/kettle-question.ts'
 import {REWORDED_KETTLE_QUESTION} from './testing/reworded-kettle-question.ts'
 import {SECOND_KETTLE_QUESTION} from './testing/second-kettle-question.ts'
 import {KETTLE_ANSWER} from './testing/kettle-answer.ts'
+import {UNKNOWN_IDEA} from './testing/unknown-idea.ts'
 
 const ONLY_FLATMATES = 'Only the flatmates who drink tea'
 
@@ -402,10 +403,7 @@ describe('POST /api/ideas/:ideaId/questions', () => {
   })
 
   it('refuses a Question for an unknown Idea as not found', async () => {
-    const response = await addQuestion(
-      {id: 'no-such-idea', version: 1},
-      {text: KETTLE_QUESTION}
-    )
+    const response = await addQuestion(UNKNOWN_IDEA, {text: KETTLE_QUESTION})
 
     expect(response.statusCode).toBe(404)
   })

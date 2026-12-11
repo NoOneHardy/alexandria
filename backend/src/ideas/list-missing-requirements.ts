@@ -20,7 +20,8 @@ const GATES: Record<
       isMet: ({unansweredBlockingQuestionCount}) =>
         unansweredBlockingQuestionCount === 0
     }
-  ]
+  ],
+  ready: [{requirement: 'first-step', isMet: ({hasFirstStep}) => hasFirstStep}]
 }
 
 // Gates add up, so an Idea that lost a Problem still reports it later on.

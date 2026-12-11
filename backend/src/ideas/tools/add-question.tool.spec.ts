@@ -5,6 +5,7 @@ import {afterEach, describe, expect, it} from 'vitest'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
 import {buildContribution} from '../testing/build-contribution.ts'
+import {saveIdeaOverMcp} from '../testing/save-idea-over-mcp.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
 import {SECOND_KETTLE_QUESTION} from '../testing/second-kettle-question.ts'
 
@@ -21,14 +22,7 @@ describe('add_question', () => {
     const {account} = whoamiOutputSchema.parse(
       (await mcp.callTool({name: 'whoami', arguments: {}})).structuredContent
     )
-    const kettle = ideaSchema.parse(
-      (
-        await mcp.callTool({
-          name: 'save_idea',
-          arguments: {coreStatement: KETTLE_STATEMENT, ideaType: 'software'}
-        })
-      ).structuredContent
-    )
+    const kettle = await saveIdeaOverMcp(mcp, KETTLE_STATEMENT)
 
     const result = await mcp.callTool({
       name: 'add_question',
@@ -63,14 +57,7 @@ describe('add_question', () => {
   it('refuses a Question for a stale version as a tool error', async () => {
     app = buildTestApp()
     const {mcp} = await connectAgentOverMcp(app)
-    const kettle = ideaSchema.parse(
-      (
-        await mcp.callTool({
-          name: 'save_idea',
-          arguments: {coreStatement: KETTLE_STATEMENT, ideaType: 'software'}
-        })
-      ).structuredContent
-    )
+    const kettle = await saveIdeaOverMcp(mcp, KETTLE_STATEMENT)
 
     const result = await mcp.callTool({
       name: 'add_question',

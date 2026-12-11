@@ -30,6 +30,7 @@ describe('the tools an Agent gets', () => {
       'reopen_question',
       'save_idea',
       'set_assumption_state',
+      'set_first_step',
       'set_question_blocking',
       'set_scale',
       'unlink_problem',

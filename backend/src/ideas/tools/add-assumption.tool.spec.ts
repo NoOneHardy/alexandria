@@ -7,6 +7,7 @@ import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
 import {buildContribution} from '../testing/build-contribution.ts'
 import {KETTLE_ASSUMPTION} from '../testing/kettle-assumption.ts'
+import {saveIdeaOverMcp} from '../testing/save-idea-over-mcp.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
 
 let app: FastifyInstance
@@ -22,14 +23,7 @@ describe('add_assumption', () => {
     const {account} = whoamiOutputSchema.parse(
       (await mcp.callTool({name: 'whoami', arguments: {}})).structuredContent
     )
-    const kettle = ideaSchema.parse(
-      (
-        await mcp.callTool({
-          name: 'save_idea',
-          arguments: {coreStatement: KETTLE_STATEMENT, ideaType: 'software'}
-        })
-      ).structuredContent
-    )
+    const kettle = await saveIdeaOverMcp(mcp, KETTLE_STATEMENT)
 
     const result = await mcp.callTool({
       name: 'add_assumption',
@@ -62,14 +56,7 @@ describe('add_assumption', () => {
   it(`refuses text longer than ${String(ASSUMPTION_TEXT_MAX_LENGTH)} characters`, async () => {
     app = buildTestApp()
     const {mcp} = await connectAgentOverMcp(app)
-    const kettle = ideaSchema.parse(
-      (
-        await mcp.callTool({
-          name: 'save_idea',
-          arguments: {coreStatement: KETTLE_STATEMENT, ideaType: 'software'}
-        })
-      ).structuredContent
-    )
+    const kettle = await saveIdeaOverMcp(mcp, KETTLE_STATEMENT)
 
     const result = await mcp.callTool({
       name: 'add_assumption',

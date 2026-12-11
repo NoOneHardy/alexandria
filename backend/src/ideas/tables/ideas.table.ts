@@ -9,5 +9,6 @@ export const ideas = sqliteTable('ideas', {
   ideaType: text('idea_type').$type<IdeaType>().notNull(),
   stage: text('stage').$type<Idea['stage']>(),
   scale: text('scale').$type<Scale>(),
+  firstStep: text('first_step'),
   version: integer('version').notNull()
 })

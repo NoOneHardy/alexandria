@@ -110,7 +110,8 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
       hasScale: row.scale !== null,
       unansweredBlockingQuestionCount: questions.filter(
         ({blocking, answer}) => blocking && answer === null
-      ).length
+      ).length,
+      hasFirstStep: row.firstStep !== null
     }
   }
 
@@ -335,6 +336,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         ideaType: input.ideaType,
         stage: input.ideaType === 'other' ? null : 'spark',
         scale: null,
+        firstStep: null,
         version: 1
       }
       return db.transaction(() => {
@@ -429,6 +431,26 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
           .where(eq(ideasTable.id, ideaId))
           .run()
         return [{kind: 'scale-set', body: scale}]
+      })
+    },
+    setFirstStep(actor, {ideaId, firstStep, version}) {
+      return changeIdea(actor, ideaId, version, (current) => {
+        if (current.firstStep === firstStep) return []
+        db.update(ideasTable)
+          .set({firstStep})
+          .where(eq(ideasTable.id, ideaId))
+          .run()
+        return [{kind: 'first-step-set', body: firstStep}]
+      })
+    },
+    clearFirstStep(actor, {ideaId, version}) {
+      return changeIdea(actor, ideaId, version, ({firstStep}) => {
+        if (firstStep === null) return []
+        db.update(ideasTable)
+          .set({firstStep: null})
+          .where(eq(ideasTable.id, ideaId))
+          .run()
+        return [{kind: 'first-step-cleared', body: firstStep}]
       })
     },
     addQuestion(actor, {ideaId, text, blocking, version}) {

@@ -42,6 +42,16 @@
   }
 }
 
+.stacked {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  button {
+    align-self: flex-start;
+  }
+}
+
 .row {
   display: flex;
   align-items: center;
