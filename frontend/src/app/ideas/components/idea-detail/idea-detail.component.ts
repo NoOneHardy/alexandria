@@ -28,6 +28,7 @@ import {RouterLink} from '@angular/router'
 import {FIRST_STEP_MAX_LENGTH} from '@alexandria/common/first-step-max-length'
 import type {Assumption} from '@alexandria/common/assumption-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
+import {ideaStageSchema} from '@alexandria/common/idea-stage-schema'
 import {
   type LifecycleStage,
   lifecycleStageSchema
@@ -49,6 +50,7 @@ import {IdeaQuestionsComponent} from '../idea-questions/idea-questions.component
 import {LifecycleProgressComponent} from '../lifecycle-progress/lifecycle-progress.component'
 
 const stages = lifecycleStageSchema.options
+const {shelved} = ideaStageSchema.enum
 
 @Component({
   selector: 'alx-idea-detail',
@@ -79,6 +81,7 @@ export class IdeaDetailComponent {
   private readonly problemsService = inject(ProblemsService)
   readonly ideaId = input.required<string>()
   protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
+  protected readonly shelved = shelved
   protected readonly scaleLabels = SCALE_LABELS
   protected readonly scales = scaleSchema.options
   protected readonly firstStepLimit = FIRST_STEP_MAX_LENGTH
@@ -98,7 +101,7 @@ export class IdeaDetailComponent {
   protected readonly requirementLabels = STAGE_REQUIREMENT_LABELS
   private readonly stageIndex = computed(() => {
     const stage = this.idea()?.stage ?? null
-    return stage === null || stage === 'shelved' ? null : stages.indexOf(stage)
+    return stage === null || stage === shelved ? null : stages.indexOf(stage)
   })
   protected readonly nextStage = computed(() => {
     const index = this.stageIndex()

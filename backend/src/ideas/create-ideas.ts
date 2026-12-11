@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto'
 import type {Contribution} from '@alexandria/common/contribution-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
+import {ideaStageSchema} from '@alexandria/common/idea-stage-schema'
 import {
   type LifecycleStage,
   lifecycleStageSchema
@@ -38,6 +39,8 @@ type ContributionDraft = Pick<Contribution, 'kind' | 'body'> & {
 }
 
 const stages = lifecycleStageSchema.options
+const {spark} = lifecycleStageSchema.enum
+const {shelved} = ideaStageSchema.enum
 
 const questionColumns = {
   id: questionsTable.id,
@@ -122,7 +125,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     return {
       ...row,
       missingRequirements:
-        row.stage === null || row.stage === 'shelved'
+        row.stage === null || row.stage === shelved
           ? []
           : listMissingRequirements(
               findGateStage(row.stage),
@@ -335,7 +338,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         id: randomUUID(),
         coreStatement: input.coreStatement,
         ideaType: input.ideaType,
-        stage: input.ideaType === 'other' ? null : 'spark',
+        stage: input.ideaType === 'other' ? null : spark,
         shelvedFrom: null,
         scale: null,
         firstStep: null,
@@ -414,7 +417,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     moveStage(actor, {ideaId, stage, version}) {
       return changeIdea(actor, ideaId, version, (current) => {
         if (current.stage === null) throw new IdeaOutsideLifecycleError(ideaId)
-        if (current.stage === 'shelved') throw new IdeaShelvedError(ideaId)
+        if (current.stage === shelved) throw new IdeaShelvedError(ideaId)
         if (current.stage === stage) return []
         if (stages.indexOf(stage) > stages.indexOf(current.stage)) {
           refuseUnreadyForwardMove(current, current.stage, stage)
@@ -429,12 +432,12 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     shelve(actor, {ideaId, version}) {
       return changeIdea(actor, ideaId, version, (current) => {
         if (current.stage === null) throw new IdeaOutsideLifecycleError(ideaId)
-        if (current.stage === 'shelved') return []
+        if (current.stage === shelved) return []
         db.update(ideasTable)
-          .set({stage: 'shelved', shelvedFrom: current.stage})
+          .set({stage: shelved, shelvedFrom: current.stage})
           .where(eq(ideasTable.id, ideaId))
           .run()
-        return [{kind: 'stage-changed', body: 'shelved'}]
+        return [{kind: 'stage-changed', body: shelved}]
       })
     },
     revive(actor, {ideaId, version}) {

@@ -10,7 +10,7 @@
 </p>
 @if (stage === null) {
   <p class="alx-meta">Outside the Lifecycle</p>
-} @else if (stage === 'shelved') {
+} @else if (stage === shelved) {
   <p class="alx-meta">Shelved from {{ idea().shelvedFrom | stageLabel }}</p>
 } @else {
   <alx-lifecycle-progress [stage]="stage" />
