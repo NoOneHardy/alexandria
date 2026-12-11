@@ -1,9 +1,7 @@
 import {expect, type Page} from '@playwright/test'
 import {logInThroughFake} from './log-in.ts'
 
-// Logs in, captures a Software Idea, links a new Problem to it and moves it
-// to Explored, leaving the page on the Idea's detail view.
-export async function captureExploredIdea(
+export async function logInAndCaptureExploredIdea(
   page: Page,
   {idea, problem}: {idea: string; problem: string}
 ): Promise<void> {

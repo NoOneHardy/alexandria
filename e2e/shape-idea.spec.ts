@@ -1,5 +1,5 @@
 import {expect, test} from '@playwright/test'
-import {captureExploredIdea} from './capture-explored-idea.ts'
+import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {KETTLE_PROBLEM} from './kettle-problem.ts'
 import {KETTLE_QUESTION} from './kettle-question.ts'
@@ -13,7 +13,7 @@ test('a person sets a Scale, answers a Blocking Question and moves an Explored I
   const problem = `${KETTLE_PROBLEM} ${run}`
   const idea = `${SECOND_KETTLE_STATEMENT} ${run}`
   const question = `${KETTLE_QUESTION} ${run}`
-  await captureExploredIdea(page, {idea, problem})
+  await logInAndCaptureExploredIdea(page, {idea, problem})
   await page.getByLabel('New Question', {exact: true}).fill(question)
   await page
     .getByRole('checkbox', {

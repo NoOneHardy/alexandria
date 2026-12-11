@@ -1,6 +1,6 @@
 import {FIRST_STEP_MAX_LENGTH} from '@alexandria/common/first-step-max-length'
 import {expect, test} from '@playwright/test'
-import {captureExploredIdea} from './capture-explored-idea.ts'
+import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {KETTLE_FIRST_STEP} from './kettle-first-step.ts'
 import {KETTLE_PROBLEM} from './kettle-problem.ts'
@@ -10,7 +10,7 @@ test('a person sets the First Step of a Shaped Idea and moves it to Ready', asyn
   page
 }) => {
   const run = randomSuffix()
-  await captureExploredIdea(page, {
+  await logInAndCaptureExploredIdea(page, {
     idea: `${SECOND_KETTLE_STATEMENT} ${run}`,
     problem: `${KETTLE_PROBLEM} ${run}`
   })
@@ -45,7 +45,7 @@ test('a person sets the First Step of a Shaped Idea and moves it to Ready', asyn
 
 test('a person is told a First Step is too long', async ({page}) => {
   const run = randomSuffix()
-  await captureExploredIdea(page, {
+  await logInAndCaptureExploredIdea(page, {
     idea: `${SECOND_KETTLE_STATEMENT} ${run}`,
     problem: `${KETTLE_PROBLEM} ${run}`
   })

@@ -6,6 +6,7 @@ import {afterEach, describe, expect, it} from 'vitest'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
 import {buildContribution} from '../testing/build-contribution.ts'
+import {saveIdeaOverMcp} from '../testing/save-idea-over-mcp.ts'
 import {KETTLE_FIRST_STEP} from '../testing/kettle-first-step.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
 import {REWRITTEN_KETTLE_FIRST_STEP} from '../testing/rewritten-kettle-first-step.ts'
@@ -16,19 +17,6 @@ afterEach(async () => {
   await app.close()
 })
 
-async function saveKettle(
-  mcp: Awaited<ReturnType<typeof connectAgentOverMcp>>['mcp']
-) {
-  return ideaSchema.parse(
-    (
-      await mcp.callTool({
-        name: 'save_idea',
-        arguments: {coreStatement: KETTLE_STATEMENT, ideaType: 'software'}
-      })
-    ).structuredContent
-  )
-}
-
 describe('set_first_step', () => {
   it('sets the First Step and attributes it to the Account and the Agent', async () => {
     app = buildTestApp()
@@ -36,7 +24,7 @@ describe('set_first_step', () => {
     const {account} = whoamiOutputSchema.parse(
       (await mcp.callTool({name: 'whoami', arguments: {}})).structuredContent
     )
-    const idea = await saveKettle(mcp)
+    const idea = await saveIdeaOverMcp(mcp, KETTLE_STATEMENT)
 
     const result = await mcp.callTool({
       name: 'set_first_step',
@@ -60,7 +48,7 @@ describe('set_first_step', () => {
   it(`refuses a First Step longer than ${String(FIRST_STEP_MAX_LENGTH)} characters as a tool error`, async () => {
     app = buildTestApp()
     const {mcp} = await connectAgentOverMcp(app)
-    const idea = await saveKettle(mcp)
+    const idea = await saveIdeaOverMcp(mcp, KETTLE_STATEMENT)
 
     const result = await mcp.callTool({
       name: 'set_first_step',
@@ -78,7 +66,7 @@ describe('set_first_step', () => {
   it('refuses a stale version as a tool error', async () => {
     app = buildTestApp()
     const {mcp} = await connectAgentOverMcp(app)
-    const idea = await saveKettle(mcp)
+    const idea = await saveIdeaOverMcp(mcp, KETTLE_STATEMENT)
     await mcp.callTool({
       name: 'set_first_step',
       arguments: {ideaId: idea.id, firstStep: KETTLE_FIRST_STEP, version: 1}

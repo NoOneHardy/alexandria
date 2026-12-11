@@ -73,12 +73,18 @@ async function captureExploredIdea(): Promise<Idea> {
   return ideaSchema.parse((await moveStage(linked, 'explored')).json())
 }
 
-async function captureIdeaOverHttpWithFirstStep(): Promise<Idea> {
-  return setFirstStep(await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT))
+async function captureSparkWithFirstStep(): Promise<Idea> {
+  return setKettleFirstStep(
+    await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
+  )
+}
+
+async function captureSmallExploredIdea(): Promise<Idea> {
+  return setScale(await captureExploredIdea(), 'small')
 }
 
 async function captureExploredIdeaWithFirstStep(): Promise<Idea> {
-  return setFirstStep(await setScale(await captureExploredIdea(), 'small'))
+  return setKettleFirstStep(await captureSmallExploredIdea())
 }
 
 async function setScale(idea: Idea, scale: string): Promise<Idea> {
@@ -87,15 +93,20 @@ async function setScale(idea: Idea, scale: string): Promise<Idea> {
   )
 }
 
-async function setFirstStep(idea: Idea): Promise<Idea> {
+async function setKettleFirstStep(idea: Idea): Promise<Idea> {
   return ideaSchema.parse(
     (await setFirstStepOverHttp(app, cookies, idea, KETTLE_FIRST_STEP)).json()
   )
 }
 
 async function captureShapedIdea(): Promise<Idea> {
-  const small = await setScale(await captureExploredIdea(), 'small')
+  const small = await captureSmallExploredIdea()
   return ideaSchema.parse((await moveStage(small, 'shaped')).json())
+}
+
+async function captureReadyIdea(): Promise<Idea> {
+  const stepped = await setKettleFirstStep(await captureShapedIdea())
+  return ideaSchema.parse((await moveStage(stepped, 'ready')).json())
 }
 
 async function askBlockingQuestion(idea: Idea): Promise<Idea> {
@@ -216,7 +227,7 @@ describe('moving to Shaped', () => {
 
 describe('moving to Ready', () => {
   it('moves a Shaped Idea with a First Step to Ready', async () => {
-    const stepped = await setFirstStep(await captureShapedIdea())
+    const stepped = await setKettleFirstStep(await captureShapedIdea())
 
     const response = await moveStage(stepped, 'ready')
 
@@ -244,7 +255,7 @@ describe('moving to Ready', () => {
 
   it('refuses a Shaped Idea that gained an unanswered Blocking Question, even with a First Step', async () => {
     const asked = await askBlockingQuestion(
-      await setFirstStep(await captureShapedIdea())
+      await setKettleFirstStep(await captureShapedIdea())
     )
 
     const response = await moveStage(asked, 'ready')
@@ -256,7 +267,7 @@ describe('moving to Ready', () => {
   })
 
   it.each([
-    ['a Spark', captureIdeaOverHttpWithFirstStep],
+    ['a Spark', captureSparkWithFirstStep],
     ['an Explored Idea', captureExploredIdeaWithFirstStep]
   ])(
     'refuses %s moving straight to Ready and changes nothing',
@@ -274,10 +285,7 @@ describe('moving to Ready', () => {
   )
 
   it('moves a Ready Idea back to Explored', async () => {
-    const shaped = await captureShapedIdea()
-    const ready = ideaSchema.parse(
-      (await moveStage(await setFirstStep(shaped), 'ready')).json()
-    )
+    const ready = await captureReadyIdea()
 
     const response = await moveStage(ready, 'explored')
 
@@ -286,10 +294,7 @@ describe('moving to Ready', () => {
   })
 
   it('keeps a Ready Idea that loses its Problem at Ready and lists the Problem as missing', async () => {
-    const shaped = await captureShapedIdea()
-    const ready = ideaSchema.parse(
-      (await moveStage(await setFirstStep(shaped), 'ready')).json()
-    )
+    const ready = await captureReadyIdea()
 
     const unlinked = await unlinkEveryProblem(ready)
 

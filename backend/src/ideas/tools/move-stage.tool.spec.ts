@@ -103,16 +103,25 @@ describe('move_stage', () => {
       {name: 'set_scale', arguments: {scale: 'small'}},
       {name: 'move_stage', arguments: {stage: 'shaped'}}
     ]
-    for (const [index, step] of steps.entries()) {
-      await mcp.callTool({
-        name: step.name,
-        arguments: {...step.arguments, ideaId: idea.id, version: index + 1}
-      })
+    let shaped = idea
+    for (const step of steps) {
+      shaped = ideaSchema.parse(
+        (
+          await mcp.callTool({
+            name: step.name,
+            arguments: {
+              ...step.arguments,
+              ideaId: idea.id,
+              version: shaped.version
+            }
+          })
+        ).structuredContent
+      )
     }
 
     const result = await mcp.callTool({
       name: 'move_stage',
-      arguments: {ideaId: idea.id, stage: 'ready', version: 5}
+      arguments: {ideaId: idea.id, stage: 'ready', version: shaped.version}
     })
 
     expect(result.isError).toBe(true)
