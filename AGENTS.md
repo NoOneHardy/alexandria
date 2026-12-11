@@ -41,9 +41,9 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 
 How code should be written in this repo. See `CODING_STANDARDS.md`.
 
-### Idea parts
+### Idea parts and actions
 
-Adding a part of an Idea, like Questions or Assumptions: walk the checklist in `docs/agents/idea-parts.md`.
+Adding a part of an Idea, like Questions or Assumptions, or an action on one, like Shelve: walk the checklist in `docs/agents/idea-parts.md`.
 
 ## Git workflow
 
