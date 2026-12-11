@@ -204,6 +204,14 @@ export class IdeaDetailComponent {
     await this.save(() => this.ideas.moveStage(idea, stage))
   }
 
+  protected async shelve(idea: Idea): Promise<void> {
+    await this.save(() => this.ideas.shelve(idea))
+  }
+
+  protected async revive(idea: Idea): Promise<void> {
+    await this.save(() => this.ideas.revive(idea))
+  }
+
   protected async addQuestion(
     idea: Idea,
     question: Pick<Question, 'text' | 'blocking'>

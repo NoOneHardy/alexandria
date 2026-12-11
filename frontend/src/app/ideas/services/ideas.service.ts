@@ -15,6 +15,7 @@ import type {Scale} from '@alexandria/common/scale-schema'
 import type {SetFirstStepBody} from '@alexandria/common/set-first-step-body-schema'
 import type {SetScaleBody} from '@alexandria/common/set-scale-body-schema'
 import type {SetQuestionBlockingBody} from '@alexandria/common/set-question-blocking-body-schema'
+import type {VersionBody} from '@alexandria/common/version-body-schema'
 import {firstValueFrom} from 'rxjs'
 import type {WriteOutcome} from '../../shared/models/write-outcome'
 import {VersionedWriteService} from '../../shared/services/versioned-write.service'
@@ -77,6 +78,22 @@ export class IdeasService {
     return this.versionedWrite.send(
       this.http.put(`/api/ideas/${id}/stage`, {stage, version}),
       (body) => ideaSchema.parse(body)
+    )
+  }
+
+  shelve({id, version}: IdeaVersion): Promise<WriteOutcome<Idea>> {
+    const body: VersionBody = {version}
+    return this.versionedWrite.send(
+      this.http.post(`/api/ideas/${id}/shelve`, body),
+      (saved) => ideaSchema.parse(saved)
+    )
+  }
+
+  revive({id, version}: IdeaVersion): Promise<WriteOutcome<Idea>> {
+    const body: VersionBody = {version}
+    return this.versionedWrite.send(
+      this.http.post(`/api/ideas/${id}/revive`, body),
+      (saved) => ideaSchema.parse(saved)
     )
   }
 

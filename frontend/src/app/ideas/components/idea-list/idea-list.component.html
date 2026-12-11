@@ -10,9 +10,21 @@
 } @else if (ideaList().length === 0) {
   <p>No Ideas yet. Capture the first one above.</p>
 } @else {
-  <ul aria-label="Ideas">
-    @for (idea of ideaList(); track idea.id) {
-      <li><alx-idea-card [idea]="idea" /></li>
-    }
-  </ul>
+  @if (activeIdeas().length > 0) {
+    <ul aria-label="Ideas">
+      @for (idea of activeIdeas(); track idea.id) {
+        <li><alx-idea-card [idea]="idea" /></li>
+      }
+    </ul>
+  }
+  @if (shelvedIdeas().length > 0) {
+    <section aria-labelledby="shelved-heading">
+      <h2 id="shelved-heading">Shelved</h2>
+      <ul aria-labelledby="shelved-heading">
+        @for (idea of shelvedIdeas(); track idea.id) {
+          <li><alx-idea-card [idea]="idea" /></li>
+        }
+      </ul>
+    </section>
+  }
 }

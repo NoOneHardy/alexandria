@@ -85,6 +85,29 @@ for (const scheme of ['dark', 'light'] as const) {
       await expectNoAxeViolations(page)
     })
 
+    test('a Shelved Idea and the Shelved group pass the accessibility scan', async ({
+      page
+    }) => {
+      const idea = `${KETTLE_STATEMENT} ${randomSuffix()}`
+      await page.goto('/login')
+      await logInThroughFake(page)
+      await page.getByLabel('Core Statement', {exact: true}).fill(idea)
+      await page.getByRole('radio', {name: 'Software', exact: true}).check()
+      await page.getByRole('button', {name: 'Capture', exact: true}).click()
+      await page.getByRole('link', {name: idea, exact: true}).click()
+      await page.getByRole('button', {name: 'Shelve', exact: true}).click()
+      await expect(
+        page.getByRole('button', {name: 'Revive to Spark', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
+      await expect(
+        page.getByRole('list', {name: 'Shelved', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
     test('the Problems screens and the delete dialog pass the accessibility scan', async ({
       page
     }) => {
