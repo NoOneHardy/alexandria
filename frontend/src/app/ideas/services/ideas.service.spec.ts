@@ -15,6 +15,7 @@ const SAVED_IDEA = {
   coreStatement: KETTLE_STATEMENT,
   ideaType: 'software',
   stage: 'spark',
+  shelvedFrom: null,
   scale: null,
   firstStep: null,
   missingRequirements: ['problem'],
@@ -175,6 +176,41 @@ describe('IdeasService', () => {
     flushResponse(request, explored)
 
     expect(await moving).toEqual({status: 'saved', value: explored})
+  })
+
+  it('shelves the version of the Idea it read', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const shelving = ideas.shelve({id: 'idea-1', version: 2})
+    const request = TestBed.inject(HttpTestingController).expectOne({
+      method: 'POST',
+      url: '/api/ideas/idea-1/shelve'
+    })
+    expect(request.request.body).toEqual({version: 2})
+    const shelved = {
+      ...SAVED_IDEA,
+      stage: 'shelved',
+      shelvedFrom: 'spark',
+      version: 3
+    }
+    flushResponse(request, shelved)
+
+    expect(await shelving).toEqual({status: 'saved', value: shelved})
+  })
+
+  it('revives the version of the Idea it read', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const reviving = ideas.revive({id: 'idea-1', version: 3})
+    const request = TestBed.inject(HttpTestingController).expectOne({
+      method: 'POST',
+      url: '/api/ideas/idea-1/revive'
+    })
+    expect(request.request.body).toEqual({version: 3})
+    flushResponse(request, {...SAVED_IDEA, version: 4})
+
+    expect(await reviving).toEqual({
+      status: 'saved',
+      value: {...SAVED_IDEA, version: 4}
+    })
   })
 
   it('sets the Scale of the version of the Idea it read', async () => {

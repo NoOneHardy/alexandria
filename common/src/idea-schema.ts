@@ -3,6 +3,7 @@ import {assumptionSchema} from './assumption-schema.ts'
 import {contributionSchema} from './contribution-schema.ts'
 import {firstStepSchema} from './first-step-schema.ts'
 import {ideaTypeSchema} from './idea-type-schema.ts'
+import {ideaStageSchema} from './idea-stage-schema.ts'
 import {lifecycleStageSchema} from './lifecycle-stage-schema.ts'
 import {problemSchema} from './problem-schema.ts'
 import {questionSchema} from './question-schema.ts'
@@ -13,7 +14,8 @@ export const ideaSchema = z.object({
   id: z.string(),
   coreStatement: z.string(),
   ideaType: ideaTypeSchema,
-  stage: lifecycleStageSchema.nullable(),
+  stage: ideaStageSchema.nullable(),
+  shelvedFrom: lifecycleStageSchema.nullable(),
   scale: scaleSchema.nullable(),
   firstStep: firstStepSchema.nullable(),
   missingRequirements: z.array(stageRequirementSchema),

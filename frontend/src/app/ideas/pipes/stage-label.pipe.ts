@@ -5,7 +5,8 @@ const STAGE_LABELS: Record<NonNullable<Idea['stage']>, string> = {
   spark: 'Spark',
   explored: 'Explored',
   shaped: 'Shaped',
-  ready: 'Ready'
+  ready: 'Ready',
+  shelved: 'Shelved'
 }
 
 @Pipe({name: 'stageLabel'})

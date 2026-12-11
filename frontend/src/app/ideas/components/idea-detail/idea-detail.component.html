@@ -39,7 +39,14 @@
       <section aria-labelledby="stage-heading" class="alx-surface">
         <h2 id="stage-heading">Stage</h2>
         <p>Current stage: {{ idea.stage | stageLabel }}</p>
-        <alx-lifecycle-progress [stage]="idea.stage" />
+        @if (idea.stage === shelved) {
+          <p>Shelved from {{ idea.shelvedFrom | stageLabel }}.</p>
+          <button matButton="filled" type="button" (click)="revive(idea)">
+            Revive to {{ idea.shelvedFrom | stageLabel }}
+          </button>
+        } @else {
+          <alx-lifecycle-progress [stage]="idea.stage" />
+        }
         @if (idea.missingRequirements.length > 0) {
           <p id="missing-heading">
             Still missing for {{ nextStage() ?? idea.stage | stageLabel }}:
@@ -61,6 +68,11 @@
             (click)="moveTo(idea, stage)"
           >
             Move back to {{ stage | stageLabel }}
+          </button>
+        }
+        @if (idea.stage !== shelved) {
+          <button matButton="outlined" type="button" (click)="shelve(idea)">
+            Shelve
           </button>
         }
       </section>

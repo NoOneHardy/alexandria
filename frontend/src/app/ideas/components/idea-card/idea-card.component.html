@@ -1,0 +1,33 @@
+@let stage = idea().stage;
+<div class="top">
+  <span class="alx-tag">{{ ideaTypeLabels[idea().ideaType] }}</span>
+  @if (stage !== null) {
+    <span class="alx-chip">{{ stage | stageLabel }}</span>
+  }
+</div>
+<p class="statement">
+  <a [routerLink]="['/ideas', idea().id]">{{ idea().coreStatement }}</a>
+</p>
+@if (stage === null) {
+  <p class="alx-meta">Outside the Lifecycle</p>
+} @else if (stage === shelved) {
+  <p class="alx-meta">Shelved from {{ idea().shelvedFrom | stageLabel }}</p>
+} @else {
+  <alx-lifecycle-progress [stage]="stage" />
+}
+@if (idea() | hasRefutedAssumption) {
+  <p class="alx-warning">
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      aria-hidden="true"
+    >
+      <path d="M12 3 2 21h20zM12 10v5M12 18v.5" />
+    </svg>
+    Warning: an Assumption is Refuted
+  </p>
+}

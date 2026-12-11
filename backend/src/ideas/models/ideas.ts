@@ -9,9 +9,11 @@ import type {IdeaAndProblem} from '@alexandria/common/idea-and-problem-schema'
 import type {IdeaAndQuestion} from '@alexandria/common/idea-and-question-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import type {MoveStage} from '@alexandria/common/move-stage-schema'
+import type {ReviveIdea} from '@alexandria/common/revive-idea-schema'
 import type {SetAssumptionState} from '@alexandria/common/set-assumption-state-schema'
 import type {SetFirstStep} from '@alexandria/common/set-first-step-schema'
 import type {SetScale} from '@alexandria/common/set-scale-schema'
+import type {ShelveIdea} from '@alexandria/common/shelve-idea-schema'
 import type {SetQuestionBlocking} from '@alexandria/common/set-question-blocking-schema'
 import type {Actor} from '../../shared/models/actor.ts'
 
@@ -25,8 +27,12 @@ export interface Ideas {
   linkProblem(actor: Actor, change: IdeaAndProblem): Idea
   /** @throws IdeaNotFoundError, IdeaVersionConflictError */
   unlinkProblem(actor: Actor, change: IdeaAndProblem): Idea
-  /** @throws IdeaNotFoundError, IdeaVersionConflictError, IdeaOutsideLifecycleError, StageSkippedError, StageRequirementsMissingError */
+  /** @throws IdeaNotFoundError, IdeaVersionConflictError, IdeaOutsideLifecycleError, IdeaShelvedError, StageSkippedError, StageRequirementsMissingError */
   moveStage(actor: Actor, move: MoveStage): Idea
+  /** @throws IdeaNotFoundError, IdeaVersionConflictError, IdeaOutsideLifecycleError */
+  shelve(actor: Actor, change: ShelveIdea): Idea
+  /** Returns the Idea to the stage it was Shelved from, without checking that stage's requirements. @throws IdeaNotFoundError, IdeaVersionConflictError, IdeaOutsideLifecycleError */
+  revive(actor: Actor, change: ReviveIdea): Idea
   /** @throws IdeaNotFoundError, IdeaVersionConflictError */
   setScale(actor: Actor, change: SetScale): Idea
   /** @throws IdeaNotFoundError, IdeaVersionConflictError */

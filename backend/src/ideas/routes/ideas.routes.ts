@@ -62,6 +62,22 @@ export const ideasRoutes: FastifyPluginCallback<{ideas: Ideas}> = (
     return ideaSchema.parse(ideas.moveStage(requireActor(request), move))
   })
 
+  app.post('/api/ideas/:ideaId/shelve', (request): Idea => {
+    const change = {
+      ...ideaIdSchema.parse(request.params),
+      ...versionBodySchema.parse(request.body)
+    }
+    return ideaSchema.parse(ideas.shelve(requireActor(request), change))
+  })
+
+  app.post('/api/ideas/:ideaId/revive', (request): Idea => {
+    const change = {
+      ...ideaIdSchema.parse(request.params),
+      ...versionBodySchema.parse(request.body)
+    }
+    return ideaSchema.parse(ideas.revive(requireActor(request), change))
+  })
+
   app.put('/api/ideas/:ideaId/scale', (request): Idea => {
     const change = {
       ...ideaIdSchema.parse(request.params),

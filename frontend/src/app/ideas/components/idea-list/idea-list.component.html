@@ -10,40 +10,21 @@
 } @else if (ideaList().length === 0) {
   <p>No Ideas yet. Capture the first one above.</p>
 } @else {
-  <ul aria-label="Ideas">
-    @for (idea of ideaList(); track idea.id) {
-      <li class="alx-card">
-        <div class="top">
-          <span class="alx-tag">{{ ideaTypeLabels[idea.ideaType] }}</span>
-          @if (idea.stage !== null) {
-            <span class="alx-chip">{{ idea.stage | stageLabel }}</span>
-          }
-        </div>
-        <p class="statement">
-          <a [routerLink]="['/ideas', idea.id]">{{ idea.coreStatement }}</a>
-        </p>
-        @if (idea.stage === null) {
-          <p class="alx-meta">Outside the Lifecycle</p>
-        } @else {
-          <alx-lifecycle-progress [stage]="idea.stage" />
+  @if (activeIdeas().length > 0) {
+    <ul aria-label="Ideas">
+      @for (idea of activeIdeas(); track idea.id) {
+        <li><alx-idea-card [idea]="idea" /></li>
+      }
+    </ul>
+  }
+  @if (shelvedIdeas().length > 0) {
+    <section aria-labelledby="shelved-heading">
+      <h2 id="shelved-heading">Shelved</h2>
+      <ul aria-labelledby="shelved-heading">
+        @for (idea of shelvedIdeas(); track idea.id) {
+          <li><alx-idea-card [idea]="idea" /></li>
         }
-        @if (idea | hasRefutedAssumption) {
-          <p class="alx-warning">
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              aria-hidden="true"
-            >
-              <path d="M12 3 2 21h20zM12 10v5M12 18v.5" />
-            </svg>
-            Warning: an Assumption is Refuted
-          </p>
-        }
-      </li>
-    }
-  </ul>
+      </ul>
+    </section>
+  }
 }

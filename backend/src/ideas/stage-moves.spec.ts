@@ -15,9 +15,11 @@ import {captureIdeaOverHttp} from './testing/capture-idea-over-http.ts'
 import {clearFirstStepOverHttp} from './testing/clear-first-step-over-http.ts'
 import {moveStageOverHttp} from './testing/move-stage-over-http.ts'
 import {readIdeaOverHttp} from './testing/read-idea-over-http.ts'
+import {reviveIdeaOverHttp} from './testing/revive-idea-over-http.ts'
 import {linkProblemOverHttp} from './testing/link-problem-over-http.ts'
 import {setFirstStepOverHttp} from './testing/set-first-step-over-http.ts'
 import {setScaleOverHttp} from './testing/set-scale-over-http.ts'
+import {shelveIdeaOverHttp} from './testing/shelve-idea-over-http.ts'
 import {KETTLE_STATEMENT} from './testing/kettle-statement.ts'
 import {KETTLE_PROBLEM} from '../problems/testing/kettle-problem.ts'
 import {KETTLE_QUESTION} from './testing/kettle-question.ts'
@@ -64,6 +66,16 @@ async function unlinkEveryProblem(idea: Idea): Promise<Idea> {
     )
   }
   return current
+}
+
+async function captureOtherIdea(): Promise<Idea> {
+  const response = await app.inject({
+    method: 'POST',
+    url: '/api/ideas',
+    cookies,
+    payload: {coreStatement: 'A stray thought about rain', ideaType: 'other'}
+  })
+  return ideaSchema.parse(response.json())
 }
 
 async function captureExploredIdea(): Promise<Idea> {
@@ -383,16 +395,7 @@ describe('PUT /api/ideas/:ideaId/stage', () => {
   it.each(['spark', 'shaped'])(
     'refuses a move to %s for an Other Idea',
     async (stage) => {
-      const response = await app.inject({
-        method: 'POST',
-        url: '/api/ideas',
-        cookies,
-        payload: {
-          coreStatement: 'A stray thought about rain',
-          ideaType: 'other'
-        }
-      })
-      const rain = ideaSchema.parse(response.json())
+      const rain = await captureOtherIdea()
 
       const moved = await moveStage(rain, stage)
 
@@ -435,6 +438,167 @@ describe('PUT /api/ideas/:ideaId/stage', () => {
   })
 })
 
+describe('POST /api/ideas/:ideaId/shelve', () => {
+  it('shelves a Spark, remembers the stage it left and records it for the Account', async () => {
+    const me = accountSchema.parse(
+      (await app.inject({method: 'GET', url: '/api/me', cookies})).json()
+    )
+    const kettle = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
+
+    const response = await shelveIdeaOverHttp(app, cookies, kettle)
+
+    expect(response.statusCode).toBe(200)
+    const shelved = ideaSchema.parse(response.json())
+    expect(shelved).toMatchObject({
+      stage: 'shelved',
+      shelvedFrom: 'spark',
+      version: 2
+    })
+    expect(shelved.contributions.at(-1)).toEqual(
+      buildContribution({
+        kind: 'stage-changed',
+        body: 'shelved',
+        accountId: me.id
+      })
+    )
+  })
+
+  it('changes nothing when the Idea is already Shelved', async () => {
+    const kettle = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
+    const shelved = ideaSchema.parse(
+      (await shelveIdeaOverHttp(app, cookies, kettle)).json()
+    )
+
+    const response = await shelveIdeaOverHttp(app, cookies, shelved)
+
+    expect(response.statusCode).toBe(200)
+    expect(ideaSchema.parse(response.json())).toEqual(shelved)
+  })
+
+  it('refuses shelving from a version that is no longer current and changes nothing', async () => {
+    const kettle = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
+    const stepped = await setKettleFirstStep(kettle)
+
+    const response = await shelveIdeaOverHttp(app, cookies, kettle)
+
+    expect(response.statusCode).toBe(409)
+    expect(problemDetailsSchema.parse(response.json())).toMatchObject({
+      title: 'Version conflict'
+    })
+    expect(await readIdea(kettle.id)).toEqual(stepped)
+  })
+
+  it.each([
+    ['explored', captureExploredIdea],
+    ['shaped', captureShapedIdea],
+    ['ready', captureReadyIdea]
+  ])(
+    'shelves an Idea at %s, remembers that stage and lists nothing missing',
+    async (stage, captureIdea) => {
+      const idea = await captureIdea()
+
+      const response = await shelveIdeaOverHttp(app, cookies, idea)
+
+      expect(response.statusCode).toBe(200)
+      expect(ideaSchema.parse(response.json())).toMatchObject({
+        stage: 'shelved',
+        shelvedFrom: stage,
+        missingRequirements: []
+      })
+    }
+  )
+})
+
+describe('shelving and reviving an Other Idea', () => {
+  it.each([
+    ['shelving', shelveIdeaOverHttp],
+    ['reviving', reviveIdeaOverHttp]
+  ])('refuses %s an Other Idea and changes nothing', async (_, write) => {
+    const rain = await captureOtherIdea()
+
+    const refused = await write(app, cookies, rain)
+
+    expect(refused.statusCode).toBe(409)
+    expect(problemDetailsSchema.parse(refused.json())).toMatchObject({
+      title: 'Idea outside the Lifecycle'
+    })
+    expect(await readIdea(rain.id)).toEqual(rain)
+  })
+})
+
+describe('POST /api/ideas/:ideaId/revive', () => {
+  async function shelve(idea: Idea): Promise<Idea> {
+    return ideaSchema.parse(
+      (await shelveIdeaOverHttp(app, cookies, idea)).json()
+    )
+  }
+
+  it('revives a Shelved Idea to the stage it left and records it for the Account', async () => {
+    const me = accountSchema.parse(
+      (await app.inject({method: 'GET', url: '/api/me', cookies})).json()
+    )
+    const shelved = await shelve(await captureShapedIdea())
+
+    const response = await reviveIdeaOverHttp(app, cookies, shelved)
+
+    expect(response.statusCode).toBe(200)
+    const revived = ideaSchema.parse(response.json())
+    expect(revived).toMatchObject({
+      stage: 'shaped',
+      shelvedFrom: null,
+      missingRequirements: ['first-step'],
+      version: shelved.version + 1
+    })
+    expect(revived.contributions.at(-1)).toEqual(
+      buildContribution({
+        kind: 'stage-changed',
+        body: 'shaped',
+        accountId: me.id
+      })
+    )
+  })
+
+  it('changes nothing when the Idea is not Shelved', async () => {
+    const explored = await captureExploredIdea()
+
+    const response = await reviveIdeaOverHttp(app, cookies, explored)
+
+    expect(response.statusCode).toBe(200)
+    expect(ideaSchema.parse(response.json())).toEqual(explored)
+  })
+
+  it.each(['spark', 'shaped'])(
+    'refuses moving a Shelved Idea to %s and changes nothing',
+    async (stage) => {
+      const shelved = await shelve(await captureExploredIdea())
+
+      const response = await moveStage(shelved, stage)
+
+      expect(response.statusCode).toBe(409)
+      expect(problemDetailsSchema.parse(response.json())).toMatchObject({
+        title: 'Idea shelved'
+      })
+      expect(await readIdea(shelved.id)).toEqual(shelved)
+    }
+  )
+
+  it('revives a Ready Idea that lost its Problem and First Step while Shelved, without checking requirements', async () => {
+    const shelved = await shelve(await captureReadyIdea())
+    const unlinked = await unlinkEveryProblem(shelved)
+    const cleared = ideaSchema.parse(
+      (await clearFirstStepOverHttp(app, cookies, unlinked)).json()
+    )
+
+    const response = await reviveIdeaOverHttp(app, cookies, cleared)
+
+    expect(response.statusCode).toBe(200)
+    expect(ideaSchema.parse(response.json())).toMatchObject({
+      stage: 'ready',
+      missingRequirements: ['problem', 'first-step']
+    })
+  })
+})
+
 describe('missing requirements', () => {
   it('lists a linked Problem as missing for a Spark without one', async () => {
     const kettle = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
@@ -463,13 +627,8 @@ describe('missing requirements', () => {
   })
 
   it('lists nothing missing for an Other Idea', async () => {
-    const response = await app.inject({
-      method: 'POST',
-      url: '/api/ideas',
-      cookies,
-      payload: {coreStatement: 'A stray thought about rain', ideaType: 'other'}
-    })
+    const rain = await captureOtherIdea()
 
-    expect(ideaSchema.parse(response.json()).missingRequirements).toEqual([])
+    expect(rain.missingRequirements).toEqual([])
   })
 })
