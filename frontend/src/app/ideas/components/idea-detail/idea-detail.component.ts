@@ -2,6 +2,7 @@ import {
   Component,
   computed,
   effect,
+  type ElementRef,
   inject,
   input,
   signal,
@@ -88,6 +89,8 @@ export class IdeaDetailComponent {
   private readonly allProblems = signal<Problem[]>([])
   private readonly questionsPanel = viewChild(IdeaQuestionsComponent)
   private readonly assumptionsPanel = viewChild(IdeaAssumptionsComponent)
+  private readonly firstStepField =
+    viewChild<ElementRef<HTMLTextAreaElement>>('firstStepField')
   protected readonly unlinkedProblems = computed(() => {
     const linkedIds = new Set(this.idea()?.problems.map(({id}) => id))
     return this.allProblems().filter(({id}) => !linkedIds.has(id))
@@ -192,7 +195,9 @@ export class IdeaDetailComponent {
   }
 
   protected async clearFirstStep(idea: Idea): Promise<void> {
-    await this.save(() => this.ideas.clearFirstStep(idea))
+    if (await this.save(() => this.ideas.clearFirstStep(idea))) {
+      this.firstStepField()?.nativeElement.focus()
+    }
   }
 
   protected async moveTo(idea: Idea, stage: LifecycleStage): Promise<void> {

@@ -86,6 +86,7 @@ test('a person clears the First Step with the cross in its field', async ({
     page.getByText('No First Step is set yet.', {exact: true})
   ).toBeVisible()
   await expect(firstStep).toHaveValue('')
+  await expect(firstStep).toBeFocused()
   await expect(
     page.getByRole('button', {name: 'Clear First Step', exact: true})
   ).toBeHidden()
