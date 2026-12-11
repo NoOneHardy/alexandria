@@ -15,7 +15,7 @@ Use the Node version in `.nvmrc` and the pnpm version in `package.json` (`packag
 - One test file: `npx vitest run <file>` in `backend/`, `npx ng test --watch=false --include <file>` in `frontend/`
 - `pnpm build`: build every workspace
 - `pnpm --filter @alexandria/backend db:generate --name <what_changed>`: generate a named Drizzle migration in `backend/drizzle` from the Drizzle tables in `backend/src/**/*.table.ts`; the backend applies pending migrations on startup
-- `pnpm e2e`: Playwright against the running Compose stack at `http://localhost:8080`. Start it first with `docker compose up --build --detach --wait`, using the `.env` as it is, and run that again after changing code, because the stack serves the build it started with; install the browser once with `pnpm exec playwright install chromium`
+- `pnpm e2e:fresh`: Playwright on a fresh database, the way CI runs it. It rebuilds and starts the stack as the Compose project `alexandria-e2e` at `http://localhost:8080`, and empties only that project's volume, so stop the default stack first (`docker compose down`, without `--volumes`). It uses the `.env` as it is. `pnpm e2e` re-runs Playwright against whatever stack is running. Install the browser once with `pnpm exec playwright install chromium`
 
 `pnpm install` also installs a lefthook pre-commit hook that formats and lint-fixes staged files. Run `pnpm format` and `pnpm lint` once before committing, not after each edit, and fix what lint still reports.
 
