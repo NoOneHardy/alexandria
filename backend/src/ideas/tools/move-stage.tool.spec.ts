@@ -89,4 +89,36 @@ describe('move_stage', () => {
     )
     await mcp.close()
   })
+
+  it('refuses a move to Ready without a First Step as a tool error naming it', async () => {
+    app = buildTestApp()
+    const {mcp} = await connectAgentOverMcp(app)
+    const {idea, problem} = await saveIdeaAndProblemOverMcp(mcp, {
+      coreStatement: KETTLE_STATEMENT,
+      statement: KETTLE_PROBLEM
+    })
+    const steps = [
+      {name: 'link_problem', arguments: {problemId: problem.id}},
+      {name: 'move_stage', arguments: {stage: 'explored'}},
+      {name: 'set_scale', arguments: {scale: 'small'}},
+      {name: 'move_stage', arguments: {stage: 'shaped'}}
+    ]
+    for (const [index, step] of steps.entries()) {
+      await mcp.callTool({
+        name: step.name,
+        arguments: {...step.arguments, ideaId: idea.id, version: index + 1}
+      })
+    }
+
+    const result = await mcp.callTool({
+      name: 'move_stage',
+      arguments: {ideaId: idea.id, stage: 'ready', version: 5}
+    })
+
+    expect(result.isError).toBe(true)
+    expect(JSON.stringify(result.content)).toContain(
+      'The Idea cannot move to ready yet; it still needs a First Step'
+    )
+    await mcp.close()
+  })
 })

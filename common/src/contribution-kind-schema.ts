@@ -14,7 +14,8 @@ export const contributionKindSchema = z.enum([
   'problem-linked',
   'problem-unlinked',
   'stage-changed',
-  'scale-set'
+  'scale-set',
+  'first-step-set'
 ])
 
 export type ContributionKind = z.infer<typeof contributionKindSchema>

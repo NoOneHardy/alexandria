@@ -4,7 +4,8 @@ import type {Idea} from '@alexandria/common/idea-schema'
 const STAGE_LABELS: Record<NonNullable<Idea['stage']>, string> = {
   spark: 'Spark',
   explored: 'Explored',
-  shaped: 'Shaped'
+  shaped: 'Shaped',
+  ready: 'Ready'
 }
 
 @Pipe({name: 'stageLabel'})

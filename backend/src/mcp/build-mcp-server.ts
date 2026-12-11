@@ -13,6 +13,7 @@ import {
   reopenQuestionTool,
   saveIdeaTool,
   setAssumptionStateTool,
+  setFirstStepTool,
   setQuestionBlockingTool,
   setScaleTool,
   unlinkProblemTool
@@ -36,6 +37,7 @@ export function buildMcpServer(
   unlinkProblemTool(server, actor, ideas)
   moveStageTool(server, actor, ideas)
   setScaleTool(server, actor, ideas)
+  setFirstStepTool(server, actor, ideas)
   addQuestionTool(server, actor, ideas)
   editQuestionTool(server, actor, ideas)
   answerQuestionTool(server, actor, ideas)

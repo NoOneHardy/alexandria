@@ -16,6 +16,7 @@ const SAVED_IDEA = {
   ideaType: 'software',
   stage: 'spark',
   scale: null,
+  firstStep: null,
   missingRequirements: ['problem'],
   version: 1,
   problems: [],

@@ -4,7 +4,8 @@ import type {StageRequirement} from '@alexandria/common/stage-requirement-schema
 const REQUIREMENT_DESCRIPTIONS: Record<StageRequirement, string> = {
   problem: 'a linked Problem',
   scale: 'a Scale',
-  'answered-blocking-questions': 'an answer to every Blocking Question'
+  'answered-blocking-questions': 'an answer to every Blocking Question',
+  'first-step': 'a First Step'
 }
 
 export class StageRequirementsMissingError extends Error {

@@ -1,0 +1,1 @@
+ALTER TABLE `ideas` ADD `first_step` text;

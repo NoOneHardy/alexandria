@@ -14,6 +14,7 @@ export const ideaSchema = z.object({
   ideaType: ideaTypeSchema,
   stage: lifecycleStageSchema.nullable(),
   scale: scaleSchema.nullable(),
+  firstStep: z.string().nullable(),
   missingRequirements: z.array(stageRequirementSchema),
   version: z.number().int(),
   problems: z.array(problemSchema.pick({id: true, statement: true})),

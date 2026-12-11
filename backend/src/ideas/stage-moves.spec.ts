@@ -15,11 +15,13 @@ import {captureIdeaOverHttp} from './testing/capture-idea-over-http.ts'
 import {moveStageOverHttp} from './testing/move-stage-over-http.ts'
 import {readIdeaOverHttp} from './testing/read-idea-over-http.ts'
 import {linkProblemOverHttp} from './testing/link-problem-over-http.ts'
+import {setFirstStepOverHttp} from './testing/set-first-step-over-http.ts'
 import {setScaleOverHttp} from './testing/set-scale-over-http.ts'
 import {KETTLE_STATEMENT} from './testing/kettle-statement.ts'
 import {KETTLE_PROBLEM} from '../problems/testing/kettle-problem.ts'
 import {KETTLE_QUESTION} from './testing/kettle-question.ts'
 import {KETTLE_ANSWER} from './testing/kettle-answer.ts'
+import {KETTLE_FIRST_STEP} from './testing/kettle-first-step.ts'
 
 let app: FastifyInstance
 let cookies: Record<string, string>
@@ -71,10 +73,29 @@ async function captureExploredIdea(): Promise<Idea> {
   return ideaSchema.parse((await moveStage(linked, 'explored')).json())
 }
 
+async function captureIdeaOverHttpWithFirstStep(): Promise<Idea> {
+  return setFirstStep(await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT))
+}
+
+async function captureExploredIdeaWithFirstStep(): Promise<Idea> {
+  return setFirstStep(await setScale(await captureExploredIdea(), 'small'))
+}
+
 async function setScale(idea: Idea, scale: string): Promise<Idea> {
   return ideaSchema.parse(
     (await setScaleOverHttp(app, cookies, idea, scale)).json()
   )
+}
+
+async function setFirstStep(idea: Idea): Promise<Idea> {
+  return ideaSchema.parse(
+    (await setFirstStepOverHttp(app, cookies, idea, KETTLE_FIRST_STEP)).json()
+  )
+}
+
+async function captureShapedIdea(): Promise<Idea> {
+  const small = await setScale(await captureExploredIdea(), 'small')
+  return ideaSchema.parse((await moveStage(small, 'shaped')).json())
 }
 
 async function askBlockingQuestion(idea: Idea): Promise<Idea> {
@@ -188,7 +209,93 @@ describe('moving to Shaped', () => {
 
     expect(asked).toMatchObject({
       stage: 'shaped',
+      missingRequirements: ['answered-blocking-questions', 'first-step']
+    })
+  })
+})
+
+describe('moving to Ready', () => {
+  it('moves a Shaped Idea with a First Step to Ready', async () => {
+    const stepped = await setFirstStep(await captureShapedIdea())
+
+    const response = await moveStage(stepped, 'ready')
+
+    expect(response.statusCode).toBe(200)
+    const ready = ideaSchema.parse(response.json())
+    expect(ready).toMatchObject({stage: 'ready', missingRequirements: []})
+    expect(ready.contributions.at(-1)).toMatchObject({
+      kind: 'stage-changed',
+      body: 'ready'
+    })
+  })
+
+  it('refuses a move without a First Step, lists it and changes nothing', async () => {
+    const shaped = await captureShapedIdea()
+
+    const response = await moveStage(shaped, 'ready')
+
+    expect(response.statusCode).toBe(409)
+    expect(stageMoveRefusedSchema.parse(response.json())).toMatchObject({
+      title: 'Stage requirements missing',
+      missingRequirements: ['first-step']
+    })
+    expect(await readIdea(shaped.id)).toEqual(shaped)
+  })
+
+  it('refuses a Shaped Idea that gained an unanswered Blocking Question, even with a First Step', async () => {
+    const asked = await askBlockingQuestion(
+      await setFirstStep(await captureShapedIdea())
+    )
+
+    const response = await moveStage(asked, 'ready')
+
+    expect(response.statusCode).toBe(409)
+    expect(stageMoveRefusedSchema.parse(response.json())).toMatchObject({
       missingRequirements: ['answered-blocking-questions']
+    })
+  })
+
+  it.each([
+    ['a Spark', captureIdeaOverHttpWithFirstStep],
+    ['an Explored Idea', captureExploredIdeaWithFirstStep]
+  ])(
+    'refuses %s moving straight to Ready and changes nothing',
+    async (_, captureIdea) => {
+      const stepped = await captureIdea()
+
+      const response = await moveStage(stepped, 'ready')
+
+      expect(response.statusCode).toBe(409)
+      expect(problemDetailsSchema.parse(response.json())).toMatchObject({
+        title: 'Stage skipped'
+      })
+      expect(await readIdea(stepped.id)).toEqual(stepped)
+    }
+  )
+
+  it('moves a Ready Idea back to Explored', async () => {
+    const shaped = await captureShapedIdea()
+    const ready = ideaSchema.parse(
+      (await moveStage(await setFirstStep(shaped), 'ready')).json()
+    )
+
+    const response = await moveStage(ready, 'explored')
+
+    expect(response.statusCode).toBe(200)
+    expect(ideaSchema.parse(response.json()).stage).toBe('explored')
+  })
+
+  it('keeps a Ready Idea that loses its Problem at Ready and lists the Problem as missing', async () => {
+    const shaped = await captureShapedIdea()
+    const ready = ideaSchema.parse(
+      (await moveStage(await setFirstStep(shaped), 'ready')).json()
+    )
+
+    const unlinked = await unlinkEveryProblem(ready)
+
+    expect(unlinked).toMatchObject({
+      stage: 'ready',
+      missingRequirements: ['problem']
     })
   })
 })

@@ -284,7 +284,7 @@ describe('PUT /api/ideas/:ideaId/assumptions/:assumptionId/state', () => {
     expect(response.statusCode).toBe(200)
     expect(ideaSchema.parse(response.json())).toMatchObject({
       stage: 'shaped',
-      missingRequirements: []
+      missingRequirements: ['first-step']
     })
   })
 })

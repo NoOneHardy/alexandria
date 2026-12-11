@@ -11,6 +11,7 @@ import {ideaIdSchema} from '@alexandria/common/idea-id-schema'
 import {type Idea, ideaSchema} from '@alexandria/common/idea-schema'
 import {moveStageBodySchema} from '@alexandria/common/move-stage-body-schema'
 import {setAssumptionStateBodySchema} from '@alexandria/common/set-assumption-state-body-schema'
+import {setFirstStepBodySchema} from '@alexandria/common/set-first-step-body-schema'
 import {setScaleBodySchema} from '@alexandria/common/set-scale-body-schema'
 import {setQuestionBlockingBodySchema} from '@alexandria/common/set-question-blocking-body-schema'
 import {versionBodySchema} from '@alexandria/common/version-body-schema'
@@ -67,6 +68,14 @@ export const ideasRoutes: FastifyPluginCallback<{ideas: Ideas}> = (
       ...setScaleBodySchema.parse(request.body)
     }
     return ideaSchema.parse(ideas.setScale(requireActor(request), change))
+  })
+
+  app.put('/api/ideas/:ideaId/first-step', (request): Idea => {
+    const change = {
+      ...ideaIdSchema.parse(request.params),
+      ...setFirstStepBodySchema.parse(request.body)
+    }
+    return ideaSchema.parse(ideas.setFirstStep(requireActor(request), change))
   })
 
   app.post('/api/ideas/:ideaId/questions', (request, reply): Idea => {
