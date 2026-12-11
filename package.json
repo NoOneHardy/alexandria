@@ -15,7 +15,7 @@
     "typecheck": "tsc --noEmit && pnpm -r --if-present run typecheck",
     "test": "pnpm -r --if-present run test",
     "build": "pnpm -r --if-present run build",
-    "e2e": "playwright test -c e2e/playwright.config.ts",
+    "e2e": "playwright test",
     "check": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run test"
   },
   "devDependencies": {
