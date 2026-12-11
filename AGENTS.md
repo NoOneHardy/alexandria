@@ -53,4 +53,4 @@ Adding a part of an Idea, like Questions or Assumptions, or an action on one, li
 - **Merging pull requests**: always use a merge commit (no squash or rebase). The commit subject is the PR title followed by the PR number in parentheses, with an empty body:
   `gh pr merge <n> --merge --subject "<PR title> (#<n>)" --body ""`
   After a force-push the merge stays blocked until the required checks finish on the new head commit. Wait for them; do not use `--admin`.
-- **After merging**: close the linked issues if the merge did not close them (a `Refs #<n>` reference does not), then `git checkout develop && git pull` so the working copy is ready for the next change.
+- **After every merge**, whether you merged the pull request or notice the user did: close the linked issues if the merge did not close them (a `Refs #<n>` reference does not), then `git checkout develop && git pull` so the working copy is ready for the next change.
