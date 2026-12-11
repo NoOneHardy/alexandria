@@ -23,12 +23,12 @@ describe('revive', () => {
     )
     const idea = await saveIdeaOverMcp(mcp, KETTLE_STATEMENT)
     await mcp.callTool({
-      name: 'shelve',
+      name: 'shelve_idea',
       arguments: {ideaId: idea.id, version: 1}
     })
 
     const result = await mcp.callTool({
-      name: 'revive',
+      name: 'revive_idea',
       arguments: {ideaId: idea.id, version: 2}
     })
 
@@ -51,12 +51,12 @@ describe('revive', () => {
     const {mcp} = await connectAgentOverMcp(app)
     const idea = await saveIdeaOverMcp(mcp, KETTLE_STATEMENT)
     await mcp.callTool({
-      name: 'shelve',
+      name: 'shelve_idea',
       arguments: {ideaId: idea.id, version: 1}
     })
 
     const result = await mcp.callTool({
-      name: 'revive',
+      name: 'revive_idea',
       arguments: {ideaId: idea.id, version: 1}
     })
 

@@ -10,7 +10,7 @@ export function reviveTool(
   ideas: Ideas
 ): void {
   server.registerTool(
-    'revive',
+    'revive_idea',
     {
       title: 'Revive a Shelved Idea',
       description:

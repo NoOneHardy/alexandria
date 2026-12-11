@@ -24,7 +24,7 @@ describe('shelve', () => {
     const idea = await saveIdeaOverMcp(mcp, KETTLE_STATEMENT)
 
     const result = await mcp.callTool({
-      name: 'shelve',
+      name: 'shelve_idea',
       arguments: {ideaId: idea.id, version: 1}
     })
 
@@ -58,7 +58,7 @@ describe('shelve', () => {
     )
 
     const result = await mcp.callTool({
-      name: 'shelve',
+      name: 'shelve_idea',
       arguments: {ideaId: idea.id, version: 1}
     })
 

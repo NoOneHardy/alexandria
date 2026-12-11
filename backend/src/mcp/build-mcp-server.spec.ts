@@ -28,13 +28,13 @@ describe('the tools an Agent gets', () => {
       'list_problems',
       'move_stage',
       'reopen_question',
-      'revive',
+      'revive_idea',
       'save_idea',
       'set_assumption_state',
       'set_first_step',
       'set_question_blocking',
       'set_scale',
-      'shelve',
+      'shelve_idea',
       'unlink_problem',
       'whoami'
     ])
