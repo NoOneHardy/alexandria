@@ -2,6 +2,10 @@
 
 A **part** is something an Idea holds a list of, with its own id and Contributions: Questions and Assumptions are the prior art. Copy the Assumptions feature (#58) file by file, and walk this checklist so nothing is left out. `<part>` stands for the part's name in kebab-case, such as `assumption`.
 
+## Before you start
+
+- [ ] How a person removes or undoes the part, and whether agents may. If the spec doesn't say, ask before building. A removal is a DELETE route that takes the version as `?version=` (`versionQuerySchema`), like `unlinkProblem` and `reopenQuestion`. Agents get no delete tools, so a removal gets a route and no MCP tool, like clearing the First Step.
+
 ## `common/src`
 
 - [ ] `<part>-schema.ts`: the part as the API returns it, with its id.
