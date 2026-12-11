@@ -16,6 +16,7 @@
     "test": "pnpm -r --if-present run test",
     "build": "pnpm -r --if-present run build",
     "e2e": "playwright test",
+    "e2e:fresh": "docker compose --project-name alexandria-e2e down --volumes && docker compose --project-name alexandria-e2e up --build --detach --wait && playwright test",
     "check": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run test"
   },
   "devDependencies": {
