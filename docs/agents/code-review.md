@@ -7,7 +7,8 @@ How a code review runs in this repo, on top of the `code-review` skill.
 3. Number every finding in both reports. Settle each one on its own, even when two look alike:
    - **fixed**: name the commit;
    - **refuted**: give the evidence, such as the test name and file that already covers it;
-   - **deferred**: say where it goes, such as an issue or a sibling ticket.
+   - **deferred**: say where it goes, such as an issue or a sibling ticket;
+   - **asked**: when a Standards finding asks for something the spec's wording rules out, such as a tool name, ask the user which one wins, then update whichever loses, the code or the spec.
 4. The final report lists every numbered finding with its outcome.
 
-The review is done when every finding in the saved reports has an outcome in the final report.
+The review is done when every finding in the saved reports has an outcome in the final report, and every asked finding has the user's answer.
