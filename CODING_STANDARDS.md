@@ -106,7 +106,7 @@ Mechanical rules live only in tool config and are not repeated here: `tsconfig` 
 - Variables, properties and types are nouns that name their content (`expiredSessions`, not `list` or `data`).
 - Types are PascalCase, with no `I` prefix on interfaces.
 - A module-level constant with a fixed literal value is named in `SCREAMING_SNAKE_CASE` and exported under that name (`MCP_SCOPE`, `SESSION_COOKIE_NAME`). Values built at runtime (Zod schemas, Drizzle tables, generated keys) stay camelCase.
-- Every constant has one owner, and everyone else imports it. Never type the same value out twice, in tests either.
+- Every constant in production code has one owner, and everyone else imports it, so a value is typed out once. Spec files are exempt: a spec may write a test value inline, even one another spec or a test helper also writes.
 - A test value is named after the role it plays in the tests and the thing it belongs to (`KETTLE_STATEMENT`, `REWORDED_KETTLE_ASSUMPTION`, `KETTLE_REFUTING_NOTE`), not after the words of its text (`WHO_SHARES`).
 
 ### One export per file
