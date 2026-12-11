@@ -1,0 +1,1 @@
+ALTER TABLE `ideas` ADD `shelved_from` text;

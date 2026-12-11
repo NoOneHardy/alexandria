@@ -6,6 +6,7 @@ import {
   AssumptionNotFoundError,
   IdeaNotFoundError,
   IdeaOutsideLifecycleError,
+  IdeaShelvedError,
   IdeaVersionConflictError,
   QuestionNotFoundError,
   StageRequirementsMissingError,
@@ -58,6 +59,9 @@ function mapErrorToProblem(error: unknown): ProblemDetails | StageMoveRefused {
   }
   if (error instanceof IdeaOutsideLifecycleError) {
     return createProblem(409, 'Idea outside the Lifecycle', error.message)
+  }
+  if (error instanceof IdeaShelvedError) {
+    return createProblem(409, 'Idea shelved', error.message)
   }
   if (error instanceof StageSkippedError) {
     return createProblem(409, 'Stage skipped', error.message)

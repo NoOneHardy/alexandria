@@ -16,6 +16,7 @@ import {AssumptionNotFoundError} from './errors/assumption-not-found.error.ts'
 import {IdeaNotFoundError} from './errors/idea-not-found.error.ts'
 import {IdeaVersionConflictError} from './errors/idea-version-conflict.error.ts'
 import {IdeaOutsideLifecycleError} from './errors/idea-outside-lifecycle.error.ts'
+import {IdeaShelvedError} from './errors/idea-shelved.error.ts'
 import {QuestionNotFoundError} from './errors/question-not-found.error.ts'
 import {StageSkippedError} from './errors/stage-skipped.error.ts'
 import {StageRequirementsMissingError} from './errors/stage-requirements-missing.error.ts'
@@ -121,7 +122,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     return {
       ...row,
       missingRequirements:
-        row.stage === null
+        row.stage === null || row.stage === 'shelved'
           ? []
           : listMissingRequirements(
               findGateStage(row.stage),
@@ -335,6 +336,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         coreStatement: input.coreStatement,
         ideaType: input.ideaType,
         stage: input.ideaType === 'other' ? null : 'spark',
+        shelvedFrom: null,
         scale: null,
         firstStep: null,
         version: 1
@@ -412,6 +414,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     moveStage(actor, {ideaId, stage, version}) {
       return changeIdea(actor, ideaId, version, (current) => {
         if (current.stage === null) throw new IdeaOutsideLifecycleError(ideaId)
+        if (current.stage === 'shelved') throw new IdeaShelvedError(ideaId)
         if (current.stage === stage) return []
         if (stages.indexOf(stage) > stages.indexOf(current.stage)) {
           refuseUnreadyForwardMove(current, current.stage, stage)
@@ -421,6 +424,28 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
           .where(eq(ideasTable.id, ideaId))
           .run()
         return [{kind: 'stage-changed', body: stage}]
+      })
+    },
+    shelve(actor, {ideaId, version}) {
+      return changeIdea(actor, ideaId, version, (current) => {
+        if (current.stage === null) throw new IdeaOutsideLifecycleError(ideaId)
+        if (current.stage === 'shelved') return []
+        db.update(ideasTable)
+          .set({stage: 'shelved', shelvedFrom: current.stage})
+          .where(eq(ideasTable.id, ideaId))
+          .run()
+        return [{kind: 'stage-changed', body: 'shelved'}]
+      })
+    },
+    revive(actor, {ideaId, version}) {
+      return changeIdea(actor, ideaId, version, ({stage, shelvedFrom}) => {
+        if (stage === null) throw new IdeaOutsideLifecycleError(ideaId)
+        if (shelvedFrom === null) return []
+        db.update(ideasTable)
+          .set({stage: shelvedFrom, shelvedFrom: null})
+          .where(eq(ideasTable.id, ideaId))
+          .run()
+        return [{kind: 'stage-changed', body: shelvedFrom}]
       })
     },
     setScale(actor, {ideaId, scale, version}) {

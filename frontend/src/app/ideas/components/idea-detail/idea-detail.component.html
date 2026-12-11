@@ -39,7 +39,9 @@
       <section aria-labelledby="stage-heading" class="alx-surface">
         <h2 id="stage-heading">Stage</h2>
         <p>Current stage: {{ idea.stage | stageLabel }}</p>
-        <alx-lifecycle-progress [stage]="idea.stage" />
+        @if (idea.stage !== 'shelved') {
+          <alx-lifecycle-progress [stage]="idea.stage" />
+        }
         @if (idea.missingRequirements.length > 0) {
           <p id="missing-heading">
             Still missing for {{ nextStage() ?? idea.stage | stageLabel }}:

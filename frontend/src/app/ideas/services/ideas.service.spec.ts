@@ -15,6 +15,7 @@ const SAVED_IDEA = {
   coreStatement: KETTLE_STATEMENT,
   ideaType: 'software',
   stage: 'spark',
+  shelvedFrom: null,
   scale: null,
   firstStep: null,
   missingRequirements: ['problem'],

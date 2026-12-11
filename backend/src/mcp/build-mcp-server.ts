@@ -11,11 +11,13 @@ import {
   linkProblemTool,
   moveStageTool,
   reopenQuestionTool,
+  reviveTool,
   saveIdeaTool,
   setAssumptionStateTool,
   setFirstStepTool,
   setQuestionBlockingTool,
   setScaleTool,
+  shelveTool,
   unlinkProblemTool
 } from '../ideas/index.ts'
 import {
@@ -36,6 +38,8 @@ export function buildMcpServer(
   linkProblemTool(server, actor, ideas)
   unlinkProblemTool(server, actor, ideas)
   moveStageTool(server, actor, ideas)
+  shelveTool(server, actor, ideas)
+  reviveTool(server, actor, ideas)
   setScaleTool(server, actor, ideas)
   setFirstStepTool(server, actor, ideas)
   addQuestionTool(server, actor, ideas)

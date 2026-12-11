@@ -98,7 +98,7 @@ export class IdeaDetailComponent {
   protected readonly requirementLabels = STAGE_REQUIREMENT_LABELS
   private readonly stageIndex = computed(() => {
     const stage = this.idea()?.stage ?? null
-    return stage === null ? null : stages.indexOf(stage)
+    return stage === null || stage === 'shelved' ? null : stages.indexOf(stage)
   })
   protected readonly nextStage = computed(() => {
     const index = this.stageIndex()
