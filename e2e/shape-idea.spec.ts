@@ -1,5 +1,5 @@
 import {expect, test} from '@playwright/test'
-import {logInThroughFake} from './log-in.ts'
+import {captureExploredIdea} from './capture-explored-idea.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {KETTLE_PROBLEM} from './kettle-problem.ts'
 import {KETTLE_QUESTION} from './kettle-question.ts'
@@ -13,30 +13,7 @@ test('a person sets a Scale, answers a Blocking Question and moves an Explored I
   const problem = `${KETTLE_PROBLEM} ${run}`
   const idea = `${SECOND_KETTLE_STATEMENT} ${run}`
   const question = `${KETTLE_QUESTION} ${run}`
-  await page.goto('/login')
-  await logInThroughFake(page)
-  await page.getByLabel('Core Statement', {exact: true}).fill(idea)
-  await page.getByRole('radio', {name: 'Software', exact: true}).check()
-  await page.getByRole('button', {name: 'Capture', exact: true}).click()
-  await page
-    .getByRole('navigation', {name: 'Main', exact: true})
-    .getByRole('link', {name: 'Problems', exact: true})
-    .click()
-  await page.getByLabel('Problem statement', {exact: true}).fill(problem)
-  await page.getByRole('button', {name: 'Add Problem', exact: true}).click()
-  await page
-    .getByRole('navigation', {name: 'Main', exact: true})
-    .getByRole('link', {name: 'Ideas', exact: true})
-    .click()
-  await page.getByRole('link', {name: idea, exact: true}).click()
-  await page
-    .getByRole('combobox', {name: 'Problem to link', exact: true})
-    .click()
-  await page.getByRole('option', {name: problem, exact: true}).click()
-  await page.getByRole('button', {name: 'Link Problem', exact: true}).click()
-  await page
-    .getByRole('button', {name: 'Move to Explored', exact: true})
-    .click()
+  await captureExploredIdea(page, {idea, problem})
   await page.getByLabel('New Question', {exact: true}).fill(question)
   await page
     .getByRole('checkbox', {
