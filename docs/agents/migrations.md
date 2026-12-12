@@ -1,0 +1,23 @@
+# Migrations over existing rows
+
+Read this when a generated migration touches a table that may already hold rows. The worked example is `backend/drizzle/0010_idea_titles.sql` with its spec `backend/src/db/idea-titles-migration.spec.ts`.
+
+## A new NOT NULL column
+
+`db:generate` writes `ALTER TABLE … ADD <column> … NOT NULL` without a default, which SQLite refuses on a table with rows. Keep the generated snapshot and journal, and rewrite the SQL into a table rebuild:
+
+1. `CREATE TABLE __new_<table>` with the full new shape.
+2. `INSERT INTO __new_<table> (…) SELECT …, <backfill expression>, … FROM <table>`.
+3. `DROP TABLE <table>`, then `ALTER TABLE __new_<table> RENAME TO <table>`.
+4. Recreate the table's indexes.
+
+The rebuild drops a table other tables reference. `openDatabase` turns foreign keys off before migrating, so the drop does not cascade; keep it that way.
+
+## Testing it
+
+A migration that rewrites existing rows gets a spec in `backend/src/db/`:
+
+1. `migrateUpTo(path, '<previous tag>')` from `backend/src/db/testing/migrate-up-to.ts` builds the schema as it was before the migration.
+2. Insert rows into that schema with plain SQL, including rows in tables that reference the rebuilt one.
+3. `openDatabase(path)` applies the rest.
+4. Assert the backfill, that every other column and every referencing row survived, and that an empty database migrates too.
