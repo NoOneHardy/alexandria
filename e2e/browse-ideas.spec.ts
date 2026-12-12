@@ -1,26 +1,11 @@
-import {expect, type Locator, type Page, test} from '@playwright/test'
+import {expect, test} from '@playwright/test'
 import {captureIdea} from './capture-idea.ts'
+import {chooseFromKeyboard} from './choose-from-keyboard.ts'
 import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {KETTLE_PROBLEM} from './kettle-problem.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
-
-// The select's typeahead settles after a debounce, so Enter waits until the
-// typed option is the active one.
-async function chooseFromKeyboard(
-  page: Page,
-  select: Locator,
-  option: string
-): Promise<void> {
-  await page.keyboard.press('Enter')
-  await page.keyboard.type(option)
-  const id = await page
-    .getByRole('option', {name: option, exact: true})
-    .getAttribute('id')
-  await expect(select).toHaveAttribute('aria-activedescendant', id ?? '')
-  await page.keyboard.press('Enter')
-}
 
 test('a person browses Ideas by stage and finds one by its Title from the keyboard', async ({
   page
