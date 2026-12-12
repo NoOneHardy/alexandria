@@ -10,16 +10,41 @@
 } @else if (ideaList().length === 0) {
   <p>No Ideas yet. Capture the first one above.</p>
 } @else {
-  @let matchingIdeas = ideaList() | searchIdeas: search();
-  <search>
+  @let matchingIdeas = ideaList() | filterIdeas: filter();
+  @let linkedProblems = ideaList() | collectLinkedProblems;
+  <search [formGroup]="filterForm" class="filters">
     <mat-form-field class="search">
       <mat-label>Search Ideas</mat-label>
-      <input matInput type="search" [formControl]="searchControl" />
+      <input matInput type="search" formControlName="search" />
       <mat-hint>Matches the Title, Core Statement and First Step.</mat-hint>
     </mat-form-field>
+    <mat-form-field>
+      <mat-label>Idea Type</mat-label>
+      <mat-select formControlName="ideaType">
+        <mat-option [value]="null">Any Idea Type</mat-option>
+        @for (ideaType of ideaTypes; track ideaType) {
+          <mat-option [value]="ideaType">{{
+            ideaTypeLabels[ideaType]
+          }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    @if (linkedProblems.length > 0) {
+      <mat-form-field class="problem">
+        <mat-label>Problem</mat-label>
+        <mat-select formControlName="problemId">
+          <mat-option [value]="null">Any Problem</mat-option>
+          @for (problem of linkedProblems; track problem.id) {
+            <mat-option [value]="problem.id">{{
+              problem.statement
+            }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
   </search>
   <p class="alx-meta" role="status">
-    @if (search().trim() !== '') {
+    @if (isFiltered()) {
       {{ matchingIdeas.length }} of {{ ideaList().length }} Ideas match.
     }
   </p>
@@ -36,6 +61,6 @@
       </ul>
     </section>
   } @empty {
-    <p>No Ideas match the search.</p>
+    <p>No Ideas match the search and filters.</p>
   }
 }

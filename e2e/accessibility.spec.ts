@@ -114,7 +114,7 @@ for (const scheme of ['dark', 'light'] as const) {
 
       await search.fill(`no idea is called this ${run}`)
       await expect(
-        page.getByText('No Ideas match the search.', {exact: true})
+        page.getByText('No Ideas match the search and filters.', {exact: true})
       ).toBeVisible()
       await expectNoAxeViolations(page)
     })
