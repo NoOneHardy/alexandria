@@ -55,7 +55,7 @@ test('a person graduates a Ready Idea with a link and copies its Hand-off Brief'
   await expect(
     brief.getByText('The Hand-off Brief is copied as Markdown.', {exact: true})
   ).toBeVisible()
-  const copied = await page.evaluate<string>('navigator.clipboard.readText()')
+  const copied = await page.evaluate(() => navigator.clipboard.readText())
   expect(copied).toBe(`# ${title}
 
 ## Core Statement
