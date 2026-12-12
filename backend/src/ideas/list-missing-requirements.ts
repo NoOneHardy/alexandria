@@ -21,7 +21,9 @@ const GATES: Record<
         unansweredBlockingQuestionCount === 0
     }
   ],
-  ready: [{requirement: 'first-step', isMet: ({hasFirstStep}) => hasFirstStep}]
+  ready: [{requirement: 'first-step', isMet: ({hasFirstStep}) => hasFirstStep}],
+  // The link Graduation needs is checked by the graduate contract.
+  graduated: []
 }
 
 // Gates add up, so an Idea that lost a Problem still reports it later on.

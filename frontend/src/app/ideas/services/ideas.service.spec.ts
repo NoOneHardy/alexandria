@@ -22,6 +22,8 @@ const SAVED_IDEA = {
   shelvedFrom: null,
   scale: null,
   firstStep: null,
+  graduationLink: null,
+  handOffBrief: null,
   missingRequirements: ['problem'],
   version: 1,
   problems: [],

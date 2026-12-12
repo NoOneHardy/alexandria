@@ -4,6 +4,7 @@ import {answerQuestionBodySchema} from '@alexandria/common/answer-question-body-
 import {captureIdeaSchema} from '@alexandria/common/capture-idea-schema'
 import {editAssumptionBodySchema} from '@alexandria/common/edit-assumption-body-schema'
 import {editQuestionBodySchema} from '@alexandria/common/edit-question-body-schema'
+import {graduateIdeaBodySchema} from '@alexandria/common/graduate-idea-body-schema'
 import {ideaAndAssumptionPathSchema} from '@alexandria/common/idea-and-assumption-path-schema'
 import {ideaAndProblemPathSchema} from '@alexandria/common/idea-and-problem-path-schema'
 import {ideaAndQuestionPathSchema} from '@alexandria/common/idea-and-question-path-schema'
@@ -70,6 +71,14 @@ export const ideasRoutes: FastifyPluginCallback<{ideas: Ideas}> = (
       ...moveStageBodySchema.parse(request.body)
     }
     return ideaSchema.parse(ideas.moveStage(requireActor(request), move))
+  })
+
+  app.post('/api/ideas/:ideaId/graduate', (request): Idea => {
+    const change = {
+      ...ideaIdSchema.parse(request.params),
+      ...graduateIdeaBodySchema.parse(request.body)
+    }
+    return ideaSchema.parse(ideas.graduate(requireActor(request), change))
   })
 
   app.post('/api/ideas/:ideaId/shelve', (request): Idea => {

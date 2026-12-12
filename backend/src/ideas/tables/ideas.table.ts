@@ -16,6 +16,8 @@ export const ideas = sqliteTable(
     shelvedFrom: text('shelved_from').$type<LifecycleStage>(),
     scale: text('scale').$type<Scale>(),
     firstStep: text('first_step'),
+    graduationLink: text('graduation_link'),
+    handOffBrief: text('hand_off_brief'),
     version: integer('version').notNull()
   },
   (table) => [uniqueIndex('ideas_title_unique').on(sql`lower(${table.title})`)]

@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto'
+import {contributionKindSchema} from '@alexandria/common/contribution-kind-schema'
 import type {Contribution} from '@alexandria/common/contribution-schema'
 import {ideaMatchesSearch} from '@alexandria/common/idea-matches-search'
 import type {Idea} from '@alexandria/common/idea-schema'
@@ -16,6 +17,7 @@ import type {Assumption} from '@alexandria/common/assumption-schema'
 import {ProblemNotFoundError, type Problems} from '../problems/index.ts'
 import type {Actor} from '../shared/models/actor.ts'
 import {AssumptionNotFoundError} from './errors/assumption-not-found.error.ts'
+import {IdeaGraduatedError} from './errors/idea-graduated.error.ts'
 import {IdeaNotFoundError} from './errors/idea-not-found.error.ts'
 import {IdeaVersionConflictError} from './errors/idea-version-conflict.error.ts'
 import {IdeaOutsideLifecycleError} from './errors/idea-outside-lifecycle.error.ts'
@@ -26,6 +28,7 @@ import {StageRequirementsMissingError} from './errors/stage-requirements-missing
 import {TitleTakenError} from './errors/title-taken.error.ts'
 import {UnknownProblemIdsError} from './errors/unknown-problem-ids.error.ts'
 import {listMissingRequirements} from './list-missing-requirements.ts'
+import {writeHandOffBrief} from './write-hand-off-brief.ts'
 import type {GateFacts} from './models/gate-facts.ts'
 import type {Ideas} from './models/ideas.ts'
 import {assumptions as assumptionsTable} from './tables/assumptions.table.ts'
@@ -43,7 +46,7 @@ type ContributionDraft = Pick<Contribution, 'kind' | 'body'> & {
 }
 
 const stages = lifecycleStageSchema.options
-const {spark} = lifecycleStageSchema.enum
+const {spark, graduated} = lifecycleStageSchema.enum
 const {shelved} = ideaStageSchema.enum
 const {other} = ideaTypeSchema.enum
 
@@ -131,7 +134,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     return {
       ...row,
       missingRequirements:
-        row.stage === null || row.stage === shelved
+        row.stage === null || row.stage === shelved || row.stage === graduated
           ? []
           : listMissingRequirements(
               findGateStage(row.stage),
@@ -364,6 +367,8 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         shelvedFrom: null,
         scale: null,
         firstStep: null,
+        graduationLink: null,
+        handOffBrief: null,
         version: 1
       }
       return db.transaction(() => {
@@ -458,6 +463,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
       return changeIdea(actor, ideaId, version, (current) => {
         if (current.stage === null) throw new IdeaOutsideLifecycleError(ideaId)
         if (current.stage === shelved) throw new IdeaShelvedError(ideaId)
+        if (current.stage === graduated) throw new IdeaGraduatedError(ideaId)
         if (current.stage === stage) return []
         if (stages.indexOf(stage) > stages.indexOf(current.stage)) {
           refuseUnreadyForwardMove(current, current.stage, stage)
@@ -469,9 +475,27 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         return [{kind: 'stage-changed', body: stage}]
       })
     },
+    graduate(actor, {ideaId, link, version}) {
+      return changeIdea(actor, ideaId, version, (current) => {
+        if (current.stage === null) throw new IdeaOutsideLifecycleError(ideaId)
+        if (current.stage === shelved) throw new IdeaShelvedError(ideaId)
+        if (current.stage === graduated) throw new IdeaGraduatedError(ideaId)
+        refuseUnreadyForwardMove(current, current.stage, graduated)
+        const handOffBrief = writeHandOffBrief({
+          ...assembleIdea(current),
+          graduationLink: link
+        })
+        db.update(ideasTable)
+          .set({stage: graduated, graduationLink: link, handOffBrief})
+          .where(eq(ideasTable.id, ideaId))
+          .run()
+        return [{kind: contributionKindSchema.enum.graduated, body: link}]
+      })
+    },
     shelve(actor, {ideaId, version}) {
       return changeIdea(actor, ideaId, version, (current) => {
         if (current.stage === null) throw new IdeaOutsideLifecycleError(ideaId)
+        if (current.stage === graduated) throw new IdeaGraduatedError(ideaId)
         if (current.stage === shelved) return []
         db.update(ideasTable)
           .set({stage: shelved, shelvedFrom: current.stage})
@@ -494,6 +518,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     setIdeaType(actor, {ideaId, ideaType, version}) {
       return changeIdea(actor, ideaId, version, (current) => {
         if (current.ideaType === ideaType) return []
+        if (current.stage === graduated) throw new IdeaGraduatedError(ideaId)
         db.update(ideasTable)
           .set(
             ideaType === other

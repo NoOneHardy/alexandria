@@ -5,6 +5,7 @@ import type {CaptureIdea} from '@alexandria/common/capture-idea-schema'
 import type {ClearFirstStep} from '@alexandria/common/clear-first-step-schema'
 import type {EditAssumption} from '@alexandria/common/edit-assumption-schema'
 import type {EditQuestion} from '@alexandria/common/edit-question-schema'
+import type {GraduateIdea} from '@alexandria/common/graduate-idea-schema'
 import type {IdeaAndProblem} from '@alexandria/common/idea-and-problem-schema'
 import type {IdeaAndQuestion} from '@alexandria/common/idea-and-question-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
@@ -32,13 +33,15 @@ export interface Ideas {
   linkProblem(actor: Actor, change: IdeaAndProblem): Idea
   /** @throws IdeaNotFoundError, IdeaVersionConflictError */
   unlinkProblem(actor: Actor, change: IdeaAndProblem): Idea
-  /** @throws IdeaNotFoundError, IdeaVersionConflictError, IdeaOutsideLifecycleError, IdeaShelvedError, StageSkippedError, StageRequirementsMissingError */
+  /** @throws IdeaNotFoundError, IdeaVersionConflictError, IdeaOutsideLifecycleError, IdeaShelvedError, IdeaGraduatedError, StageSkippedError, StageRequirementsMissingError */
   moveStage(actor: Actor, move: MoveStage): Idea
-  /** @throws IdeaNotFoundError, IdeaVersionConflictError, IdeaOutsideLifecycleError */
+  /** Moves a Ready Idea to Graduated, which is final. @throws IdeaNotFoundError, IdeaVersionConflictError, IdeaOutsideLifecycleError, IdeaShelvedError, IdeaGraduatedError, StageSkippedError, StageRequirementsMissingError */
+  graduate(actor: Actor, change: GraduateIdea): Idea
+  /** @throws IdeaNotFoundError, IdeaVersionConflictError, IdeaOutsideLifecycleError, IdeaGraduatedError */
   shelve(actor: Actor, change: ShelveIdea): Idea
   /** Returns the Idea to the stage it was Shelved from, without checking that stage's requirements. @throws IdeaNotFoundError, IdeaVersionConflictError, IdeaOutsideLifecycleError */
   revive(actor: Actor, change: ReviveIdea): Idea
-  /** Other enters the Lifecycle as a Spark; leaving it for Other drops the stage and the Shelved memory and keeps everything else. @throws IdeaNotFoundError, IdeaVersionConflictError */
+  /** Other enters the Lifecycle as a Spark; leaving it for Other drops the stage and the Shelved memory and keeps everything else. @throws IdeaNotFoundError, IdeaVersionConflictError, IdeaGraduatedError */
   setIdeaType(actor: Actor, change: SetIdeaType): Idea
   /** @throws IdeaNotFoundError, IdeaVersionConflictError */
   setScale(actor: Actor, change: SetScale): Idea

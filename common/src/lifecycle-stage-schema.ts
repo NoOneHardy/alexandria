@@ -4,7 +4,8 @@ export const lifecycleStageSchema = z.enum([
   'spark',
   'explored',
   'shaped',
-  'ready'
+  'ready',
+  'graduated'
 ])
 
 export type LifecycleStage = z.infer<typeof lifecycleStageSchema>

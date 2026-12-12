@@ -1,0 +1,52 @@
+import {type Idea, ideaSchema} from '@alexandria/common/idea-schema'
+import type {FastifyInstance, LightMyRequestResponse} from 'fastify'
+import {createProblemOverHttp} from '../../problems/testing/create-problem-over-http.ts'
+import {KETTLE_PROBLEM} from '../../problems/testing/kettle-problem.ts'
+import {captureIdeaOverHttp} from './capture-idea-over-http.ts'
+import {KETTLE_FIRST_STEP} from './kettle-first-step.ts'
+import {KETTLE_STATEMENT} from './kettle-statement.ts'
+import {linkProblemOverHttp} from './link-problem-over-http.ts'
+import {moveStageOverHttp} from './move-stage-over-http.ts'
+import {setFirstStepOverHttp} from './set-first-step-over-http.ts'
+import {setScaleOverHttp} from './set-scale-over-http.ts'
+import {uniqueTitle} from './unique-title.ts'
+
+export async function captureReadyIdeaOverHttp(
+  app: FastifyInstance,
+  cookies: Record<string, string>,
+  title = uniqueTitle()
+): Promise<Idea> {
+  async function apply(
+    write: (idea: Idea) => Promise<LightMyRequestResponse>,
+    idea: Idea
+  ): Promise<Idea> {
+    return ideaSchema.parse((await write(idea)).json())
+  }
+
+  const problem = await createProblemOverHttp(app, cookies, KETTLE_PROBLEM)
+  let idea = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT, title)
+  idea = await apply(
+    (current) => linkProblemOverHttp(app, cookies, current, problem.id),
+    idea
+  )
+  idea = await apply(
+    (current) => moveStageOverHttp(app, cookies, current, 'explored'),
+    idea
+  )
+  idea = await apply(
+    (current) => setScaleOverHttp(app, cookies, current, 'small'),
+    idea
+  )
+  idea = await apply(
+    (current) => moveStageOverHttp(app, cookies, current, 'shaped'),
+    idea
+  )
+  idea = await apply(
+    (current) => setFirstStepOverHttp(app, cookies, current, KETTLE_FIRST_STEP),
+    idea
+  )
+  return apply(
+    (current) => moveStageOverHttp(app, cookies, current, 'ready'),
+    idea
+  )
+}

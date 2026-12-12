@@ -9,6 +9,8 @@ export function buildIdea(idea: Partial<Idea> & Pick<Idea, 'id'>): Idea {
     shelvedFrom: null,
     scale: null,
     firstStep: null,
+    graduationLink: null,
+    handOffBrief: null,
     missingRequirements: [],
     version: 1,
     problems: [],
