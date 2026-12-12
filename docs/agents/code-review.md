@@ -6,7 +6,7 @@ How a code review runs in this repo, on top of the `code-review` skill.
 2. As each report comes back, save it verbatim to the session scratchpad (`review-standards.md`, `review-spec.md`). A saved report outlasts a context compaction; one held only in the conversation does not.
 3. Number every finding in both reports. Settle each one on its own, even when two look alike:
    - **fixed**: name the commit;
-   - **refuted**: give the evidence, such as the test name and file that already covers it;
+   - **refuted**: give the evidence, such as the test name and file that already covers it. A sibling with the same gap is no evidence: fix the gap in this change and defer the siblings to an issue;
    - **deferred**: say where it goes, such as an issue or a sibling ticket;
    - **asked**: when a Standards finding asks for something the spec's wording rules out, such as a tool name, ask the user which one wins, then update whichever loses, the code or the spec.
 4. The final report lists every numbered finding with its outcome.
