@@ -21,7 +21,7 @@ A **part** is something an Idea holds a list of, with its own id and Contributio
 
 - [ ] `src/ideas/tables/<part>s.table.ts`, with `idea_id` cascading on delete.
 - [ ] `src/ideas/tables/contributions.table.ts`: a `<part>_id` column referencing the new table.
-- [ ] Generate the migration with `pnpm --filter @alexandria/backend db:generate --name <part>s`. If existing Contributions already hold the part (as captured Assumptions did), append a data migration to the generated file that moves them into the new table and rewrites their kind.
+- [ ] Generate the migration with `pnpm --filter @alexandria/backend db:generate --name <part>s`. If existing Contributions already hold the part (as captured Assumptions did), append a data migration to the generated file that moves them into the new table and rewrites their kind. A migration over existing rows follows `docs/agents/migrations.md`.
 - [ ] `src/ideas/create-ideas.ts`: find, insert and update helpers; the part in `assembleIdea`; the id in `recordContributions`; each write through `changeIdea`.
 - [ ] `src/ideas/models/ideas.ts`: the operations, with `@throws` for each domain error.
 - [ ] `src/ideas/errors/<part>-not-found.error.ts`, exported from `src/ideas/index.ts` and mapped to a 404 in `src/app/register-problem-details.ts`.
