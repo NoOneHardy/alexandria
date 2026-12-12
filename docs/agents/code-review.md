@@ -2,13 +2,14 @@
 
 How a code review runs in this repo, on top of the `code-review` skill.
 
-1. Run the Standards and Spec reviews as fresh subagents in parallel. The agent that wrote the code does not review its own diff, however short: the author leans toward its own code, and a fresh context reads the diff neutrally.
-2. As each report comes back, save it verbatim to the session scratchpad (`review-standards.md`, `review-spec.md`). A saved report outlasts a context compaction; one held only in the conversation does not.
-3. Number every finding in both reports. Settle each one on its own, even when two look alike:
+1. Commit the work first and review the diff since `develop`, so each fix below lands in a commit of its own.
+2. Run the Standards and Spec reviews as fresh subagents in parallel. The agent that wrote the code does not review its own diff, however short: the author leans toward its own code, and a fresh context reads the diff neutrally.
+3. As each report comes back, save it verbatim to the session scratchpad (`review-standards.md`, `review-spec.md`). A saved report outlasts a context compaction; one held only in the conversation does not.
+4. Number every finding in both reports. Settle each one on its own, even when two look alike:
    - **fixed**: name the commit;
    - **refuted**: give the evidence, such as the test name and file that already covers it. A sibling with the same gap is no evidence: fix the gap in this change and defer the siblings to an issue;
    - **deferred**: say where it goes, such as an issue or a sibling ticket;
    - **asked**: when a Standards finding asks for something the spec's wording rules out, such as a tool name, ask the user which one wins, then update whichever loses, the code or the spec.
-4. The final report lists every numbered finding with its outcome.
+5. The final report lists every numbered finding with its outcome.
 
 The review is done when every finding in the saved reports has an outcome in the final report, and every asked finding has the user's answer.
