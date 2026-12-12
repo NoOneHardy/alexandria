@@ -7,7 +7,7 @@ import {
   type LifecycleStage,
   lifecycleStageSchema
 } from '@alexandria/common/lifecycle-stage-schema'
-import {and, eq, inArray, ne, sql} from 'drizzle-orm'
+import {and, eq, inArray, ne, or, sql} from 'drizzle-orm'
 import type {Database} from '../db/models/database.ts'
 import type {Problem} from '@alexandria/common/problem-schema'
 import type {Question} from '@alexandria/common/question-schema'
@@ -404,20 +404,35 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         ]
       })
     },
-    list({problemId} = {}) {
+    list({problemId, stage, search} = {}) {
       return db
         .select()
         .from(ideasTable)
         .where(
-          problemId === undefined
-            ? undefined
-            : inArray(
-                ideasTable.id,
-                db
-                  .select({ideaId: ideaProblemsTable.ideaId})
-                  .from(ideaProblemsTable)
-                  .where(eq(ideaProblemsTable.problemId, problemId))
-              )
+          and(
+            problemId === undefined
+              ? undefined
+              : inArray(
+                  ideasTable.id,
+                  db
+                    .select({ideaId: ideaProblemsTable.ideaId})
+                    .from(ideaProblemsTable)
+                    .where(eq(ideaProblemsTable.problemId, problemId))
+                ),
+            stage === undefined ? undefined : eq(ideasTable.stage, stage),
+            search === undefined || search === ''
+              ? undefined
+              : or(
+                  ...[
+                    ideasTable.title,
+                    ideasTable.coreStatement,
+                    ideasTable.firstStep
+                  ].map(
+                    (column) =>
+                      sql`instr(lower(${column}), lower(${search})) > 0`
+                  )
+                )
+          )
         )
         .all()
         .map(assembleIdea)

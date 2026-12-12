@@ -8,6 +8,7 @@ import type {EditQuestion} from '@alexandria/common/edit-question-schema'
 import type {IdeaAndProblem} from '@alexandria/common/idea-and-problem-schema'
 import type {IdeaAndQuestion} from '@alexandria/common/idea-and-question-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
+import type {ListIdeasQuery} from '@alexandria/common/list-ideas-query-schema'
 import type {MoveStage} from '@alexandria/common/move-stage-schema'
 import type {RenameIdea} from '@alexandria/common/rename-idea-schema'
 import type {ReviveIdea} from '@alexandria/common/revive-idea-schema'
@@ -21,7 +22,7 @@ import type {Actor} from '../../shared/models/actor.ts'
 export interface Ideas {
   /** @throws UnknownProblemIdsError, TitleTakenError */
   capture(actor: Actor, input: CaptureIdea): Idea
-  list(filter?: {problemId?: string}): Idea[]
+  list(filter?: ListIdeasQuery & {problemId?: string}): Idea[]
   /** @throws IdeaNotFoundError */
   get(ideaId: string): Idea
   /** @throws IdeaNotFoundError, IdeaVersionConflictError, TitleTakenError */
