@@ -265,7 +265,6 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     return row
   }
 
-  // Titles are unique regardless of case; an Idea never blocks its own Title.
   function refuseTakenTitle(title: string, ideaId: string): void {
     const holder = db
       .select({id: ideasTable.id})

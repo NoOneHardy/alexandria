@@ -10,8 +10,7 @@ interface Journal {
   entries: {tag: string}[]
 }
 
-// Applies the migrations up to and including `lastTag`, so a test can put
-// rows into the schema as it was before a later migration.
+// Lets a test put rows into the schema as it was before a later migration.
 export function migrateUpTo(databasePath: string, lastTag: string): void {
   const folder = mkdtempSync(join(tmpdir(), 'alexandria-migrations-'))
   try {
