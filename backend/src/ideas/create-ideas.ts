@@ -314,6 +314,14 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
       .run()
   }
 
+  function findMovableStage(current: IdeaRow): LifecycleStage {
+    const {id, stage} = current
+    if (stage === null) throw new IdeaOutsideLifecycleError(id)
+    if (stage === shelved) throw new IdeaShelvedError(id)
+    if (stage === graduated) throw new IdeaGraduatedError(id)
+    return stage
+  }
+
   function refuseUnreadyForwardMove(
     current: IdeaRow,
     from: LifecycleStage,
@@ -461,12 +469,10 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     },
     moveStage(actor, {ideaId, stage, version}) {
       return changeIdea(actor, ideaId, version, (current) => {
-        if (current.stage === null) throw new IdeaOutsideLifecycleError(ideaId)
-        if (current.stage === shelved) throw new IdeaShelvedError(ideaId)
-        if (current.stage === graduated) throw new IdeaGraduatedError(ideaId)
-        if (current.stage === stage) return []
-        if (stages.indexOf(stage) > stages.indexOf(current.stage)) {
-          refuseUnreadyForwardMove(current, current.stage, stage)
+        const from = findMovableStage(current)
+        if (from === stage) return []
+        if (stages.indexOf(stage) > stages.indexOf(from)) {
+          refuseUnreadyForwardMove(current, from, stage)
         }
         db.update(ideasTable)
           .set({stage})
@@ -477,10 +483,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     },
     graduate(actor, {ideaId, link, version}) {
       return changeIdea(actor, ideaId, version, (current) => {
-        if (current.stage === null) throw new IdeaOutsideLifecycleError(ideaId)
-        if (current.stage === shelved) throw new IdeaShelvedError(ideaId)
-        if (current.stage === graduated) throw new IdeaGraduatedError(ideaId)
-        refuseUnreadyForwardMove(current, current.stage, graduated)
+        refuseUnreadyForwardMove(current, findMovableStage(current), graduated)
         const handOffBrief = writeHandOffBrief({
           ...assembleIdea(current),
           graduationLink: link
