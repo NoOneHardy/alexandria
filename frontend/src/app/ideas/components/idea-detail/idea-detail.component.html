@@ -110,6 +110,12 @@
                   >Give the link to where the work continues.</mat-error
                 >
               }
+              @if (graduateForm.controls.link.hasError('maxlength')) {
+                <mat-error
+                  >Keep the link to {{ graduationLinkLimit }} characters or
+                  fewer.</mat-error
+                >
+              }
               @if (graduateForm.controls.link.hasError('graduationLink')) {
                 <mat-error
                   >Give a link that starts with http or https.</mat-error

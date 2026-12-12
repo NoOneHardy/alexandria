@@ -1,4 +1,5 @@
 import {FormControl} from '@angular/forms'
+import {GRADUATION_LINK_MAX_LENGTH} from '@alexandria/common/graduation-link-max-length'
 import {describe, expect, it} from 'vitest'
 import {GRADUATION_LINK_VALIDATORS} from './graduation-link-validators'
 
@@ -27,5 +28,16 @@ describe('GRADUATION_LINK_VALIDATORS', () => {
     'mailto:tea@example.com'
   ])('refuses %j, which is not an http(s) link', (link) => {
     expect(validate(link)).toEqual(['graduationLink'])
+  })
+
+  it(`refuses a link over ${String(GRADUATION_LINK_MAX_LENGTH)} characters as too long`, () => {
+    expect(
+      validate(
+        'https://github.com/example/tea-kettle'.padEnd(
+          GRADUATION_LINK_MAX_LENGTH + 1,
+          'x'
+        )
+      )
+    ).toEqual(['maxlength'])
   })
 })

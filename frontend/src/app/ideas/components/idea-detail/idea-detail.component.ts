@@ -27,6 +27,7 @@ import {MatInput} from '@angular/material/input'
 import {MatOption, MatSelect} from '@angular/material/select'
 import {RouterLink} from '@angular/router'
 import {FIRST_STEP_MAX_LENGTH} from '@alexandria/common/first-step-max-length'
+import {GRADUATION_LINK_MAX_LENGTH} from '@alexandria/common/graduation-link-max-length'
 import type {Assumption} from '@alexandria/common/assumption-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {ideaStageSchema} from '@alexandria/common/idea-stage-schema'
@@ -99,6 +100,7 @@ export class IdeaDetailComponent {
   protected readonly scaleLabels = SCALE_LABELS
   protected readonly scales = scaleSchema.options
   protected readonly firstStepLimit = FIRST_STEP_MAX_LENGTH
+  protected readonly graduationLinkLimit = GRADUATION_LINK_MAX_LENGTH
   protected readonly idea = signal<Idea | null>(null)
   protected readonly loadFailed = signal(false)
   protected readonly saveFailed = signal(false)

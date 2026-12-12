@@ -1,4 +1,5 @@
 import {accountSchema} from '@alexandria/common/account-schema'
+import {GRADUATION_LINK_MAX_LENGTH} from '@alexandria/common/graduation-link-max-length'
 import {problemDetailsSchema} from '@alexandria/common/problem-details-schema'
 import {stageMoveRefusedSchema} from '@alexandria/common/stage-move-refused-schema'
 import {type Idea, ideaSchema} from '@alexandria/common/idea-schema'
@@ -335,6 +336,28 @@ describe('POST /api/ideas/:ideaId/graduate', () => {
 
     expect(response.statusCode).toBe(400)
     expect(await readIdeaOverHttp(app, cookies, ready.id)).toEqual(ready)
+  })
+
+  it(`refuses a link longer than ${String(GRADUATION_LINK_MAX_LENGTH)} characters and accepts one of exactly that length`, async () => {
+    const ready = await captureReadyIdeaOverHttp(app, cookies)
+    const linkOfLength = (length: number) =>
+      KETTLE_REPOSITORY_LINK.padEnd(length, 'x')
+
+    const tooLong = await graduateIdeaOverHttp(
+      app,
+      cookies,
+      ready,
+      linkOfLength(GRADUATION_LINK_MAX_LENGTH + 1)
+    )
+    const longest = await graduateIdeaOverHttp(
+      app,
+      cookies,
+      ready,
+      linkOfLength(GRADUATION_LINK_MAX_LENGTH)
+    )
+
+    expect(tooLong.statusCode).toBe(400)
+    expect(longest.statusCode).toBe(200)
   })
 
   it('accepts a plain http link', async () => {
