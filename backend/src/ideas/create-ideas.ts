@@ -7,12 +7,13 @@ import {
   type LifecycleStage,
   lifecycleStageSchema
 } from '@alexandria/common/lifecycle-stage-schema'
-import {and, eq, inArray, ne, or, sql} from 'drizzle-orm'
+import {and, eq, inArray, ne, sql} from 'drizzle-orm'
 import type {Database} from '../db/models/database.ts'
 import type {Problem} from '@alexandria/common/problem-schema'
 import type {Question} from '@alexandria/common/question-schema'
 import type {Assumption} from '@alexandria/common/assumption-schema'
 import {ProblemNotFoundError, type Problems} from '../problems/index.ts'
+import {buildSearchCondition} from '../shared/build-search-condition.ts'
 import type {Actor} from '../shared/models/actor.ts'
 import {AssumptionNotFoundError} from './errors/assumption-not-found.error.ts'
 import {IdeaNotFoundError} from './errors/idea-not-found.error.ts'
@@ -420,18 +421,14 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
                     .where(eq(ideaProblemsTable.problemId, problemId))
                 ),
             stage === undefined ? undefined : eq(ideasTable.stage, stage),
-            search === undefined || search === ''
-              ? undefined
-              : or(
-                  ...[
-                    ideasTable.title,
-                    ideasTable.coreStatement,
-                    ideasTable.firstStep
-                  ].map(
-                    (column) =>
-                      sql`instr(lower(${column}), lower(${search})) > 0`
-                  )
-                )
+            buildSearchCondition(
+              [
+                ideasTable.title,
+                ideasTable.coreStatement,
+                ideasTable.firstStep
+              ],
+              search
+            )
           )
         )
         .all()

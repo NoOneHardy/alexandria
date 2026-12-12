@@ -3,6 +3,7 @@ import type {Problem} from '@alexandria/common/problem-schema'
 import BetterSqlite3 from 'better-sqlite3'
 import {and, asc, eq, inArray, sql} from 'drizzle-orm'
 import type {Database} from '../db/models/database.ts'
+import {buildSearchCondition} from '../shared/build-search-condition.ts'
 import {ProblemNotFoundError} from './errors/problem-not-found.error.ts'
 import {ProblemStillLinkedError} from './errors/problem-still-linked.error.ts'
 import {ProblemVersionConflictError} from './errors/problem-version-conflict.error.ts'
@@ -46,11 +47,7 @@ export function createProblems(db: Database): Problems {
       return db
         .select()
         .from(problemsTable)
-        .where(
-          search === undefined || search === ''
-            ? undefined
-            : sql`instr(lower(${problemsTable.statement}), lower(${search})) > 0`
-        )
+        .where(buildSearchCondition([problemsTable.statement], search))
         .orderBy(alphabetically)
         .all()
     },
