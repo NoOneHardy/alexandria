@@ -30,6 +30,10 @@ import type {Assumption} from '@alexandria/common/assumption-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {ideaStageSchema} from '@alexandria/common/idea-stage-schema'
 import {
+  type IdeaType,
+  ideaTypeSchema
+} from '@alexandria/common/idea-type-schema'
+import {
   type LifecycleStage,
   lifecycleStageSchema
 } from '@alexandria/common/lifecycle-stage-schema'
@@ -85,6 +89,7 @@ export class IdeaDetailComponent {
   private readonly problemsService = inject(ProblemsService)
   readonly ideaId = input.required<string>()
   protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
+  protected readonly ideaTypes = ideaTypeSchema.options
   protected readonly shelved = shelved
   protected readonly scaleLabels = SCALE_LABELS
   protected readonly scales = scaleSchema.options
@@ -127,6 +132,10 @@ export class IdeaDetailComponent {
     })
   })
 
+  protected readonly ideaTypeForm = new FormGroup({
+    ideaType: new FormControl<IdeaType | null>(null)
+  })
+
   protected readonly scaleForm = new FormGroup({
     scale: new FormControl<Scale | null>(null, (control) =>
       Validators.required(control)
@@ -156,6 +165,9 @@ export class IdeaDetailComponent {
     })
     effect(() => {
       this.titleForm.reset({title: this.savedTitle()})
+    })
+    effect(() => {
+      this.ideaTypeForm.reset({ideaType: this.idea()?.ideaType ?? null})
     })
     effect(() => {
       this.scaleForm.reset({scale: this.idea()?.scale ?? null})
@@ -202,6 +214,12 @@ export class IdeaDetailComponent {
     }
     const title = this.titleForm.getRawValue().title.trim()
     await this.save(() => this.ideas.rename(idea, title))
+  }
+
+  protected async setIdeaType(idea: Idea): Promise<void> {
+    const {ideaType} = this.ideaTypeForm.getRawValue()
+    if (ideaType === null) return
+    await this.save(() => this.ideas.setIdeaType(idea, ideaType))
   }
 
   protected async setScale(idea: Idea): Promise<void> {
