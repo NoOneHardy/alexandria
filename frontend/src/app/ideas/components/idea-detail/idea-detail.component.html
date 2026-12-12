@@ -44,6 +44,33 @@
       </form>
     </section>
 
+    <section aria-labelledby="idea-type-heading" class="alx-surface">
+      <h2 id="idea-type-heading">Idea Type</h2>
+      <p>Idea Type: {{ ideaTypeLabels[idea.ideaType] }}</p>
+      <form
+        [formGroup]="ideaTypeForm"
+        class="inline"
+        (ngSubmit)="setIdeaType(idea)"
+      >
+        <mat-form-field>
+          <mat-label>Idea Type</mat-label>
+          <mat-select formControlName="ideaType">
+            @for (ideaType of ideaTypes; track ideaType) {
+              <mat-option [value]="ideaType">{{
+                ideaTypeLabels[ideaType]
+              }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <button matButton="filled" type="submit">Change Idea Type</button>
+      </form>
+      <p>
+        Retyped to Other, an Idea leaves the Lifecycle and loses its stage; its
+        Scale, First Step, Problems, Questions and Assumptions stay. Retyped
+        from Other, it enters the Lifecycle as a Spark.
+      </p>
+    </section>
+
     @if (idea.stage !== null) {
       <section aria-labelledby="stage-heading" class="alx-surface">
         <h2 id="stage-heading">Stage</h2>

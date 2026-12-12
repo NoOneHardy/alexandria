@@ -34,6 +34,7 @@ describe('the tools an Agent gets', () => {
       'save_idea',
       'set_assumption_state',
       'set_first_step',
+      'set_idea_type',
       'set_question_blocking',
       'set_scale',
       'shelve_idea',

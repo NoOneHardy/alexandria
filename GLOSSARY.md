@@ -43,7 +43,7 @@ A rewrite of an Idea's Core Statement or a Merge suggested by an agent, which ta
 _Avoid_: Suggestion, draft
 
 **Idea Type**:
-The kind of thing an Idea would become: Software, Physical Product, Business, Creative Work, or Other for Ideas that stay outside the Lifecycle. An Idea retyped from Other enters the Lifecycle as a Spark; one retyped to Other leaves it and loses its stage.
+The kind of thing an Idea would become: Software, Physical Product, Business, Creative Work, or Other for Ideas that stay outside the Lifecycle. An Idea retyped from Other enters the Lifecycle as a Spark; one retyped to Other leaves it and loses its stage; one retyped between Lifecycle types keeps its stage.
 _Avoid_: Category, tag
 
 **Merge**:

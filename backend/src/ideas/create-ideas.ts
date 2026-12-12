@@ -491,6 +491,22 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         return [{kind: 'stage-changed', body: shelvedFrom}]
       })
     },
+    setIdeaType(actor, {ideaId, ideaType, version}) {
+      return changeIdea(actor, ideaId, version, (current) => {
+        if (current.ideaType === ideaType) return []
+        db.update(ideasTable)
+          .set(
+            ideaType === other
+              ? {ideaType, stage: null, shelvedFrom: null}
+              : {ideaType, stage: current.stage ?? spark}
+          )
+          .where(eq(ideasTable.id, ideaId))
+          .run()
+        return [
+          {kind: 'type-changed', body: ideaType, previousBody: current.ideaType}
+        ]
+      })
+    },
     setScale(actor, {ideaId, scale, version}) {
       return changeIdea(actor, ideaId, version, (current) => {
         if (current.scale === scale) return []

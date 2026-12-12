@@ -228,6 +228,20 @@ describe('IdeasService', () => {
     })
   })
 
+  it('sets the Idea Type of the version of the Idea it read', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const setting = ideas.setIdeaType({id: 'idea-1', version: 2}, 'other')
+    const request = TestBed.inject(HttpTestingController).expectOne({
+      method: 'PUT',
+      url: '/api/ideas/idea-1/type'
+    })
+    expect(request.request.body).toEqual({ideaType: 'other', version: 2})
+    const other = {...SAVED_IDEA, ideaType: 'other', stage: null, version: 3}
+    flushResponse(request, other)
+
+    expect(await setting).toEqual({status: 'saved', value: other})
+  })
+
   it('sets the Scale of the version of the Idea it read', async () => {
     const ideas = TestBed.inject(IdeasService)
     const setting = ideas.setScale({id: 'idea-1', version: 2}, 'large')

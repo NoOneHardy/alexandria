@@ -9,11 +9,13 @@ import type {AnswerQuestionBody} from '@alexandria/common/answer-question-body-s
 import type {CaptureIdea} from '@alexandria/common/capture-idea-schema'
 import type {EditQuestionBody} from '@alexandria/common/edit-question-body-schema'
 import {type Idea, ideaSchema} from '@alexandria/common/idea-schema'
+import type {IdeaType} from '@alexandria/common/idea-type-schema'
 import type {LifecycleStage} from '@alexandria/common/lifecycle-stage-schema'
 import type {Question} from '@alexandria/common/question-schema'
 import type {RenameIdeaBody} from '@alexandria/common/rename-idea-body-schema'
 import type {Scale} from '@alexandria/common/scale-schema'
 import type {SetFirstStepBody} from '@alexandria/common/set-first-step-body-schema'
+import type {SetIdeaTypeBody} from '@alexandria/common/set-idea-type-body-schema'
 import type {SetScaleBody} from '@alexandria/common/set-scale-body-schema'
 import type {SetQuestionBlockingBody} from '@alexandria/common/set-question-blocking-body-schema'
 import {titleTakenSchema} from '@alexandria/common/title-taken-schema'
@@ -118,6 +120,17 @@ export class IdeasService {
     const body: VersionBody = {version}
     return this.versionedWrite.send(
       this.http.post(`/api/ideas/${id}/revive`, body),
+      (saved) => ideaSchema.parse(saved)
+    )
+  }
+
+  setIdeaType(
+    {id, version}: IdeaVersion,
+    ideaType: IdeaType
+  ): Promise<WriteOutcome<Idea>> {
+    const body: SetIdeaTypeBody = {ideaType, version}
+    return this.versionedWrite.send(
+      this.http.put(`/api/ideas/${id}/type`, body),
       (saved) => ideaSchema.parse(saved)
     )
   }

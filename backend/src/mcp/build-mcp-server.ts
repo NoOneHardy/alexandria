@@ -17,6 +17,7 @@ import {
   saveIdeaTool,
   setAssumptionStateTool,
   setFirstStepTool,
+  setIdeaTypeTool,
   setQuestionBlockingTool,
   setScaleTool,
   shelveTool,
@@ -44,6 +45,7 @@ export function buildMcpServer(
   moveStageTool(server, actor, ideas)
   shelveTool(server, actor, ideas)
   reviveTool(server, actor, ideas)
+  setIdeaTypeTool(server, actor, ideas)
   setScaleTool(server, actor, ideas)
   setFirstStepTool(server, actor, ideas)
   addQuestionTool(server, actor, ideas)

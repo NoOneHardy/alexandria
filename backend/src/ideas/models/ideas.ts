@@ -13,6 +13,7 @@ import type {RenameIdea} from '@alexandria/common/rename-idea-schema'
 import type {ReviveIdea} from '@alexandria/common/revive-idea-schema'
 import type {SetAssumptionState} from '@alexandria/common/set-assumption-state-schema'
 import type {SetFirstStep} from '@alexandria/common/set-first-step-schema'
+import type {SetIdeaType} from '@alexandria/common/set-idea-type-schema'
 import type {SetScale} from '@alexandria/common/set-scale-schema'
 import type {ShelveIdea} from '@alexandria/common/shelve-idea-schema'
 import type {SetQuestionBlocking} from '@alexandria/common/set-question-blocking-schema'
@@ -37,6 +38,8 @@ export interface Ideas {
   shelve(actor: Actor, change: ShelveIdea): Idea
   /** Returns the Idea to the stage it was Shelved from, without checking that stage's requirements. @throws IdeaNotFoundError, IdeaVersionConflictError, IdeaOutsideLifecycleError */
   revive(actor: Actor, change: ReviveIdea): Idea
+  /** Other enters the Lifecycle as a Spark; leaving it for Other drops the stage and the Shelved memory and keeps everything else. @throws IdeaNotFoundError, IdeaVersionConflictError */
+  setIdeaType(actor: Actor, change: SetIdeaType): Idea
   /** @throws IdeaNotFoundError, IdeaVersionConflictError */
   setScale(actor: Actor, change: SetScale): Idea
   /** @throws IdeaNotFoundError, IdeaVersionConflictError */
