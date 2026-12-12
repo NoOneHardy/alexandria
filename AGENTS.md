@@ -49,7 +49,7 @@ Adding a part of an Idea, like Questions or Assumptions, or an action on one, li
 
 - **Default branch** is `develop` (there is no `main`). Branch from it and open pull requests against it.
 - **Issues**: always create and update GitHub issues with the global `github-issue` skill, which sets the title format.
-- **Commits**: always commit with the `commit` skill. Committing is mechanical, so run the skill in a subagent on a cheaper model, such as Sonnet, rather than on the session's model.
+- **Commits**: always commit with the `commit` skill. Committing is mechanical, so run the skill in a subagent on a cheaper model, such as Sonnet, rather than on the session's model. Hand one subagent every commit that is ready, such as each code-review fix as its own commit, and wait for its notification.
 - **Merging pull requests**: always use a merge commit (no squash or rebase). The commit subject is the PR title followed by the PR number in parentheses, with an empty body:
   `gh pr merge <n> --merge --subject "<PR title> (#<n>)" --body ""`
   After a force-push the merge stays blocked until the required checks finish on the new head commit. Wait for them; do not use `--admin`.
