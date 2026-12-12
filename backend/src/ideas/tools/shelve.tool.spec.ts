@@ -7,6 +7,7 @@ import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
 import {buildContribution} from '../testing/build-contribution.ts'
 import {saveIdeaOverMcp} from '../testing/save-idea-over-mcp.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
+import {uniqueTitle} from '../testing/unique-title.ts'
 
 let app: FastifyInstance
 
@@ -50,6 +51,7 @@ describe('shelve', () => {
         await mcp.callTool({
           name: 'save_idea',
           arguments: {
+            title: uniqueTitle(),
             coreStatement: 'A stray thought about rain',
             ideaType: 'other'
           }

@@ -1,4 +1,4 @@
-import {HttpClient} from '@angular/common/http'
+import {HttpClient, HttpErrorResponse} from '@angular/common/http'
 import {Injectable, inject, signal} from '@angular/core'
 import type {AddAssumptionBody} from '@alexandria/common/add-assumption-body-schema'
 import type {AddQuestionBody} from '@alexandria/common/add-question-body-schema'
@@ -11,14 +11,18 @@ import type {EditQuestionBody} from '@alexandria/common/edit-question-body-schem
 import {type Idea, ideaSchema} from '@alexandria/common/idea-schema'
 import type {LifecycleStage} from '@alexandria/common/lifecycle-stage-schema'
 import type {Question} from '@alexandria/common/question-schema'
+import type {RenameIdeaBody} from '@alexandria/common/rename-idea-body-schema'
 import type {Scale} from '@alexandria/common/scale-schema'
 import type {SetFirstStepBody} from '@alexandria/common/set-first-step-body-schema'
 import type {SetScaleBody} from '@alexandria/common/set-scale-body-schema'
 import type {SetQuestionBlockingBody} from '@alexandria/common/set-question-blocking-body-schema'
+import {titleTakenSchema} from '@alexandria/common/title-taken-schema'
 import type {VersionBody} from '@alexandria/common/version-body-schema'
-import {firstValueFrom} from 'rxjs'
+import {catchError, firstValueFrom, type Observable, throwError} from 'rxjs'
 import type {WriteOutcome} from '../../shared/models/write-outcome'
 import {VersionedWriteService} from '../../shared/services/versioned-write.service'
+import {TitleTakenError} from '../errors/title-taken.error'
+import type {TitleTakenOutcome} from '../models/title-taken-outcome'
 
 type IdeaVersion = Pick<Idea, 'id' | 'version'>
 
@@ -36,17 +40,45 @@ export class IdeasService {
     this.writableIdeas.set(ideas)
   }
 
-  async capture(input: CaptureIdea): Promise<void> {
-    const idea = ideaSchema.parse(
-      await firstValueFrom(this.http.post('/api/ideas', input))
-    )
-    this.writableIdeas.update((ideas) => [...ideas, idea])
+  async capture(
+    input: CaptureIdea
+  ): Promise<{status: 'captured'} | TitleTakenOutcome> {
+    try {
+      const idea = ideaSchema.parse(
+        await firstValueFrom(
+          this.http
+            .post('/api/ideas', input)
+            .pipe(catchError(rethrowTakenTitle))
+        )
+      )
+      this.writableIdeas.update((ideas) => [...ideas, idea])
+      return {status: 'captured'}
+    } catch (error) {
+      return refuseTakenTitle(error)
+    }
   }
 
   async get(ideaId: string): Promise<Idea> {
     return ideaSchema.parse(
       await firstValueFrom(this.http.get(`/api/ideas/${ideaId}`))
     )
+  }
+
+  async rename(
+    {id, version}: IdeaVersion,
+    title: string
+  ): Promise<WriteOutcome<Idea> | TitleTakenOutcome> {
+    const body: RenameIdeaBody = {title, version}
+    try {
+      return await this.versionedWrite.send(
+        this.http
+          .put(`/api/ideas/${id}/title`, body)
+          .pipe(catchError(rethrowTakenTitle)),
+        (saved) => ideaSchema.parse(saved)
+      )
+    } catch (error) {
+      return refuseTakenTitle(error)
+    }
   }
 
   linkProblem(
@@ -234,4 +266,20 @@ export class IdeasService {
       (saved) => ideaSchema.parse(saved)
     )
   }
+}
+
+function rethrowTakenTitle(error: unknown): Observable<never> {
+  const taken = titleTakenSchema.safeParse(
+    error instanceof HttpErrorResponse ? error.error : null
+  )
+  return throwError(() =>
+    taken.success ? new TitleTakenError(taken.data.ideaId) : error
+  )
+}
+
+function refuseTakenTitle(error: unknown): TitleTakenOutcome {
+  if (error instanceof TitleTakenError) {
+    return {status: 'title-taken', ideaId: error.ideaId}
+  }
+  throw error
 }

@@ -5,6 +5,7 @@ import {KETTLE_PROBLEM} from './kettle-problem.ts'
 import {KETTLE_QUESTION} from './kettle-question.ts'
 import {KETTLE_ANSWER} from './kettle-answer.ts'
 import {SECOND_KETTLE_STATEMENT} from './second-kettle-statement.ts'
+import {KETTLE_TITLE} from './kettle-title.ts'
 
 test('a person sets a Scale, answers a Blocking Question and moves an Explored Idea to Shaped', async ({
   page
@@ -12,8 +13,9 @@ test('a person sets a Scale, answers a Blocking Question and moves an Explored I
   const run = randomSuffix()
   const problem = `${KETTLE_PROBLEM} ${run}`
   const idea = `${SECOND_KETTLE_STATEMENT} ${run}`
+  const title = `${KETTLE_TITLE} ${run}`
   const question = `${KETTLE_QUESTION} ${run}`
-  await logInAndCaptureExploredIdea(page, {idea, problem})
+  await logInAndCaptureExploredIdea(page, {title, idea, problem})
   await page.getByLabel('New Question', {exact: true}).fill(question)
   await page
     .getByRole('checkbox', {

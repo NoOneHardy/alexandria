@@ -1,11 +1,9 @@
 import {Component, inject, signal} from '@angular/core'
 import {
-  type AbstractControl,
   FormArray,
   FormControl,
   FormGroup,
   ReactiveFormsModule,
-  type ValidationErrors,
   Validators
 } from '@angular/forms'
 import {MatButton} from '@angular/material/button'
@@ -21,10 +19,13 @@ import {ASSUMPTION_TEXT_MAX_LENGTH} from '@alexandria/common/assumption-text-max
 import {coreStatementMaxLength} from '@alexandria/common/capture-idea-schema'
 import {ideaTypeSchema} from '@alexandria/common/idea-type-schema'
 import {QUESTION_TEXT_MAX_LENGTH} from '@alexandria/common/question-text-max-length'
+import {TITLE_MAX_LENGTH} from '@alexandria/common/title-max-length'
 import type {IdeaType} from '@alexandria/common/idea-type-schema'
 import {IDEA_TYPE_HINTS} from '../../models/idea-type-hints'
 import {IDEA_TYPE_LABELS} from '../../models/idea-type-labels'
 import {IdeasService} from '../../services/ideas.service'
+import {TITLE_VALIDATORS} from '../../validators/title-validators'
+import {trimmedMaxLength} from '../../validators/trimmed-max-length'
 import {EntryListComponent} from '../entry-list/entry-list.component'
 
 @Component({
@@ -49,12 +50,17 @@ export class CaptureIdeaComponent {
   protected readonly ideaTypes = ideaTypeSchema.options
   protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
   protected readonly ideaTypeHints = IDEA_TYPE_HINTS
+  protected readonly titleLimit = TITLE_MAX_LENGTH
   protected readonly coreStatementLimit = coreStatementMaxLength
   protected readonly questionTextLimit = QUESTION_TEXT_MAX_LENGTH
   protected readonly assumptionTextLimit = ASSUMPTION_TEXT_MAX_LENGTH
   protected readonly saveFailed = signal(false)
 
   protected readonly form = new FormGroup({
+    title: new FormControl('', {
+      nonNullable: true,
+      validators: TITLE_VALIDATORS
+    }),
     coreStatement: new FormControl('', {
       nonNullable: true,
       validators: [
@@ -71,20 +77,25 @@ export class CaptureIdeaComponent {
 
   protected async capture(): Promise<void> {
     this.saveFailed.set(false)
-    const {coreStatement, ideaType, questions, assumptions} =
+    const {title, coreStatement, ideaType, questions, assumptions} =
       this.form.getRawValue()
     if (this.form.invalid || ideaType === null) {
       this.form.markAllAsTouched()
       return
     }
     try {
-      await this.ideas.capture({
+      const outcome = await this.ideas.capture({
+        title: title.trim(),
         coreStatement: coreStatement.trim(),
         ideaType,
         problemIds: [],
         questions: dropBlankEntries(questions),
         assumptions: dropBlankEntries(assumptions)
       })
+      if (outcome.status === 'title-taken') {
+        this.form.controls.title.setErrors({taken: true})
+        return
+      }
       this.form.reset()
       this.form.controls.questions.clear()
       this.form.controls.assumptions.clear()
@@ -92,18 +103,6 @@ export class CaptureIdeaComponent {
       this.saveFailed.set(true)
     }
   }
-}
-
-function trimmedMaxLength(max: number) {
-  return (control: AbstractControl<string>): ValidationErrors | null =>
-    control.value.trim().length > max
-      ? {
-          maxlength: {
-            requiredLength: max,
-            actualLength: control.value.trim().length
-          }
-        }
-      : null
 }
 
 function dropBlankEntries(entries: string[]): string[] {

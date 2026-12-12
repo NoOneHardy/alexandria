@@ -2,6 +2,7 @@ import * as z from 'zod'
 
 export const contributionKindSchema = z.enum([
   'captured',
+  'title-changed',
   'question-added',
   'question-edited',
   'question-answered',

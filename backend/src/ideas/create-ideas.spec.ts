@@ -11,6 +11,7 @@ import type {Ideas} from './models/ideas.ts'
 import {buildContribution} from './testing/build-contribution.ts'
 import {KETTLE_ASSUMPTION} from './testing/kettle-assumption.ts'
 import {KETTLE_STATEMENT} from './testing/kettle-statement.ts'
+import {uniqueTitle} from './testing/unique-title.ts'
 import {KETTLE_QUESTION} from './testing/kettle-question.ts'
 import {SECOND_KETTLE_QUESTION} from './testing/second-kettle-question.ts'
 
@@ -41,6 +42,7 @@ afterEach(() => {
 
 function buildCapture(overrides: Partial<CaptureIdea> = {}): CaptureIdea {
   return {
+    title: uniqueTitle(),
     coreStatement: KETTLE_STATEMENT,
     ideaType: 'software',
     problemIds: [],

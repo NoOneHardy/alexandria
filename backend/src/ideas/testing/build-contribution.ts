@@ -8,6 +8,7 @@ export function buildContribution(
     questionId: null,
     assumptionId: null,
     note: null,
+    previousBody: null,
     agentClientId: null,
     ...fields
   }

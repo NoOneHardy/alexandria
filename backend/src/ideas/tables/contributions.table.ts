@@ -15,6 +15,7 @@ export const contributions = sqliteTable('contributions', {
   questionId: text('question_id').references(() => questions.id),
   assumptionId: text('assumption_id').references(() => assumptions.id),
   note: text('note'),
+  previousBody: text('previous_body'),
   accountId: text('account_id')
     .notNull()
     .references(() => accounts.id),

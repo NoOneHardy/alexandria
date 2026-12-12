@@ -6,6 +6,7 @@ export const problemWithLinkedIdeasSchema = problemSchema.extend({
   linkedIdeas: z.array(
     ideaSchema.pick({
       id: true,
+      title: true,
       coreStatement: true,
       ideaType: true,
       stage: true

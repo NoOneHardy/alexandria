@@ -7,9 +7,12 @@ import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
 import {buildContribution} from '../testing/build-contribution.ts'
 import {KETTLE_ASSUMPTION} from '../testing/kettle-assumption.ts'
+import {KETTLE_TITLE} from '../testing/kettle-title.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
 import {KETTLE_PROBLEM} from '../../problems/testing/kettle-problem.ts'
 import {KETTLE_QUESTION} from '../testing/kettle-question.ts'
+import {saveIdeaOverMcp} from '../testing/save-idea-over-mcp.ts'
+import {uniqueTitle} from '../testing/unique-title.ts'
 
 const RAIN_STATEMENT = 'A stray thought about rain'
 
@@ -27,6 +30,7 @@ describe('save_idea', () => {
     const result = await mcp.callTool({
       name: 'save_idea',
       arguments: {
+        title: uniqueTitle(),
         coreStatement: KETTLE_STATEMENT,
         ideaType: 'software',
         questions: [KETTLE_QUESTION],
@@ -60,7 +64,11 @@ describe('save_idea', () => {
 
     const result = await mcp.callTool({
       name: 'save_idea',
-      arguments: {coreStatement: RAIN_STATEMENT, ideaType: 'other'}
+      arguments: {
+        title: uniqueTitle(),
+        coreStatement: RAIN_STATEMENT,
+        ideaType: 'other'
+      }
     })
 
     expect(ideaSchema.parse(result.structuredContent).contributions).toEqual([
@@ -80,7 +88,11 @@ describe('save_idea', () => {
 
     const result = await mcp.callTool({
       name: 'save_idea',
-      arguments: {coreStatement: RAIN_STATEMENT, ideaType: 'other'}
+      arguments: {
+        title: uniqueTitle(),
+        coreStatement: RAIN_STATEMENT,
+        ideaType: 'other'
+      }
     })
 
     expect(ideaSchema.parse(result.structuredContent)).toMatchObject({
@@ -105,6 +117,7 @@ describe('save_idea', () => {
     const result = await mcp.callTool({
       name: 'save_idea',
       arguments: {
+        title: uniqueTitle(),
         coreStatement: KETTLE_STATEMENT,
         ideaType: 'software',
         problemIds: [problem.id]
@@ -128,6 +141,7 @@ describe('save_idea', () => {
     const result = await mcp.callTool({
       name: 'save_idea',
       arguments: {
+        title: uniqueTitle(),
         coreStatement: KETTLE_STATEMENT,
         ideaType: 'software',
         problemIds: ['no-such-problem']
@@ -141,21 +155,76 @@ describe('save_idea', () => {
     await mcp.close()
   })
 
+  it('saves the Title it is given', async () => {
+    app = buildTestApp()
+    const {mcp} = await connectAgentOverMcp(app)
+
+    const result = await mcp.callTool({
+      name: 'save_idea',
+      arguments: {
+        title: KETTLE_TITLE,
+        coreStatement: KETTLE_STATEMENT,
+        ideaType: 'software'
+      }
+    })
+
+    expect(ideaSchema.parse(result.structuredContent).title).toBe(KETTLE_TITLE)
+    await mcp.close()
+  })
+
+  it('refuses a Title another Idea holds as a tool error naming that Idea', async () => {
+    app = buildTestApp()
+    const {mcp} = await connectAgentOverMcp(app)
+    const kettle = await saveIdeaOverMcp(mcp, KETTLE_STATEMENT, KETTLE_TITLE)
+
+    const result = await mcp.callTool({
+      name: 'save_idea',
+      arguments: {
+        title: KETTLE_TITLE.toLowerCase(),
+        coreStatement: RAIN_STATEMENT,
+        ideaType: 'other'
+      }
+    })
+
+    expect(result.isError).toBe(true)
+    expect(JSON.stringify(result.content)).toContain(
+      `The Idea ${kettle.id} already has the Title`
+    )
+    await mcp.close()
+  })
+
   it.each([
-    ['without an Idea Type', {coreStatement: 'Missing its type'}, 'ideaType'],
+    [
+      'without a Title',
+      {coreStatement: KETTLE_STATEMENT, ideaType: 'software'},
+      'title'
+    ],
+    [
+      'without an Idea Type',
+      {title: KETTLE_TITLE, coreStatement: 'Missing its type'},
+      'ideaType'
+    ],
     [
       'with an Idea Type outside the list',
-      {coreStatement: 'Wrong type', ideaType: 'gardening'},
+      {
+        title: KETTLE_TITLE,
+        coreStatement: 'Wrong type',
+        ideaType: 'gardening'
+      },
       'ideaType'
     ],
     [
       'with a Core Statement over 500 characters',
-      {coreStatement: 'x'.repeat(501), ideaType: 'business'},
+      {
+        title: KETTLE_TITLE,
+        coreStatement: 'x'.repeat(501),
+        ideaType: 'business'
+      },
       'coreStatement'
     ],
     [
       'with a blank Core Statement',
-      {coreStatement: '   ', ideaType: 'business'},
+      {title: KETTLE_TITLE, coreStatement: '   ', ideaType: 'business'},
       'coreStatement'
     ]
   ])(

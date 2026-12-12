@@ -5,8 +5,8 @@
     <span class="alx-chip">{{ stage | stageLabel }}</span>
   }
 </div>
-<p class="statement">
-  <a [routerLink]="['/ideas', idea().id]">{{ idea().coreStatement }}</a>
+<p class="title">
+  <a [routerLink]="['/ideas', idea().id]">{{ idea().title }}</a>
 </p>
 @if (stage === null) {
   <p class="alx-meta">Outside the Lifecycle</p>

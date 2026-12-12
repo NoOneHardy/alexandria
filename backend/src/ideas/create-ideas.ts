@@ -7,7 +7,7 @@ import {
   type LifecycleStage,
   lifecycleStageSchema
 } from '@alexandria/common/lifecycle-stage-schema'
-import {and, eq, inArray, sql} from 'drizzle-orm'
+import {and, eq, inArray, ne, sql} from 'drizzle-orm'
 import type {Database} from '../db/models/database.ts'
 import type {Problem} from '@alexandria/common/problem-schema'
 import type {Question} from '@alexandria/common/question-schema'
@@ -22,6 +22,7 @@ import {IdeaShelvedError} from './errors/idea-shelved.error.ts'
 import {QuestionNotFoundError} from './errors/question-not-found.error.ts'
 import {StageSkippedError} from './errors/stage-skipped.error.ts'
 import {StageRequirementsMissingError} from './errors/stage-requirements-missing.error.ts'
+import {TitleTakenError} from './errors/title-taken.error.ts'
 import {UnknownProblemIdsError} from './errors/unknown-problem-ids.error.ts'
 import {listMissingRequirements} from './list-missing-requirements.ts'
 import type {GateFacts} from './models/gate-facts.ts'
@@ -37,6 +38,7 @@ type ContributionDraft = Pick<Contribution, 'kind' | 'body'> & {
   questionId?: string
   assumptionId?: string
   note?: string | null
+  previousBody?: string
 }
 
 const stages = lifecycleStageSchema.options
@@ -73,6 +75,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         questionId: contributionsTable.questionId,
         assumptionId: contributionsTable.assumptionId,
         note: contributionsTable.note,
+        previousBody: contributionsTable.previousBody,
         accountId: contributionsTable.accountId,
         agentClientId: contributionsTable.agentClientId
       })
@@ -262,6 +265,21 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     return row
   }
 
+  // Titles are unique regardless of case; an Idea never blocks its own Title.
+  function refuseTakenTitle(title: string, ideaId: string): void {
+    const holder = db
+      .select({id: ideasTable.id})
+      .from(ideasTable)
+      .where(
+        and(
+          eq(sql`lower(${ideasTable.title})`, title.toLowerCase()),
+          ne(ideasTable.id, ideaId)
+        )
+      )
+      .get()
+    if (holder !== undefined) throw new TitleTakenError(title, holder.id)
+  }
+
   function matchesLink(ideaId: string, problemId: string) {
     return and(
       eq(ideaProblemsTable.ideaId, ideaId),
@@ -286,7 +304,8 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
           body: draft.body,
           questionId: draft.questionId ?? null,
           assumptionId: draft.assumptionId ?? null,
-          note: draft.note ?? null
+          note: draft.note ?? null,
+          previousBody: draft.previousBody ?? null
         }))
       )
       .run()
@@ -338,6 +357,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     capture(actor, input) {
       const row: IdeaRow = {
         id: randomUUID(),
+        title: input.title,
         coreStatement: input.coreStatement,
         ideaType: input.ideaType,
         stage: input.ideaType === other ? null : spark,
@@ -347,6 +367,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         version: 1
       }
       return db.transaction(() => {
+        refuseTakenTitle(row.title, row.id)
         const linkedProblems = findCapturedProblems(input.problemIds)
         db.insert(ideasTable).values(row).run()
         if (linkedProblems.length > 0) {
@@ -369,6 +390,19 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
           ...insertAssumptions(row.id, input.assumptions)
         ])
         return assembleIdea(row)
+      })
+    },
+    rename(actor, {ideaId, title, version}) {
+      return changeIdea(actor, ideaId, version, (current) => {
+        if (current.title === title) return []
+        refuseTakenTitle(title, ideaId)
+        db.update(ideasTable)
+          .set({title})
+          .where(eq(ideasTable.id, ideaId))
+          .run()
+        return [
+          {kind: 'title-changed', body: title, previousBody: current.title}
+        ]
       })
     },
     list({problemId} = {}) {

@@ -9,9 +9,11 @@ import {problemSchema} from './problem-schema.ts'
 import {questionSchema} from './question-schema.ts'
 import {scaleSchema} from './scale-schema.ts'
 import {stageRequirementSchema} from './stage-requirement-schema.ts'
+import {titleSchema} from './title-schema.ts'
 
 export const ideaSchema = z.object({
   id: z.string(),
+  title: titleSchema,
   coreStatement: z.string(),
   ideaType: ideaTypeSchema,
   stage: ideaStageSchema.nullable(),

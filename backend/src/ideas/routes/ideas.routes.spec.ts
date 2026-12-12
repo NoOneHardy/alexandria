@@ -8,8 +8,10 @@ import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {logInThroughFake} from '../../auth/testing/log-in-through-fake.ts'
 import {readSessionCookie} from '../../auth/testing/read-session-cookie.ts'
 import {KETTLE_ASSUMPTION} from '../testing/kettle-assumption.ts'
+import {KETTLE_TITLE} from '../testing/kettle-title.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
 import {KETTLE_QUESTION} from '../testing/kettle-question.ts'
+import {uniqueTitle} from '../testing/unique-title.ts'
 
 describe('POST /api/ideas', () => {
   let app: FastifyInstance
@@ -34,6 +36,7 @@ describe('POST /api/ideas', () => {
       url: '/api/ideas',
       cookies,
       payload: {
+        title: uniqueTitle(),
         coreStatement: KETTLE_STATEMENT,
         ideaType: 'software'
       }
@@ -55,7 +58,11 @@ describe('POST /api/ideas', () => {
       method: 'POST',
       url: '/api/ideas',
       cookies,
-      payload: {coreStatement: 'A stray thought about rain', ideaType: 'other'}
+      payload: {
+        title: uniqueTitle(),
+        coreStatement: 'A stray thought about rain',
+        ideaType: 'other'
+      }
     })
 
     expect(response.statusCode).toBe(201)
@@ -66,18 +73,30 @@ describe('POST /api/ideas', () => {
   })
 
   it.each([
-    ['without an Idea Type', {coreStatement: 'Missing its type'}],
+    [
+      'without an Idea Type',
+      {title: KETTLE_TITLE, coreStatement: 'Missing its type'}
+    ],
     [
       'with an Idea Type outside the list',
-      {coreStatement: 'Wrong type', ideaType: 'gardening'}
+      {
+        title: KETTLE_TITLE,
+        coreStatement: 'Wrong type',
+        ideaType: 'gardening'
+      }
     ],
     [
       'with a Core Statement over 500 characters',
-      {coreStatement: 'x'.repeat(501), ideaType: 'business'}
+      {
+        title: KETTLE_TITLE,
+        coreStatement: 'x'.repeat(501),
+        ideaType: 'business'
+      }
     ],
     [
       `with an Assumption over ${String(ASSUMPTION_TEXT_MAX_LENGTH)} characters`,
       {
+        title: KETTLE_TITLE,
         coreStatement: KETTLE_STATEMENT,
         ideaType: 'software',
         assumptions: ['x'.repeat(ASSUMPTION_TEXT_MAX_LENGTH + 1)]
@@ -85,7 +104,7 @@ describe('POST /api/ideas', () => {
     ],
     [
       'with a blank Core Statement',
-      {coreStatement: '   ', ideaType: 'business'}
+      {title: KETTLE_TITLE, coreStatement: '   ', ideaType: 'business'}
     ]
   ])('refuses a capture %s as a problem', async (_case, payload) => {
     await startLoggedInApp()
@@ -112,7 +131,11 @@ describe('POST /api/ideas', () => {
     const response = await app.inject({
       method: 'POST',
       url: '/api/ideas',
-      payload: {coreStatement: 'Anonymous', ideaType: 'software'}
+      payload: {
+        title: uniqueTitle(),
+        coreStatement: 'Anonymous',
+        ideaType: 'software'
+      }
     })
 
     expect(response.statusCode).toBe(401)
@@ -139,6 +162,7 @@ describe('GET /api/ideas', () => {
       url: '/api/ideas',
       cookies,
       payload: {
+        title: uniqueTitle(),
         coreStatement: KETTLE_STATEMENT,
         ideaType: 'software'
       }
@@ -185,6 +209,7 @@ describe('POST /api/ideas with Questions and Assumptions', () => {
       url: '/api/ideas',
       cookies,
       payload: {
+        title: uniqueTitle(),
         coreStatement: KETTLE_STATEMENT,
         ideaType: 'software',
         questions: [KETTLE_QUESTION],

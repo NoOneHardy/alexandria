@@ -9,6 +9,7 @@ import type {IdeaAndProblem} from '@alexandria/common/idea-and-problem-schema'
 import type {IdeaAndQuestion} from '@alexandria/common/idea-and-question-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import type {MoveStage} from '@alexandria/common/move-stage-schema'
+import type {RenameIdea} from '@alexandria/common/rename-idea-schema'
 import type {ReviveIdea} from '@alexandria/common/revive-idea-schema'
 import type {SetAssumptionState} from '@alexandria/common/set-assumption-state-schema'
 import type {SetFirstStep} from '@alexandria/common/set-first-step-schema'
@@ -18,11 +19,13 @@ import type {SetQuestionBlocking} from '@alexandria/common/set-question-blocking
 import type {Actor} from '../../shared/models/actor.ts'
 
 export interface Ideas {
-  /** @throws UnknownProblemIdsError */
+  /** @throws UnknownProblemIdsError, TitleTakenError */
   capture(actor: Actor, input: CaptureIdea): Idea
   list(filter?: {problemId?: string}): Idea[]
   /** @throws IdeaNotFoundError */
   get(ideaId: string): Idea
+  /** @throws IdeaNotFoundError, IdeaVersionConflictError, TitleTakenError */
+  rename(actor: Actor, change: RenameIdea): Idea
   /** @throws IdeaNotFoundError, IdeaVersionConflictError, ProblemNotFoundError */
   linkProblem(actor: Actor, change: IdeaAndProblem): Idea
   /** @throws IdeaNotFoundError, IdeaVersionConflictError */

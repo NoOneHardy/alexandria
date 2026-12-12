@@ -3,6 +3,7 @@ import {logInThroughFake} from './log-in.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {KETTLE_PROBLEM} from './kettle-problem.ts'
 import {SECOND_KETTLE_STATEMENT} from './second-kettle-statement.ts'
+import {KETTLE_TITLE} from './kettle-title.ts'
 
 test('a person links a Problem to a Spark, moves it to Explored and back', async ({
   page
@@ -10,8 +11,11 @@ test('a person links a Problem to a Spark, moves it to Explored and back', async
   const run = randomSuffix()
   const problem = `${KETTLE_PROBLEM} ${run}`
   const idea = `${SECOND_KETTLE_STATEMENT} ${run}`
+  const title = `${KETTLE_TITLE} ${run}`
   await page.goto('/login')
   await logInThroughFake(page)
+
+  await page.getByLabel('Title', {exact: true}).fill(title)
 
   await page.getByLabel('Core Statement', {exact: true}).fill(idea)
   await page.getByRole('radio', {name: 'Software', exact: true}).check()
@@ -26,7 +30,7 @@ test('a person links a Problem to a Spark, moves it to Explored and back', async
     .getByRole('navigation', {name: 'Main', exact: true})
     .getByRole('link', {name: 'Ideas', exact: true})
     .click()
-  await page.getByRole('link', {name: idea, exact: true}).click()
+  await page.getByRole('link', {name: title, exact: true}).click()
 
   await expect(
     page.getByRole('list', {name: 'Still missing for Explored:', exact: true})

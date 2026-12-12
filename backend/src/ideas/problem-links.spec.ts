@@ -14,6 +14,7 @@ import {KETTLE_STATEMENT} from './testing/kettle-statement.ts'
 import {KETTLE_PROBLEM} from '../problems/testing/kettle-problem.ts'
 import {SECOND_PROBLEM} from '../problems/testing/second-problem.ts'
 import {UNKNOWN_IDEA} from './testing/unknown-idea.ts'
+import {uniqueTitle} from './testing/unique-title.ts'
 
 let app: FastifyInstance
 let cookies: Record<string, string>
@@ -240,6 +241,7 @@ describe('POST /api/ideas with Problem IDs', () => {
       url: '/api/ideas',
       cookies,
       payload: {
+        title: uniqueTitle(),
         coreStatement: KETTLE_STATEMENT,
         ideaType: 'software',
         problemIds: [cold.id]
@@ -264,6 +266,7 @@ describe('POST /api/ideas with Problem IDs', () => {
       url: '/api/ideas',
       cookies,
       payload: {
+        title: uniqueTitle(),
         coreStatement: KETTLE_STATEMENT,
         ideaType: 'software',
         problemIds: ['no-such-problem']
