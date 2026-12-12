@@ -4,26 +4,7 @@
     <h2 id="capture-heading">Capture an Idea</h2>
   </div>
   <form [formGroup]="form" (ngSubmit)="capture()">
-    <mat-form-field>
-      <mat-label>Title</mat-label>
-      <input matInput formControlName="title" autocomplete="off" />
-      <mat-hint>A few words that name it.</mat-hint>
-      <mat-hint align="end" class="count">
-        {{ form.controls.title.value.length }} / {{ titleLimit }}
-      </mat-hint>
-      @if (
-        form.controls.title.hasError('required') ||
-        form.controls.title.hasError('pattern')
-      ) {
-        <mat-error>Name the Idea in a few words.</mat-error>
-      }
-      @if (form.controls.title.hasError('maxlength')) {
-        <mat-error>Keep it to {{ titleLimit }} characters or fewer.</mat-error>
-      }
-      @if (form.controls.title.hasError('taken')) {
-        <mat-error>Another Idea already has this Title.</mat-error>
-      }
-    </mat-form-field>
+    <alx-title-field [control]="form.controls.title" />
 
     <mat-form-field>
       <mat-label>Core Statement</mat-label>

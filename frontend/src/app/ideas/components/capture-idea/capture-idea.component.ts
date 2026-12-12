@@ -19,7 +19,6 @@ import {ASSUMPTION_TEXT_MAX_LENGTH} from '@alexandria/common/assumption-text-max
 import {coreStatementMaxLength} from '@alexandria/common/capture-idea-schema'
 import {ideaTypeSchema} from '@alexandria/common/idea-type-schema'
 import {QUESTION_TEXT_MAX_LENGTH} from '@alexandria/common/question-text-max-length'
-import {TITLE_MAX_LENGTH} from '@alexandria/common/title-max-length'
 import type {IdeaType} from '@alexandria/common/idea-type-schema'
 import {IDEA_TYPE_HINTS} from '../../models/idea-type-hints'
 import {IDEA_TYPE_LABELS} from '../../models/idea-type-labels'
@@ -27,6 +26,7 @@ import {IdeasService} from '../../services/ideas.service'
 import {TITLE_VALIDATORS} from '../../validators/title-validators'
 import {trimmedMaxLength} from '../../validators/trimmed-max-length'
 import {EntryListComponent} from '../entry-list/entry-list.component'
+import {TitleFieldComponent} from '../title-field/title-field.component'
 
 @Component({
   selector: 'alx-capture-idea',
@@ -40,7 +40,8 @@ import {EntryListComponent} from '../entry-list/entry-list.component'
     MatLabel,
     MatRadioButton,
     MatRadioGroup,
-    ReactiveFormsModule
+    ReactiveFormsModule,
+    TitleFieldComponent
   ],
   templateUrl: './capture-idea.component.html',
   styleUrl: './capture-idea.component.scss'
@@ -50,7 +51,6 @@ export class CaptureIdeaComponent {
   protected readonly ideaTypes = ideaTypeSchema.options
   protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
   protected readonly ideaTypeHints = IDEA_TYPE_HINTS
-  protected readonly titleLimit = TITLE_MAX_LENGTH
   protected readonly coreStatementLimit = coreStatementMaxLength
   protected readonly questionTextLimit = QUESTION_TEXT_MAX_LENGTH
   protected readonly assumptionTextLimit = ASSUMPTION_TEXT_MAX_LENGTH

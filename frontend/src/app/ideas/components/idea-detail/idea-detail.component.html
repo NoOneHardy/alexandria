@@ -39,27 +39,7 @@
     <section aria-labelledby="title-heading" class="alx-surface">
       <h2 id="title-heading">Title</h2>
       <form [formGroup]="titleForm" class="inline" (ngSubmit)="rename(idea)">
-        <mat-form-field>
-          <mat-label>Title</mat-label>
-          <input matInput formControlName="title" autocomplete="off" />
-          <mat-hint align="end">
-            {{ titleForm.controls.title.value.length }} / {{ titleLimit }}
-          </mat-hint>
-          @if (
-            titleForm.controls.title.hasError('required') ||
-            titleForm.controls.title.hasError('pattern')
-          ) {
-            <mat-error>Name the Idea in a few words.</mat-error>
-          }
-          @if (titleForm.controls.title.hasError('maxlength')) {
-            <mat-error
-              >Keep it to {{ titleLimit }} characters or fewer.</mat-error
-            >
-          }
-          @if (titleForm.controls.title.hasError('taken')) {
-            <mat-error>Another Idea already has this Title.</mat-error>
-          }
-        </mat-form-field>
+        <alx-title-field [control]="titleForm.controls.title" />
         <button matButton="filled" type="submit">Rename</button>
       </form>
     </section>

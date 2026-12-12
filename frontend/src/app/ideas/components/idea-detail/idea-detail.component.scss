@@ -43,7 +43,8 @@
   align-items: baseline;
   gap: 0 12px;
 
-  mat-form-field {
+  mat-form-field,
+  alx-title-field {
     flex: 1 1 220px;
   }
 }

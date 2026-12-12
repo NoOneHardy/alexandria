@@ -26,7 +26,6 @@ import {MatInput} from '@angular/material/input'
 import {MatOption, MatSelect} from '@angular/material/select'
 import {RouterLink} from '@angular/router'
 import {FIRST_STEP_MAX_LENGTH} from '@alexandria/common/first-step-max-length'
-import {TITLE_MAX_LENGTH} from '@alexandria/common/title-max-length'
 import type {Assumption} from '@alexandria/common/assumption-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {ideaStageSchema} from '@alexandria/common/idea-stage-schema'
@@ -51,6 +50,7 @@ import {TITLE_VALIDATORS} from '../../validators/title-validators'
 import {IdeaAssumptionsComponent} from '../idea-assumptions/idea-assumptions.component'
 import {IdeaQuestionsComponent} from '../idea-questions/idea-questions.component'
 import {LifecycleProgressComponent} from '../lifecycle-progress/lifecycle-progress.component'
+import {TitleFieldComponent} from '../title-field/title-field.component'
 
 const stages = lifecycleStageSchema.options
 const {shelved} = ideaStageSchema.enum
@@ -74,7 +74,8 @@ const {shelved} = ideaStageSchema.enum
     MatSuffix,
     ReactiveFormsModule,
     RouterLink,
-    StageLabelPipe
+    StageLabelPipe,
+    TitleFieldComponent
   ],
   templateUrl: './idea-detail.component.html',
   styleUrl: './idea-detail.component.scss'
@@ -87,7 +88,6 @@ export class IdeaDetailComponent {
   protected readonly shelved = shelved
   protected readonly scaleLabels = SCALE_LABELS
   protected readonly scales = scaleSchema.options
-  protected readonly titleLimit = TITLE_MAX_LENGTH
   protected readonly firstStepLimit = FIRST_STEP_MAX_LENGTH
   protected readonly idea = signal<Idea | null>(null)
   protected readonly loadFailed = signal(false)
