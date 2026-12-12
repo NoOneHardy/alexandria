@@ -7,11 +7,10 @@ export function graduateIdeaOverHttp(
   idea: Pick<Idea, 'id' | 'version'>,
   graduationLink: string | undefined
 ): Promise<LightMyRequestResponse> {
-  const body = {link: graduationLink, version: idea.version}
   return app.inject({
     method: 'POST',
     url: `/api/ideas/${idea.id}/graduate`,
     cookies,
-    payload: body
+    payload: {link: graduationLink, version: idea.version}
   })
 }

@@ -282,6 +282,19 @@ export default defineConfig(
     extends: [tseslint.configs.disableTypeChecked]
   },
   {
+    // The rule checks an object literal's keys against every member of its
+    // contextual type. An `app.inject` payload includes string, so a `link` key
+    // matches the deprecated `String.prototype.link`. Calls to deprecated
+    // string methods are still reported.
+    files: ['backend/src/**/testing/*-over-http.ts'],
+    rules: {
+      '@typescript-eslint/no-deprecated': [
+        'error',
+        {allow: [{from: 'lib', name: 'string'}]}
+      ]
+    }
+  },
+  {
     files: ['{backend,frontend,common}/src/**/*.ts'],
     ignores: ['**/*.spec.ts', '**/testing/**'],
     rules: {
