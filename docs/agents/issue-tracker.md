@@ -30,6 +30,8 @@ GitHub shares one number space across issues and PRs, so a bare `#42` may be eit
 
 Create a GitHub issue.
 
+A spec's testing decisions name only seams `CODING_STANDARDS.md` § Testing allows. Frontend unit tests cover class logic; rendering, such as a counter or an error message, belongs in Playwright.
+
 ## When a skill says "fetch the relevant ticket"
 
 Read it as in **Read an issue** above.
