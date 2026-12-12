@@ -10,8 +10,7 @@ import {SCALE_LABELS} from '@alexandria/common/scale-labels'
 import {scaleSchema} from '@alexandria/common/scale-schema'
 import {STAGE_LABELS} from '../models/stage-labels'
 
-// A Contribution stores the raw value it set; show its label, or the value
-// itself should it ever be one the labels don't know.
+// A Contribution stores the raw value it set, not its label.
 function findLabel<Value extends string>(
   {options}: {options: readonly Value[]},
   labels: Record<Value, string>,
