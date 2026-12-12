@@ -11,6 +11,10 @@ const migrationsFolder = fileURLToPath(
 
 export function openDatabase(path: string): Database {
   const db = drizzle(new BetterSqlite3(path))
+  // better-sqlite3 turns foreign keys on, and the migrator runs inside a
+  // transaction, where the pragma has no effect. Turn them off before it, so
+  // SQLite table rebuilds in migrations don't cascade.
+  db.$client.pragma('foreign_keys = OFF')
   try {
     migrate(db, {migrationsFolder})
   } catch (error) {
@@ -20,8 +24,6 @@ export function openDatabase(path: string): Database {
       {cause: error}
     )
   }
-  // Foreign keys stay off while migrating, so SQLite table rebuilds in
-  // migrations don't cascade.
   db.$client.pragma('foreign_keys = ON')
   db.$client.pragma('journal_mode = WAL')
   return db
