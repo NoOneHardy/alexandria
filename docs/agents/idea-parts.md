@@ -68,3 +68,13 @@ An action changes the state of an Idea rather than adding to it, like Shelve and
 - A refusal gets a typed error in `backend/src/ideas/errors/`, exported from `src/ideas/index.ts` and mapped in `src/app/register-problem-details.ts`.
 - `frontend/src/app/ideas`: one method per action in `services/ideas.service.ts` and its spec; the button in `components/idea-detail/`; the new state in `components/idea-card/` and `components/idea-list/`, and its label in `pipes/stage-label.pipe.ts` or the matching label map.
 - `e2e`: the flow in `e2e/<verb>-idea.spec.ts`, and a scan in `e2e/accessibility.spec.ts` for every new screen state.
+
+### An action that adds a Lifecycle stage
+
+Graduate (#62) moves an Idea to a new last stage. On top of the action's files above:
+
+- `common/src/lifecycle-stage-schema.ts` takes the stage, not `idea-stage-schema.ts`, which adds only `shelved`. If only the action reaches the stage, exclude it in `move-stage-body-schema.ts`. If no stage action applies there any more, exclude it in `is-movable-stage.ts`.
+- `backend/src/ideas/list-missing-requirements.ts`: the stage's own gates in `GATES` (`[]` if it has none).
+- `backend/src/ideas/create-ideas.ts`: every other write refuses or allows the stage. Graduated refuses shelve and set-idea-type with `IdeaGraduatedError`.
+- `frontend/src/app/ideas/models/stage-labels.ts`: the label.
+- `e2e/capture-idea.spec.ts` asserts "Stage 1 of N": raise N.
