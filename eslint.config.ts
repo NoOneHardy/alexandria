@@ -1,6 +1,6 @@
 import eslint from '@eslint/js'
 import prettier from 'eslint-config-prettier/flat'
-import type {Linter} from 'eslint'
+import type {ESLint, Linter} from 'eslint'
 import {defineConfig, globalIgnores} from 'eslint/config'
 import tseslint from 'typescript-eslint'
 import angular from 'angular-eslint'
@@ -8,6 +8,17 @@ import checkFile from 'eslint-plugin-check-file'
 import vitest from '@vitest/eslint-plugin'
 import {ideaStageSchema} from './common/src/idea-stage-schema.ts'
 import {ideaTypeSchema} from './common/src/idea-type-schema.ts'
+import {oneExportPerFile} from './eslint/one-export-per-file.ts'
+import {roleFolders} from './eslint/role-folders.ts'
+
+// typescript-eslint's rule type doesn't match ESLint's; published plugins
+// bridge the two with the same cast.
+const alexandria = {
+  rules: {
+    'one-export-per-file': oneExportPerFile,
+    'role-folders': roleFolders
+  } as unknown as ESLint.Plugin['rules']
+}
 
 interface RestrictedPattern {
   regex: string
@@ -359,6 +370,49 @@ export default defineConfig(
       'vitest/no-identical-title': 'error',
       'vitest/expect-expect': ['error', {assertFunctionNames: ['expect*']}],
       'vitest/no-focused-tests': 'error'
+    }
+  },
+  {
+    files: ['{backend,frontend,common}/src/**/*.ts'],
+    // A backend feature's `index.ts` re-exports its public interface.
+    ignores: [`${BACKEND_SRC}/**/index.ts`],
+    plugins: {alexandria},
+    rules: {'alexandria/one-export-per-file': 'error'}
+  },
+  {
+    files: [`${BACKEND_SRC}/**/*.ts`],
+    plugins: {alexandria},
+    rules: {
+      'alexandria/role-folders': [
+        'error',
+        {
+          root: BACKEND_SRC,
+          roles: ['models', 'errors', 'routes', 'tools', 'tables', 'testing'],
+          topics: ['auth/authorization-server', 'auth/upstream']
+        }
+      ]
+    }
+  },
+  {
+    files: [`${FRONTEND_APP}/**/*.{ts,html}`],
+    plugins: {alexandria},
+    rules: {
+      'alexandria/role-folders': [
+        'error',
+        {
+          root: FRONTEND_APP,
+          roles: [
+            'components',
+            'models',
+            'services',
+            'directives',
+            'pipes',
+            'guards',
+            'validators',
+            'testing'
+          ]
+        }
+      ]
     }
   },
   {
