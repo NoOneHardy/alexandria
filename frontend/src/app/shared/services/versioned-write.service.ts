@@ -1,5 +1,6 @@
 import {HttpErrorResponse} from '@angular/common/http'
 import {Injectable} from '@angular/core'
+import {problemDetailsSchema} from '@alexandria/common/problem-details-schema'
 import {firstValueFrom, type Observable} from 'rxjs'
 import type {WriteOutcome} from '../models/write-outcome'
 
@@ -12,10 +13,18 @@ export class VersionedWriteService {
     try {
       return {status: 'saved', value: parse(await firstValueFrom(request))}
     } catch (error) {
-      if (error instanceof HttpErrorResponse && error.status === 409) {
-        return {status: 'conflict'}
-      }
+      if (isStaleWrite(error)) return {status: 'conflict'}
       throw error
     }
   }
+}
+
+// A 409 with a problem type of its own, like a taken Title, is a refusal the
+// caller tells apart; any other 409 means the version read was stale.
+function isStaleWrite(error: unknown): boolean {
+  if (!(error instanceof HttpErrorResponse) || error.status !== 409) {
+    return false
+  }
+  const problem = problemDetailsSchema.safeParse(error.error)
+  return !problem.success || problem.data.type === 'about:blank'
 }

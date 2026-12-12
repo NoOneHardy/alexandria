@@ -18,10 +18,9 @@ import type {SetScaleBody} from '@alexandria/common/set-scale-body-schema'
 import type {SetQuestionBlockingBody} from '@alexandria/common/set-question-blocking-body-schema'
 import {titleTakenSchema} from '@alexandria/common/title-taken-schema'
 import type {VersionBody} from '@alexandria/common/version-body-schema'
-import {catchError, firstValueFrom, type Observable, throwError} from 'rxjs'
+import {firstValueFrom} from 'rxjs'
 import type {WriteOutcome} from '../../shared/models/write-outcome'
 import {VersionedWriteService} from '../../shared/services/versioned-write.service'
-import {TitleTakenError} from '../errors/title-taken.error'
 import type {TitleTakenOutcome} from '../models/title-taken-outcome'
 
 type IdeaVersion = Pick<Idea, 'id' | 'version'>
@@ -45,16 +44,12 @@ export class IdeasService {
   ): Promise<{status: 'captured'} | TitleTakenOutcome> {
     try {
       const idea = ideaSchema.parse(
-        await firstValueFrom(
-          this.http
-            .post('/api/ideas', input)
-            .pipe(catchError(rethrowTakenTitle))
-        )
+        await firstValueFrom(this.http.post('/api/ideas', input))
       )
       this.writableIdeas.update((ideas) => [...ideas, idea])
       return {status: 'captured'}
     } catch (error) {
-      return refuseTakenTitle(error)
+      return toTitleTakenOutcome(error)
     }
   }
 
@@ -71,13 +66,11 @@ export class IdeasService {
     const body: RenameIdeaBody = {title, version}
     try {
       return await this.versionedWrite.send(
-        this.http
-          .put(`/api/ideas/${id}/title`, body)
-          .pipe(catchError(rethrowTakenTitle)),
+        this.http.put(`/api/ideas/${id}/title`, body),
         (saved) => ideaSchema.parse(saved)
       )
     } catch (error) {
-      return refuseTakenTitle(error)
+      return toTitleTakenOutcome(error)
     }
   }
 
@@ -268,18 +261,10 @@ export class IdeasService {
   }
 }
 
-function rethrowTakenTitle(error: unknown): Observable<never> {
+function toTitleTakenOutcome(error: unknown): TitleTakenOutcome {
   const taken = titleTakenSchema.safeParse(
     error instanceof HttpErrorResponse ? error.error : null
   )
-  return throwError(() =>
-    taken.success ? new TitleTakenError(taken.data.ideaId) : error
-  )
-}
-
-function refuseTakenTitle(error: unknown): TitleTakenOutcome {
-  if (error instanceof TitleTakenError) {
-    return {status: 'title-taken', ideaId: error.ideaId}
-  }
-  throw error
+  if (!taken.success) throw error
+  return {status: 'title-taken', ideaId: taken.data.ideaId}
 }
