@@ -38,6 +38,10 @@ _Avoid_: Summary, body
 An append-only addition to an Idea, such as a note, Question, answer or critique, attributed to the account that made it and, when it came over MCP, the agent that made it.
 _Avoid_: Comment, edit, log entry
 
+**Note**:
+A Contribution of free text, such as a thought, a piece of research or a critique, that a person or agent adds to an Idea; like every Contribution, it can't be edited or deleted. It is not an Idea of its own.
+_Avoid_: Comment, memo, annotation
+
 **Proposal**:
 A rewrite of an Idea's Core Statement or a Merge suggested by an agent, which takes effect only once a person approves it; a rejected Proposal stays among the Idea's Contributions.
 _Avoid_: Suggestion, draft
