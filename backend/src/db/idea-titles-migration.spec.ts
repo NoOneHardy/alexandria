@@ -3,8 +3,8 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import BetterSqlite3 from 'better-sqlite3'
 import {afterEach, beforeEach, describe, expect, it} from 'vitest'
-import {openDatabase} from '../open-database.ts'
-import {migrateUpTo} from '../testing/migrate-up-to.ts'
+import {openDatabase} from './open-database.ts'
+import {migrateUpTo} from './testing/migrate-up-to.ts'
 
 const MIGRATION_BEFORE_TITLES = '0009_idea_shelved_from'
 
