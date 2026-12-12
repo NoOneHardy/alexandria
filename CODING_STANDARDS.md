@@ -58,6 +58,7 @@ Mechanical rules live only in tool config and are not repeated here: `tsconfig` 
   | `directives/` | directives                                                 |
   | `pipes/`      | pipes                                                      |
   | `guards/`     | route guards                                               |
+  | `validators/` | form validators                                            |
   | `testing/`    | test helpers, never imported by production code or built   |
 
 - Any other folder needs the maintainer's approval first.
