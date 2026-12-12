@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto'
 import {contributionKindSchema} from '@alexandria/common/contribution-kind-schema'
 import type {Contribution} from '@alexandria/common/contribution-schema'
 import {ideaMatchesSearch} from '@alexandria/common/idea-matches-search'
+import {isMovableStage} from '@alexandria/common/is-movable-stage'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {ideaStageSchema} from '@alexandria/common/idea-stage-schema'
 import {ideaTypeSchema} from '@alexandria/common/idea-type-schema'
@@ -133,13 +134,12 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     const questions = findQuestions(row.id)
     return {
       ...row,
-      missingRequirements:
-        row.stage === null || row.stage === shelved || row.stage === graduated
-          ? []
-          : listMissingRequirements(
-              findGateStage(row.stage),
-              collectGateFacts(row, linkedProblems, questions)
-            ),
+      missingRequirements: isMovableStage(row.stage)
+        ? listMissingRequirements(
+            findGateStage(row.stage),
+            collectGateFacts(row, linkedProblems, questions)
+          )
+        : [],
       problems: linkedProblems,
       questions,
       assumptions: findAssumptions(row.id),

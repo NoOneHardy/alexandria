@@ -31,6 +31,7 @@ import {GRADUATION_LINK_MAX_LENGTH} from '@alexandria/common/graduation-link-max
 import type {Assumption} from '@alexandria/common/assumption-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {ideaStageSchema} from '@alexandria/common/idea-stage-schema'
+import {isMovableStage} from '@alexandria/common/is-movable-stage'
 import {
   type IdeaType,
   ideaTypeSchema
@@ -118,9 +119,7 @@ export class IdeaDetailComponent {
   protected readonly requirementLabels = STAGE_REQUIREMENT_LABELS
   private readonly stageIndex = computed(() => {
     const stage = this.idea()?.stage ?? null
-    return stage === null || stage === shelved || stage === graduated
-      ? null
-      : stages.indexOf(stage)
+    return isMovableStage(stage) ? stages.indexOf(stage) : null
   })
   protected readonly nextStage = computed(() => {
     const index = this.stageIndex()
