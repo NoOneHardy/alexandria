@@ -1,0 +1,92 @@
+import {expect, test} from '@playwright/test'
+import {KETTLE_PROBLEM} from './kettle-problem.ts'
+import {KETTLE_REPOSITORY_LINK} from './kettle-repository-link.ts'
+import {KETTLE_TITLE} from './kettle-title.ts'
+import {logInAndCaptureReadyIdea} from './log-in-and-capture-ready-idea.ts'
+import {randomSuffix} from './random-suffix.ts'
+import {SECOND_KETTLE_STATEMENT} from './second-kettle-statement.ts'
+
+test('a person graduates a Ready Idea with a link and copies its Hand-off Brief', async ({
+  page,
+  context
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  const run = randomSuffix()
+  const title = `${KETTLE_TITLE} ${run}`
+  await logInAndCaptureReadyIdea(page, {
+    title,
+    idea: `${SECOND_KETTLE_STATEMENT} ${run}`,
+    problem: `${KETTLE_PROBLEM} ${run}`
+  })
+  const link = page.getByRole('textbox', {
+    name: 'Link to where the work continues',
+    exact: true
+  })
+
+  await link.fill('ftp://example.com/tea-kettle')
+  await page.getByRole('button', {name: 'Graduate', exact: true}).click()
+  await expect(
+    page.getByText('Give a link that starts with http or https.', {
+      exact: true
+    })
+  ).toBeVisible()
+
+  await link.fill(KETTLE_REPOSITORY_LINK)
+  await page.getByRole('button', {name: 'Graduate', exact: true}).click()
+  await expect(
+    page.getByText('Current stage: Graduated', {exact: true})
+  ).toBeVisible()
+  await expect(
+    page.getByRole('link', {name: KETTLE_REPOSITORY_LINK, exact: true})
+  ).toHaveAttribute('href', KETTLE_REPOSITORY_LINK)
+  await expect(
+    page.getByRole('button', {name: 'Shelve', exact: true})
+  ).toBeHidden()
+  await expect(page.getByRole('button', {name: /^Move/})).toHaveCount(0)
+  await expect(
+    page.getByRole('button', {name: 'Change Idea Type', exact: true})
+  ).toBeHidden()
+
+  const brief = page.getByRole('region', {name: 'Hand-off Brief', exact: true})
+  await expect(brief.locator('pre')).toContainText(`# ${title}`)
+  await brief
+    .getByRole('button', {name: 'Copy as Markdown', exact: true})
+    .click()
+  await expect(
+    brief.getByText('The Hand-off Brief is copied as Markdown.', {exact: true})
+  ).toBeVisible()
+  const copied = await page.evaluate<string>('navigator.clipboard.readText()')
+  expect(copied).toBe(`# ${title}
+
+## Core Statement
+
+${SECOND_KETTLE_STATEMENT} ${run}
+
+## Idea Type
+
+Software
+
+## Scale
+
+Small
+
+## Problems
+
+- ${KETTLE_PROBLEM} ${run}
+
+## First Step
+
+Ask five tea drinkers how they take their tea
+
+## Graduation Link
+
+<${KETTLE_REPOSITORY_LINK}>
+`)
+
+  await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
+  await expect(
+    page
+      .getByRole('list', {name: 'Graduated', exact: true})
+      .getByRole('link', {name: title, exact: true})
+  ).toBeVisible()
+})

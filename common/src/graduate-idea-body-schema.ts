@@ -6,3 +6,5 @@ export const graduateIdeaBodySchema = z.object({
   link: graduationLinkSchema,
   version: versionSchema
 })
+
+export type GraduateIdeaBody = z.infer<typeof graduateIdeaBodySchema>

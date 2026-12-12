@@ -8,6 +8,7 @@ import type {SetAssumptionState} from '@alexandria/common/set-assumption-state-s
 import type {AnswerQuestionBody} from '@alexandria/common/answer-question-body-schema'
 import type {CaptureIdea} from '@alexandria/common/capture-idea-schema'
 import type {EditQuestionBody} from '@alexandria/common/edit-question-body-schema'
+import type {GraduateIdeaBody} from '@alexandria/common/graduate-idea-body-schema'
 import {type Idea, ideaSchema} from '@alexandria/common/idea-schema'
 import type {IdeaType} from '@alexandria/common/idea-type-schema'
 import type {LifecycleStage} from '@alexandria/common/lifecycle-stage-schema'
@@ -112,6 +113,17 @@ export class IdeasService {
     const body: VersionBody = {version}
     return this.versionedWrite.send(
       this.http.post(`/api/ideas/${id}/shelve`, body),
+      (saved) => ideaSchema.parse(saved)
+    )
+  }
+
+  graduate(
+    {id, version}: IdeaVersion,
+    link: string
+  ): Promise<WriteOutcome<Idea>> {
+    const body: GraduateIdeaBody = {link, version}
+    return this.versionedWrite.send(
+      this.http.post(`/api/ideas/${id}/graduate`, body),
       (saved) => ideaSchema.parse(saved)
     )
   }

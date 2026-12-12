@@ -6,6 +6,8 @@ import {KETTLE_PROBLEM} from './kettle-problem.ts'
 import {KETTLE_QUESTION} from './kettle-question.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {captureIdea} from './capture-idea.ts'
+import {KETTLE_REPOSITORY_LINK} from './kettle-repository-link.ts'
+import {logInAndCaptureReadyIdea} from './log-in-and-capture-ready-idea.ts'
 import {logInThroughFake} from './log-in.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
@@ -161,6 +163,28 @@ for (const scheme of ['dark', 'light'] as const) {
       await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
       await expect(
         page.getByRole('list', {name: 'Shelved', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('a Graduated Idea with its Hand-off Brief passes the accessibility scan', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      await logInAndCaptureReadyIdea(page, {
+        title: `${KETTLE_TITLE} ${run}`,
+        idea: `${KETTLE_STATEMENT} ${run}`,
+        problem: `${KETTLE_PROBLEM} ${run}`
+      })
+      await page
+        .getByRole('textbox', {
+          name: 'Link to where the work continues',
+          exact: true
+        })
+        .fill(KETTLE_REPOSITORY_LINK)
+      await page.getByRole('button', {name: 'Graduate', exact: true}).click()
+      await expect(
+        page.getByRole('region', {name: 'Hand-off Brief', exact: true})
       ).toBeVisible()
       await expectNoAxeViolations(page)
     })

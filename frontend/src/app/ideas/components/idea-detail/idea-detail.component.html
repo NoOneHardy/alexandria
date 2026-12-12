@@ -47,28 +47,32 @@
     <section aria-labelledby="idea-type-heading" class="alx-surface">
       <h2 id="idea-type-heading">Idea Type</h2>
       <p>Idea Type: {{ ideaTypeLabels[idea.ideaType] }}</p>
-      <form
-        [formGroup]="ideaTypeForm"
-        class="inline"
-        (ngSubmit)="setIdeaType(idea)"
-      >
-        <mat-form-field>
-          <mat-label>Idea Type</mat-label>
-          <mat-select formControlName="ideaType">
-            @for (ideaType of ideaTypes; track ideaType) {
-              <mat-option [value]="ideaType">{{
-                ideaTypeLabels[ideaType]
-              }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <button matButton="filled" type="submit">Change Idea Type</button>
-      </form>
-      <p>
-        Retyped to Other, an Idea leaves the Lifecycle and loses its stage; its
-        Scale, First Step, Problems, Questions and Assumptions stay. Retyped
-        from Other, it enters the Lifecycle as a Spark.
-      </p>
+      @if (idea.stage === graduated) {
+        <p>A Graduated Idea keeps its Idea Type.</p>
+      } @else {
+        <form
+          [formGroup]="ideaTypeForm"
+          class="inline"
+          (ngSubmit)="setIdeaType(idea)"
+        >
+          <mat-form-field>
+            <mat-label>Idea Type</mat-label>
+            <mat-select formControlName="ideaType">
+              @for (ideaType of ideaTypes; track ideaType) {
+                <mat-option [value]="ideaType">{{
+                  ideaTypeLabels[ideaType]
+                }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <button matButton="filled" type="submit">Change Idea Type</button>
+        </form>
+        <p>
+          Retyped to Other, an Idea leaves the Lifecycle and loses its stage;
+          its Scale, First Step, Problems, Questions and Assumptions stay.
+          Retyped from Other, it enters the Lifecycle as a Spark.
+        </p>
+      }
     </section>
 
     @if (idea.stage !== null) {
@@ -92,6 +96,28 @@
               <li>{{ requirementLabels[requirement] }}</li>
             }
           </ul>
+        } @else if (nextStage() === graduated) {
+          <form
+            [formGroup]="graduateForm"
+            class="inline"
+            (ngSubmit)="graduate(idea)"
+          >
+            <mat-form-field>
+              <mat-label>Link to where the work continues</mat-label>
+              <input matInput type="url" formControlName="link" />
+              @if (graduateForm.controls.link.hasError('required')) {
+                <mat-error
+                  >Give the link to where the work continues.</mat-error
+                >
+              }
+              @if (graduateForm.controls.link.hasError('graduationLink')) {
+                <mat-error
+                  >Give a link that starts with http or https.</mat-error
+                >
+              }
+            </mat-form-field>
+            <button matButton="filled" type="submit">Graduate</button>
+          </form>
         } @else if (nextStage(); as next) {
           <button matButton="filled" type="button" (click)="moveTo(idea, next)">
             Move to {{ next | stageLabel }}
@@ -106,11 +132,46 @@
             Move back to {{ stage | stageLabel }}
           </button>
         }
-        @if (idea.stage !== shelved) {
+        @if (idea.stage === graduated) {
+          <p>
+            The work continues at
+            <a [href]="idea.graduationLink">{{ idea.graduationLink }}</a>.
+          </p>
+        } @else if (idea.stage !== shelved) {
           <button matButton="outlined" type="button" (click)="shelve(idea)">
             Shelve
           </button>
         }
+      </section>
+    }
+
+    @if (idea.handOffBrief; as handOffBrief) {
+      <section aria-labelledby="brief-heading" class="alx-surface brief">
+        <h2 id="brief-heading">Hand-off Brief</h2>
+        <p>
+          Written when the Idea Graduated. Later changes to the Idea leave it as
+          it is.
+        </p>
+        <pre tabindex="0" aria-labelledby="brief-heading">{{
+          handOffBrief
+        }}</pre>
+        <button
+          matButton="filled"
+          type="button"
+          (click)="copyHandOffBrief(handOffBrief)"
+        >
+          Copy as Markdown
+        </button>
+        <p role="status">
+          @switch (briefCopyOutcome()) {
+            @case ('copied') {
+              The Hand-off Brief is copied as Markdown.
+            }
+            @case ('failed') {
+              The Hand-off Brief could not be copied. Select its text instead.
+            }
+          }
+        </p>
       </section>
     }
 
