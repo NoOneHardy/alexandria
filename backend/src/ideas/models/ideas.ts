@@ -9,6 +9,7 @@ import type {GraduateIdea} from '@alexandria/common/graduate-idea-schema'
 import type {IdeaAndProblem} from '@alexandria/common/idea-and-problem-schema'
 import type {IdeaAndQuestion} from '@alexandria/common/idea-and-question-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
+import type {ListIdeasQuery} from '@alexandria/common/list-ideas-query-schema'
 import type {MoveStage} from '@alexandria/common/move-stage-schema'
 import type {RenameIdea} from '@alexandria/common/rename-idea-schema'
 import type {ReviveIdea} from '@alexandria/common/revive-idea-schema'
@@ -19,12 +20,11 @@ import type {SetScale} from '@alexandria/common/set-scale-schema'
 import type {ShelveIdea} from '@alexandria/common/shelve-idea-schema'
 import type {SetQuestionBlocking} from '@alexandria/common/set-question-blocking-schema'
 import type {Actor} from '../../shared/models/actor.ts'
-import type {IdeaFilter} from './idea-filter.ts'
 
 export interface Ideas {
   /** @throws UnknownProblemIdsError, TitleTakenError */
   capture(actor: Actor, input: CaptureIdea): Idea
-  list(filter?: IdeaFilter): Idea[]
+  list(query?: ListIdeasQuery): Idea[]
   /** @throws IdeaNotFoundError */
   get(ideaId: string): Idea
   /** @throws IdeaNotFoundError, IdeaVersionConflictError, TitleTakenError */
