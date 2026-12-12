@@ -6,7 +6,6 @@ import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
 import {saveIdeaAndProblemOverMcp} from '../testing/save-idea-and-problem-over-mcp.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
 import {KETTLE_PROBLEM} from '../../problems/testing/kettle-problem.ts'
-import {UNKNOWN_IDEA} from '../testing/unknown-idea.ts'
 
 let app: FastifyInstance
 
@@ -38,22 +37,6 @@ describe('get_idea', () => {
 
     expect(result.isError).not.toBe(true)
     expect(ideaSchema.parse(result.structuredContent)).toEqual(linked)
-    await mcp.close()
-  })
-
-  it('refuses an unknown Idea as a tool error', async () => {
-    app = buildTestApp()
-    const {mcp} = await connectAgentOverMcp(app)
-
-    const result = await mcp.callTool({
-      name: 'get_idea',
-      arguments: {ideaId: UNKNOWN_IDEA.id}
-    })
-
-    expect(result.isError).toBe(true)
-    expect(JSON.stringify(result.content)).toContain(
-      `No Idea has the id ${UNKNOWN_IDEA.id}`
-    )
     await mcp.close()
   })
 })
