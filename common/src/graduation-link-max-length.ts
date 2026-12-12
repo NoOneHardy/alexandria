@@ -1,0 +1,1 @@
+export const GRADUATION_LINK_MAX_LENGTH = 2000

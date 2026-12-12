@@ -2,6 +2,7 @@ import * as z from 'zod'
 import {assumptionSchema} from './assumption-schema.ts'
 import {contributionSchema} from './contribution-schema.ts'
 import {firstStepSchema} from './first-step-schema.ts'
+import {graduationLinkSchema} from './graduation-link-schema.ts'
 import {ideaTypeSchema} from './idea-type-schema.ts'
 import {ideaStageSchema} from './idea-stage-schema.ts'
 import {lifecycleStageSchema} from './lifecycle-stage-schema.ts'
@@ -20,6 +21,8 @@ export const ideaSchema = z.object({
   shelvedFrom: lifecycleStageSchema.nullable(),
   scale: scaleSchema.nullable(),
   firstStep: firstStepSchema.nullable(),
+  graduationLink: graduationLinkSchema.nullable(),
+  handOffBrief: z.string().nullable(),
   missingRequirements: z.array(stageRequirementSchema),
   version: z.number().int(),
   problems: z.array(problemSchema.pick({id: true, statement: true})),

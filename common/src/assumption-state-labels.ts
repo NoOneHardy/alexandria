@@ -1,4 +1,4 @@
-import type {AssumptionState} from '@alexandria/common/assumption-state-schema'
+import type {AssumptionState} from './assumption-state-schema.ts'
 
 export const ASSUMPTION_STATE_LABELS: Record<AssumptionState, string> = {
   untested: 'Untested',

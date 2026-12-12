@@ -7,6 +7,7 @@ import {
   editAssumptionTool,
   editQuestionTool,
   getIdeaTool,
+  graduateTool,
   type Ideas,
   linkProblemTool,
   listIdeasTool,
@@ -45,6 +46,7 @@ export function buildMcpServer(
   moveStageTool(server, actor, ideas)
   shelveTool(server, actor, ideas)
   reviveTool(server, actor, ideas)
+  graduateTool(server, actor, ideas)
   setIdeaTypeTool(server, actor, ideas)
   setScaleTool(server, actor, ideas)
   setFirstStepTool(server, actor, ideas)

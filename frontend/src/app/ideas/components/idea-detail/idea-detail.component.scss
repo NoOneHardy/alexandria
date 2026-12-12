@@ -67,3 +67,17 @@
   min-height: 48px;
   border-bottom: 1px solid var(--mat-sys-outline-variant);
 }
+
+.brief {
+  grid-column: 1 / -1;
+
+  pre {
+    overflow-x: auto;
+    margin-block: 12px;
+    padding: 12px;
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: var(--mat-sys-corner-small);
+    font-family: var(--alx-font-mono);
+    white-space: pre-wrap;
+  }
+}

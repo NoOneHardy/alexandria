@@ -14,7 +14,7 @@ export function shelveTool(
     {
       title: 'Shelve an Idea',
       description:
-        'Park an Idea deliberately: its stage becomes shelved and shelvedFrom remembers the stage it left, so revive_idea can return it there. Nothing about the Idea is lost. Shelve instead of abandoning an Idea, and only when the person wants it parked. Other-type Ideas have no stage and cannot be Shelved. Pass the version of the Idea you last read; if the Idea changed since, the change is refused and you should read it again.',
+        'Park an Idea deliberately: its stage becomes shelved and shelvedFrom remembers the stage it left, so revive_idea can return it there. Nothing about the Idea is lost. Shelve instead of abandoning an Idea, and only when the person wants it parked. Other-type Ideas have no stage and Graduated Ideas are final, so neither can be Shelved. Pass the version of the Idea you last read; if the Idea changed since, the change is refused and you should read it again.',
       inputSchema: shelveIdeaSchema,
       outputSchema: ideaSchema
     },

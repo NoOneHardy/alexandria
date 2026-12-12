@@ -12,6 +12,7 @@ import {buildContribution} from './testing/build-contribution.ts'
 import {addQuestionOverHttp} from './testing/add-question-over-http.ts'
 import {answerQuestionOverHttp} from './testing/answer-question-over-http.ts'
 import {captureIdeaOverHttp} from './testing/capture-idea-over-http.ts'
+import {captureReadyIdeaOverHttp} from './testing/capture-ready-idea-over-http.ts'
 import {clearFirstStepOverHttp} from './testing/clear-first-step-over-http.ts'
 import {moveStageOverHttp} from './testing/move-stage-over-http.ts'
 import {readIdeaOverHttp} from './testing/read-idea-over-http.ts'
@@ -121,11 +122,6 @@ async function setKettleFirstStep(idea: Idea): Promise<Idea> {
 async function captureShapedIdea(): Promise<Idea> {
   const small = await captureSmallExploredIdea()
   return ideaSchema.parse((await moveStage(small, 'shaped')).json())
-}
-
-async function captureReadyIdea(): Promise<Idea> {
-  const stepped = await setKettleFirstStep(await captureShapedIdea())
-  return ideaSchema.parse((await moveStage(stepped, 'ready')).json())
 }
 
 async function askBlockingQuestion(idea: Idea): Promise<Idea> {
@@ -304,7 +300,7 @@ describe('moving to Ready', () => {
   )
 
   it('moves a Ready Idea back to Explored', async () => {
-    const ready = await captureReadyIdea()
+    const ready = await captureReadyIdeaOverHttp(app, cookies)
 
     const response = await moveStage(ready, 'explored')
 
@@ -313,7 +309,7 @@ describe('moving to Ready', () => {
   })
 
   it('keeps a Ready Idea that loses its Problem at Ready and lists the Problem as missing', async () => {
-    const ready = await captureReadyIdea()
+    const ready = await captureReadyIdeaOverHttp(app, cookies)
 
     const unlinked = await unlinkEveryProblem(ready)
 
@@ -324,7 +320,7 @@ describe('moving to Ready', () => {
   })
 
   it('keeps a Ready Idea whose First Step is cleared at Ready and lists the First Step as missing', async () => {
-    const ready = await captureReadyIdea()
+    const ready = await captureReadyIdeaOverHttp(app, cookies)
 
     const response = await clearFirstStepOverHttp(app, cookies, ready)
 
@@ -496,7 +492,7 @@ describe('POST /api/ideas/:ideaId/shelve', () => {
   it.each([
     ['explored', captureExploredIdea],
     ['shaped', captureShapedIdea],
-    ['ready', captureReadyIdea]
+    ['ready', () => captureReadyIdeaOverHttp(app, cookies)]
   ])(
     'shelves an Idea at %s, remembers that stage and lists nothing missing',
     async (stage, captureIdea) => {
@@ -588,7 +584,7 @@ describe('POST /api/ideas/:ideaId/revive', () => {
   )
 
   it('revives a Ready Idea that lost its Problem and First Step while Shelved, without checking requirements', async () => {
-    const shelved = await shelve(await captureReadyIdea())
+    const shelved = await shelve(await captureReadyIdeaOverHttp(app, cookies))
     const unlinked = await unlinkEveryProblem(shelved)
     const cleared = ideaSchema.parse(
       (await clearFirstStepOverHttp(app, cookies, unlinked)).json()

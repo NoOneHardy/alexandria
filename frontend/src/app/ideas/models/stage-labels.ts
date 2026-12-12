@@ -5,5 +5,6 @@ export const STAGE_LABELS: Record<IdeaStage, string> = {
   explored: 'Explored',
   shaped: 'Shaped',
   ready: 'Ready',
+  graduated: 'Graduated',
   shelved: 'Shelved'
 }

@@ -22,6 +22,8 @@ const SAVED_IDEA = {
   shelvedFrom: null,
   scale: null,
   firstStep: null,
+  graduationLink: null,
+  handOffBrief: null,
   missingRequirements: ['problem'],
   version: 1,
   problems: [],
@@ -210,6 +212,32 @@ describe('IdeasService', () => {
     flushResponse(request, shelved)
 
     expect(await shelving).toEqual({status: 'saved', value: shelved})
+  })
+
+  it('graduates the version of the Idea it read with its link', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const graduating = ideas.graduate(
+      {id: 'idea-1', version: 6},
+      'https://github.com/example/tea-kettle'
+    )
+    const request = TestBed.inject(HttpTestingController).expectOne({
+      method: 'POST',
+      url: '/api/ideas/idea-1/graduate'
+    })
+    expect(request.request.body).toEqual({
+      link: 'https://github.com/example/tea-kettle',
+      version: 6
+    })
+    const graduated = {
+      ...SAVED_IDEA,
+      stage: 'graduated',
+      graduationLink: 'https://github.com/example/tea-kettle',
+      handOffBrief: '# Tea-minded kettle\n',
+      version: 7
+    }
+    flushResponse(request, graduated)
+
+    expect(await graduating).toEqual({status: 'saved', value: graduated})
   })
 
   it('revives the version of the Idea it read', async () => {

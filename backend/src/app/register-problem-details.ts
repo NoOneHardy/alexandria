@@ -6,6 +6,7 @@ import type {FastifyInstance} from 'fastify'
 import {ZodError} from 'zod'
 import {
   AssumptionNotFoundError,
+  IdeaGraduatedError,
   IdeaNotFoundError,
   IdeaOutsideLifecycleError,
   IdeaShelvedError,
@@ -74,6 +75,9 @@ function mapErrorToProblem(
   }
   if (error instanceof IdeaShelvedError) {
     return createProblem(409, 'Idea shelved', error.message)
+  }
+  if (error instanceof IdeaGraduatedError) {
+    return createProblem(409, 'Idea graduated', error.message)
   }
   if (error instanceof StageSkippedError) {
     return createProblem(409, 'Stage skipped', error.message)

@@ -1,0 +1,488 @@
+import {accountSchema} from '@alexandria/common/account-schema'
+import {GRADUATION_LINK_MAX_LENGTH} from '@alexandria/common/graduation-link-max-length'
+import {problemDetailsSchema} from '@alexandria/common/problem-details-schema'
+import {stageMoveRefusedSchema} from '@alexandria/common/stage-move-refused-schema'
+import {type Idea, ideaSchema} from '@alexandria/common/idea-schema'
+import type {FastifyInstance, LightMyRequestResponse} from 'fastify'
+import {afterEach, beforeEach, describe, expect, it} from 'vitest'
+import {buildTestApp} from '../app/testing/build-test-app.ts'
+import {logInThroughFake} from '../auth/testing/log-in-through-fake.ts'
+import {readSessionCookie} from '../auth/testing/read-session-cookie.ts'
+import {addAssumptionOverHttp} from './testing/add-assumption-over-http.ts'
+import {addQuestionOverHttp} from './testing/add-question-over-http.ts'
+import {answerQuestionOverHttp} from './testing/answer-question-over-http.ts'
+import {buildContribution} from './testing/build-contribution.ts'
+import {captureIdeaOverHttp} from './testing/capture-idea-over-http.ts'
+import {clearFirstStepOverHttp} from './testing/clear-first-step-over-http.ts'
+import {captureReadyIdeaOverHttp} from './testing/capture-ready-idea-over-http.ts'
+import {graduateIdeaOverHttp} from './testing/graduate-idea-over-http.ts'
+import {KETTLE_ANSWER} from './testing/kettle-answer.ts'
+import {KETTLE_ASSUMPTION} from './testing/kettle-assumption.ts'
+import {KETTLE_QUESTION} from './testing/kettle-question.ts'
+import {KETTLE_REFUTING_NOTE} from './testing/kettle-refuting-note.ts'
+import {KETTLE_REPOSITORY_LINK} from './testing/kettle-repository-link.ts'
+import {KETTLE_STATEMENT} from './testing/kettle-statement.ts'
+import {KETTLE_TITLE} from './testing/kettle-title.ts'
+import {moveStageOverHttp} from './testing/move-stage-over-http.ts'
+import {readIdeaOverHttp} from './testing/read-idea-over-http.ts'
+import {renameIdeaOverHttp} from './testing/rename-idea-over-http.ts'
+import {RENAMED_KETTLE_TITLE} from './testing/renamed-kettle-title.ts'
+import {REWRITTEN_KETTLE_FIRST_STEP} from './testing/rewritten-kettle-first-step.ts'
+import {setFirstStepOverHttp} from './testing/set-first-step-over-http.ts'
+import {setIdeaTypeOverHttp} from './testing/set-idea-type-over-http.ts'
+import {shelveIdeaOverHttp} from './testing/shelve-idea-over-http.ts'
+import {UNKNOWN_IDEA} from './testing/unknown-idea.ts'
+import {REWORDED_KETTLE_ASSUMPTION} from './testing/reworded-kettle-assumption.ts'
+import {SECOND_KETTLE_QUESTION} from './testing/second-kettle-question.ts'
+
+let app: FastifyInstance
+let cookies: Record<string, string>
+
+beforeEach(async () => {
+  app = buildTestApp({ALLOWED_GITHUB_IDS: '1'})
+  cookies = readSessionCookie(
+    await logInThroughFake(app, {id: '1', name: 'Ada Lovelace'})
+  )
+})
+
+afterEach(async () => {
+  await app.close()
+})
+
+async function sendIdeaWrite(
+  write: (idea: Idea) => Promise<LightMyRequestResponse>,
+  idea: Idea
+): Promise<Idea> {
+  return ideaSchema.parse((await write(idea)).json())
+}
+
+async function graduate(idea: Idea): Promise<Idea> {
+  return sendIdeaWrite(
+    (current) =>
+      graduateIdeaOverHttp(app, cookies, current, KETTLE_REPOSITORY_LINK),
+    idea
+  )
+}
+
+async function captureFullyWorkedReadyIdea(): Promise<Idea> {
+  let idea = await captureReadyIdeaOverHttp(app, cookies, KETTLE_TITLE)
+  idea = await sendIdeaWrite(
+    (current) =>
+      addQuestionOverHttp(app, cookies, current, {text: KETTLE_QUESTION}),
+    idea
+  )
+  const questionId = idea.questions[0]?.id ?? ''
+  idea = await sendIdeaWrite(
+    (current) =>
+      answerQuestionOverHttp(app, cookies, current, {
+        questionId,
+        answer: KETTLE_ANSWER
+      }),
+    idea
+  )
+  idea = await sendIdeaWrite(
+    (current) =>
+      addQuestionOverHttp(app, cookies, current, {
+        text: SECOND_KETTLE_QUESTION
+      }),
+    idea
+  )
+  idea = await sendIdeaWrite(
+    (current) =>
+      addAssumptionOverHttp(app, cookies, current, KETTLE_ASSUMPTION),
+    idea
+  )
+  const assumptionId = idea.assumptions[0]?.id ?? ''
+  idea = await sendIdeaWrite(
+    (current) =>
+      app.inject({
+        method: 'PUT',
+        url: `/api/ideas/${current.id}/assumptions/${assumptionId}/state`,
+        cookies,
+        payload: {
+          state: 'refuted',
+          note: KETTLE_REFUTING_NOTE,
+          version: current.version
+        }
+      }),
+    idea
+  )
+  return sendIdeaWrite(
+    (current) =>
+      addAssumptionOverHttp(app, cookies, current, REWORDED_KETTLE_ASSUMPTION),
+    idea
+  )
+}
+
+describe('the Hand-off Brief', () => {
+  it('holds every section in order, with only the answered Questions', async () => {
+    const ready = await captureFullyWorkedReadyIdea()
+
+    const graduated = ideaSchema.parse(
+      (
+        await graduateIdeaOverHttp(app, cookies, ready, KETTLE_REPOSITORY_LINK)
+      ).json()
+    )
+
+    expect(graduated.handOffBrief).toBe(`# Tea-minded kettle
+
+## Core Statement
+
+A kettle that remembers how each person takes tea
+
+## Idea Type
+
+Software
+
+## Scale
+
+Small
+
+## Problems
+
+- Tea goes cold before anyone drinks it
+
+## Answered Questions
+
+### Who shares a kettle?
+
+Everyone in a shared flat
+
+## Assumptions
+
+- People tell the kettle how they take tea (Refuted): Nobody in the flat wanted to tell a kettle anything
+- The kettle can learn how each person takes tea (Untested)
+
+## First Step
+
+Ask five tea drinkers how they take their tea
+
+## Graduation Link
+
+<https://github.com/example/tea-kettle>
+`)
+  })
+
+  it('leaves out the sections the Idea has nothing for', async () => {
+    const ready = await captureReadyIdeaOverHttp(app, cookies, KETTLE_TITLE)
+
+    const graduated = await graduate(ready)
+
+    expect(graduated.handOffBrief).toBe(`# Tea-minded kettle
+
+## Core Statement
+
+A kettle that remembers how each person takes tea
+
+## Idea Type
+
+Software
+
+## Scale
+
+Small
+
+## Problems
+
+- Tea goes cold before anyone drinks it
+
+## First Step
+
+Ask five tea drinkers how they take their tea
+
+## Graduation Link
+
+<https://github.com/example/tea-kettle>
+`)
+  })
+
+  it('is the same for two Ideas built the same way', async () => {
+    const first = await graduate(await captureFullyWorkedReadyIdea())
+    await renameIdeaOverHttp(app, cookies, first, RENAMED_KETTLE_TITLE)
+
+    const second = await graduate(await captureFullyWorkedReadyIdea())
+
+    expect(second.handOffBrief).toBe(first.handOffBrief)
+  })
+
+  it('stays as it was at Graduation after the Idea is edited', async () => {
+    const graduated = await graduate(await captureFullyWorkedReadyIdea())
+
+    let edited = await sendIdeaWrite(
+      (current) =>
+        renameIdeaOverHttp(app, cookies, current, RENAMED_KETTLE_TITLE),
+      graduated
+    )
+    edited = await sendIdeaWrite(
+      (current) =>
+        setFirstStepOverHttp(
+          app,
+          cookies,
+          current,
+          REWRITTEN_KETTLE_FIRST_STEP
+        ),
+      edited
+    )
+    edited = await sendIdeaWrite(
+      (current) =>
+        addQuestionOverHttp(app, cookies, current, {
+          text: SECOND_KETTLE_QUESTION
+        }),
+      edited
+    )
+
+    expect(edited).toMatchObject({
+      title: RENAMED_KETTLE_TITLE,
+      firstStep: REWRITTEN_KETTLE_FIRST_STEP,
+      stage: 'graduated',
+      handOffBrief: graduated.handOffBrief
+    })
+  })
+})
+
+describe('a Graduated Idea', () => {
+  it.each([
+    [
+      'a stage move',
+      (idea: Idea) => moveStageOverHttp(app, cookies, idea, 'ready')
+    ],
+    ['Shelving', (idea: Idea) => shelveIdeaOverHttp(app, cookies, idea)],
+    [
+      'retyping',
+      (idea: Idea) => setIdeaTypeOverHttp(app, cookies, idea, 'business')
+    ],
+    [
+      'retyping to Other',
+      (idea: Idea) => setIdeaTypeOverHttp(app, cookies, idea, 'other')
+    ],
+    [
+      'a second Graduation',
+      (idea: Idea) =>
+        graduateIdeaOverHttp(app, cookies, idea, 'https://example.com/other')
+    ]
+  ])('refuses %s and changes nothing', async (_, change) => {
+    const graduated = await graduate(
+      await captureReadyIdeaOverHttp(app, cookies)
+    )
+
+    const response = await change(graduated)
+
+    expect(response.statusCode).toBe(409)
+    expect(problemDetailsSchema.parse(response.json())).toMatchObject({
+      title: 'Idea graduated'
+    })
+    expect(await readIdeaOverHttp(app, cookies, graduated.id)).toEqual(
+      graduated
+    )
+  })
+
+  it('stays Graduated with nothing missing when it loses its First Step', async () => {
+    const graduated = await graduate(
+      await captureReadyIdeaOverHttp(app, cookies)
+    )
+
+    const response = await clearFirstStepOverHttp(app, cookies, graduated)
+
+    expect(ideaSchema.parse(response.json())).toMatchObject({
+      stage: 'graduated',
+      firstStep: null,
+      missingRequirements: []
+    })
+  })
+})
+
+describe('POST /api/ideas/:ideaId/graduate', () => {
+  it('graduates a Ready Idea with its link and records it for the Account', async () => {
+    const me = accountSchema.parse(
+      (await app.inject({method: 'GET', url: '/api/me', cookies})).json()
+    )
+    const ready = await captureReadyIdeaOverHttp(app, cookies)
+
+    const response = await graduateIdeaOverHttp(
+      app,
+      cookies,
+      ready,
+      KETTLE_REPOSITORY_LINK
+    )
+
+    expect(response.statusCode).toBe(200)
+    const graduated = ideaSchema.parse(response.json())
+    expect(graduated).toMatchObject({
+      stage: 'graduated',
+      graduationLink: KETTLE_REPOSITORY_LINK,
+      missingRequirements: [],
+      version: ready.version + 1
+    })
+    expect(graduated.contributions.at(-1)).toEqual(
+      buildContribution({
+        kind: 'graduated',
+        body: KETTLE_REPOSITORY_LINK,
+        accountId: me.id
+      })
+    )
+  })
+
+  it.each([
+    ['without a link', undefined],
+    ['with an empty link', ''],
+    ['with text that is not a link', 'the kettle repository'],
+    ['with an ftp link', 'ftp://example.com/tea-kettle'],
+    ['with a mailto link', 'mailto:tea@example.com'],
+    ['with a javascript link', 'javascript:alert(1)']
+  ])('refuses Graduation %s and changes nothing', async (_, link) => {
+    const ready = await captureReadyIdeaOverHttp(app, cookies)
+
+    const response = await graduateIdeaOverHttp(app, cookies, ready, link)
+
+    expect(response.statusCode).toBe(400)
+    expect(await readIdeaOverHttp(app, cookies, ready.id)).toEqual(ready)
+  })
+
+  it(`refuses a link longer than ${String(GRADUATION_LINK_MAX_LENGTH)} characters and accepts one of exactly that length`, async () => {
+    const ready = await captureReadyIdeaOverHttp(app, cookies)
+    const linkOfLength = (length: number) =>
+      KETTLE_REPOSITORY_LINK.padEnd(length, 'x')
+
+    const tooLong = await graduateIdeaOverHttp(
+      app,
+      cookies,
+      ready,
+      linkOfLength(GRADUATION_LINK_MAX_LENGTH + 1)
+    )
+    const longest = await graduateIdeaOverHttp(
+      app,
+      cookies,
+      ready,
+      linkOfLength(GRADUATION_LINK_MAX_LENGTH)
+    )
+
+    expect(tooLong.statusCode).toBe(400)
+    expect(longest.statusCode).toBe(200)
+  })
+
+  it('accepts a plain http link', async () => {
+    const ready = await captureReadyIdeaOverHttp(app, cookies)
+
+    const response = await graduateIdeaOverHttp(
+      app,
+      cookies,
+      ready,
+      'http://tea.example.com/kettle'
+    )
+
+    expect(response.statusCode).toBe(200)
+  })
+
+  it('refuses a Spark, which has to pass every stage first', async () => {
+    const spark = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
+
+    const response = await graduateIdeaOverHttp(
+      app,
+      cookies,
+      spark,
+      KETTLE_REPOSITORY_LINK
+    )
+
+    expect(response.statusCode).toBe(409)
+    expect(problemDetailsSchema.parse(response.json())).toMatchObject({
+      title: 'Stage skipped'
+    })
+    expect(await readIdeaOverHttp(app, cookies, spark.id)).toEqual(spark)
+  })
+
+  it('refuses a Ready Idea that lost its First Step and lists it', async () => {
+    const ready = await captureReadyIdeaOverHttp(app, cookies)
+    const cleared = ideaSchema.parse(
+      (await clearFirstStepOverHttp(app, cookies, ready)).json()
+    )
+
+    const response = await graduateIdeaOverHttp(
+      app,
+      cookies,
+      cleared,
+      KETTLE_REPOSITORY_LINK
+    )
+
+    expect(response.statusCode).toBe(409)
+    expect(stageMoveRefusedSchema.parse(response.json())).toMatchObject({
+      missingRequirements: ['first-step']
+    })
+  })
+
+  it('refuses a Shelved Idea', async () => {
+    const ready = await captureReadyIdeaOverHttp(app, cookies)
+    const shelved = ideaSchema.parse(
+      (await shelveIdeaOverHttp(app, cookies, ready)).json()
+    )
+
+    const response = await graduateIdeaOverHttp(
+      app,
+      cookies,
+      shelved,
+      KETTLE_REPOSITORY_LINK
+    )
+
+    expect(response.statusCode).toBe(409)
+    expect(problemDetailsSchema.parse(response.json())).toMatchObject({
+      title: 'Idea shelved'
+    })
+  })
+
+  it('refuses an Other Idea', async () => {
+    const other = await captureIdeaOverHttp(
+      app,
+      cookies,
+      'A stray thought about rain',
+      undefined,
+      'other'
+    )
+
+    const response = await graduateIdeaOverHttp(
+      app,
+      cookies,
+      other,
+      KETTLE_REPOSITORY_LINK
+    )
+
+    expect(response.statusCode).toBe(409)
+    expect(problemDetailsSchema.parse(response.json())).toMatchObject({
+      title: 'Idea outside the Lifecycle'
+    })
+  })
+
+  it('refuses Graduation from a version that is no longer current', async () => {
+    const ready = await captureReadyIdeaOverHttp(app, cookies)
+
+    const response = await graduateIdeaOverHttp(
+      app,
+      cookies,
+      {id: ready.id, version: ready.version - 1},
+      KETTLE_REPOSITORY_LINK
+    )
+
+    expect(response.statusCode).toBe(409)
+    expect(await readIdeaOverHttp(app, cookies, ready.id)).toEqual(ready)
+  })
+
+  it('refuses an unknown Idea as not found', async () => {
+    const response = await graduateIdeaOverHttp(
+      app,
+      cookies,
+      UNKNOWN_IDEA,
+      KETTLE_REPOSITORY_LINK
+    )
+
+    expect(response.statusCode).toBe(404)
+  })
+})
+
+describe('PUT /api/ideas/:ideaId/stage', () => {
+  it('refuses a move to Graduated, which needs a link', async () => {
+    const ready = await captureReadyIdeaOverHttp(app, cookies)
+
+    const response = await moveStageOverHttp(app, cookies, ready, 'graduated')
+
+    expect(response.statusCode).toBe(400)
+    expect(await readIdeaOverHttp(app, cookies, ready.id)).toEqual(ready)
+  })
+})

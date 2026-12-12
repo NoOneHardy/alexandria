@@ -14,6 +14,7 @@ import {
   ReactiveFormsModule,
   Validators
 } from '@angular/forms'
+import {Clipboard} from '@angular/cdk/clipboard'
 import {MatButton, MatIconButton} from '@angular/material/button'
 import {
   MatError,
@@ -26,9 +27,11 @@ import {MatInput} from '@angular/material/input'
 import {MatOption, MatSelect} from '@angular/material/select'
 import {RouterLink} from '@angular/router'
 import {FIRST_STEP_MAX_LENGTH} from '@alexandria/common/first-step-max-length'
+import {GRADUATION_LINK_MAX_LENGTH} from '@alexandria/common/graduation-link-max-length'
 import type {Assumption} from '@alexandria/common/assumption-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {ideaStageSchema} from '@alexandria/common/idea-stage-schema'
+import {isMovableStage} from '@alexandria/common/is-movable-stage'
 import {
   type IdeaType,
   ideaTypeSchema
@@ -43,13 +46,14 @@ import {type Scale, scaleSchema} from '@alexandria/common/scale-schema'
 import type {SetAssumptionState} from '@alexandria/common/set-assumption-state-schema'
 import type {WriteOutcome} from '../../../shared/models/write-outcome'
 import {ProblemsService} from '../../../shared/services/problems.service'
-import {IDEA_TYPE_LABELS} from '../../models/idea-type-labels'
-import {SCALE_LABELS} from '../../models/scale-labels'
+import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
+import {SCALE_LABELS} from '@alexandria/common/scale-labels'
 import {STAGE_REQUIREMENT_LABELS} from '../../models/stage-requirement-labels'
 import {HasRefutedAssumptionPipe} from '../../pipes/has-refuted-assumption.pipe'
 import {StageLabelPipe} from '../../pipes/stage-label.pipe'
 import type {TitleTakenOutcome} from '../../models/title-taken-outcome'
 import {IdeasService} from '../../services/ideas.service'
+import {GRADUATION_LINK_VALIDATORS} from '../../validators/graduation-link-validators'
 import {TITLE_VALIDATORS} from '../../validators/title-validators'
 import {IdeaAssumptionsComponent} from '../idea-assumptions/idea-assumptions.component'
 import {IdeaQuestionsComponent} from '../idea-questions/idea-questions.component'
@@ -58,6 +62,7 @@ import {TitleFieldComponent} from '../title-field/title-field.component'
 
 const stages = lifecycleStageSchema.options
 const {shelved} = ideaStageSchema.enum
+const {graduated} = lifecycleStageSchema.enum
 
 @Component({
   selector: 'alx-idea-detail',
@@ -87,17 +92,21 @@ const {shelved} = ideaStageSchema.enum
 export class IdeaDetailComponent {
   private readonly ideas = inject(IdeasService)
   private readonly problemsService = inject(ProblemsService)
+  private readonly clipboard = inject(Clipboard)
   readonly ideaId = input.required<string>()
   protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
   protected readonly ideaTypes = ideaTypeSchema.options
   protected readonly shelved = shelved
+  protected readonly graduated = graduated
   protected readonly scaleLabels = SCALE_LABELS
   protected readonly scales = scaleSchema.options
   protected readonly firstStepLimit = FIRST_STEP_MAX_LENGTH
+  protected readonly graduationLinkLimit = GRADUATION_LINK_MAX_LENGTH
   protected readonly idea = signal<Idea | null>(null)
   protected readonly loadFailed = signal(false)
   protected readonly saveFailed = signal(false)
   protected readonly changedElsewhere = signal(false)
+  protected readonly briefCopyOutcome = signal<'copied' | 'failed' | null>(null)
   private readonly allProblems = signal<Problem[]>([])
   private readonly questionsPanel = viewChild(IdeaQuestionsComponent)
   private readonly assumptionsPanel = viewChild(IdeaAssumptionsComponent)
@@ -110,7 +119,7 @@ export class IdeaDetailComponent {
   protected readonly requirementLabels = STAGE_REQUIREMENT_LABELS
   private readonly stageIndex = computed(() => {
     const stage = this.idea()?.stage ?? null
-    return stage === null || stage === shelved ? null : stages.indexOf(stage)
+    return isMovableStage(stage) ? stages.indexOf(stage) : null
   })
   protected readonly nextStage = computed(() => {
     const index = this.stageIndex()
@@ -123,6 +132,13 @@ export class IdeaDetailComponent {
     problemId: new FormControl<string | null>(null, (control) =>
       Validators.required(control)
     )
+  })
+
+  protected readonly graduateForm = new FormGroup({
+    link: new FormControl('', {
+      nonNullable: true,
+      validators: GRADUATION_LINK_VALIDATORS
+    })
   })
 
   protected readonly titleForm = new FormGroup({
@@ -179,6 +195,7 @@ export class IdeaDetailComponent {
 
   protected async reload(ideaId = this.ideaId()): Promise<void> {
     this.changedElsewhere.set(false)
+    this.briefCopyOutcome.set(null)
     this.saveFailed.set(false)
     try {
       const [idea, problems] = await Promise.all([
@@ -248,6 +265,23 @@ export class IdeaDetailComponent {
 
   protected async moveTo(idea: Idea, stage: LifecycleStage): Promise<void> {
     await this.save(() => this.ideas.moveStage(idea, stage))
+  }
+
+  protected async graduate(idea: Idea): Promise<void> {
+    if (this.graduateForm.invalid) {
+      this.graduateForm.markAllAsTouched()
+      return
+    }
+    const link = this.graduateForm.getRawValue().link.trim()
+    if (await this.save(() => this.ideas.graduate(idea, link))) {
+      this.graduateForm.reset()
+    }
+  }
+
+  protected copyHandOffBrief(handOffBrief: string): void {
+    this.briefCopyOutcome.set(
+      this.clipboard.copy(handOffBrief) ? 'copied' : 'failed'
+    )
   }
 
   protected async shelve(idea: Idea): Promise<void> {
