@@ -418,7 +418,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         ]
       })
     },
-    list({problemId, stage, search} = {}) {
+    list({problemId, stage, ideaType, search} = {}) {
       return db
         .select()
         .from(ideasTable)
@@ -433,7 +433,10 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
                     .from(ideaProblemsTable)
                     .where(eq(ideaProblemsTable.problemId, problemId))
                 ),
-            stage === undefined ? undefined : eq(ideasTable.stage, stage)
+            stage === undefined ? undefined : eq(ideasTable.stage, stage),
+            ideaType === undefined
+              ? undefined
+              : eq(ideasTable.ideaType, ideaType)
           )
         )
         .all()

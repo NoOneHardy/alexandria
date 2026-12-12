@@ -10,7 +10,14 @@ section {
   gap: 16px;
 }
 
-.search {
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.search,
+.problem {
   width: 100%;
   max-width: 480px;
 }

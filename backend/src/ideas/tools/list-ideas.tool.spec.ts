@@ -4,6 +4,9 @@ import type {FastifyInstance} from 'fastify'
 import {afterEach, describe, expect, it} from 'vitest'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
+import {createProblemOverMcp} from '../../problems/testing/create-problem-over-mcp.ts'
+import {KETTLE_PROBLEM} from '../../problems/testing/kettle-problem.ts'
+import {saveIdeaOfTypeOverMcp} from '../testing/save-idea-of-type-over-mcp.ts'
 import {saveIdeaOverMcp} from '../testing/save-idea-over-mcp.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
 
@@ -100,6 +103,93 @@ describe('list_ideas', () => {
 
     expect(listIdeasOutputSchema.parse(result.structuredContent)).toEqual({
       ideas: [titled, stated, stepped]
+    })
+    await mcp.close()
+  })
+
+  it('keeps only the Ideas of the Idea Type asked for', async () => {
+    app = buildTestApp()
+    const {mcp} = await connectAgentOverMcp(app)
+    const kettle = await saveIdeaOverMcp(mcp, KETTLE_STATEMENT)
+    const novel = await saveIdeaOfTypeOverMcp(mcp, {
+      title: 'Kettle novel',
+      ideaType: 'creative-work'
+    })
+
+    const software = await mcp.callTool({
+      name: 'list_ideas',
+      arguments: {ideaType: 'software'}
+    })
+    const creative = await mcp.callTool({
+      name: 'list_ideas',
+      arguments: {ideaType: 'creative-work'}
+    })
+
+    expect(listIdeasOutputSchema.parse(software.structuredContent)).toEqual({
+      ideas: [kettle]
+    })
+    expect(listIdeasOutputSchema.parse(creative.structuredContent)).toEqual({
+      ideas: [novel]
+    })
+    await mcp.close()
+  })
+
+  it('keeps only the Ideas linked to the Problem asked for', async () => {
+    app = buildTestApp()
+    const {mcp} = await connectAgentOverMcp(app)
+    const problem = await createProblemOverMcp(mcp, KETTLE_PROBLEM)
+    const linked = await saveIdeaOfTypeOverMcp(mcp, {
+      title: 'Warm kettle',
+      ideaType: 'software',
+      problemIds: [problem.id]
+    })
+    await saveIdeaOverMcp(mcp, 'A lamp that dims at bedtime')
+
+    const result = await mcp.callTool({
+      name: 'list_ideas',
+      arguments: {problemId: problem.id}
+    })
+
+    expect(listIdeasOutputSchema.parse(result.structuredContent)).toEqual({
+      ideas: [linked]
+    })
+    await mcp.close()
+  })
+
+  it('combines the Idea Type and Problem filters with the stage and the search', async () => {
+    app = buildTestApp()
+    const {mcp} = await connectAgentOverMcp(app)
+    const problem = await createProblemOverMcp(mcp, KETTLE_PROBLEM)
+    const problemIds = [problem.id]
+    const matching = await saveIdeaOfTypeOverMcp(mcp, {
+      title: 'Warm kettle',
+      ideaType: 'software',
+      problemIds
+    })
+    await saveIdeaOfTypeOverMcp(mcp, {
+      title: 'Warm kettle shop',
+      ideaType: 'business',
+      problemIds
+    })
+    await saveIdeaOfTypeOverMcp(mcp, {
+      title: 'Cosy mug',
+      ideaType: 'software',
+      problemIds
+    })
+    await saveIdeaOverMcp(mcp, 'A kettle app', 'Warm kettle app')
+
+    const result = await mcp.callTool({
+      name: 'list_ideas',
+      arguments: {
+        ideaType: 'software',
+        problemId: problem.id,
+        stage: 'spark',
+        search: 'warm'
+      }
+    })
+
+    expect(listIdeasOutputSchema.parse(result.structuredContent)).toEqual({
+      ideas: [matching]
     })
     await mcp.close()
   })
