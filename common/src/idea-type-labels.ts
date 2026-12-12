@@ -1,4 +1,4 @@
-import type {IdeaType} from '@alexandria/common/idea-type-schema'
+import type {IdeaType} from './idea-type-schema.ts'
 
 export const IDEA_TYPE_LABELS: Record<IdeaType, string> = {
   software: 'Software',

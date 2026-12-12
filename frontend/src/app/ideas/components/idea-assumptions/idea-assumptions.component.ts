@@ -32,7 +32,7 @@ import {
 import {ASSUMPTION_TEXT_MAX_LENGTH} from '@alexandria/common/assumption-text-max-length'
 import type {SetAssumptionState} from '@alexandria/common/set-assumption-state-schema'
 import {AutofocusDirective} from '../../directives/autofocus.directive'
-import {ASSUMPTION_STATE_LABELS} from '../../models/assumption-state-labels'
+import {ASSUMPTION_STATE_LABELS} from '@alexandria/common/assumption-state-labels'
 
 type AssumptionPart = 'text' | 'state'
 

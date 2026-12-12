@@ -1,4 +1,4 @@
-import type {Scale} from '@alexandria/common/scale-schema'
+import type {Scale} from './scale-schema.ts'
 
 export const SCALE_LABELS: Record<Scale, string> = {
   small: 'Small',
