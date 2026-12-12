@@ -325,5 +325,10 @@
       (edited)="editAssumption(idea, $event)"
       (stateChanged)="setAssumptionState(idea, $event)"
     />
+
+    <alx-idea-contributions
+      [contributions]="idea.contributions"
+      (noted)="addNote(idea, $event)"
+    />
   }
 }

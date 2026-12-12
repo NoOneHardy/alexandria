@@ -1,0 +1,184 @@
+import type {Contribution} from '@alexandria/common/contribution-schema'
+import {describe, expect, it} from 'vitest'
+import {buildContribution} from '../testing/build-contribution'
+import {ContributionSummaryPipe} from './contribution-summary.pipe'
+
+const KETTLE_STATEMENT = 'A kettle that remembers how each person takes tea'
+const KETTLE_NOTE = 'A friend said their kettle sings when the water is ready'
+const KETTLE_QUESTION = 'Who shares a kettle?'
+const KETTLE_ASSUMPTION = 'People tell the kettle how they take tea'
+const KETTLE_REFUTING_NOTE = 'Nobody wanted to tell a kettle anything'
+const KETTLE_PROBLEM = 'Tea is never made the way I like it'
+const KETTLE_FIRST_STEP = 'Ask five tea drinkers how they take their tea'
+const KETTLE_REPOSITORY_LINK = 'https://github.com/example/kettle'
+
+const CASES: {contribution: Contribution; summary: string}[] = [
+  {
+    contribution: buildContribution({kind: 'note', body: KETTLE_NOTE}),
+    summary: KETTLE_NOTE
+  },
+  {
+    contribution: buildContribution({kind: 'captured', body: KETTLE_STATEMENT}),
+    summary: `Captured the Idea: ${KETTLE_STATEMENT}`
+  },
+  {
+    contribution: buildContribution({
+      kind: 'title-changed',
+      body: 'Remembering kettle',
+      previousBody: 'Tea-minded kettle'
+    }),
+    summary: 'Renamed from "Tea-minded kettle" to "Remembering kettle"'
+  },
+  {
+    contribution: buildContribution({
+      kind: 'type-changed',
+      body: 'physical-product',
+      previousBody: 'software'
+    }),
+    summary: 'Changed the Idea Type from Software to Physical Product'
+  },
+  {
+    contribution: buildContribution({
+      kind: 'question-added',
+      body: KETTLE_QUESTION
+    }),
+    summary: `Asked a Question: ${KETTLE_QUESTION}`
+  },
+  {
+    contribution: buildContribution({
+      kind: 'question-edited',
+      body: KETTLE_QUESTION
+    }),
+    summary: `Reworded a Question: ${KETTLE_QUESTION}`
+  },
+  {
+    contribution: buildContribution({
+      kind: 'question-answered',
+      body: 'Everyone at home'
+    }),
+    summary: 'Answered a Question: Everyone at home'
+  },
+  {
+    contribution: buildContribution({
+      kind: 'question-reopened',
+      body: 'Everyone at home'
+    }),
+    summary: 'Reopened a Question, setting aside the answer: Everyone at home'
+  },
+  {
+    contribution: buildContribution({
+      kind: 'blocking-changed',
+      body: 'blocking'
+    }),
+    summary: 'Marked a Question Blocking'
+  },
+  {
+    contribution: buildContribution({
+      kind: 'blocking-changed',
+      body: 'not-blocking'
+    }),
+    summary: 'Marked a Question not Blocking'
+  },
+  {
+    contribution: buildContribution({
+      kind: 'assumption-added',
+      body: KETTLE_ASSUMPTION
+    }),
+    summary: `Added an Assumption: ${KETTLE_ASSUMPTION}`
+  },
+  {
+    contribution: buildContribution({
+      kind: 'assumption-edited',
+      body: KETTLE_ASSUMPTION
+    }),
+    summary: `Reworded an Assumption: ${KETTLE_ASSUMPTION}`
+  },
+  {
+    contribution: buildContribution({
+      kind: 'assumption-state-changed',
+      body: 'refuted',
+      note: KETTLE_REFUTING_NOTE
+    }),
+    summary: `Marked an Assumption Refuted, noting: ${KETTLE_REFUTING_NOTE}`
+  },
+  {
+    contribution: buildContribution({
+      kind: 'assumption-state-changed',
+      body: 'confirmed'
+    }),
+    summary: 'Marked an Assumption Confirmed'
+  },
+  {
+    contribution: buildContribution({
+      kind: 'assumption-note-changed',
+      body: 'refuted',
+      note: KETTLE_REFUTING_NOTE
+    }),
+    summary: `Changed the note of an Assumption: ${KETTLE_REFUTING_NOTE}`
+  },
+  {
+    contribution: buildContribution({
+      kind: 'assumption-note-changed',
+      body: 'refuted'
+    }),
+    summary: 'Removed the note of an Assumption'
+  },
+  {
+    contribution: buildContribution({
+      kind: 'problem-linked',
+      body: KETTLE_PROBLEM
+    }),
+    summary: `Linked the Problem: ${KETTLE_PROBLEM}`
+  },
+  {
+    contribution: buildContribution({
+      kind: 'problem-unlinked',
+      body: KETTLE_PROBLEM
+    }),
+    summary: `Unlinked the Problem: ${KETTLE_PROBLEM}`
+  },
+  {
+    contribution: buildContribution({kind: 'stage-changed', body: 'explored'}),
+    summary: 'Moved the Idea to Explored'
+  },
+  {
+    contribution: buildContribution({kind: 'stage-changed', body: 'shelved'}),
+    summary: 'Shelved the Idea'
+  },
+  {
+    contribution: buildContribution({kind: 'scale-set', body: 'large'}),
+    summary: 'Set the Scale to Large'
+  },
+  {
+    contribution: buildContribution({
+      kind: 'first-step-set',
+      body: KETTLE_FIRST_STEP
+    }),
+    summary: `Set the First Step: ${KETTLE_FIRST_STEP}`
+  },
+  {
+    contribution: buildContribution({
+      kind: 'first-step-cleared',
+      body: KETTLE_FIRST_STEP
+    }),
+    summary: `Cleared the First Step: ${KETTLE_FIRST_STEP}`
+  },
+  {
+    contribution: buildContribution({
+      kind: 'graduated',
+      body: KETTLE_REPOSITORY_LINK
+    }),
+    summary: `Graduated the Idea; the work continues at ${KETTLE_REPOSITORY_LINK}`
+  }
+]
+
+describe('ContributionSummaryPipe', () => {
+  const pipe = new ContributionSummaryPipe()
+
+  it.each(CASES)(
+    'summarises a $contribution.kind Contribution as "$summary"',
+    ({contribution, summary}) => {
+      expect(pipe.transform(contribution)).toBe(summary)
+    }
+  )
+})

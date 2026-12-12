@@ -1,6 +1,7 @@
 import {HttpClient, HttpErrorResponse} from '@angular/common/http'
 import {Injectable, inject, signal} from '@angular/core'
 import type {AddAssumptionBody} from '@alexandria/common/add-assumption-body-schema'
+import type {AddNoteBody} from '@alexandria/common/add-note-body-schema'
 import type {AddQuestionBody} from '@alexandria/common/add-question-body-schema'
 import type {EditAssumptionBody} from '@alexandria/common/edit-assumption-body-schema'
 import type {SetAssumptionStateBody} from '@alexandria/common/set-assumption-state-body-schema'
@@ -223,6 +224,17 @@ export class IdeasService {
         params: {version}
       }),
       (body) => ideaSchema.parse(body)
+    )
+  }
+
+  addNote(
+    {id, version}: IdeaVersion,
+    text: string
+  ): Promise<WriteOutcome<Idea>> {
+    const body: AddNoteBody = {text, version}
+    return this.versionedWrite.send(
+      this.http.post(`/api/ideas/${id}/notes`, body),
+      (saved) => ideaSchema.parse(saved)
     )
   }
 
