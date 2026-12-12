@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "eeffa49b-4e17-43cb-963c-38a6b35693a0",
+  "id": "3d77ff7b-1c99-4098-8a67-3e624541f258",
   "prevId": "f8dc278b-9e97-42c3-b8ed-b73f94c6bd7a",
   "tables": {
     "accounts": {
@@ -396,7 +396,7 @@
           "name": "created_at",
           "type": "integer",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false
         }
       },

@@ -21,7 +21,6 @@ afterEach(() => {
   rmSync(directory, {recursive: true, force: true})
 })
 
-// Inserted out of id order, so the order that survives is the insertion order.
 function insertContributions(): void {
   const client = new BetterSqlite3(databasePath)
   try {
@@ -60,23 +59,20 @@ describe('the Contribution authors and times migration', () => {
     db.$client.close()
   })
 
-  it('gives every earlier Contribution the time of the migration', () => {
+  it('leaves every earlier Contribution without a time, since none was recorded', () => {
     insertContributions()
-    const before = Math.floor(Date.now() / 1000) * 1000
 
     const db = openDatabase(databasePath)
 
-    const times = db.$client
-      .prepare('SELECT created_at AS createdAt FROM contributions')
-      .all() as {createdAt: number}[]
-    for (const {createdAt} of times) {
-      expect(createdAt).toBeGreaterThanOrEqual(before)
-      expect(createdAt).toBeLessThanOrEqual(Date.now())
-    }
+    expect(
+      db.$client
+        .prepare('SELECT created_at FROM contributions ORDER BY rowid')
+        .all()
+    ).toEqual([{created_at: null}, {created_at: null}, {created_at: null}])
     db.$client.close()
   })
 
-  it('keeps every other column of every Contribution, in the same order', () => {
+  it('keeps every other column of every Contribution', () => {
     insertContributions()
 
     const db = openDatabase(databasePath)

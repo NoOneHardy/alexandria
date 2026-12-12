@@ -16,10 +16,12 @@
           @if (contribution.agentName !== null) {
             through {{ contribution.agentName }}
           }
-          ·
-          <time [attr.datetime]="contribution.createdAt">{{
-            contribution.createdAt | date: 'medium'
-          }}</time>
+          @if (contribution.createdAt !== null) {
+            ·
+            <time [attr.datetime]="contribution.createdAt">{{
+              contribution.createdAt | date: 'medium'
+            }}</time>
+          }
         </p>
       </li>
     }

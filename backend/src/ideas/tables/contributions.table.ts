@@ -21,5 +21,5 @@ export const contributions = sqliteTable('contributions', {
     .references(() => accounts.id),
   agentClientId: text('agent_client_id'),
   agentName: text('agent_name'),
-  createdAt: integer('created_at', {mode: 'timestamp_ms'}).notNull()
+  createdAt: integer('created_at', {mode: 'timestamp_ms'})
 })

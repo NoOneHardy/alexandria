@@ -73,7 +73,9 @@ describe('POST /api/ideas/:ideaId/notes', () => {
       {kind: 'note', body: KETTLE_NOTE},
       {kind: 'note', body: SECOND_KETTLE_NOTE}
     ])
-    const times = contributions.map(({createdAt}) => Date.parse(createdAt))
+    const times = contributions.map(({createdAt}) =>
+      Date.parse(createdAt ?? '')
+    )
     expect(times).toEqual([...times].sort((a, b) => a - b))
   })
 

@@ -96,7 +96,10 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
       .where(eq(contributionsTable.ideaId, ideaId))
       .orderBy(sql`${contributionsTable}.rowid`)
       .all()
-    return rows.map((row) => ({...row, createdAt: row.createdAt.toISOString()}))
+    return rows.map((row) => ({
+      ...row,
+      createdAt: row.createdAt?.toISOString() ?? null
+    }))
   }
 
   function findLinkedProblems(ideaId: string): Idea['problems'] {
