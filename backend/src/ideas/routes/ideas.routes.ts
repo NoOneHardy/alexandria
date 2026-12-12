@@ -1,3 +1,4 @@
+import {addNoteBodySchema} from '@alexandria/common/add-note-body-schema'
 import {addAssumptionBodySchema} from '@alexandria/common/add-assumption-body-schema'
 import {addQuestionBodySchema} from '@alexandria/common/add-question-body-schema'
 import {answerQuestionBodySchema} from '@alexandria/common/answer-question-body-schema'
@@ -183,6 +184,15 @@ export const ideasRoutes: FastifyPluginCallback<{ideas: Ideas}> = (
       ...editQuestionBodySchema.parse(request.body)
     }
     return ideaSchema.parse(ideas.editQuestion(requireActor(request), edit))
+  })
+
+  app.post('/api/ideas/:ideaId/notes', (request, reply): Idea => {
+    const note = {
+      ...ideaIdSchema.parse(request.params),
+      ...addNoteBodySchema.parse(request.body)
+    }
+    reply.code(201)
+    return ideaSchema.parse(ideas.addNote(requireActor(request), note))
   })
 
   app.post('/api/ideas/:ideaId/assumptions', (request, reply): Idea => {

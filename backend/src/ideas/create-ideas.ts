@@ -620,6 +620,11 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         return [{kind: 'question-edited', body: text, questionId}]
       })
     },
+    addNote(actor, {ideaId, text, version}) {
+      return changeIdea(actor, ideaId, version, () => [
+        {kind: 'note', body: text}
+      ])
+    },
     addAssumption(actor, {ideaId, text, version}) {
       return changeIdea(actor, ideaId, version, () =>
         insertAssumptions(ideaId, [text])
