@@ -4,14 +4,18 @@ import {
   provideHttpClientTesting
 } from '@angular/common/http/testing'
 import {TestBed} from '@angular/core/testing'
+import {TITLE_TAKEN_TYPE} from '@alexandria/common/title-taken-type'
 import {beforeEach, describe, expect, it} from 'vitest'
 import {flushResponse} from '../../shared/testing/flush-response'
 import {IdeasService} from './ideas.service'
 
 const KETTLE_STATEMENT = 'A kettle that remembers how each person takes tea'
+const KETTLE_TITLE = 'Tea-minded kettle'
+const RENAMED_KETTLE_TITLE = 'Remembering kettle'
 
 const SAVED_IDEA = {
   id: 'idea-1',
+  title: KETTLE_TITLE,
   coreStatement: KETTLE_STATEMENT,
   ideaType: 'software',
   stage: 'spark',
@@ -30,10 +34,19 @@ const SAVED_IDEA = {
       questionId: null,
       assumptionId: null,
       note: null,
+      previousBody: null,
       accountId: 'account-1',
       agentClientId: null
     }
   ]
+}
+
+const TITLE_TAKEN_PROBLEM = {
+  type: TITLE_TAKEN_TYPE,
+  title: 'Title taken',
+  status: 409,
+  detail: `The Idea idea-1 already has the Title "${KETTLE_TITLE}"; choose another`,
+  ideaId: 'idea-1'
 }
 
 const KETTLE_FIRST_STEP = 'Ask five tea drinkers how they take their tea'
@@ -92,6 +105,7 @@ describe('IdeasService', () => {
     await loading
 
     const capturing = ideas.capture({
+      title: 'Rain',
       coreStatement: 'A stray thought about rain',
       ideaType: 'other',
       problemIds: [],
@@ -103,6 +117,7 @@ describe('IdeasService', () => {
       url: '/api/ideas'
     })
     expect(request.request.body).toEqual({
+      title: 'Rain',
       coreStatement: 'A stray thought about rain',
       ideaType: 'other',
       problemIds: [],
@@ -110,7 +125,7 @@ describe('IdeasService', () => {
       assumptions: []
     })
     flushResponse(request, {...SAVED_IDEA, id: 'idea-2', stage: null})
-    await capturing
+    expect(await capturing).toEqual({status: 'captured'})
 
     expect(ideas.ideas().map((idea) => idea.id)).toEqual(['idea-1', 'idea-2'])
   })
@@ -416,5 +431,76 @@ describe('IdeasService', () => {
     )
 
     expect(await linking).toEqual({status: 'conflict'})
+  })
+
+  it('reports a capture with a taken Title as taken by the Idea holding it, and holds no new Idea', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const capturing = ideas.capture({
+      title: KETTLE_TITLE,
+      coreStatement: 'A stray thought about tea',
+      ideaType: 'other',
+      problemIds: [],
+      questions: [],
+      assumptions: []
+    })
+    flushResponse(
+      TestBed.inject(HttpTestingController).expectOne('/api/ideas'),
+      TITLE_TAKEN_PROBLEM,
+      409
+    )
+
+    expect(await capturing).toEqual({status: 'title-taken', ideaId: 'idea-1'})
+    expect(ideas.ideas()).toEqual([])
+  })
+
+  it('renames the version of the Idea it read', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const renaming = ideas.rename(
+      {id: 'idea-1', version: 2},
+      RENAMED_KETTLE_TITLE
+    )
+    const request = TestBed.inject(HttpTestingController).expectOne({
+      method: 'PUT',
+      url: '/api/ideas/idea-1/title'
+    })
+    expect(request.request.body).toEqual({
+      title: RENAMED_KETTLE_TITLE,
+      version: 2
+    })
+    const renamed = {...SAVED_IDEA, title: RENAMED_KETTLE_TITLE, version: 3}
+    flushResponse(request, renamed)
+
+    expect(await renaming).toEqual({status: 'saved', value: renamed})
+  })
+
+  it('reports a rename to a taken Title as taken by the Idea holding it', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const renaming = ideas.rename({id: 'idea-2', version: 1}, KETTLE_TITLE)
+    flushResponse(
+      TestBed.inject(HttpTestingController).expectOne(
+        '/api/ideas/idea-2/title'
+      ),
+      TITLE_TAKEN_PROBLEM,
+      409
+    )
+
+    expect(await renaming).toEqual({status: 'title-taken', ideaId: 'idea-1'})
+  })
+
+  it('reports a rename of a stale version as a conflict', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const renaming = ideas.rename(
+      {id: 'idea-1', version: 1},
+      RENAMED_KETTLE_TITLE
+    )
+    flushResponse(
+      TestBed.inject(HttpTestingController).expectOne(
+        '/api/ideas/idea-1/title'
+      ),
+      {type: 'about:blank', title: 'Version conflict', status: 409},
+      409
+    )
+
+    expect(await renaming).toEqual({status: 'conflict'})
   })
 })

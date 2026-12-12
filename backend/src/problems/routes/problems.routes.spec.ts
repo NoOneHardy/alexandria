@@ -273,6 +273,7 @@ describe('a Problem with linked Ideas', () => {
       linkedIdeas: [
         {
           id: kettle.id,
+          title: kettle.title,
           coreStatement: KETTLE_STATEMENT,
           ideaType: 'software',
           stage: 'spark'

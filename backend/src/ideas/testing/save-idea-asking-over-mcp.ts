@@ -1,5 +1,6 @@
 import {type Idea, ideaSchema} from '@alexandria/common/idea-schema'
 import type {Client} from '@modelcontextprotocol/client'
+import {uniqueTitle} from './unique-title.ts'
 
 export async function saveIdeaAskingOverMcp(
   mcp: Client,
@@ -9,7 +10,12 @@ export async function saveIdeaAskingOverMcp(
     (
       await mcp.callTool({
         name: 'save_idea',
-        arguments: {coreStatement, ideaType: 'software', questions: [question]}
+        arguments: {
+          title: uniqueTitle(),
+          coreStatement,
+          ideaType: 'software',
+          questions: [question]
+        }
       })
     ).structuredContent
   )

@@ -5,8 +5,10 @@ import {KETTLE_ASSUMPTION} from './kettle-assumption.ts'
 import {KETTLE_PROBLEM} from './kettle-problem.ts'
 import {KETTLE_QUESTION} from './kettle-question.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
+import {captureIdea} from './capture-idea.ts'
 import {logInThroughFake} from './log-in.ts'
 import {randomSuffix} from './random-suffix.ts'
+import {KETTLE_TITLE} from './kettle-title.ts'
 
 for (const scheme of ['dark', 'light'] as const) {
   test.describe(`in ${scheme} mode`, () => {
@@ -45,8 +47,10 @@ for (const scheme of ['dark', 'light'] as const) {
     test('the Ideas screens pass the accessibility scan', async ({page}) => {
       const run = randomSuffix()
       const idea = `${KETTLE_STATEMENT} ${run}`
+      const title = `${KETTLE_TITLE} ${run}`
       await page.goto('/login')
       await logInThroughFake(page)
+      await page.getByLabel('Title', {exact: true}).fill(title)
       await page.getByLabel('Core Statement', {exact: true}).fill(idea)
       await page.getByRole('radio', {name: 'Software', exact: true}).check()
       await page
@@ -62,9 +66,9 @@ for (const scheme of ['dark', 'light'] as const) {
       await expectNoAxeViolations(page)
 
       await page.getByRole('button', {name: 'Capture', exact: true}).click()
-      await page.getByRole('link', {name: idea, exact: true}).click()
+      await page.getByRole('link', {name: title, exact: true}).click()
       await expect(
-        page.getByRole('heading', {name: idea, exact: true})
+        page.getByRole('heading', {name: title, exact: true})
       ).toBeVisible()
       await expectNoAxeViolations(page)
 
@@ -85,16 +89,41 @@ for (const scheme of ['dark', 'light'] as const) {
       await expectNoAxeViolations(page)
     })
 
+    test('the Title form with a taken Title passes the accessibility scan', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      const takenTitle = `${KETTLE_TITLE} ${run}`
+      const title = `Second kettle ${run}`
+      await page.goto('/login')
+      await logInThroughFake(page)
+      await captureIdea(page, takenTitle, `${KETTLE_STATEMENT} ${run}`)
+      await captureIdea(page, title, `A second kettle ${run}`)
+      await page.getByRole('link', {name: title, exact: true}).click()
+
+      await page
+        .getByRole('textbox', {name: 'Title', exact: true})
+        .fill(takenTitle)
+      await page.getByRole('button', {name: 'Rename', exact: true}).click()
+      await expect(
+        page.getByText('Another Idea already has this Title.', {exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
     test('a Shelved Idea and the Shelved group pass the accessibility scan', async ({
       page
     }) => {
-      const idea = `${KETTLE_STATEMENT} ${randomSuffix()}`
+      const run = randomSuffix()
+      const idea = `${KETTLE_STATEMENT} ${run}`
+      const title = `${KETTLE_TITLE} ${run}`
       await page.goto('/login')
       await logInThroughFake(page)
+      await page.getByLabel('Title', {exact: true}).fill(title)
       await page.getByLabel('Core Statement', {exact: true}).fill(idea)
       await page.getByRole('radio', {name: 'Software', exact: true}).check()
       await page.getByRole('button', {name: 'Capture', exact: true}).click()
-      await page.getByRole('link', {name: idea, exact: true}).click()
+      await page.getByRole('link', {name: title, exact: true}).click()
       await page.getByRole('button', {name: 'Shelve', exact: true}).click()
       await expect(
         page.getByRole('button', {name: 'Revive to Spark', exact: true})

@@ -4,6 +4,8 @@
     <h2 id="capture-heading">Capture an Idea</h2>
   </div>
   <form [formGroup]="form" (ngSubmit)="capture()">
+    <alx-title-field [control]="form.controls.title" />
+
     <mat-form-field>
       <mat-label>Core Statement</mat-label>
       <textarea matInput formControlName="coreStatement" rows="2"></textarea>

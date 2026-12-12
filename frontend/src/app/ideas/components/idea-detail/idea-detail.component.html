@@ -13,7 +13,8 @@
           · {{ scaleLabels[idea.scale] }}
         }
       </p>
-      <h1>{{ idea.coreStatement }}</h1>
+      <h1>{{ idea.title }}</h1>
+      <p class="core-statement">{{ idea.coreStatement }}</p>
     </div>
     <div role="status">
       @if (idea | hasRefutedAssumption) {
@@ -34,6 +35,14 @@
     @if (saveFailed()) {
       <p role="alert" class="alx-error">The change was not saved. Try again.</p>
     }
+
+    <section aria-labelledby="title-heading" class="alx-surface">
+      <h2 id="title-heading">Title</h2>
+      <form [formGroup]="titleForm" class="inline" (ngSubmit)="rename(idea)">
+        <alx-title-field [control]="titleForm.controls.title" />
+        <button matButton="filled" type="submit">Rename</button>
+      </form>
+    </section>
 
     @if (idea.stage !== null) {
       <section aria-labelledby="stage-heading" class="alx-surface">

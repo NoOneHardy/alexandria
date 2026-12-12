@@ -3,10 +3,11 @@ import {logInThroughFake} from './log-in.ts'
 
 export async function logInAndCaptureExploredIdea(
   page: Page,
-  {idea, problem}: {idea: string; problem: string}
+  {title, idea, problem}: {title: string; idea: string; problem: string}
 ): Promise<void> {
   await page.goto('/login')
   await logInThroughFake(page)
+  await page.getByLabel('Title', {exact: true}).fill(title)
   await page.getByLabel('Core Statement', {exact: true}).fill(idea)
   await page.getByRole('radio', {name: 'Software', exact: true}).check()
   await page.getByRole('button', {name: 'Capture', exact: true}).click()
@@ -25,7 +26,7 @@ export async function logInAndCaptureExploredIdea(
     .getByRole('navigation', {name: 'Main', exact: true})
     .getByRole('link', {name: 'Ideas', exact: true})
     .click()
-  await page.getByRole('link', {name: idea, exact: true}).click()
+  await page.getByRole('link', {name: title, exact: true}).click()
   await page
     .getByRole('combobox', {name: 'Problem to link', exact: true})
     .click()

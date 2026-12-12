@@ -50,7 +50,7 @@
         <ul aria-labelledby="linked-ideas-heading">
           @for (idea of problem.linkedIdeas; track idea.id) {
             <li>
-              <a [routerLink]="['/ideas', idea.id]">{{ idea.coreStatement }}</a>
+              <a [routerLink]="['/ideas', idea.id]">{{ idea.title }}</a>
             </li>
           }
         </ul>

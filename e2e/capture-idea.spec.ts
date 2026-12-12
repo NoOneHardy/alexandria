@@ -4,18 +4,22 @@ import {randomSuffix} from './random-suffix.ts'
 import {KETTLE_ASSUMPTION} from './kettle-assumption.ts'
 import {KETTLE_QUESTION} from './kettle-question.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
+import {KETTLE_TITLE} from './kettle-title.ts'
 import {LONG_KETTLE_QUESTION} from './long-kettle-question.ts'
 
 test('a person captures a Spark from the keyboard and sees it in the list', async ({
   page
 }) => {
-  const idea = `${KETTLE_STATEMENT} ${randomSuffix()}`
+  const run = randomSuffix()
+  const idea = `${KETTLE_STATEMENT} ${run}`
+  const title = `${KETTLE_TITLE} ${run}`
   await page.goto('/login')
   await logInThroughFake(page)
   await expect(
     page.getByRole('heading', {name: 'Ideas', exact: true})
   ).toBeVisible()
 
+  await page.getByLabel('Title', {exact: true}).fill(title)
   await page.getByLabel('Core Statement', {exact: true}).fill(idea)
   await page.getByRole('radio', {name: 'Software', exact: true}).focus()
   await page.keyboard.press('Space')
@@ -25,8 +29,11 @@ test('a person captures a Spark from the keyboard and sees it in the list', asyn
   const entry = page
     .getByRole('list', {name: 'Ideas', exact: true})
     .getByRole('listitem')
-    .filter({hasText: idea})
-  await expect(entry.getByText(idea, {exact: true})).toBeVisible()
+    .filter({hasText: title})
+  await expect(
+    entry.getByRole('link', {name: title, exact: true})
+  ).toBeVisible()
+  await expect(entry.getByText(idea, {exact: true})).toHaveCount(0)
   await expect(entry.getByText('Software', {exact: true})).toBeVisible()
   await expect(
     entry.getByRole('img', {name: 'Stage 1 of 4: Spark', exact: true})
@@ -36,11 +43,15 @@ test('a person captures a Spark from the keyboard and sees it in the list', asyn
 test('a person captures an Other Idea outside the Lifecycle', async ({
   page
 }) => {
-  const idea = `A stray thought about rain ${randomSuffix()}`
+  const run = randomSuffix()
+  const title = `Rain ${run}`
   await page.goto('/login')
   await logInThroughFake(page)
 
-  await page.getByLabel('Core Statement', {exact: true}).fill(idea)
+  await page.getByLabel('Title', {exact: true}).fill(title)
+  await page
+    .getByLabel('Core Statement', {exact: true})
+    .fill(`A stray thought about rain ${run}`)
   await page.getByRole('radio', {name: 'Other', exact: true}).check()
   await page.getByRole('button', {name: 'Capture', exact: true}).click()
 
@@ -48,7 +59,7 @@ test('a person captures an Other Idea outside the Lifecycle', async ({
     page
       .getByRole('list', {name: 'Ideas', exact: true})
       .getByRole('listitem')
-      .filter({hasText: idea})
+      .filter({hasText: title})
       .getByText('Outside the Lifecycle', {exact: true})
   ).toBeVisible()
 })
@@ -59,6 +70,7 @@ test('a person is told to choose an Idea Type before capturing', async ({
   await page.goto('/login')
   await logInThroughFake(page)
 
+  await page.getByLabel('Title', {exact: true}).fill('Untyped')
   await page
     .getByLabel('Core Statement', {exact: true})
     .fill('Missing its type')
@@ -75,8 +87,10 @@ test('a person lists Questions and Assumptions one per entry from the keyboard',
   const longQuestion = `${LONG_KETTLE_QUESTION} ${run}`
   const question = `${KETTLE_QUESTION} ${run}`
   const assumption = `${KETTLE_ASSUMPTION} ${run}`
+  const title = `${KETTLE_TITLE} ${run}`
   await page.goto('/login')
   await logInThroughFake(page)
+  await page.getByLabel('Title', {exact: true}).fill(title)
   await page.getByLabel('Core Statement', {exact: true}).fill(idea)
   await page.getByRole('radio', {name: 'Software', exact: true}).check()
 
@@ -104,7 +118,7 @@ test('a person lists Questions and Assumptions one per entry from the keyboard',
     assumption
   )
   await page.getByRole('button', {name: 'Capture', exact: true}).click()
-  await page.getByRole('link', {name: idea, exact: true}).click()
+  await page.getByRole('link', {name: title, exact: true}).click()
 
   const questions = page.getByRole('list', {name: 'Questions', exact: true})
   await expect(questions.getByRole('listitem')).toHaveCount(2)

@@ -3,6 +3,7 @@ import {logInThroughFake} from './log-in.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {KETTLE_PROBLEM} from './kettle-problem.ts'
 import {SECOND_KETTLE_STATEMENT} from './second-kettle-statement.ts'
+import {KETTLE_TITLE} from './kettle-title.ts'
 
 test('a person links an Idea to a Problem, unlinks it and then deletes the Problem', async ({
   page
@@ -10,8 +11,11 @@ test('a person links an Idea to a Problem, unlinks it and then deletes the Probl
   const run = randomSuffix()
   const problem = `${KETTLE_PROBLEM} ${run}`
   const idea = `${SECOND_KETTLE_STATEMENT} ${run}`
+  const title = `${KETTLE_TITLE} ${run}`
   await page.goto('/login')
   await logInThroughFake(page)
+
+  await page.getByLabel('Title', {exact: true}).fill(title)
 
   await page.getByLabel('Core Statement', {exact: true}).fill(idea)
   await page.getByRole('radio', {name: 'Software', exact: true}).check()
@@ -32,7 +36,7 @@ test('a person links an Idea to a Problem, unlinks it and then deletes the Probl
     .getByRole('navigation', {name: 'Main', exact: true})
     .getByRole('link', {name: 'Ideas', exact: true})
     .click()
-  await page.getByRole('link', {name: idea, exact: true}).click()
+  await page.getByRole('link', {name: title, exact: true}).click()
   await page
     .getByRole('combobox', {name: 'Problem to link', exact: true})
     .click()
@@ -51,14 +55,14 @@ test('a person links an Idea to a Problem, unlinks it and then deletes the Probl
     page
       .getByRole('list', {name: 'Linked Ideas', exact: true})
       .getByRole('link')
-  ).toHaveText([idea])
+  ).toHaveText([title])
   await expect(
     page.getByText('Unlink every Idea before deleting this Problem.', {
       exact: true
     })
   ).toBeVisible()
 
-  await page.getByRole('link', {name: idea, exact: true}).click()
+  await page.getByRole('link', {name: title, exact: true}).click()
   await page
     .getByRole('button', {name: `Unlink ${problem}`, exact: true})
     .click()

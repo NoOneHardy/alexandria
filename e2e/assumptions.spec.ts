@@ -3,6 +3,7 @@ import {logInThroughFake} from './log-in.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_REFUTING_NOTE} from './kettle-refuting-note.ts'
+import {KETTLE_TITLE} from './kettle-title.ts'
 
 const REFUTED_WARNING = 'Warning: an Assumption is Refuted'
 const DETAIL_WARNING = `${REFUTED_WARNING}, so this Idea may need rethinking.`
@@ -12,14 +13,16 @@ test('a person adds an Assumption, refutes it with a note, sees the warning, rew
 }) => {
   const run = randomSuffix()
   const idea = `${KETTLE_STATEMENT} ${run}`
+  const title = `${KETTLE_TITLE} ${run}`
   const assumption = `People tell the kettle how they take tea ${run}`
   const reworded = `The kettle can learn how each person takes tea ${run}`
   await page.goto('/login')
   await logInThroughFake(page)
+  await page.getByLabel('Title', {exact: true}).fill(title)
   await page.getByLabel('Core Statement', {exact: true}).fill(idea)
   await page.getByRole('radio', {name: 'Software', exact: true}).check()
   await page.getByRole('button', {name: 'Capture', exact: true}).click()
-  await page.getByRole('link', {name: idea, exact: true}).click()
+  await page.getByRole('link', {name: title, exact: true}).click()
   const assumptions = page.getByRole('list', {
     name: 'Assumptions',
     exact: true
@@ -55,9 +58,9 @@ test('a person adds an Assumption, refutes it with a note, sees the warning, rew
   const entry = page
     .getByRole('list', {name: 'Ideas', exact: true})
     .getByRole('listitem')
-    .filter({has: page.getByRole('link', {name: idea, exact: true})})
+    .filter({has: page.getByRole('link', {name: title, exact: true})})
   await expect(entry.getByText(REFUTED_WARNING, {exact: true})).toBeVisible()
-  await page.getByRole('link', {name: idea, exact: true}).click()
+  await page.getByRole('link', {name: title, exact: true}).click()
 
   await page
     .getByRole('button', {name: `Edit ${assumption}`, exact: true})

@@ -1,5 +1,7 @@
 import type {ProblemDetails} from '@alexandria/common/problem-details-schema'
 import type {StageMoveRefused} from '@alexandria/common/stage-move-refused-schema'
+import type {TitleTaken} from '@alexandria/common/title-taken-schema'
+import {TITLE_TAKEN_TYPE} from '@alexandria/common/title-taken-type'
 import type {FastifyInstance} from 'fastify'
 import {ZodError} from 'zod'
 import {
@@ -11,6 +13,7 @@ import {
   QuestionNotFoundError,
   StageRequirementsMissingError,
   StageSkippedError,
+  TitleTakenError,
   UnknownProblemIdsError
 } from '../ideas/index.ts'
 import {
@@ -36,7 +39,16 @@ export function registerProblemDetails(app: FastifyInstance): void {
   })
 }
 
-function mapErrorToProblem(error: unknown): ProblemDetails | StageMoveRefused {
+function mapErrorToProblem(
+  error: unknown
+): ProblemDetails | StageMoveRefused | TitleTaken {
+  if (error instanceof TitleTakenError) {
+    return {
+      ...createProblem(409, 'Title taken', error.message),
+      type: TITLE_TAKEN_TYPE,
+      ideaId: error.ideaId
+    }
+  }
   if (error instanceof StageRequirementsMissingError) {
     return {
       ...createProblem(409, 'Stage requirements missing', error.message),

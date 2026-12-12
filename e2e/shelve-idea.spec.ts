@@ -3,13 +3,16 @@ import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts
 import {randomSuffix} from './random-suffix.ts'
 import {KETTLE_PROBLEM} from './kettle-problem.ts'
 import {SECOND_KETTLE_STATEMENT} from './second-kettle-statement.ts'
+import {KETTLE_TITLE} from './kettle-title.ts'
 
 test('a person shelves an Explored Idea, finds it among the Shelved and revives it to Explored', async ({
   page
 }) => {
   const run = randomSuffix()
   const idea = `${SECOND_KETTLE_STATEMENT} ${run}`
+  const title = `${KETTLE_TITLE} ${run}`
   await logInAndCaptureExploredIdea(page, {
+    title,
     idea,
     problem: `${KETTLE_PROBLEM} ${run}`
   })
@@ -26,17 +29,17 @@ test('a person shelves an Explored Idea, finds it among the Shelved and revives 
   await expect(
     page
       .getByRole('list', {name: 'Shelved', exact: true})
-      .getByRole('link', {name: idea, exact: true})
+      .getByRole('link', {name: title, exact: true})
   ).toBeVisible()
   await expect(
     page
       .getByRole('list', {name: 'Ideas', exact: true})
-      .getByRole('link', {name: idea, exact: true})
+      .getByRole('link', {name: title, exact: true})
   ).toBeHidden()
 
   await page
     .getByRole('list', {name: 'Shelved', exact: true})
-    .getByRole('link', {name: idea, exact: true})
+    .getByRole('link', {name: title, exact: true})
     .click()
   await page
     .getByRole('button', {name: 'Revive to Explored', exact: true})

@@ -7,6 +7,7 @@ export const contributionSchema = z.object({
   questionId: z.string().nullable(),
   assumptionId: z.string().nullable(),
   note: z.string().nullable(),
+  previousBody: z.string().nullable(),
   accountId: z.string(),
   agentClientId: z.string().nullable()
 })

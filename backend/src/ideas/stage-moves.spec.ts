@@ -26,6 +26,7 @@ import {KETTLE_QUESTION} from './testing/kettle-question.ts'
 import {KETTLE_ANSWER} from './testing/kettle-answer.ts'
 import {KETTLE_FIRST_STEP} from './testing/kettle-first-step.ts'
 import {UNKNOWN_IDEA} from './testing/unknown-idea.ts'
+import {uniqueTitle} from './testing/unique-title.ts'
 
 let app: FastifyInstance
 let cookies: Record<string, string>
@@ -73,7 +74,11 @@ async function captureOtherIdea(): Promise<Idea> {
     method: 'POST',
     url: '/api/ideas',
     cookies,
-    payload: {coreStatement: 'A stray thought about rain', ideaType: 'other'}
+    payload: {
+      title: uniqueTitle(),
+      coreStatement: 'A stray thought about rain',
+      ideaType: 'other'
+    }
   })
   return ideaSchema.parse(response.json())
 }

@@ -4,20 +4,23 @@ import {randomSuffix} from './random-suffix.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_QUESTION} from './kettle-question.ts'
 import {KETTLE_ANSWER} from './kettle-answer.ts'
+import {KETTLE_TITLE} from './kettle-title.ts'
 
 test('a person asks a Blocking Question, answers, revises, reopens and rewords it', async ({
   page
 }) => {
   const run = randomSuffix()
   const idea = `${KETTLE_STATEMENT} ${run}`
+  const title = `${KETTLE_TITLE} ${run}`
   const question = `${KETTLE_QUESTION} ${run}`
   const reworded = `Who shares a kettle at home? ${run}`
   await page.goto('/login')
   await logInThroughFake(page)
+  await page.getByLabel('Title', {exact: true}).fill(title)
   await page.getByLabel('Core Statement', {exact: true}).fill(idea)
   await page.getByRole('radio', {name: 'Software', exact: true}).check()
   await page.getByRole('button', {name: 'Capture', exact: true}).click()
-  await page.getByRole('link', {name: idea, exact: true}).click()
+  await page.getByRole('link', {name: title, exact: true}).click()
   const questions = page.getByRole('list', {name: 'Questions', exact: true})
 
   await page.getByLabel('New Question', {exact: true}).fill(question)

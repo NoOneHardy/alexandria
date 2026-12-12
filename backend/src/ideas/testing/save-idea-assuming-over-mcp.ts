@@ -1,5 +1,6 @@
 import {type Idea, ideaSchema} from '@alexandria/common/idea-schema'
 import type {Client} from '@modelcontextprotocol/client'
+import {uniqueTitle} from './unique-title.ts'
 
 export async function saveIdeaAssumingOverMcp(
   mcp: Client,
@@ -10,6 +11,7 @@ export async function saveIdeaAssumingOverMcp(
       await mcp.callTool({
         name: 'save_idea',
         arguments: {
+          title: uniqueTitle(),
           coreStatement,
           ideaType: 'software',
           assumptions: [assumption]

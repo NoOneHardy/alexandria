@@ -44,10 +44,13 @@ import {SCALE_LABELS} from '../../models/scale-labels'
 import {STAGE_REQUIREMENT_LABELS} from '../../models/stage-requirement-labels'
 import {HasRefutedAssumptionPipe} from '../../pipes/has-refuted-assumption.pipe'
 import {StageLabelPipe} from '../../pipes/stage-label.pipe'
+import type {TitleTakenOutcome} from '../../models/title-taken-outcome'
 import {IdeasService} from '../../services/ideas.service'
+import {TITLE_VALIDATORS} from '../../validators/title-validators'
 import {IdeaAssumptionsComponent} from '../idea-assumptions/idea-assumptions.component'
 import {IdeaQuestionsComponent} from '../idea-questions/idea-questions.component'
 import {LifecycleProgressComponent} from '../lifecycle-progress/lifecycle-progress.component'
+import {TitleFieldComponent} from '../title-field/title-field.component'
 
 const stages = lifecycleStageSchema.options
 const {shelved} = ideaStageSchema.enum
@@ -71,7 +74,8 @@ const {shelved} = ideaStageSchema.enum
     MatSuffix,
     ReactiveFormsModule,
     RouterLink,
-    StageLabelPipe
+    StageLabelPipe,
+    TitleFieldComponent
   ],
   templateUrl: './idea-detail.component.html',
   styleUrl: './idea-detail.component.scss'
@@ -116,6 +120,13 @@ export class IdeaDetailComponent {
     )
   })
 
+  protected readonly titleForm = new FormGroup({
+    title: new FormControl('', {
+      nonNullable: true,
+      validators: TITLE_VALIDATORS
+    })
+  })
+
   protected readonly scaleForm = new FormGroup({
     scale: new FormControl<Scale | null>(null, (control) =>
       Validators.required(control)
@@ -133,6 +144,8 @@ export class IdeaDetailComponent {
     })
   })
 
+  private readonly savedTitle = computed(() => this.idea()?.title ?? '')
+
   // Only a change to the saved First Step refills the field, so another
   // change to the Idea leaves an unsaved draft alone.
   private readonly savedFirstStep = computed(() => this.idea()?.firstStep ?? '')
@@ -140,6 +153,9 @@ export class IdeaDetailComponent {
   constructor() {
     effect(() => {
       void this.reload(this.ideaId())
+    })
+    effect(() => {
+      this.titleForm.reset({title: this.savedTitle()})
     })
     effect(() => {
       this.scaleForm.reset({scale: this.idea()?.scale ?? null})
@@ -177,6 +193,15 @@ export class IdeaDetailComponent {
 
   protected async unlink(idea: Idea, problemId: string): Promise<void> {
     await this.save(() => this.ideas.unlinkProblem(idea, problemId))
+  }
+
+  protected async rename(idea: Idea): Promise<void> {
+    if (this.titleForm.invalid) {
+      this.titleForm.markAllAsTouched()
+      return
+    }
+    const title = this.titleForm.getRawValue().title.trim()
+    await this.save(() => this.ideas.rename(idea, title))
   }
 
   protected async setScale(idea: Idea): Promise<void> {
@@ -291,11 +316,16 @@ export class IdeaDetailComponent {
   }
 
   private async save(
-    write: () => Promise<WriteOutcome<Idea>>
+    write: () => Promise<WriteOutcome<Idea> | TitleTakenOutcome>
   ): Promise<boolean> {
     this.saveFailed.set(false)
     try {
       const outcome = await write()
+      if (outcome.status === 'title-taken') {
+        this.titleForm.controls.title.setErrors({taken: true})
+        this.titleForm.markAllAsTouched()
+        return false
+      }
       if (outcome.status === 'conflict') {
         this.changedElsewhere.set(true)
         return false
