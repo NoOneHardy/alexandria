@@ -7,7 +7,7 @@ Mechanical rules live only in tool config and are not repeated here: `tsconfig` 
 ## Stack
 
 - **Language**: TypeScript everywhere, on Node LTS.
-- **Workspaces** (pnpm): `frontend/` (Angular), `backend/` (Fastify), `common/` (Zod contracts shared by both).
+- **Workspaces** (pnpm): `frontend/` (Angular), `backend/` (Fastify), `common/` (Zod contracts, and pure rules both must apply the same way, such as `idea-matches-search.ts`).
 - **Persistence**: SQLite through Drizzle ORM on `better-sqlite3`, migrations with drizzle-kit.
 - **UI**: Angular Material.
 - **Tests**: Vitest everywhere, Playwright for end-to-end flows.

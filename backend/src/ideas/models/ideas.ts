@@ -17,11 +17,12 @@ import type {SetScale} from '@alexandria/common/set-scale-schema'
 import type {ShelveIdea} from '@alexandria/common/shelve-idea-schema'
 import type {SetQuestionBlocking} from '@alexandria/common/set-question-blocking-schema'
 import type {Actor} from '../../shared/models/actor.ts'
+import type {IdeaFilter} from './idea-filter.ts'
 
 export interface Ideas {
   /** @throws UnknownProblemIdsError, TitleTakenError */
   capture(actor: Actor, input: CaptureIdea): Idea
-  list(filter?: {problemId?: string}): Idea[]
+  list(filter?: IdeaFilter): Idea[]
   /** @throws IdeaNotFoundError */
   get(ideaId: string): Idea
   /** @throws IdeaNotFoundError, IdeaVersionConflictError, TitleTakenError */

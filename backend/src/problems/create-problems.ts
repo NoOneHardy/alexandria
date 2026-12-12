@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto'
 import type {Problem} from '@alexandria/common/problem-schema'
+import {textMatchesSearch} from '@alexandria/common/text-matches-search'
 import BetterSqlite3 from 'better-sqlite3'
 import {and, asc, eq, inArray, sql} from 'drizzle-orm'
 import type {Database} from '../db/models/database.ts'
@@ -46,13 +47,9 @@ export function createProblems(db: Database): Problems {
       return db
         .select()
         .from(problemsTable)
-        .where(
-          search === undefined || search === ''
-            ? undefined
-            : sql`instr(lower(${problemsTable.statement}), lower(${search})) > 0`
-        )
         .orderBy(alphabetically)
         .all()
+        .filter(({statement}) => textMatchesSearch([statement], search))
     },
     get,
     getMany,

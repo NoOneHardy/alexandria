@@ -9,6 +9,7 @@ import {
   getIdeaTool,
   type Ideas,
   linkProblemTool,
+  listIdeasTool,
   moveStageTool,
   renameIdeaTool,
   reopenQuestionTool,
@@ -36,6 +37,7 @@ export function buildMcpServer(
   whoamiTool(server, actor)
   saveIdeaTool(server, actor, ideas)
   getIdeaTool(server, ideas)
+  listIdeasTool(server, ideas)
   renameIdeaTool(server, actor, ideas)
   linkProblemTool(server, actor, ideas)
   unlinkProblemTool(server, actor, ideas)

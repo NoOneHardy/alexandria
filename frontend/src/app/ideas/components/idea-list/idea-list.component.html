@@ -10,21 +10,32 @@
 } @else if (ideaList().length === 0) {
   <p>No Ideas yet. Capture the first one above.</p>
 } @else {
-  @if (activeIdeas().length > 0) {
-    <ul aria-label="Ideas">
-      @for (idea of activeIdeas(); track idea.id) {
-        <li><alx-idea-card [idea]="idea" /></li>
-      }
-    </ul>
-  }
-  @if (shelvedIdeas().length > 0) {
-    <section aria-labelledby="shelved-heading">
-      <h2 id="shelved-heading">Shelved</h2>
-      <ul aria-labelledby="shelved-heading">
-        @for (idea of shelvedIdeas(); track idea.id) {
+  @let matchingIdeas = ideaList() | searchIdeas: search();
+  <search>
+    <mat-form-field class="search">
+      <mat-label>Search Ideas</mat-label>
+      <input matInput type="search" [formControl]="searchControl" />
+      <mat-hint>Matches the Title, Core Statement and First Step.</mat-hint>
+    </mat-form-field>
+  </search>
+  <p class="alx-meta" role="status">
+    @if (search().trim() !== '') {
+      {{ matchingIdeas.length }} of {{ ideaList().length }} Ideas match.
+    }
+  </p>
+  @for (group of matchingIdeas | groupIdeasByStage; track group.stage) {
+    <section [attr.aria-labelledby]="group.stage + '-heading'">
+      <h2 [id]="group.stage + '-heading'">
+        {{ group.label }}
+        <span class="alx-meta">· {{ group.ideas.length }}</span>
+      </h2>
+      <ul [attr.aria-label]="group.label">
+        @for (idea of group.ideas; track idea.id) {
           <li><alx-idea-card [idea]="idea" /></li>
         }
       </ul>
     </section>
+  } @empty {
+    <p>No Ideas match the search.</p>
   }
 }

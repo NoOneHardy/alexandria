@@ -11,7 +11,7 @@ export async function captureIdea(
   await page.getByRole('button', {name: 'Capture', exact: true}).click()
   await expect(
     page
-      .getByRole('list', {name: 'Ideas', exact: true})
+      .getByRole('list', {name: 'Spark', exact: true})
       .getByRole('link', {name: title, exact: true})
   ).toBeVisible()
 }

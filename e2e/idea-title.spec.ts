@@ -41,7 +41,7 @@ test('a person renames an Idea in its detail view', async ({page}) => {
   await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
   await expect(
     page
-      .getByRole('list', {name: 'Ideas', exact: true})
+      .getByRole('list', {name: 'Spark', exact: true})
       .getByRole('link', {name: renamed, exact: true})
   ).toBeVisible()
 })

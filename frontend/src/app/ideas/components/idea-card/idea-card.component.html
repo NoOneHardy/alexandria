@@ -1,6 +1,11 @@
 @let stage = idea().stage;
 <div class="top">
-  <span class="alx-tag">{{ ideaTypeLabels[idea().ideaType] }}</span>
+  <span class="alx-tag"
+    >{{ ideaTypeLabels[idea().ideaType] }}
+    @if (idea().scale; as scale) {
+      · {{ scaleLabels[scale] }}
+    }
+  </span>
   @if (stage !== null) {
     <span class="alx-chip">{{ stage | stageLabel }}</span>
   }

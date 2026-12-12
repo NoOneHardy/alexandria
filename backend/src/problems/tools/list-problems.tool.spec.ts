@@ -54,4 +54,20 @@ describe('list_problems', () => {
     })
     await mcp.close()
   })
+
+  it('ignores the case of umlauts in the search', async () => {
+    app = buildTestApp()
+    const {mcp} = await connectAgentOverMcp(app)
+    const rattling = await createProblem(mcp, 'Über-full bins rattle at night')
+
+    const result = await mcp.callTool({
+      name: 'list_problems',
+      arguments: {search: 'über'}
+    })
+
+    expect(listProblemsOutputSchema.parse(result.structuredContent)).toEqual({
+      problems: [rattling]
+    })
+    await mcp.close()
+  })
 })

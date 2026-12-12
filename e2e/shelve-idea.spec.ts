@@ -33,7 +33,7 @@ test('a person shelves an Explored Idea, finds it among the Shelved and revives 
   ).toBeVisible()
   await expect(
     page
-      .getByRole('list', {name: 'Ideas', exact: true})
+      .getByRole('list', {name: 'Explored', exact: true})
       .getByRole('link', {name: title, exact: true})
   ).toBeHidden()
 

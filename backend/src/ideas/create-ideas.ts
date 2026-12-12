@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto'
 import type {Contribution} from '@alexandria/common/contribution-schema'
+import {ideaMatchesSearch} from '@alexandria/common/idea-matches-search'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {ideaStageSchema} from '@alexandria/common/idea-stage-schema'
 import {ideaTypeSchema} from '@alexandria/common/idea-type-schema'
@@ -404,22 +405,26 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         ]
       })
     },
-    list({problemId} = {}) {
+    list({problemId, stage, search} = {}) {
       return db
         .select()
         .from(ideasTable)
         .where(
-          problemId === undefined
-            ? undefined
-            : inArray(
-                ideasTable.id,
-                db
-                  .select({ideaId: ideaProblemsTable.ideaId})
-                  .from(ideaProblemsTable)
-                  .where(eq(ideaProblemsTable.problemId, problemId))
-              )
+          and(
+            problemId === undefined
+              ? undefined
+              : inArray(
+                  ideasTable.id,
+                  db
+                    .select({ideaId: ideaProblemsTable.ideaId})
+                    .from(ideaProblemsTable)
+                    .where(eq(ideaProblemsTable.problemId, problemId))
+                ),
+            stage === undefined ? undefined : eq(ideasTable.stage, stage)
+          )
         )
         .all()
+        .filter((row) => ideaMatchesSearch(row, search))
         .map(assembleIdea)
     },
     get(ideaId) {

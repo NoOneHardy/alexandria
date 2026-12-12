@@ -89,6 +89,34 @@ for (const scheme of ['dark', 'light'] as const) {
       await expectNoAxeViolations(page)
     })
 
+    test('the grouped Idea list passes the accessibility scan while searching and with no match', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      const title = `${KETTLE_TITLE} ${run}`
+      await page.goto('/login')
+      await logInThroughFake(page)
+      await captureIdea(page, title, `${KETTLE_STATEMENT} ${run}`)
+      const search = page.getByRole('searchbox', {
+        name: 'Search Ideas',
+        exact: true
+      })
+
+      await search.fill(run)
+      await expect(
+        page
+          .getByRole('list', {name: 'Spark', exact: true})
+          .getByRole('link', {name: title, exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await search.fill(`no idea is called this ${run}`)
+      await expect(
+        page.getByText('No Ideas match the search.', {exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
     test('the Title form with a taken Title passes the accessibility scan', async ({
       page
     }) => {

@@ -56,7 +56,7 @@ test('a person adds an Assumption, refutes it with a note, sees the warning, rew
 
   await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
   const entry = page
-    .getByRole('list', {name: 'Ideas', exact: true})
+    .getByRole('list', {name: 'Spark', exact: true})
     .getByRole('listitem')
     .filter({has: page.getByRole('link', {name: title, exact: true})})
   await expect(entry.getByText(REFUTED_WARNING, {exact: true})).toBeVisible()

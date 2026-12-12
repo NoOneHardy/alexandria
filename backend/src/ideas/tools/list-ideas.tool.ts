@@ -1,0 +1,24 @@
+import {listIdeasOutputSchema} from '@alexandria/common/list-ideas-output-schema'
+import {listIdeasQuerySchema} from '@alexandria/common/list-ideas-query-schema'
+import type {McpServer} from '@modelcontextprotocol/server'
+import type {Ideas} from '../models/ideas.ts'
+
+export function listIdeasTool(server: McpServer, ideas: Ideas): void {
+  server.registerTool(
+    'list_ideas',
+    {
+      title: 'List Ideas',
+      description:
+        'List the Ideas in the collection, each with its title, coreStatement, ideaType, stage, scale and the rest of its state, in the order they were captured. Pass stage to keep only the Ideas at that stage; Other-type Ideas have no stage, so a stage filter leaves them out. Pass search to keep only the Ideas whose title, coreStatement or firstStep contains it, ignoring case. List before save_idea to find an Idea the person may mean, or one that already says the same.',
+      inputSchema: listIdeasQuerySchema,
+      outputSchema: listIdeasOutputSchema
+    },
+    (query) => {
+      const listed = listIdeasOutputSchema.parse({ideas: ideas.list(query)})
+      return {
+        content: [{type: 'text', text: JSON.stringify(listed)}],
+        structuredContent: listed
+      }
+    }
+  )
+}

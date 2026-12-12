@@ -27,7 +27,7 @@ test('a person captures a Spark from the keyboard and sees it in the list', asyn
   await page.keyboard.press('Enter')
 
   const entry = page
-    .getByRole('list', {name: 'Ideas', exact: true})
+    .getByRole('list', {name: 'Spark', exact: true})
     .getByRole('listitem')
     .filter({hasText: title})
   await expect(
@@ -57,7 +57,7 @@ test('a person captures an Other Idea outside the Lifecycle', async ({
 
   await expect(
     page
-      .getByRole('list', {name: 'Ideas', exact: true})
+      .getByRole('list', {name: 'Other', exact: true})
       .getByRole('listitem')
       .filter({hasText: title})
       .getByText('Outside the Lifecycle', {exact: true})
