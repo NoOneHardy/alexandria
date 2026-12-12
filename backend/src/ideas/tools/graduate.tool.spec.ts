@@ -14,7 +14,7 @@ afterEach(async () => {
   await app.close()
 })
 
-describe('graduate', () => {
+describe('graduate_idea', () => {
   it('graduates a Ready Idea, returns its Hand-off Brief and attributes it to the Account and the Agent', async () => {
     app = buildTestApp()
     const {client, mcp} = await connectAgentOverMcp(app)
@@ -24,7 +24,7 @@ describe('graduate', () => {
     const ready = await saveReadyIdeaOverMcp(mcp)
 
     const result = await mcp.callTool({
-      name: 'graduate',
+      name: 'graduate_idea',
       arguments: {
         ideaId: ready.id,
         link: KETTLE_REPOSITORY_LINK,
@@ -58,7 +58,7 @@ describe('graduate', () => {
     const ready = await saveReadyIdeaOverMcp(mcp)
 
     const result = await mcp.callTool({
-      name: 'graduate',
+      name: 'graduate_idea',
       arguments: {
         ideaId: ready.id,
         link: 'ftp://example.com/tea-kettle',
@@ -75,12 +75,12 @@ describe('graduate', () => {
     const ready = await saveReadyIdeaOverMcp(mcp)
     const arguments_ = {ideaId: ready.id, link: KETTLE_REPOSITORY_LINK}
     await mcp.callTool({
-      name: 'graduate',
+      name: 'graduate_idea',
       arguments: {...arguments_, version: ready.version}
     })
 
     const result = await mcp.callTool({
-      name: 'graduate',
+      name: 'graduate_idea',
       arguments: {...arguments_, version: ready.version + 1}
     })
 

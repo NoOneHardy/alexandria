@@ -10,7 +10,7 @@ export function graduateTool(
   ideas: Ideas
 ): void {
   server.registerTool(
-    'graduate',
+    'graduate_idea',
     {
       title: 'Graduate an Idea',
       description:

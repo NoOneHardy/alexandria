@@ -17,7 +17,7 @@ const ARGUMENTS_BESIDE_THE_IDEA: Record<string, Record<string, unknown>> = {
   move_stage: {stage: 'explored'},
   shelve_idea: {},
   revive_idea: {},
-  graduate: {link: KETTLE_REPOSITORY_LINK},
+  graduate_idea: {link: KETTLE_REPOSITORY_LINK},
   set_idea_type: {ideaType: 'other'},
   set_scale: {scale: 'small'},
   set_first_step: {firstStep: KETTLE_FIRST_STEP},
