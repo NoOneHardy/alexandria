@@ -103,4 +103,24 @@ describe('list_ideas', () => {
     })
     await mcp.close()
   })
+
+  it('ignores the case of umlauts in the search', async () => {
+    app = buildTestApp()
+    const {mcp} = await connectAgentOverMcp(app)
+    const angry = await saveIdeaOverMcp(
+      mcp,
+      'A doorbell that hums instead of ringing',
+      'Ärger bell'
+    )
+
+    const result = await mcp.callTool({
+      name: 'list_ideas',
+      arguments: {search: 'ärger'}
+    })
+
+    expect(listIdeasOutputSchema.parse(result.structuredContent)).toEqual({
+      ideas: [angry]
+    })
+    await mcp.close()
+  })
 })

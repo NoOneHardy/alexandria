@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto'
 import type {Contribution} from '@alexandria/common/contribution-schema'
+import {ideaMatchesSearch} from '@alexandria/common/idea-matches-search'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {ideaStageSchema} from '@alexandria/common/idea-stage-schema'
 import {ideaTypeSchema} from '@alexandria/common/idea-type-schema'
@@ -13,7 +14,6 @@ import type {Problem} from '@alexandria/common/problem-schema'
 import type {Question} from '@alexandria/common/question-schema'
 import type {Assumption} from '@alexandria/common/assumption-schema'
 import {ProblemNotFoundError, type Problems} from '../problems/index.ts'
-import {buildSearchCondition} from '../shared/build-search-condition.ts'
 import type {Actor} from '../shared/models/actor.ts'
 import {AssumptionNotFoundError} from './errors/assumption-not-found.error.ts'
 import {IdeaNotFoundError} from './errors/idea-not-found.error.ts'
@@ -420,18 +420,11 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
                     .from(ideaProblemsTable)
                     .where(eq(ideaProblemsTable.problemId, problemId))
                 ),
-            stage === undefined ? undefined : eq(ideasTable.stage, stage),
-            buildSearchCondition(
-              [
-                ideasTable.title,
-                ideasTable.coreStatement,
-                ideasTable.firstStep
-              ],
-              search
-            )
+            stage === undefined ? undefined : eq(ideasTable.stage, stage)
           )
         )
         .all()
+        .filter((row) => ideaMatchesSearch(row, search))
         .map(assembleIdea)
     },
     get(ideaId) {
