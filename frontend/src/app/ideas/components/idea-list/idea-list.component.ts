@@ -11,9 +11,9 @@ import {
 } from '@alexandria/common/idea-type-schema'
 import {map} from 'rxjs'
 import type {IdeaListFilter} from '../../models/idea-list-filter'
-import {CollectLinkedProblemsPipe} from '../../pipes/collect-linked-problems.pipe'
 import {FilterIdeasPipe} from '../../pipes/filter-ideas.pipe'
 import {GroupIdeasByStagePipe} from '../../pipes/group-ideas-by-stage.pipe'
+import {ProblemFilterOptionsPipe} from '../../pipes/problem-filter-options.pipe'
 import {IdeasService} from '../../services/ideas.service'
 import {CaptureIdeaComponent} from '../capture-idea/capture-idea.component'
 import {IdeaCardComponent} from '../idea-card/idea-card.component'
@@ -22,7 +22,6 @@ import {IdeaCardComponent} from '../idea-card/idea-card.component'
   selector: 'alx-idea-list',
   imports: [
     CaptureIdeaComponent,
-    CollectLinkedProblemsPipe,
     FilterIdeasPipe,
     GroupIdeasByStagePipe,
     IdeaCardComponent,
@@ -32,6 +31,7 @@ import {IdeaCardComponent} from '../idea-card/idea-card.component'
     MatLabel,
     MatOption,
     MatSelect,
+    ProblemFilterOptionsPipe,
     ReactiveFormsModule
   ],
   templateUrl: './idea-list.component.html',
