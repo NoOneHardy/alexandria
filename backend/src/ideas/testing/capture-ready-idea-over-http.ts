@@ -16,7 +16,7 @@ export async function captureReadyIdeaOverHttp(
   cookies: Record<string, string>,
   title = uniqueTitle()
 ): Promise<Idea> {
-  async function apply(
+  async function sendIdeaWrite(
     write: (idea: Idea) => Promise<LightMyRequestResponse>,
     idea: Idea
   ): Promise<Idea> {
@@ -25,27 +25,27 @@ export async function captureReadyIdeaOverHttp(
 
   const problem = await createProblemOverHttp(app, cookies, KETTLE_PROBLEM)
   let idea = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT, title)
-  idea = await apply(
+  idea = await sendIdeaWrite(
     (current) => linkProblemOverHttp(app, cookies, current, problem.id),
     idea
   )
-  idea = await apply(
+  idea = await sendIdeaWrite(
     (current) => moveStageOverHttp(app, cookies, current, 'explored'),
     idea
   )
-  idea = await apply(
+  idea = await sendIdeaWrite(
     (current) => setScaleOverHttp(app, cookies, current, 'small'),
     idea
   )
-  idea = await apply(
+  idea = await sendIdeaWrite(
     (current) => moveStageOverHttp(app, cookies, current, 'shaped'),
     idea
   )
-  idea = await apply(
+  idea = await sendIdeaWrite(
     (current) => setFirstStepOverHttp(app, cookies, current, KETTLE_FIRST_STEP),
     idea
   )
-  return apply(
+  return sendIdeaWrite(
     (current) => moveStageOverHttp(app, cookies, current, 'ready'),
     idea
   )

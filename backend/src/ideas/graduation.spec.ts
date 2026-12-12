@@ -49,7 +49,7 @@ afterEach(async () => {
   await app.close()
 })
 
-async function apply(
+async function sendIdeaWrite(
   write: (idea: Idea) => Promise<LightMyRequestResponse>,
   idea: Idea
 ): Promise<Idea> {
@@ -57,7 +57,7 @@ async function apply(
 }
 
 async function graduate(idea: Idea): Promise<Idea> {
-  return apply(
+  return sendIdeaWrite(
     (current) =>
       graduateIdeaOverHttp(app, cookies, current, KETTLE_REPOSITORY_LINK),
     idea
@@ -66,13 +66,13 @@ async function graduate(idea: Idea): Promise<Idea> {
 
 async function captureFullyWorkedReadyIdea(): Promise<Idea> {
   let idea = await captureReadyIdeaOverHttp(app, cookies, KETTLE_TITLE)
-  idea = await apply(
+  idea = await sendIdeaWrite(
     (current) =>
       addQuestionOverHttp(app, cookies, current, {text: KETTLE_QUESTION}),
     idea
   )
   const questionId = idea.questions[0]?.id ?? ''
-  idea = await apply(
+  idea = await sendIdeaWrite(
     (current) =>
       answerQuestionOverHttp(app, cookies, current, {
         questionId,
@@ -80,20 +80,20 @@ async function captureFullyWorkedReadyIdea(): Promise<Idea> {
       }),
     idea
   )
-  idea = await apply(
+  idea = await sendIdeaWrite(
     (current) =>
       addQuestionOverHttp(app, cookies, current, {
         text: SECOND_KETTLE_QUESTION
       }),
     idea
   )
-  idea = await apply(
+  idea = await sendIdeaWrite(
     (current) =>
       addAssumptionOverHttp(app, cookies, current, KETTLE_ASSUMPTION),
     idea
   )
   const assumptionId = idea.assumptions[0]?.id ?? ''
-  idea = await apply(
+  idea = await sendIdeaWrite(
     (current) =>
       app.inject({
         method: 'PUT',
@@ -107,7 +107,7 @@ async function captureFullyWorkedReadyIdea(): Promise<Idea> {
       }),
     idea
   )
-  return apply(
+  return sendIdeaWrite(
     (current) =>
       addAssumptionOverHttp(app, cookies, current, REWORDED_KETTLE_ASSUMPTION),
     idea
@@ -208,12 +208,12 @@ Ask five tea drinkers how they take their tea
   it('stays as it was at Graduation after the Idea is edited', async () => {
     const graduated = await graduate(await captureFullyWorkedReadyIdea())
 
-    let edited = await apply(
+    let edited = await sendIdeaWrite(
       (current) =>
         renameIdeaOverHttp(app, cookies, current, RENAMED_KETTLE_TITLE),
       graduated
     )
-    edited = await apply(
+    edited = await sendIdeaWrite(
       (current) =>
         setFirstStepOverHttp(
           app,
@@ -223,7 +223,7 @@ Ask five tea drinkers how they take their tea
         ),
       edited
     )
-    edited = await apply(
+    edited = await sendIdeaWrite(
       (current) =>
         addQuestionOverHttp(app, cookies, current, {
           text: SECOND_KETTLE_QUESTION
