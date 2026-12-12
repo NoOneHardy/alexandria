@@ -9,7 +9,7 @@ import {STAGE_LABELS} from '../models/stage-labels'
 
 const {shelved} = ideaStageSchema.enum
 const {other} = ideaTypeSchema.enum
-const GROUP_ORDER: IdeaGroup['group'][] = [
+const GROUP_ORDER: IdeaGroup['stage'][] = [
   ...lifecycleStageSchema.options,
   other,
   shelved
@@ -18,10 +18,13 @@ const GROUP_ORDER: IdeaGroup['group'][] = [
 @Pipe({name: 'groupIdeasByStage'})
 export class GroupIdeasByStagePipe implements PipeTransform {
   transform(ideas: Idea[]): IdeaGroup[] {
-    return GROUP_ORDER.map((group) => ({
-      group,
-      label: group === other ? IDEA_TYPE_LABELS[other] : STAGE_LABELS[group],
-      ideas: ideas.filter(({stage}) => (stage ?? other) === group)
+    return GROUP_ORDER.map((groupStage) => ({
+      stage: groupStage,
+      label:
+        groupStage === other
+          ? IDEA_TYPE_LABELS[other]
+          : STAGE_LABELS[groupStage],
+      ideas: ideas.filter(({stage}) => (stage ?? other) === groupStage)
     })).filter(({ideas: grouped}) => grouped.length > 0)
   }
 }

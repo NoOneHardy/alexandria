@@ -2,16 +2,16 @@ import {describe, expect, it} from 'vitest'
 import {buildIdea} from '../testing/build-idea'
 import {SearchIdeasPipe} from './search-ideas.pipe'
 
-const TITLED = buildIdea({id: 'titled', title: 'Kettle lamp'})
-const STATED = buildIdea({
+const KETTLE_IN_TITLE = buildIdea({id: 'titled', title: 'Kettle lamp'})
+const KETTLE_IN_CORE_STATEMENT = buildIdea({
   id: 'stated',
   coreStatement: 'A kettle that remembers how each person takes tea'
 })
-const STEPPED = buildIdea({
+const KETTLE_IN_FIRST_STEP = buildIdea({
   id: 'stepped',
   firstStep: 'Fill a kettle and time the watering'
 })
-const ASKING = buildIdea({
+const KETTLE_IN_QUESTION = buildIdea({
   id: 'asking',
   questions: [
     {
@@ -22,7 +22,12 @@ const ASKING = buildIdea({
     }
   ]
 })
-const IDEAS = [TITLED, STATED, STEPPED, ASKING]
+const IDEAS = [
+  KETTLE_IN_TITLE,
+  KETTLE_IN_CORE_STATEMENT,
+  KETTLE_IN_FIRST_STEP,
+  KETTLE_IN_QUESTION
+]
 
 describe('SearchIdeasPipe', () => {
   const pipe = new SearchIdeasPipe()
@@ -32,6 +37,10 @@ describe('SearchIdeasPipe', () => {
   })
 
   it('keeps only the Ideas whose Title, Core Statement or First Step contains the search, ignoring case', () => {
-    expect(pipe.transform(IDEAS, ' KETTLE ')).toEqual([TITLED, STATED, STEPPED])
+    expect(pipe.transform(IDEAS, ' KETTLE ')).toEqual([
+      KETTLE_IN_TITLE,
+      KETTLE_IN_CORE_STATEMENT,
+      KETTLE_IN_FIRST_STEP
+    ])
   })
 })

@@ -20,11 +20,11 @@ describe('GroupIdeasByStagePipe', () => {
     expect(
       pipe.transform([shelved, other, ready, firstSpark, explored, secondSpark])
     ).toEqual([
-      {group: 'spark', label: 'Spark', ideas: [firstSpark, secondSpark]},
-      {group: 'explored', label: 'Explored', ideas: [explored]},
-      {group: 'ready', label: 'Ready', ideas: [ready]},
-      {group: 'other', label: 'Other', ideas: [other]},
-      {group: 'shelved', label: 'Shelved', ideas: [shelved]}
+      {stage: 'spark', label: 'Spark', ideas: [firstSpark, secondSpark]},
+      {stage: 'explored', label: 'Explored', ideas: [explored]},
+      {stage: 'ready', label: 'Ready', ideas: [ready]},
+      {stage: 'other', label: 'Other', ideas: [other]},
+      {stage: 'shelved', label: 'Shelved', ideas: [shelved]}
     ])
   })
 

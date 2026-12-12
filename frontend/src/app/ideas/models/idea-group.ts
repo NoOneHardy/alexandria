@@ -3,7 +3,7 @@ import type {IdeaStage} from '@alexandria/common/idea-stage-schema'
 import type {ideaTypeSchema} from '@alexandria/common/idea-type-schema'
 
 export interface IdeaGroup {
-  group: IdeaStage | typeof ideaTypeSchema.enum.other
+  stage: IdeaStage | typeof ideaTypeSchema.enum.other
   label: string
   ideas: Idea[]
 }

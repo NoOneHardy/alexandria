@@ -10,7 +10,7 @@
 } @else if (ideaList().length === 0) {
   <p>No Ideas yet. Capture the first one above.</p>
 } @else {
-  @let found = ideaList() | searchIdeas: search();
+  @let matchingIdeas = ideaList() | searchIdeas: search();
   <search>
     <mat-form-field class="search">
       <mat-label>Search Ideas</mat-label>
@@ -20,12 +20,12 @@
   </search>
   <p class="alx-meta" role="status">
     @if (search().trim() !== '') {
-      {{ found.length }} of {{ ideaList().length }} Ideas match.
+      {{ matchingIdeas.length }} of {{ ideaList().length }} Ideas match.
     }
   </p>
-  @for (group of found | groupIdeasByStage; track group.group) {
-    <section [attr.aria-labelledby]="group.group + '-heading'">
-      <h2 [id]="group.group + '-heading'">
+  @for (group of matchingIdeas | groupIdeasByStage; track group.stage) {
+    <section [attr.aria-labelledby]="group.stage + '-heading'">
+      <h2 [id]="group.stage + '-heading'">
         {{ group.label }}
         <span class="alx-meta">· {{ group.ideas.length }}</span>
       </h2>
