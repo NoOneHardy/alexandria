@@ -1,0 +1,1 @@
+export const CORE_STATEMENT_MAX_LENGTH = 500

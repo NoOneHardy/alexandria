@@ -16,7 +16,7 @@ import {
 import {MatInput} from '@angular/material/input'
 import {MatRadioButton, MatRadioGroup} from '@angular/material/radio'
 import {ASSUMPTION_TEXT_MAX_LENGTH} from '@alexandria/common/assumption-text-max-length'
-import {coreStatementMaxLength} from '@alexandria/common/capture-idea-schema'
+import {CORE_STATEMENT_MAX_LENGTH} from '@alexandria/common/core-statement-max-length'
 import {ideaTypeSchema} from '@alexandria/common/idea-type-schema'
 import {QUESTION_TEXT_MAX_LENGTH} from '@alexandria/common/question-text-max-length'
 import type {IdeaType} from '@alexandria/common/idea-type-schema'
@@ -51,7 +51,7 @@ export class CaptureIdeaComponent {
   protected readonly ideaTypes = ideaTypeSchema.options
   protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
   protected readonly ideaTypeHints = IDEA_TYPE_HINTS
-  protected readonly coreStatementLimit = coreStatementMaxLength
+  protected readonly coreStatementLimit = CORE_STATEMENT_MAX_LENGTH
   protected readonly questionTextLimit = QUESTION_TEXT_MAX_LENGTH
   protected readonly assumptionTextLimit = ASSUMPTION_TEXT_MAX_LENGTH
   protected readonly saveFailed = signal(false)
