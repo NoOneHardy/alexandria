@@ -1,13 +1,6 @@
 import {Pipe, type PipeTransform} from '@angular/core'
 import type {Idea} from '@alexandria/common/idea-schema'
-
-const STAGE_LABELS: Record<NonNullable<Idea['stage']>, string> = {
-  spark: 'Spark',
-  explored: 'Explored',
-  shaped: 'Shaped',
-  ready: 'Ready',
-  shelved: 'Shelved'
-}
+import {STAGE_LABELS} from '../models/stage-labels'
 
 @Pipe({name: 'stageLabel'})
 export class StageLabelPipe implements PipeTransform {
