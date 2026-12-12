@@ -26,9 +26,13 @@ _Avoid_: Connection, interaction, authorization request
 A possible thing to make or do, held in the collection so it can mature over time.
 _Avoid_: Note, entry, thought
 
+**Title**:
+A few words that name an Idea, unique in the collection and shown wherever Ideas are listed; people and agents can change it at any time.
+_Avoid_: Name, label, heading
+
 **Core Statement**:
-The short, rewritable sentence or two that says what an Idea is; the part shown in lists.
-_Avoid_: Title, summary, body
+The short, rewritable sentence or two that says what an Idea is.
+_Avoid_: Summary, body
 
 **Contribution**:
 An append-only addition to an Idea, such as a note, Question, answer or critique, attributed to the account that made it and, when it came over MCP, the agent that made it.
@@ -77,7 +81,7 @@ The one concrete action that starts the work on an Idea; an Idea needs it to bec
 _Avoid_: Next action, task, todo
 
 **Hand-off Brief**:
-A summary of a Graduated Idea assembled from the Idea as it stands: its Core Statement, Idea Type, Scale, Problems, answered Questions, Assumptions, First Step and Graduation link. An agent may attach a richer version of its own, which is shown alongside it.
+A summary of a Graduated Idea assembled from the Idea as it stands: its Title, Core Statement, Idea Type, Scale, Problems, answered Questions, Assumptions, First Step and Graduation link. An agent may attach a richer version of its own, which is shown alongside it.
 _Avoid_: Summary, export, report
 
 **Shelved**:
