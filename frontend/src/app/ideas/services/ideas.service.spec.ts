@@ -4,7 +4,7 @@ import {
   provideHttpClientTesting
 } from '@angular/common/http/testing'
 import {TestBed} from '@angular/core/testing'
-import {TITLE_TAKEN_TYPE} from '@alexandria/common/title-taken-schema'
+import {TITLE_TAKEN_TYPE} from '@alexandria/common/title-taken-type'
 import {beforeEach, describe, expect, it} from 'vitest'
 import {flushResponse} from '../../shared/testing/flush-response'
 import {IdeasService} from './ideas.service'

@@ -1,9 +1,7 @@
 import type {ProblemDetails} from '@alexandria/common/problem-details-schema'
 import type {StageMoveRefused} from '@alexandria/common/stage-move-refused-schema'
-import {
-  TITLE_TAKEN_TYPE,
-  type TitleTaken
-} from '@alexandria/common/title-taken-schema'
+import type {TitleTaken} from '@alexandria/common/title-taken-schema'
+import {TITLE_TAKEN_TYPE} from '@alexandria/common/title-taken-type'
 import type {FastifyInstance} from 'fastify'
 import {ZodError} from 'zod'
 import {
