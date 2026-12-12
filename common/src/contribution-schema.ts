@@ -9,7 +9,10 @@ export const contributionSchema = z.object({
   note: z.string().nullable(),
   previousBody: z.string().nullable(),
   accountId: z.string(),
-  agentClientId: z.string().nullable()
+  accountName: z.string(),
+  agentClientId: z.string().nullable(),
+  agentName: z.string().nullable(),
+  createdAt: z.iso.datetime()
 })
 
 export type Contribution = z.infer<typeof contributionSchema>

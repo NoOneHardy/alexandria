@@ -85,6 +85,13 @@
       "when": 1797095462231,
       "tag": "0011_idea_graduation",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1797117571033,
+      "tag": "0012_contribution_authors_and_times",
+      "breakpoints": true
     }
   ]
 }

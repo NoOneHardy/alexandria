@@ -38,7 +38,10 @@ const SAVED_IDEA = {
       note: null,
       previousBody: null,
       accountId: 'account-1',
-      agentClientId: null
+      accountName: 'Ada Lovelace',
+      agentClientId: null,
+      agentName: null,
+      createdAt: '2026-12-13T09:30:00.000Z'
     }
   ]
 }

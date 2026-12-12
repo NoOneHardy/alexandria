@@ -1,5 +1,5 @@
 import type {ContributionKind} from '@alexandria/common/contribution-kind-schema'
-import {sqliteTable, text} from 'drizzle-orm/sqlite-core'
+import {integer, sqliteTable, text} from 'drizzle-orm/sqlite-core'
 import {accounts} from '../../accounts/index.ts'
 import {assumptions} from './assumptions.table.ts'
 import {ideas} from './ideas.table.ts'
@@ -19,5 +19,7 @@ export const contributions = sqliteTable('contributions', {
   accountId: text('account_id')
     .notNull()
     .references(() => accounts.id),
-  agentClientId: text('agent_client_id')
+  agentClientId: text('agent_client_id'),
+  agentName: text('agent_name'),
+  createdAt: integer('created_at', {mode: 'timestamp_ms'}).notNull()
 })
