@@ -6,6 +6,7 @@ import tseslint from 'typescript-eslint'
 import angular from 'angular-eslint'
 import checkFile from 'eslint-plugin-check-file'
 import vitest from '@vitest/eslint-plugin'
+import {contributionKindSchema} from './common/src/contribution-kind-schema.ts'
 import {ideaStageSchema} from './common/src/idea-stage-schema.ts'
 import {ideaTypeSchema} from './common/src/idea-type-schema.ts'
 import {oneExportPerFile} from './eslint/one-export-per-file.ts'
@@ -138,15 +139,31 @@ interface SyntaxRestriction {
   message: string
 }
 
-const enumLiteral = `/^(${[...ideaStageSchema.options, ...ideaTypeSchema.options].join('|')})$/`
 const NAME_ENUM_VALUES =
-  'Name a stage or Idea type through its schema enum, such as `ideaStageSchema.enum.shelved`.'
+  'Name a stage, Idea type or Contribution kind through its schema enum, such as `ideaStageSchema.enum.shelved` or `contributionKindSchema.enum.note`.'
+function literalRestrictions(
+  values: readonly string[],
+  property: string
+): SyntaxRestriction[] {
+  const literal = `/^(${values.join('|')})$/`
+  return [
+    `BinaryExpression[operator=/^[!=]==$/] > Literal[value=${literal}]`,
+    `${property} > Literal.value[value=${literal}]`,
+    `ConditionalExpression > Literal[value=${literal}]`,
+    `SwitchCase > Literal.test[value=${literal}]`
+  ].map((selector) => ({selector, message: NAME_ENUM_VALUES}))
+}
+// Kinds such as `captured` are common words, so only a `kind` property is held to the enum.
 const enumLiteralRestrictions: SyntaxRestriction[] = [
-  `BinaryExpression[operator=/^[!=]==$/] > Literal[value=${enumLiteral}]`,
-  `Property > Literal.value[value=${enumLiteral}]`,
-  `ConditionalExpression > Literal[value=${enumLiteral}]`,
-  `SwitchCase > Literal.test[value=${enumLiteral}]`
-].map((selector) => ({selector, message: NAME_ENUM_VALUES}))
+  ...literalRestrictions(
+    [...ideaStageSchema.options, ...ideaTypeSchema.options],
+    'Property'
+  ),
+  ...literalRestrictions(
+    contributionKindSchema.options,
+    "Property[key.name='kind']"
+  )
+]
 
 const injectedField =
   "PropertyDefinition[value.type='CallExpression'][value.callee.name='inject']"
