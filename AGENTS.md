@@ -9,7 +9,7 @@ Use the Node version in `.nvmrc` and the pnpm version in `package.json` (`packag
 - `pnpm install --frozen-lockfile`: install all workspaces (`frontend`, `backend`, `common`)
 - `pnpm check`: all fast checks (format check, lint, typecheck, test); run before pushing
 - `pnpm format:check` / `pnpm format`: check or write Prettier formatting
-- `pnpm lint`: ESLint over the whole repo
+- `pnpm lint`: ESLint over the whole repo, which takes minutes; while iterating, lint the changed files with `npx eslint <files>`, and the whole repo only after changing `eslint.config.ts`
 - `pnpm typecheck`: TypeScript in every workspace
 - `pnpm test`: Vitest in every workspace
 - One test file: `npx vitest run <file>` in `backend/`, `npx ng test --watch=false --include <file>` in `frontend/`
@@ -17,7 +17,7 @@ Use the Node version in `.nvmrc` and the pnpm version in `package.json` (`packag
 - `pnpm --filter @alexandria/backend db:generate --name <what_changed>`: generate a named Drizzle migration in `backend/drizzle` from the Drizzle tables in `backend/src/**/*.table.ts`; the backend applies pending migrations on startup. A migration over a table that may hold rows: read `docs/agents/migrations.md` first
 - `pnpm e2e:fresh`: Playwright on a fresh database, the way CI runs it. It rebuilds and starts the stack as the Compose project `alexandria-e2e` at `http://localhost:8080`, and empties only that project's volume, so stop the default stack first (`docker compose down`, without `--volumes`). It uses the `.env` as it is. `pnpm e2e` re-runs Playwright against whatever stack is running. Install the browser once with `pnpm exec playwright install chromium`
 
-`pnpm install` also installs a lefthook pre-commit hook that formats and lint-fixes staged files. Run `pnpm format` and `pnpm lint` once before committing, not after each edit, and fix what lint still reports.
+`pnpm install` also installs a lefthook pre-commit hook that formats and lint-fixes staged files. Run `pnpm format` and lint the changed files once before committing, not after each edit, and fix what lint still reports.
 
 ## Agent skills
 
