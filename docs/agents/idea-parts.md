@@ -26,7 +26,7 @@ A **part** is something an Idea holds a list of, with its own id and Contributio
 - [ ] `src/ideas/models/ideas.ts`: the operations, with `@throws` for each domain error.
 - [ ] `src/ideas/errors/<part>-not-found.error.ts`, exported from `src/ideas/index.ts` and mapped to a 404 in `src/app/register-problem-details.ts`.
 - [ ] `src/ideas/routes/ideas.routes.ts`: one route per write.
-- [ ] `src/ideas/tools/<verb>-<part>.tool.ts` per write, each with a spec, exported from `src/ideas/index.ts`, registered in `src/mcp/build-mcp-server.ts`, and its name added to the tool list in `src/mcp/build-mcp-server.spec.ts`.
+- [ ] `src/ideas/tools/<verb>-<part>.tool.ts` per write, each with a spec, exported from `src/ideas/index.ts`, registered in `src/mcp/build-mcp-server.ts`, its name added to the tool list in `src/mcp/build-mcp-server.spec.ts`, and its other arguments to `ARGUMENTS_BESIDE_THE_IDEA` in `src/ideas/tools/unknown-idea.tool.spec.ts`.
 - [ ] `src/ideas/testing/`: an `<verb>-<part>-over-http.ts` helper, a `save-idea-…-over-mcp.ts` helper if capture takes the part, and the test values, named after their role.
 - [ ] `src/ideas/<part>s.spec.ts`: the flow over HTTP, including the length limits, a stale write, an unknown part and a part of another Idea.
 - [ ] `src/ideas/testing/build-contribution.ts`: a default for the new `<part>Id`, so the specs that compare whole Contributions keep passing.
@@ -38,6 +38,7 @@ A **part** is something an Idea holds a list of, with its own id and Contributio
 - [ ] `components/idea-list/`, if the list shows something about the part.
 - [ ] `components/capture-idea/`, with the length limit as a validator, if capture takes the part.
 - [ ] `models/` for label maps and `pipes/` for anything the templates derive.
+- [ ] `pipes/contribution-summary.pipe.ts` and its spec: a sentence for each new Contribution kind.
 
 ## `e2e`
 
@@ -57,6 +58,19 @@ A field the Idea holds one of, like Scale or First Step, needs no table, path sc
 - `e2e/ready-idea.spec.ts`.
 
 If the field gates a stage, it also goes in `common/src/stage-requirement-schema.ts`, `backend/src/ideas/models/gate-facts.ts`, `backend/src/ideas/list-missing-requirements.ts` and `frontend/src/app/ideas/models/stage-requirement-labels.ts`.
+
+## A Contribution kind without a part
+
+A kind that records something on the Idea itself, with no table or field behind it, like a Note, needs only the kind and a write. Copy Notes (#65); their files are:
+
+- `common/src`: `note-text-schema.ts`, `note-text-max-length.ts`, `add-note-body-schema.ts`, `add-note-schema.ts`, and the kind in `contribution-kind-schema.ts`.
+- `backend/src/ideas`: the write in `create-ideas.ts` and `models/ideas.ts` through `changeIdea`, the route in `routes/ideas.routes.ts`, `tools/add-note.tool.ts` with the MCP registration above, the `testing/add-note-over-http.ts` helper, and the flow in `notes.spec.ts`.
+- `frontend/src/app/ideas`: the method in `services/ideas.service.ts`, the form in `components/idea-contributions/` and the sentence in `pipes/contribution-summary.pipe.ts`.
+- `e2e/notes.spec.ts`.
+
+## A field on every Contribution
+
+A field every Contribution carries, like its time and agent name (#65), goes in `common/src/contribution-schema.ts`, `backend/src/ideas/tables/contributions.table.ts` with a migration, and `recordContributions` and `findContributions` in `backend/src/ideas/create-ideas.ts`. The specs that compare whole Contributions take a default for it from `build-contribution.ts` in `backend/src/ideas/testing/` and `frontend/src/app/ideas/testing/`; the fixtures in `frontend/src/app/ideas/services/ideas.service.spec.ts` spell it out.
 
 ## An action instead of a part
 
