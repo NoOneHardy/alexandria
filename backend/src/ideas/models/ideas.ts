@@ -1,5 +1,6 @@
 import type {AddAssumption} from '@alexandria/common/add-assumption-schema'
 import type {AddQuestion} from '@alexandria/common/add-question-schema'
+import type {AddNote} from '@alexandria/common/add-note-schema'
 import type {AnswerQuestion} from '@alexandria/common/answer-question-schema'
 import type {CaptureIdea} from '@alexandria/common/capture-idea-schema'
 import type {ClearFirstStep} from '@alexandria/common/clear-first-step-schema'
@@ -59,6 +60,8 @@ export interface Ideas {
   setQuestionBlocking(actor: Actor, change: SetQuestionBlocking): Idea
   /** @throws IdeaNotFoundError, IdeaVersionConflictError, QuestionNotFoundError */
   editQuestion(actor: Actor, edit: EditQuestion): Idea
+  /** @throws IdeaNotFoundError, IdeaVersionConflictError */
+  addNote(actor: Actor, note: AddNote): Idea
   /** @throws IdeaNotFoundError, IdeaVersionConflictError */
   addAssumption(actor: Actor, assumption: AddAssumption): Idea
   /** @throws IdeaNotFoundError, IdeaVersionConflictError, AssumptionNotFoundError */

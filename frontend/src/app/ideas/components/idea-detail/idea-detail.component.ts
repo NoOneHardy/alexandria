@@ -56,6 +56,7 @@ import {IdeasService} from '../../services/ideas.service'
 import {GRADUATION_LINK_VALIDATORS} from '../../validators/graduation-link-validators'
 import {TITLE_VALIDATORS} from '../../validators/title-validators'
 import {IdeaAssumptionsComponent} from '../idea-assumptions/idea-assumptions.component'
+import {IdeaContributionsComponent} from '../idea-contributions/idea-contributions.component'
 import {IdeaQuestionsComponent} from '../idea-questions/idea-questions.component'
 import {LifecycleProgressComponent} from '../lifecycle-progress/lifecycle-progress.component'
 import {TitleFieldComponent} from '../title-field/title-field.component'
@@ -69,6 +70,7 @@ const {graduated} = lifecycleStageSchema.enum
   imports: [
     HasRefutedAssumptionPipe,
     IdeaAssumptionsComponent,
+    IdeaContributionsComponent,
     IdeaQuestionsComponent,
     LifecycleProgressComponent,
     MatButton,
@@ -110,6 +112,7 @@ export class IdeaDetailComponent {
   private readonly allProblems = signal<Problem[]>([])
   private readonly questionsPanel = viewChild(IdeaQuestionsComponent)
   private readonly assumptionsPanel = viewChild(IdeaAssumptionsComponent)
+  private readonly contributionsPanel = viewChild(IdeaContributionsComponent)
   private readonly firstStepField =
     viewChild<ElementRef<HTMLTextAreaElement>>('firstStepField')
   protected readonly unlinkedProblems = computed(() => {
@@ -333,6 +336,12 @@ export class IdeaDetailComponent {
       ))
     ) {
       this.questionsPanel()?.undoBlockingChange()
+    }
+  }
+
+  protected async addNote(idea: Idea, text: string): Promise<void> {
+    if (await this.save(() => this.ideas.addNote(idea, text))) {
+      this.contributionsPanel()?.clearNewNote()
     }
   }
 

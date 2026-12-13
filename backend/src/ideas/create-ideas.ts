@@ -11,6 +11,7 @@ import {
   lifecycleStageSchema
 } from '@alexandria/common/lifecycle-stage-schema'
 import {and, eq, inArray, ne, sql} from 'drizzle-orm'
+import {accounts as accountsTable} from '../accounts/index.ts'
 import type {Database} from '../db/models/database.ts'
 import type {Problem} from '@alexandria/common/problem-schema'
 import type {Question} from '@alexandria/common/question-schema'
@@ -73,7 +74,7 @@ function findGateStage(stage: LifecycleStage): LifecycleStage {
 
 export function createIdeas(db: Database, problems: Problems): Ideas {
   function findContributions(ideaId: string): Contribution[] {
-    return db
+    const rows = db
       .select({
         kind: contributionsTable.kind,
         body: contributionsTable.body,
@@ -82,12 +83,23 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         note: contributionsTable.note,
         previousBody: contributionsTable.previousBody,
         accountId: contributionsTable.accountId,
-        agentClientId: contributionsTable.agentClientId
+        accountName: accountsTable.displayName,
+        agentClientId: contributionsTable.agentClientId,
+        agentName: contributionsTable.agentName,
+        createdAt: contributionsTable.createdAt
       })
       .from(contributionsTable)
+      .innerJoin(
+        accountsTable,
+        eq(contributionsTable.accountId, accountsTable.id)
+      )
       .where(eq(contributionsTable.ideaId, ideaId))
-      .orderBy(sql`rowid`)
+      .orderBy(sql`${contributionsTable}.rowid`)
       .all()
+    return rows.map((row) => ({
+      ...row,
+      createdAt: row.createdAt?.toISOString() ?? null
+    }))
   }
 
   function findLinkedProblems(ideaId: string): Idea['problems'] {
@@ -296,6 +308,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     drafts: ContributionDraft[]
   ): void {
     if (drafts.length === 0) return
+    const createdAt = new Date()
     db.insert(contributionsTable)
       .values(
         drafts.map((draft) => ({
@@ -303,6 +316,8 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
           ideaId,
           accountId: actor.accountId,
           agentClientId: actor.agent?.clientId ?? null,
+          agentName: actor.agent?.name ?? null,
+          createdAt,
           kind: draft.kind,
           body: draft.body,
           questionId: draft.questionId ?? null,
@@ -607,6 +622,11 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         updateQuestion(questionId, {text})
         return [{kind: 'question-edited', body: text, questionId}]
       })
+    },
+    addNote(actor, {ideaId, text, version}) {
+      return changeIdea(actor, ideaId, version, () => [
+        {kind: 'note', body: text}
+      ])
     },
     addAssumption(actor, {ideaId, text, version}) {
       return changeIdea(actor, ideaId, version, () =>

@@ -38,7 +38,10 @@ const SAVED_IDEA = {
       note: null,
       previousBody: null,
       accountId: 'account-1',
-      agentClientId: null
+      accountName: 'Ada Lovelace',
+      agentClientId: null,
+      agentName: null,
+      createdAt: '2026-12-13T09:30:00.000Z'
     }
   ]
 }
@@ -69,6 +72,22 @@ const ASSUMPTION_ID = 'assumption-1'
 const REWORDED_KETTLE_ASSUMPTION =
   'The kettle can learn how each person takes tea'
 const KETTLE_REFUTING_NOTE = 'Nobody wanted to tell a kettle anything'
+
+const KETTLE_NOTE = 'A friend said their kettle sings when the water is ready'
+
+const NOTED_IDEA = {
+  ...SAVED_IDEA,
+  version: 2,
+  contributions: [
+    ...SAVED_IDEA.contributions,
+    {
+      ...SAVED_IDEA.contributions[0],
+      kind: 'note',
+      body: KETTLE_NOTE,
+      createdAt: '2026-12-13T09:45:00.000Z'
+    }
+  ]
+}
 
 const ASSUMING_IDEA = {
   ...SAVED_IDEA,
@@ -395,6 +414,19 @@ describe('IdeasService', () => {
       status: 'saved',
       value: {...ASKED_IDEA, version: 3}
     })
+  })
+
+  it('adds a note to the version of the Idea it read', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const adding = ideas.addNote({id: 'idea-1', version: 1}, KETTLE_NOTE)
+    const request = TestBed.inject(HttpTestingController).expectOne({
+      method: 'POST',
+      url: '/api/ideas/idea-1/notes'
+    })
+    expect(request.request.body).toEqual({text: KETTLE_NOTE, version: 1})
+    flushResponse(request, NOTED_IDEA)
+
+    expect(await adding).toEqual({status: 'saved', value: NOTED_IDEA})
   })
 
   it('adds an Assumption to the version of the Idea it read', async () => {

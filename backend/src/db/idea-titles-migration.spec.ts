@@ -216,7 +216,8 @@ describe('the Idea Titles migration', () => {
     openDatabase(databasePath).$client.close()
 
     const after = readParts()
-    expect(after).toEqual({
+    // Later migrations add columns to Contributions.
+    expect(after).toMatchObject({
       ...before,
       contributions: before.contributions.map((contribution) => ({
         ...(contribution as object),

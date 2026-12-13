@@ -1,0 +1,49 @@
+<section aria-labelledby="contributions-heading" class="alx-surface">
+  <h2 id="contributions-heading">Notes and history</h2>
+  <p>
+    Every change to this Idea is kept here in order, and none can be edited or
+    deleted.
+  </p>
+  <ol aria-labelledby="contributions-heading">
+    @for (contribution of contributions(); track $index) {
+      <li class="alx-card" [class.note]="contribution.kind === 'note'">
+        @if (contribution.kind === 'note') {
+          <p class="alx-eyebrow">Note</p>
+        }
+        <p class="summary">{{ contribution | contributionSummary }}</p>
+        <p class="alx-meta">
+          {{ contribution.accountName }}
+          @if (contribution.agentName !== null) {
+            through {{ contribution.agentName }}
+          }
+          @if (contribution.createdAt !== null) {
+            ·
+            <time [attr.datetime]="contribution.createdAt">{{
+              contribution.createdAt | date: 'medium'
+            }}</time>
+          }
+        </p>
+      </li>
+    }
+  </ol>
+
+  <form [formGroup]="noteForm" (ngSubmit)="addNote()">
+    <mat-form-field>
+      <mat-label>New note</mat-label>
+      <textarea matInput rows="4" formControlName="text"></textarea>
+      <mat-hint align="end">
+        {{ noteForm.controls.text.value.trim().length }} / {{ noteLimit }}
+      </mat-hint>
+      @if (
+        noteForm.controls.text.hasError('required') ||
+        noteForm.controls.text.hasError('pattern')
+      ) {
+        <mat-error>Write a thought, some research or a critique.</mat-error>
+      }
+      @if (noteForm.controls.text.hasError('maxlength')) {
+        <mat-error>Keep it to {{ noteLimit }} characters or fewer.</mat-error>
+      }
+    </mat-form-field>
+    <button matButton="filled" type="submit">Add note</button>
+  </form>
+</section>

@@ -18,6 +18,7 @@ describe('the tools an Agent gets', () => {
 
     expect(tools.map(({name}) => name).sort()).toEqual([
       'add_assumption',
+      'add_note',
       'add_question',
       'answer_question',
       'create_problem',

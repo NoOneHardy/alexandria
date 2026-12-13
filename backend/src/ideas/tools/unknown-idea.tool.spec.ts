@@ -4,6 +4,7 @@ import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
 import {KETTLE_ASSUMPTION} from '../testing/kettle-assumption.ts'
 import {KETTLE_FIRST_STEP} from '../testing/kettle-first-step.ts'
+import {KETTLE_NOTE} from '../testing/kettle-note.ts'
 import {KETTLE_QUESTION} from '../testing/kettle-question.ts'
 import {KETTLE_REPOSITORY_LINK} from '../testing/kettle-repository-link.ts'
 import {KETTLE_TITLE} from '../testing/kettle-title.ts'
@@ -26,6 +27,7 @@ const ARGUMENTS_BESIDE_THE_IDEA: Record<string, Record<string, unknown>> = {
   answer_question: {questionId: 'no-such-question', answer: 'Yes'},
   set_question_blocking: {questionId: 'no-such-question', blocking: true},
   reopen_question: {questionId: 'no-such-question'},
+  add_note: {text: KETTLE_NOTE},
   add_assumption: {text: KETTLE_ASSUMPTION},
   edit_assumption: {
     assumptionId: 'no-such-assumption',

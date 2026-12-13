@@ -1,0 +1,1 @@
+export const NOTE_TEXT_MAX_LENGTH = 5000
