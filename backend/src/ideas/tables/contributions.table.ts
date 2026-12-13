@@ -20,6 +20,7 @@ export const contributions = sqliteTable('contributions', {
     .notNull()
     .references(() => accounts.id),
   agentClientId: text('agent_client_id'),
+  // Stored rather than joined: the storage cleanup deletes OIDC clients left without a grant.
   agentName: text('agent_name'),
   createdAt: integer('created_at', {mode: 'timestamp_ms'})
 })
