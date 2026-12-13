@@ -24,51 +24,51 @@ function findLabel<Value extends string>(
 export class ContributionSummaryPipe implements PipeTransform {
   transform({kind, body, note, previousBody}: Contribution): string {
     switch (kind) {
-      case 'note':
+      case contributionKindSchema.enum.note:
         return body
-      case 'captured':
+      case contributionKindSchema.enum.captured:
         return `Captured the Idea: ${body}`
-      case 'title-changed':
+      case contributionKindSchema.enum['title-changed']:
         return `Renamed from "${String(previousBody)}" to "${body}"`
-      case 'type-changed':
+      case contributionKindSchema.enum['type-changed']:
         return `Changed the Idea Type from ${findLabel(ideaTypeSchema, IDEA_TYPE_LABELS, previousBody)} to ${findLabel(ideaTypeSchema, IDEA_TYPE_LABELS, body)}`
-      case 'question-added':
+      case contributionKindSchema.enum['question-added']:
         return `Asked a Question: ${body}`
-      case 'question-edited':
+      case contributionKindSchema.enum['question-edited']:
         return `Reworded a Question: ${body}`
-      case 'question-answered':
+      case contributionKindSchema.enum['question-answered']:
         return `Answered a Question: ${body}`
-      case 'question-reopened':
+      case contributionKindSchema.enum['question-reopened']:
         return `Reopened a Question, setting aside the answer: ${body}`
-      case 'blocking-changed':
+      case contributionKindSchema.enum['blocking-changed']:
         return body === 'blocking'
           ? 'Marked a Question Blocking'
           : 'Marked a Question not Blocking'
-      case 'assumption-added':
+      case contributionKindSchema.enum['assumption-added']:
         return `Added an Assumption: ${body}`
-      case 'assumption-edited':
+      case contributionKindSchema.enum['assumption-edited']:
         return `Reworded an Assumption: ${body}`
-      case 'assumption-state-changed': {
+      case contributionKindSchema.enum['assumption-state-changed']: {
         const marked = `Marked an Assumption ${findLabel(assumptionStateSchema, ASSUMPTION_STATE_LABELS, body)}`
         return note === null ? marked : `${marked}, noting: ${note}`
       }
-      case 'assumption-note-changed':
+      case contributionKindSchema.enum['assumption-note-changed']:
         return note === null
           ? 'Removed the note of an Assumption'
           : `Changed the note of an Assumption: ${note}`
-      case 'problem-linked':
+      case contributionKindSchema.enum['problem-linked']:
         return `Linked the Problem: ${body}`
-      case 'problem-unlinked':
+      case contributionKindSchema.enum['problem-unlinked']:
         return `Unlinked the Problem: ${body}`
-      case 'stage-changed':
+      case contributionKindSchema.enum['stage-changed']:
         return body === ideaStageSchema.enum.shelved
           ? 'Shelved the Idea'
           : `Moved the Idea to ${findLabel(ideaStageSchema, STAGE_LABELS, body)}`
-      case 'scale-set':
+      case contributionKindSchema.enum['scale-set']:
         return `Set the Scale to ${findLabel(scaleSchema, SCALE_LABELS, body)}`
-      case 'first-step-set':
+      case contributionKindSchema.enum['first-step-set']:
         return `Set the First Step: ${body}`
-      case 'first-step-cleared':
+      case contributionKindSchema.enum['first-step-cleared']:
         return `Cleared the First Step: ${body}`
       case contributionKindSchema.enum.graduated:
         return `Graduated the Idea; the work continues at ${body}`

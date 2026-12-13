@@ -209,7 +209,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     }))
     db.insert(assumptionsTable).values(rows).run()
     return rows.map(({id, text}) => ({
-      kind: 'assumption-added',
+      kind: contributionKindSchema.enum['assumption-added'],
       body: text,
       assumptionId: id
     }))
@@ -265,7 +265,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     }))
     db.insert(questionsTable).values(rows).run()
     return rows.map(({id, text}) => ({
-      kind: 'question-added',
+      kind: contributionKindSchema.enum['question-added'],
       body: text,
       questionId: id
     }))
@@ -406,9 +406,12 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
             .run()
         }
         recordContributions(actor, row.id, [
-          {kind: 'captured', body: input.coreStatement},
+          {
+            kind: contributionKindSchema.enum.captured,
+            body: input.coreStatement
+          },
           ...linkedProblems.map(({statement}): ContributionDraft => ({
-            kind: 'problem-linked',
+            kind: contributionKindSchema.enum['problem-linked'],
             body: statement
           })),
           ...insertQuestions(
@@ -429,7 +432,11 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
           .where(eq(ideasTable.id, ideaId))
           .run()
         return [
-          {kind: 'title-changed', body: title, previousBody: current.title}
+          {
+            kind: contributionKindSchema.enum['title-changed'],
+            body: title,
+            previousBody: current.title
+          }
         ]
       })
     },
@@ -472,7 +479,9 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
             .get() !== undefined
         if (alreadyLinked) return []
         db.insert(ideaProblemsTable).values({ideaId, problemId}).run()
-        return [{kind: 'problem-linked', body: statement}]
+        return [
+          {kind: contributionKindSchema.enum['problem-linked'], body: statement}
+        ]
       })
     },
     unlinkProblem(actor, {ideaId, problemId, version}) {
@@ -482,7 +491,12 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         )
         if (linked === undefined) return []
         db.delete(ideaProblemsTable).where(matchesLink(ideaId, problemId)).run()
-        return [{kind: 'problem-unlinked', body: linked.statement}]
+        return [
+          {
+            kind: contributionKindSchema.enum['problem-unlinked'],
+            body: linked.statement
+          }
+        ]
       })
     },
     moveStage(actor, {ideaId, stage, version}) {
@@ -496,7 +510,9 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
           .set({stage})
           .where(eq(ideasTable.id, ideaId))
           .run()
-        return [{kind: 'stage-changed', body: stage}]
+        return [
+          {kind: contributionKindSchema.enum['stage-changed'], body: stage}
+        ]
       })
     },
     graduate(actor, {ideaId, link, version}) {
@@ -522,7 +538,9 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
           .set({stage: shelved, shelvedFrom: current.stage})
           .where(eq(ideasTable.id, ideaId))
           .run()
-        return [{kind: 'stage-changed', body: shelved}]
+        return [
+          {kind: contributionKindSchema.enum['stage-changed'], body: shelved}
+        ]
       })
     },
     revive(actor, {ideaId, version}) {
@@ -533,7 +551,12 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
           .set({stage: shelvedFrom, shelvedFrom: null})
           .where(eq(ideasTable.id, ideaId))
           .run()
-        return [{kind: 'stage-changed', body: shelvedFrom}]
+        return [
+          {
+            kind: contributionKindSchema.enum['stage-changed'],
+            body: shelvedFrom
+          }
+        ]
       })
     },
     setIdeaType(actor, {ideaId, ideaType, version}) {
@@ -549,7 +572,11 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
           .where(eq(ideasTable.id, ideaId))
           .run()
         return [
-          {kind: 'type-changed', body: ideaType, previousBody: current.ideaType}
+          {
+            kind: contributionKindSchema.enum['type-changed'],
+            body: ideaType,
+            previousBody: current.ideaType
+          }
         ]
       })
     },
@@ -560,7 +587,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
           .set({scale})
           .where(eq(ideasTable.id, ideaId))
           .run()
-        return [{kind: 'scale-set', body: scale}]
+        return [{kind: contributionKindSchema.enum['scale-set'], body: scale}]
       })
     },
     setFirstStep(actor, {ideaId, firstStep, version}) {
@@ -570,7 +597,9 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
           .set({firstStep})
           .where(eq(ideasTable.id, ideaId))
           .run()
-        return [{kind: 'first-step-set', body: firstStep}]
+        return [
+          {kind: contributionKindSchema.enum['first-step-set'], body: firstStep}
+        ]
       })
     },
     clearFirstStep(actor, {ideaId, version}) {
@@ -580,7 +609,12 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
           .set({firstStep: null})
           .where(eq(ideasTable.id, ideaId))
           .run()
-        return [{kind: 'first-step-cleared', body: firstStep}]
+        return [
+          {
+            kind: contributionKindSchema.enum['first-step-cleared'],
+            body: firstStep
+          }
+        ]
       })
     },
     addQuestion(actor, {ideaId, text, blocking, version}) {
@@ -592,7 +626,13 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
       return changeIdea(actor, ideaId, version, () => {
         if (findQuestion(ideaId, questionId).answer === answer) return []
         updateQuestion(questionId, {answer})
-        return [{kind: 'question-answered', body: answer, questionId}]
+        return [
+          {
+            kind: contributionKindSchema.enum['question-answered'],
+            body: answer,
+            questionId
+          }
+        ]
       })
     },
     reopenQuestion(actor, {ideaId, questionId, version}) {
@@ -600,7 +640,13 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         const {answer} = findQuestion(ideaId, questionId)
         if (answer === null) return []
         updateQuestion(questionId, {answer: null})
-        return [{kind: 'question-reopened', body: answer, questionId}]
+        return [
+          {
+            kind: contributionKindSchema.enum['question-reopened'],
+            body: answer,
+            questionId
+          }
+        ]
       })
     },
     setQuestionBlocking(actor, {ideaId, questionId, blocking, version}) {
@@ -609,7 +655,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         updateQuestion(questionId, {blocking})
         return [
           {
-            kind: 'blocking-changed',
+            kind: contributionKindSchema.enum['blocking-changed'],
             body: blocking ? 'blocking' : 'not-blocking',
             questionId
           }
@@ -620,12 +666,18 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
       return changeIdea(actor, ideaId, version, () => {
         if (findQuestion(ideaId, questionId).text === text) return []
         updateQuestion(questionId, {text})
-        return [{kind: 'question-edited', body: text, questionId}]
+        return [
+          {
+            kind: contributionKindSchema.enum['question-edited'],
+            body: text,
+            questionId
+          }
+        ]
       })
     },
     addNote(actor, {ideaId, text, version}) {
       return changeIdea(actor, ideaId, version, () => [
-        {kind: 'note', body: text}
+        {kind: contributionKindSchema.enum.note, body: text}
       ])
     },
     addAssumption(actor, {ideaId, text, version}) {
@@ -637,7 +689,13 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
       return changeIdea(actor, ideaId, version, () => {
         if (findAssumption(ideaId, assumptionId).text === text) return []
         updateAssumption(assumptionId, {text})
-        return [{kind: 'assumption-edited', body: text, assumptionId}]
+        return [
+          {
+            kind: contributionKindSchema.enum['assumption-edited'],
+            body: text,
+            assumptionId
+          }
+        ]
       })
     },
     setAssumptionState(actor, {ideaId, assumptionId, state, note, version}) {
@@ -650,8 +708,8 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
           {
             kind:
               current.state === state
-                ? 'assumption-note-changed'
-                : 'assumption-state-changed',
+                ? contributionKindSchema.enum['assumption-note-changed']
+                : contributionKindSchema.enum['assumption-state-changed'],
             body: state,
             assumptionId,
             note: newNote
