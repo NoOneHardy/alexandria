@@ -4,7 +4,9 @@ Read this when a generated migration touches a table that may already hold rows.
 
 ## A new NOT NULL column
 
-`db:generate` writes `ALTER TABLE … ADD <column> … NOT NULL` without a default, which SQLite refuses on a table with rows. Keep the generated snapshot and journal, and rewrite the SQL into a table rebuild:
+If the existing rows have no true value for the column, make it nullable and leave them null rather than invent a backfill: `0012_contribution_authors_and_times.sql` adds `created_at` that way, because earlier Contributions kept no time. A nullable column is a plain `ALTER TABLE … ADD`.
+
+For a column every row has a true value for, `db:generate` writes `ALTER TABLE … ADD <column> … NOT NULL` without a default, which SQLite refuses on a table with rows. Keep the generated snapshot and journal, and rewrite the SQL into a table rebuild:
 
 1. `CREATE TABLE __new_<table>` with the full new shape.
 2. `INSERT INTO __new_<table> (…) SELECT …, <backfill expression>, … FROM <table>`.
