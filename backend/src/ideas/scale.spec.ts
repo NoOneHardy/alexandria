@@ -11,6 +11,7 @@ import {captureIdeaOverHttp} from './testing/capture-idea-over-http.ts'
 import {readIdeaOverHttp} from './testing/read-idea-over-http.ts'
 import {setScaleOverHttp} from './testing/set-scale-over-http.ts'
 import {KETTLE_STATEMENT} from './testing/kettle-statement.ts'
+import {uniqueTitle} from './testing/unique-title.ts'
 
 let app: FastifyInstance
 let cookies: Record<string, string>
@@ -36,6 +37,32 @@ function setScale(
 function readIdea(ideaId: string): Promise<Idea> {
   return readIdeaOverHttp(app, cookies, ideaId)
 }
+
+describe('POST /api/ideas', () => {
+  it('captures an Idea with the Scale it is given and records it for the Account', async () => {
+    const me = accountSchema.parse(
+      (await app.inject({method: 'GET', url: '/api/me', cookies})).json()
+    )
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/ideas',
+      cookies,
+      payload: {
+        title: uniqueTitle(),
+        coreStatement: KETTLE_STATEMENT,
+        ideaType: 'software',
+        scale: 'large'
+      }
+    })
+
+    const kettle = ideaSchema.parse(response.json())
+    expect(kettle).toMatchObject({scale: 'large', version: 1})
+    expect(kettle.contributions.at(-1)).toEqual(
+      buildContribution({kind: 'scale-set', body: 'large', accountId: me.id})
+    )
+  })
+})
 
 describe('PUT /api/ideas/:ideaId/scale', () => {
   it('sets the Scale and records it for the Account', async () => {
