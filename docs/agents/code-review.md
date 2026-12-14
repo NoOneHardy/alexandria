@@ -3,7 +3,7 @@
 How a code review runs in this repo, on top of the `code-review` skill.
 
 1. Commit the work first and review the diff since `develop`, so each fix below lands in a commit of its own.
-2. Run the Standards and Spec reviews as fresh subagents in parallel. The agent that wrote the code does not review its own diff, however short: the author leans toward its own code, and a fresh context reads the diff neutrally.
+2. Run the Standards and Spec reviews as fresh subagents in parallel. The agent that wrote the code does not review its own diff, however short: the author leans toward its own code, and a fresh context reads the diff neutrally. Paste the spec into the Spec reviewer's prompt: the issue body and the parent spec's sections it builds on, such as its testing decisions. A reviewer told only an issue number may fetch a partial spec and judge against that.
 3. As each report comes back, save it verbatim to the session scratchpad (`review-standards.md`, `review-spec.md`). A saved report outlasts a context compaction; one held only in the conversation does not.
 4. Number every finding in both reports. Settle each one on its own, even when two look alike:
    - **fixed**: name the commit;
