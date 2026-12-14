@@ -12,6 +12,8 @@ import {IdeasService} from './ideas.service'
 const KETTLE_STATEMENT = 'A kettle that remembers how each person takes tea'
 const KETTLE_TITLE = 'Tea-minded kettle'
 const RENAMED_KETTLE_TITLE = 'Remembering kettle'
+const REWRITTEN_KETTLE_STATEMENT =
+  'A kettle that brews each person’s tea the way they like it'
 
 const SAVED_IDEA = {
   id: 'idea-1',
@@ -301,6 +303,30 @@ describe('IdeasService', () => {
     flushResponse(request, large)
 
     expect(await setting).toEqual({status: 'saved', value: large})
+  })
+
+  it('rewrites the Core Statement of the version of the Idea it read', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const rewriting = ideas.rewriteCoreStatement(
+      {id: 'idea-1', version: 2},
+      REWRITTEN_KETTLE_STATEMENT
+    )
+    const request = TestBed.inject(HttpTestingController).expectOne({
+      method: 'PUT',
+      url: '/api/ideas/idea-1/core-statement'
+    })
+    expect(request.request.body).toEqual({
+      coreStatement: REWRITTEN_KETTLE_STATEMENT,
+      version: 2
+    })
+    const rewritten = {
+      ...SAVED_IDEA,
+      coreStatement: REWRITTEN_KETTLE_STATEMENT,
+      version: 3
+    }
+    flushResponse(request, rewritten)
+
+    expect(await rewriting).toEqual({status: 'saved', value: rewritten})
   })
 
   it('sets the First Step of the version of the Idea it read', async () => {

@@ -57,8 +57,10 @@ import {HasRefutedAssumptionPipe} from '../../pipes/has-refuted-assumption.pipe'
 import {StageLabelPipe} from '../../pipes/stage-label.pipe'
 import type {TitleTakenOutcome} from '../../models/title-taken-outcome'
 import {IdeasService} from '../../services/ideas.service'
+import {CORE_STATEMENT_VALIDATORS} from '../../validators/core-statement-validators'
 import {GRADUATION_LINK_VALIDATORS} from '../../validators/graduation-link-validators'
 import {TITLE_VALIDATORS} from '../../validators/title-validators'
+import {CoreStatementFieldComponent} from '../core-statement-field/core-statement-field.component'
 import {IdeaAssumptionsComponent} from '../idea-assumptions/idea-assumptions.component'
 import {IdeaContributionsComponent} from '../idea-contributions/idea-contributions.component'
 import {IdeaQuestionsComponent} from '../idea-questions/idea-questions.component'
@@ -72,6 +74,7 @@ const {graduated} = lifecycleStageSchema.enum
 @Component({
   selector: 'alx-idea-detail',
   imports: [
+    CoreStatementFieldComponent,
     HasRefutedAssumptionPipe,
     IdeaAssumptionsComponent,
     IdeaContributionsComponent,
@@ -158,6 +161,13 @@ export class IdeaDetailComponent {
     })
   })
 
+  protected readonly coreStatementForm = new FormGroup({
+    coreStatement: new FormControl('', {
+      nonNullable: true,
+      validators: CORE_STATEMENT_VALIDATORS
+    })
+  })
+
   protected readonly ideaTypeForm = new FormGroup({
     ideaType: new FormControl<IdeaType | null>(null)
   })
@@ -181,6 +191,10 @@ export class IdeaDetailComponent {
 
   private readonly savedTitle = computed(() => this.idea()?.title ?? '')
 
+  private readonly savedCoreStatement = computed(
+    () => this.idea()?.coreStatement ?? ''
+  )
+
   // Only a change to the saved First Step refills the field, so another
   // change to the Idea leaves an unsaved draft alone.
   private readonly savedFirstStep = computed(() => this.idea()?.firstStep ?? '')
@@ -191,6 +205,9 @@ export class IdeaDetailComponent {
     })
     effect(() => {
       this.titleForm.reset({title: this.savedTitle()})
+    })
+    effect(() => {
+      this.coreStatementForm.reset({coreStatement: this.savedCoreStatement()})
     })
     effect(() => {
       this.ideaTypeForm.reset({ideaType: this.idea()?.ideaType ?? null})
@@ -242,6 +259,17 @@ export class IdeaDetailComponent {
     }
     const title = this.titleForm.getRawValue().title.trim()
     await this.save(() => this.ideas.rename(idea, title))
+  }
+
+  protected async rewriteCoreStatement(idea: Idea): Promise<void> {
+    if (this.coreStatementForm.invalid) {
+      this.coreStatementForm.markAllAsTouched()
+      return
+    }
+    const coreStatement = this.coreStatementForm
+      .getRawValue()
+      .coreStatement.trim()
+    await this.save(() => this.ideas.rewriteCoreStatement(idea, coreStatement))
   }
 
   protected async setIdeaType(idea: Idea): Promise<void> {

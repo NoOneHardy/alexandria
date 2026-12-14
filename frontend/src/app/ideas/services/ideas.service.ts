@@ -15,6 +15,7 @@ import type {IdeaType} from '@alexandria/common/idea-type-schema'
 import type {LifecycleStage} from '@alexandria/common/lifecycle-stage-schema'
 import type {Question} from '@alexandria/common/question-schema'
 import type {RenameIdeaBody} from '@alexandria/common/rename-idea-body-schema'
+import type {RewriteCoreStatementBody} from '@alexandria/common/rewrite-core-statement-body-schema'
 import type {Scale} from '@alexandria/common/scale-schema'
 import type {SetFirstStepBody} from '@alexandria/common/set-first-step-body-schema'
 import type {SetIdeaTypeBody} from '@alexandria/common/set-idea-type-body-schema'
@@ -76,6 +77,17 @@ export class IdeasService {
     } catch (error) {
       return toTitleTakenOutcome(error)
     }
+  }
+
+  rewriteCoreStatement(
+    {id, version}: IdeaVersion,
+    coreStatement: string
+  ): Promise<WriteOutcome<Idea>> {
+    const body: RewriteCoreStatementBody = {coreStatement, version}
+    return this.versionedWrite.send(
+      this.http.put(`/api/ideas/${id}/core-statement`, body),
+      (saved) => ideaSchema.parse(saved)
+    )
   }
 
   linkProblem(

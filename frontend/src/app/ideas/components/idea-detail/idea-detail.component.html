@@ -44,6 +44,20 @@
       </form>
     </section>
 
+    <section aria-labelledby="core-statement-heading" class="alx-surface">
+      <h2 id="core-statement-heading">Core Statement</h2>
+      <form
+        [formGroup]="coreStatementForm"
+        class="stacked"
+        (ngSubmit)="rewriteCoreStatement(idea)"
+      >
+        <alx-core-statement-field
+          [control]="coreStatementForm.controls.coreStatement"
+        />
+        <button matButton="filled" type="submit">Rewrite</button>
+      </form>
+    </section>
+
     <section aria-labelledby="idea-type-heading" class="alx-surface">
       <h2 id="idea-type-heading">Idea Type</h2>
       <p>Idea Type: {{ ideaTypeLabels[idea.ideaType] }}</p>
