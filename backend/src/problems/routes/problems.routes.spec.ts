@@ -83,7 +83,7 @@ describe('POST /api/problems', () => {
   })
 
   it('refuses a Title another Problem holds, ignoring case, as a problem naming that Problem', async () => {
-    const cold = await createProblemOverHttp(
+    const holder = await createProblemOverHttp(
       app,
       cookies,
       KETTLE_PROBLEM,
@@ -103,14 +103,14 @@ describe('POST /api/problems', () => {
     expect(response.statusCode).toBe(409)
     expect(problemTitleTakenSchema.parse(response.json())).toMatchObject({
       status: 409,
-      problemId: cold.id
+      problemId: holder.id
     })
     const listed = await app.inject({
       method: 'GET',
       url: '/api/problems',
       cookies
     })
-    expect(problemSchema.array().parse(listed.json())).toEqual([cold])
+    expect(problemSchema.array().parse(listed.json())).toEqual([holder])
   })
 
   it('creates a Problem with the Title of an Idea', async () => {
@@ -139,13 +139,13 @@ describe('POST /api/problems', () => {
 
 describe('GET /api/problems', () => {
   it('lists every Problem in alphabetical order of its Title, ignoring case', async () => {
-    const noisy = await createProblemOverHttp(
+    const second = await createProblemOverHttp(
       app,
       cookies,
       SECOND_PROBLEM,
       'loud kitchen'
     )
-    const cold = await createProblemOverHttp(
+    const first = await createProblemOverHttp(
       app,
       cookies,
       KETTLE_PROBLEM,
@@ -159,11 +159,14 @@ describe('GET /api/problems', () => {
     })
 
     expect(response.statusCode).toBe(200)
-    expect(problemSchema.array().parse(response.json())).toEqual([cold, noisy])
+    expect(problemSchema.array().parse(response.json())).toEqual([
+      first,
+      second
+    ])
   })
 
   it('lists the Problems whose Title contains the search', async () => {
-    const cold = await createProblemOverHttp(
+    const problem = await createProblemOverHttp(
       app,
       cookies,
       KETTLE_PROBLEM,
@@ -177,7 +180,7 @@ describe('GET /api/problems', () => {
       cookies
     })
 
-    expect(problemSchema.array().parse(response.json())).toEqual([cold])
+    expect(problemSchema.array().parse(response.json())).toEqual([problem])
   })
 
   it('lists only the Problems whose statement contains the search, ignoring case', async () => {
@@ -317,25 +320,25 @@ describe('PUT /api/problems/:problemId', () => {
 
 describe('PUT /api/problems/:problemId/title', () => {
   it('renames the Problem, trimmed, and moves to the next version', async () => {
-    const cold = await createProblem(KETTLE_PROBLEM)
+    const problem = await createProblem(KETTLE_PROBLEM)
 
     const response = await renameProblemOverHttp(
       app,
       cookies,
-      cold,
+      problem,
       `  ${KETTLE_PROBLEM_TITLE}  `
     )
 
     expect(response.statusCode).toBe(200)
     expect(problemSchema.parse(response.json())).toEqual({
-      ...cold,
+      ...problem,
       title: KETTLE_PROBLEM_TITLE,
       version: 2
     })
   })
 
   it('renames a Problem to a different case of its own Title', async () => {
-    const cold = await createProblemOverHttp(
+    const problem = await createProblemOverHttp(
       app,
       cookies,
       KETTLE_PROBLEM,
@@ -345,7 +348,7 @@ describe('PUT /api/problems/:problemId/title', () => {
     const response = await renameProblemOverHttp(
       app,
       cookies,
-      cold,
+      problem,
       KETTLE_PROBLEM_TITLE.toUpperCase()
     )
 
@@ -356,44 +359,44 @@ describe('PUT /api/problems/:problemId/title', () => {
   })
 
   it('refuses a Title another Problem holds, ignoring case, and changes nothing', async () => {
-    const cold = await createProblemOverHttp(
+    const holder = await createProblemOverHttp(
       app,
       cookies,
       KETTLE_PROBLEM,
       KETTLE_PROBLEM_TITLE
     )
-    const noisy = await createProblem(SECOND_PROBLEM)
+    const problem = await createProblem(SECOND_PROBLEM)
 
     const response = await renameProblemOverHttp(
       app,
       cookies,
-      noisy,
+      problem,
       KETTLE_PROBLEM_TITLE.toLowerCase()
     )
 
     expect(response.statusCode).toBe(409)
     expect(problemTitleTakenSchema.parse(response.json())).toMatchObject({
-      problemId: cold.id
+      problemId: holder.id
     })
     const current = await app.inject({
       method: 'GET',
-      url: `/api/problems/${noisy.id}`,
+      url: `/api/problems/${problem.id}`,
       cookies
     })
     expect(problemSchema.parse(current.json())).toMatchObject({
-      title: noisy.title,
+      title: problem.title,
       version: 1
     })
   })
 
   it('refuses a rename of a version that is no longer current', async () => {
-    const cold = await createProblem(KETTLE_PROBLEM)
-    await renameProblemOverHttp(app, cookies, cold, KETTLE_PROBLEM_TITLE)
+    const problem = await createProblem(KETTLE_PROBLEM)
+    await renameProblemOverHttp(app, cookies, problem, KETTLE_PROBLEM_TITLE)
 
     const response = await renameProblemOverHttp(
       app,
       cookies,
-      cold,
+      problem,
       'Lukewarm tea'
     )
 
@@ -430,9 +433,9 @@ describe('PUT /api/problems/:problemId/title', () => {
     ['a blank Title', '   '],
     ['a Title over 60 characters', 'x'.repeat(61)]
   ])('refuses %s', async (_case, title) => {
-    const cold = await createProblem(KETTLE_PROBLEM)
+    const problem = await createProblem(KETTLE_PROBLEM)
 
-    const response = await renameProblemOverHttp(app, cookies, cold, title)
+    const response = await renameProblemOverHttp(app, cookies, problem, title)
 
     expect(response.statusCode).toBe(400)
   })
@@ -465,13 +468,13 @@ describe('DELETE /api/problems/:problemId', () => {
   })
 
   it('frees the Title of the deleted Problem', async () => {
-    const cold = await createProblemOverHttp(
+    const problem = await createProblemOverHttp(
       app,
       cookies,
       KETTLE_PROBLEM,
       KETTLE_PROBLEM_TITLE
     )
-    await deleteProblemOverHttp(app, cookies, cold.id)
+    await deleteProblemOverHttp(app, cookies, problem.id)
 
     const response = await app.inject({
       method: 'POST',

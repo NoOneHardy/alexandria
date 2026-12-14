@@ -68,7 +68,7 @@ describe('create_problem', () => {
   it('refuses a Title another Problem holds as a tool error naming that Problem', async () => {
     app = buildTestApp()
     const {mcp} = await connectAgentOverMcp(app)
-    const cold = await createProblemOverMcp(
+    const holder = await createProblemOverMcp(
       mcp,
       KETTLE_PROBLEM,
       KETTLE_PROBLEM_TITLE
@@ -84,7 +84,7 @@ describe('create_problem', () => {
 
     expect(result.isError).toBe(true)
     expect(JSON.stringify(result.content)).toContain(
-      `The Problem ${cold.id} already has the Title`
+      `The Problem ${holder.id} already has the Title`
     )
     await mcp.close()
   })

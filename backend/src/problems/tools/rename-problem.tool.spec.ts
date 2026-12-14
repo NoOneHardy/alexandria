@@ -18,16 +18,20 @@ describe('rename_problem', () => {
   it('renames the Problem and moves it to the next version', async () => {
     app = buildTestApp()
     const {mcp} = await connectAgentOverMcp(app)
-    const cold = await createProblemOverMcp(mcp, KETTLE_PROBLEM)
+    const problem = await createProblemOverMcp(mcp, KETTLE_PROBLEM)
 
     const result = await mcp.callTool({
       name: 'rename_problem',
-      arguments: {problemId: cold.id, title: KETTLE_PROBLEM_TITLE, version: 1}
+      arguments: {
+        problemId: problem.id,
+        title: KETTLE_PROBLEM_TITLE,
+        version: 1
+      }
     })
 
     expect(result.isError).not.toBe(true)
     expect(problemSchema.parse(result.structuredContent)).toEqual({
-      ...cold,
+      ...problem,
       title: KETTLE_PROBLEM_TITLE,
       version: 2
     })
@@ -37,21 +41,25 @@ describe('rename_problem', () => {
   it('refuses a Title another Problem holds as a tool error naming that Problem', async () => {
     app = buildTestApp()
     const {mcp} = await connectAgentOverMcp(app)
-    const cold = await createProblemOverMcp(
+    const holder = await createProblemOverMcp(
       mcp,
       KETTLE_PROBLEM,
       KETTLE_PROBLEM_TITLE
     )
-    const noisy = await createProblemOverMcp(mcp, SECOND_PROBLEM)
+    const problem = await createProblemOverMcp(mcp, SECOND_PROBLEM)
 
     const result = await mcp.callTool({
       name: 'rename_problem',
-      arguments: {problemId: noisy.id, title: KETTLE_PROBLEM_TITLE, version: 1}
+      arguments: {
+        problemId: problem.id,
+        title: KETTLE_PROBLEM_TITLE,
+        version: 1
+      }
     })
 
     expect(result.isError).toBe(true)
     expect(JSON.stringify(result.content)).toContain(
-      `The Problem ${cold.id} already has the Title`
+      `The Problem ${holder.id} already has the Title`
     )
     await mcp.close()
   })
@@ -59,15 +67,19 @@ describe('rename_problem', () => {
   it('refuses a stale version as a tool error', async () => {
     app = buildTestApp()
     const {mcp} = await connectAgentOverMcp(app)
-    const cold = await createProblemOverMcp(mcp, KETTLE_PROBLEM)
+    const problem = await createProblemOverMcp(mcp, KETTLE_PROBLEM)
     await mcp.callTool({
       name: 'rename_problem',
-      arguments: {problemId: cold.id, title: KETTLE_PROBLEM_TITLE, version: 1}
+      arguments: {
+        problemId: problem.id,
+        title: KETTLE_PROBLEM_TITLE,
+        version: 1
+      }
     })
 
     const result = await mcp.callTool({
       name: 'rename_problem',
-      arguments: {problemId: cold.id, title: 'Lukewarm tea', version: 1}
+      arguments: {problemId: problem.id, title: 'Lukewarm tea', version: 1}
     })
 
     expect(result.isError).toBe(true)
