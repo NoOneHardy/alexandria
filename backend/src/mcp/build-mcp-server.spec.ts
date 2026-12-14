@@ -10,7 +10,7 @@ afterEach(async () => {
 })
 
 describe('the tools an Agent gets', () => {
-  it('include no way to delete a Problem or an Idea, or to rewrite a Problem', async () => {
+  it('include no way to delete a Problem or an Idea, or to rewrite a Problem or a Core Statement', async () => {
     app = buildTestApp()
     const {mcp} = await connectAgentOverMcp(app)
 
