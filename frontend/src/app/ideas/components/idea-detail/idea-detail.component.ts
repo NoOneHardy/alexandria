@@ -66,7 +66,7 @@ import {IdeaAssumptionsComponent} from '../idea-assumptions/idea-assumptions.com
 import {IdeaContributionsComponent} from '../idea-contributions/idea-contributions.component'
 import {IdeaQuestionsComponent} from '../idea-questions/idea-questions.component'
 import {LifecycleProgressComponent} from '../lifecycle-progress/lifecycle-progress.component'
-import {TitleFieldComponent} from '../title-field/title-field.component'
+import {TitleFieldComponent} from '../../../shared/components/title-field/title-field.component'
 
 const stages = lifecycleStageSchema.options
 const {shelved} = ideaStageSchema.enum
