@@ -1,23 +1,14 @@
-import {type Idea, ideaSchema} from '@alexandria/common/idea-schema'
-import {type Problem, problemSchema} from '@alexandria/common/problem-schema'
+import type {Idea} from '@alexandria/common/idea-schema'
+import type {Problem} from '@alexandria/common/problem-schema'
 import type {Client} from '@modelcontextprotocol/client'
-import {uniqueTitle} from './unique-title.ts'
+import {createProblemOverMcp} from '../../problems/testing/create-problem-over-mcp.ts'
+import {saveIdeaOverMcp} from './save-idea-over-mcp.ts'
 
 export async function saveIdeaAndProblemOverMcp(
   mcp: Client,
   {coreStatement, statement}: {coreStatement: string; statement: string}
 ): Promise<{idea: Idea; problem: Problem}> {
-  const idea = ideaSchema.parse(
-    (
-      await mcp.callTool({
-        name: 'save_idea',
-        arguments: {title: uniqueTitle(), coreStatement, ideaType: 'software'}
-      })
-    ).structuredContent
-  )
-  const problem = problemSchema.parse(
-    (await mcp.callTool({name: 'create_problem', arguments: {statement}}))
-      .structuredContent
-  )
+  const idea = await saveIdeaOverMcp(mcp, coreStatement)
+  const problem = await createProblemOverMcp(mcp, statement)
   return {idea, problem}
 }

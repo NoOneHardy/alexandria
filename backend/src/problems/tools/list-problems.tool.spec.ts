@@ -1,10 +1,9 @@
 import {listProblemsOutputSchema} from '@alexandria/common/list-problems-output-schema'
-import {problemSchema} from '@alexandria/common/problem-schema'
-import type {Client} from '@modelcontextprotocol/client'
 import type {FastifyInstance} from 'fastify'
 import {afterEach, describe, expect, it} from 'vitest'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
+import {createProblemOverMcp} from '../testing/create-problem-over-mcp.ts'
 import {KETTLE_PROBLEM} from '../testing/kettle-problem.ts'
 import {SECOND_PROBLEM} from '../testing/second-problem.ts'
 
@@ -14,20 +13,16 @@ afterEach(async () => {
   await app.close()
 })
 
-async function createProblem(mcp: Client, statement: string) {
-  const result = await mcp.callTool({
-    name: 'create_problem',
-    arguments: {statement}
-  })
-  return problemSchema.parse(result.structuredContent)
-}
-
 describe('list_problems', () => {
-  it('lists every Problem alphabetically', async () => {
+  it('lists every Problem alphabetically by Title', async () => {
     app = buildTestApp()
     const {mcp} = await connectAgentOverMcp(app)
-    const cold = await createProblem(mcp, KETTLE_PROBLEM)
-    const noisy = await createProblem(mcp, SECOND_PROBLEM)
+    const cold = await createProblemOverMcp(mcp, KETTLE_PROBLEM, 'Tea cools')
+    const noisy = await createProblemOverMcp(
+      mcp,
+      SECOND_PROBLEM,
+      'Loud kitchen'
+    )
 
     const result = await mcp.callTool({name: 'list_problems', arguments: {}})
 
@@ -41,8 +36,8 @@ describe('list_problems', () => {
   it('keeps only the Problems whose statement contains the search', async () => {
     app = buildTestApp()
     const {mcp} = await connectAgentOverMcp(app)
-    const cold = await createProblem(mcp, KETTLE_PROBLEM)
-    await createProblem(mcp, SECOND_PROBLEM)
+    const cold = await createProblemOverMcp(mcp, KETTLE_PROBLEM)
+    await createProblemOverMcp(mcp, SECOND_PROBLEM)
 
     const result = await mcp.callTool({
       name: 'list_problems',
@@ -58,7 +53,10 @@ describe('list_problems', () => {
   it('ignores the case of umlauts in the search', async () => {
     app = buildTestApp()
     const {mcp} = await connectAgentOverMcp(app)
-    const rattling = await createProblem(mcp, 'Über-full bins rattle at night')
+    const rattling = await createProblemOverMcp(
+      mcp,
+      'Über-full bins rattle at night'
+    )
 
     const result = await mcp.callTool({
       name: 'list_problems',

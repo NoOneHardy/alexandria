@@ -26,7 +26,9 @@ export const ideaSchema = z.object({
   handOffBrief: z.string().nullable(),
   missingRequirements: z.array(stageRequirementSchema),
   version: z.number().int(),
-  problems: z.array(problemSchema.pick({id: true, statement: true})),
+  problems: z.array(
+    problemSchema.pick({id: true, title: true, statement: true})
+  ),
   questions: z.array(questionSchema),
   assumptions: z.array(assumptionSchema),
   contributions: z.array(contributionSchema)

@@ -1,8 +1,9 @@
 import {expect, test} from '@playwright/test'
+import {addProblem} from './add-problem.ts'
 import {captureIdea} from './capture-idea.ts'
 import {chooseFromKeyboard} from './choose-from-keyboard.ts'
 import {KETTLE_FIRST_STEP} from './kettle-first-step.ts'
-import {KETTLE_PROBLEM} from './kettle-problem.ts'
+import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {KETTLE_REPOSITORY_LINK} from './kettle-repository-link.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
 import {logInThroughFake} from './log-in.ts'
@@ -17,13 +18,12 @@ test('a person takes an Idea from the list through every stage and back to the l
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   const run = randomSuffix()
   const title = `${KETTLE_TITLE} ${run}`
-  const problem = `${KETTLE_PROBLEM} ${run}`
+  const problem = `${KETTLE_PROBLEM_TITLE} ${run}`
   await page.goto('/login')
   await logInThroughFake(page)
   await captureIdea(page, title, `${SECOND_KETTLE_STATEMENT} ${run}`)
   await page.goto('/problems')
-  await page.getByLabel('Problem statement', {exact: true}).fill(problem)
-  await page.getByRole('button', {name: 'Add Problem', exact: true}).click()
+  await addProblem(page, problem)
   await expect(
     page.getByRole('link', {name: problem, exact: true})
   ).toBeVisible()

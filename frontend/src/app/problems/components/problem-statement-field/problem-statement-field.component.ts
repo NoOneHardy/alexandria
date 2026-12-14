@@ -7,17 +7,15 @@ import {
   MatLabel
 } from '@angular/material/form-field'
 import {MatInput} from '@angular/material/input'
-import {TITLE_MAX_LENGTH} from '@alexandria/common/title-max-length'
+import {PROBLEM_STATEMENT_MAX_LENGTH} from '@alexandria/common/problem-statement-max-length'
 
-// The Title is named the same way on Capture an Idea and when renaming, so
-// both forms share this field.
 @Component({
-  selector: 'alx-title-field',
+  selector: 'alx-problem-statement-field',
   imports: [FormField, MatError, MatFormField, MatHint, MatInput, MatLabel],
-  templateUrl: './title-field.component.html',
-  styleUrl: './title-field.component.scss'
+  templateUrl: './problem-statement-field.component.html',
+  styleUrl: './problem-statement-field.component.scss'
 })
-export class TitleFieldComponent {
+export class ProblemStatementFieldComponent {
   readonly field = input.required<FieldTree<string>>()
-  protected readonly limit = TITLE_MAX_LENGTH
+  protected readonly limit = PROBLEM_STATEMENT_MAX_LENGTH
 }

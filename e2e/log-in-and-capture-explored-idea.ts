@@ -1,4 +1,5 @@
 import {expect, type Page} from '@playwright/test'
+import {addProblem} from './add-problem.ts'
 import {logInThroughFake} from './log-in.ts'
 
 export async function logInAndCaptureExploredIdea(
@@ -15,8 +16,7 @@ export async function logInAndCaptureExploredIdea(
     .getByRole('navigation', {name: 'Main', exact: true})
     .getByRole('link', {name: 'Problems', exact: true})
     .click()
-  await page.getByLabel('Problem statement', {exact: true}).fill(problem)
-  await page.getByRole('button', {name: 'Add Problem', exact: true}).click()
+  await addProblem(page, problem)
   await expect(
     page
       .getByRole('list', {name: 'Problems', exact: true})

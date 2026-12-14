@@ -286,12 +286,12 @@
           @for (problem of idea.problems; track problem.id) {
             <li class="row">
               <a [routerLink]="['/problems', problem.id]">{{
-                problem.statement
+                problem.title
               }}</a>
               <button
                 matButton
                 type="button"
-                [attr.aria-label]="'Unlink ' + problem.statement"
+                [attr.aria-label]="'Unlink ' + problem.title"
                 (click)="unlink(idea, problem.id)"
               >
                 Unlink
@@ -313,7 +313,7 @@
             <mat-select [formField]="linkForm.problemId">
               @for (problem of unlinkedProblems(); track problem.id) {
                 <mat-option [value]="problem.id">{{
-                  problem.statement
+                  problem.title
                 }}</mat-option>
               }
             </mat-select>

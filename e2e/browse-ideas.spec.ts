@@ -3,7 +3,7 @@ import {captureIdea} from './capture-idea.ts'
 import {chooseFromKeyboard} from './choose-from-keyboard.ts'
 import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
 import {randomSuffix} from './random-suffix.ts'
-import {KETTLE_PROBLEM} from './kettle-problem.ts'
+import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
 
@@ -16,7 +16,7 @@ test('a person browses Ideas by stage and finds one by its Title from the keyboa
   await logInAndCaptureExploredIdea(page, {
     title: explored,
     idea: `${KETTLE_STATEMENT} ${run}`,
-    problem: `${KETTLE_PROBLEM} ${run}`
+    problem: `${KETTLE_PROBLEM_TITLE} ${run}`
   })
   await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
   await captureIdea(page, spark, `A lamp that dims at bedtime ${run}`)
@@ -72,7 +72,7 @@ test('a person filters Ideas by Idea Type and Problem from the keyboard', async 
 }) => {
   const run = randomSuffix()
   const explored = `${KETTLE_TITLE} ${run}`
-  const problem = `${KETTLE_PROBLEM} ${run}`
+  const problem = `${KETTLE_PROBLEM_TITLE} ${run}`
   const spark = `Bedtime lamp ${run}`
   const business = `Kettle shop ${run}`
   await logInAndCaptureExploredIdea(page, {

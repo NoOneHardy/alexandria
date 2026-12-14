@@ -1,4 +1,6 @@
 import type {ProblemDetails} from '@alexandria/common/problem-details-schema'
+import type {ProblemTitleTaken} from '@alexandria/common/problem-title-taken-schema'
+import {PROBLEM_TITLE_TAKEN_TYPE} from '@alexandria/common/problem-title-taken-type'
 import type {StageMoveRefused} from '@alexandria/common/stage-move-refused-schema'
 import type {TitleTaken} from '@alexandria/common/title-taken-schema'
 import {TITLE_TAKEN_TYPE} from '@alexandria/common/title-taken-type'
@@ -20,6 +22,7 @@ import {
 import {
   ProblemNotFoundError,
   ProblemStillLinkedError,
+  ProblemTitleTakenError,
   ProblemVersionConflictError
 } from '../problems/index.ts'
 import {
@@ -42,12 +45,19 @@ export function registerProblemDetails(app: FastifyInstance): void {
 
 function mapErrorToProblem(
   error: unknown
-): ProblemDetails | StageMoveRefused | TitleTaken {
+): ProblemDetails | StageMoveRefused | TitleTaken | ProblemTitleTaken {
   if (error instanceof TitleTakenError) {
     return {
       ...createProblem(409, 'Title taken', error.message),
       type: TITLE_TAKEN_TYPE,
       ideaId: error.ideaId
+    }
+  }
+  if (error instanceof ProblemTitleTakenError) {
+    return {
+      ...createProblem(409, 'Problem Title taken', error.message),
+      type: PROBLEM_TITLE_TAKEN_TYPE,
+      problemId: error.problemId
     }
   }
   if (error instanceof StageRequirementsMissingError) {

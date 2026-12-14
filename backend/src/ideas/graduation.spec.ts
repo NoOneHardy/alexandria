@@ -15,6 +15,8 @@ import {buildContribution} from './testing/build-contribution.ts'
 import {captureIdeaOverHttp} from './testing/capture-idea-over-http.ts'
 import {clearFirstStepOverHttp} from './testing/clear-first-step-over-http.ts'
 import {captureReadyIdeaOverHttp} from './testing/capture-ready-idea-over-http.ts'
+import {KETTLE_PROBLEM_TITLE} from '../problems/testing/kettle-problem-title.ts'
+import {renameProblemOverHttp} from '../problems/testing/rename-problem-over-http.ts'
 import {graduateIdeaOverHttp} from './testing/graduate-idea-over-http.ts'
 import {KETTLE_ANSWER} from './testing/kettle-answer.ts'
 import {KETTLE_ASSUMPTION} from './testing/kettle-assumption.ts'
@@ -67,7 +69,12 @@ async function graduate(idea: Idea): Promise<Idea> {
 }
 
 async function captureFullyWorkedReadyIdea(): Promise<Idea> {
-  let idea = await captureReadyIdeaOverHttp(app, cookies, KETTLE_TITLE)
+  let idea = await captureReadyIdeaOverHttp(
+    app,
+    cookies,
+    KETTLE_TITLE,
+    KETTLE_PROBLEM_TITLE
+  )
   idea = await sendIdeaWrite(
     (current) =>
       addQuestionOverHttp(app, cookies, current, {text: KETTLE_QUESTION}),
@@ -142,7 +149,7 @@ Small
 
 ## Problems
 
-- Tea goes cold before anyone drinks it
+- Cold tea: Tea goes cold before anyone drinks it
 
 ## Answered Questions
 
@@ -166,7 +173,12 @@ Ask five tea drinkers how they take their tea
   })
 
   it('leaves out the sections the Idea has nothing for', async () => {
-    const ready = await captureReadyIdeaOverHttp(app, cookies, KETTLE_TITLE)
+    const ready = await captureReadyIdeaOverHttp(
+      app,
+      cookies,
+      KETTLE_TITLE,
+      KETTLE_PROBLEM_TITLE
+    )
 
     const graduated = await graduate(ready)
 
@@ -186,7 +198,7 @@ Small
 
 ## Problems
 
-- Tea goes cold before anyone drinks it
+- Cold tea: Tea goes cold before anyone drinks it
 
 ## First Step
 
@@ -201,6 +213,14 @@ Ask five tea drinkers how they take their tea
   it('is the same for two Ideas built the same way', async () => {
     const first = await graduate(await captureFullyWorkedReadyIdea())
     await renameIdeaOverHttp(app, cookies, first, RENAMED_KETTLE_TITLE)
+    const [cold] = first.problems
+    if (cold === undefined) throw new Error('The Ready Idea has no Problem')
+    await renameProblemOverHttp(
+      app,
+      cookies,
+      {id: cold.id, version: 1},
+      'Renamed cold tea'
+    )
 
     const second = await graduate(await captureFullyWorkedReadyIdea())
 

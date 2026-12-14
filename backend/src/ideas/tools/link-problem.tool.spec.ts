@@ -36,7 +36,9 @@ describe('link_problem', () => {
     const linked = ideaSchema.parse(result.structuredContent)
     expect(linked).toMatchObject({
       version: 2,
-      problems: [{id: problem.id, statement: KETTLE_PROBLEM}]
+      problems: [
+        {id: problem.id, title: problem.title, statement: KETTLE_PROBLEM}
+      ]
     })
     expect(linked.contributions.at(-1)).toEqual(
       buildContribution({

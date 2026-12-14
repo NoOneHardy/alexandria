@@ -36,7 +36,11 @@ describe('get_idea', () => {
     })
 
     expect(result.isError).not.toBe(true)
-    expect(ideaSchema.parse(result.structuredContent)).toEqual(linked)
+    const read = ideaSchema.parse(result.structuredContent)
+    expect(read).toEqual(linked)
+    expect(read.problems).toEqual([
+      {id: problem.id, title: problem.title, statement: KETTLE_PROBLEM}
+    ])
     await mcp.close()
   })
 })

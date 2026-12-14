@@ -6,6 +6,7 @@ import {
   type ProblemWithLinkedIdeas,
   problemWithLinkedIdeasSchema
 } from '@alexandria/common/problem-with-linked-ideas-schema'
+import {renameProblemBodySchema} from '@alexandria/common/rename-problem-body-schema'
 import {rewriteProblemSchema} from '@alexandria/common/rewrite-problem-schema'
 import type {FastifyPluginCallback} from 'fastify'
 import type {Ideas} from '../../ideas/index.ts'
@@ -39,6 +40,12 @@ export const problemsRoutes: FastifyPluginCallback<{
     const {problemId} = problemIdSchema.parse(request.params)
     const input = rewriteProblemSchema.parse(request.body)
     return problemSchema.parse(problems.rewrite(problemId, input))
+  })
+
+  app.put('/api/problems/:problemId/title', (request): Problem => {
+    const {problemId} = problemIdSchema.parse(request.params)
+    const input = renameProblemBodySchema.parse(request.body)
+    return problemSchema.parse(problems.rename(problemId, input))
   })
 
   app.delete('/api/problems/:problemId', (request, reply) => {

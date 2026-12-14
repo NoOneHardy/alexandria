@@ -1,5 +1,6 @@
 import {expect, test} from '@playwright/test'
 import {KETTLE_PROBLEM} from './kettle-problem.ts'
+import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {KETTLE_REPOSITORY_LINK} from './kettle-repository-link.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
 import {logInAndCaptureReadyIdea} from './log-in-and-capture-ready-idea.ts'
@@ -16,7 +17,7 @@ test('a person graduates a Ready Idea with a link and copies its Hand-off Brief'
   await logInAndCaptureReadyIdea(page, {
     title,
     idea: `${SECOND_KETTLE_STATEMENT} ${run}`,
-    problem: `${KETTLE_PROBLEM} ${run}`
+    problem: `${KETTLE_PROBLEM_TITLE} ${run}`
   })
   const link = page.getByRole('textbox', {
     name: 'Link to where the work continues',
@@ -72,7 +73,7 @@ Small
 
 ## Problems
 
-- ${KETTLE_PROBLEM} ${run}
+- ${KETTLE_PROBLEM_TITLE} ${run}: ${KETTLE_PROBLEM}
 
 ## First Step
 

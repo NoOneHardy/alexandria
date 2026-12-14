@@ -3,7 +3,7 @@ import {expect, test} from '@playwright/test'
 import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {KETTLE_FIRST_STEP} from './kettle-first-step.ts'
-import {KETTLE_PROBLEM} from './kettle-problem.ts'
+import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {SECOND_KETTLE_STATEMENT} from './second-kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
 
@@ -14,7 +14,7 @@ test('a person sets the First Step of a Shaped Idea and moves it to Ready', asyn
   await logInAndCaptureExploredIdea(page, {
     title: `${KETTLE_TITLE} ${run}`,
     idea: `${SECOND_KETTLE_STATEMENT} ${run}`,
-    problem: `${KETTLE_PROBLEM} ${run}`
+    problem: `${KETTLE_PROBLEM_TITLE} ${run}`
   })
   await page.getByRole('combobox', {name: 'Scale', exact: true}).click()
   await page.getByRole('option', {name: 'Small', exact: true}).click()
@@ -50,7 +50,7 @@ test('a person is told a First Step is too long', async ({page}) => {
   await logInAndCaptureExploredIdea(page, {
     title: `${KETTLE_TITLE} ${run}`,
     idea: `${SECOND_KETTLE_STATEMENT} ${run}`,
-    problem: `${KETTLE_PROBLEM} ${run}`
+    problem: `${KETTLE_PROBLEM_TITLE} ${run}`
   })
 
   await page
@@ -73,7 +73,7 @@ test('a person clears the First Step with the cross in its field', async ({
   await logInAndCaptureExploredIdea(page, {
     title: `${KETTLE_TITLE} ${run}`,
     idea: `${SECOND_KETTLE_STATEMENT} ${run}`,
-    problem: `${KETTLE_PROBLEM} ${run}`
+    problem: `${KETTLE_PROBLEM_TITLE} ${run}`
   })
   const firstStep = page.getByRole('textbox', {name: 'First Step', exact: true})
   await firstStep.fill(KETTLE_FIRST_STEP)

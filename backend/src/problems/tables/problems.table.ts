@@ -1,7 +1,15 @@
-import {integer, sqliteTable, text} from 'drizzle-orm/sqlite-core'
+import {sql} from 'drizzle-orm'
+import {integer, sqliteTable, text, uniqueIndex} from 'drizzle-orm/sqlite-core'
 
-export const problems = sqliteTable('problems', {
-  id: text('id').primaryKey(),
-  statement: text('statement').notNull(),
-  version: integer('version').notNull()
-})
+export const problems = sqliteTable(
+  'problems',
+  {
+    id: text('id').primaryKey(),
+    title: text('title').notNull(),
+    statement: text('statement').notNull(),
+    version: integer('version').notNull()
+  },
+  (table) => [
+    uniqueIndex('problems_title_unique').on(sql`lower(${table.title})`)
+  ]
+)

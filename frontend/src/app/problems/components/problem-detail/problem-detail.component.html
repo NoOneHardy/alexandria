@@ -7,7 +7,8 @@
   @if (problem(); as problem) {
     <div class="heading">
       <p class="alx-eyebrow">Problem</p>
-      <h1>{{ problem.statement }}</h1>
+      <h1>{{ problem.title }}</h1>
+      <p class="statement">{{ problem.statement }}</p>
     </div>
 
     @if (changedElsewhere()) {
@@ -33,10 +34,24 @@
       <p role="alert" class="alx-error">The change was not saved. Try again.</p>
     }
 
+    <section aria-labelledby="title-heading" class="alx-surface">
+      <h2 id="title-heading">Title</h2>
+      <form [formRoot]="titleForm" class="inline">
+        <alx-title-field [field]="titleForm.title" />
+        <button
+          matButton="filled"
+          type="submit"
+          disabledInteractive
+          [disabled]="titleForm().submitting()"
+        >
+          Rename
+        </button>
+      </form>
+    </section>
+
     <section aria-labelledby="rewrite-heading" class="alx-surface">
       <h2 id="rewrite-heading">Rewrite the statement</h2>
       <alx-problem-statement-form
-        submitLabel="Save statement"
         [statement]="problem.statement"
         [save]="rewrite"
       />

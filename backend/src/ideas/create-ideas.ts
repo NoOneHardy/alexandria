@@ -111,7 +111,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
       .map(({problemId}) => problemId)
     return problems
       .getMany(linkedIds)
-      .map(({id, statement}) => ({id, statement}))
+      .map(({id, title, statement}) => ({id, title, statement}))
   }
 
   // Unknown ids in a capture are invalid input, not a missing resource.

@@ -1,4 +1,4 @@
 export interface ProblemFilterOption {
   id: string
-  statement: string | null
+  title: string | null
 }

@@ -9,7 +9,7 @@ export function listProblemsTool(server: McpServer, problems: Problems): void {
     {
       title: 'List Problems',
       description:
-        'List the Problems in the collection, alphabetically. Pass search to keep only Problems whose statement contains it, ignoring case. Search before create_problem so an Idea links to an existing Problem instead of a duplicate.',
+        'List the Problems in the collection, alphabetically by Title. Pass search to keep only Problems whose Title or statement contains it, ignoring case. Search before create_problem so an Idea links to an existing Problem instead of a duplicate.',
       inputSchema: listProblemsQuerySchema,
       outputSchema: listProblemsOutputSchema
     },

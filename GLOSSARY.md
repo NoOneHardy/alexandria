@@ -27,7 +27,7 @@ A possible thing to make or do, held in the collection so it can mature over tim
 _Avoid_: Note, entry, thought
 
 **Title**:
-A few words that name an Idea, unique in the collection and shown wherever Ideas are listed; people and agents can change it at any time.
+A few words that name an Idea or a Problem, unique among Ideas or among Problems and shown wherever they are listed; people and agents can change it at any time. An Idea and a Problem may share a Title.
 _Avoid_: Name, label, heading
 
 **Core Statement**:
@@ -65,7 +65,7 @@ The ordered stages an Idea passes through as it gains enough structure to act on
 _Avoid_: Workflow, status, pipeline
 
 **Problem**:
-A need, frustration or observation that Ideas may address, recorded separately from any Idea and with no stages of its own. An Idea needs at least one before it can be Explored.
+A need, frustration or observation that Ideas may address, named by its Title and described in a short statement, recorded separately from any Idea and with no stages of its own. An Idea needs at least one before it can be Explored.
 _Avoid_: Pain point, issue, opportunity
 
 **Question**:

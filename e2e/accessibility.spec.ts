@@ -1,8 +1,9 @@
 import {expect, test} from '@playwright/test'
+import {addProblem} from './add-problem.ts'
 import {createAuthorizationUrl} from './create-authorization-url.ts'
 import {expectNoAxeViolations} from './expect-no-axe-violations.ts'
 import {KETTLE_ASSUMPTION} from './kettle-assumption.ts'
-import {KETTLE_PROBLEM} from './kettle-problem.ts'
+import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {KETTLE_QUESTION} from './kettle-question.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {captureIdea} from './capture-idea.ts'
@@ -195,7 +196,7 @@ for (const scheme of ['dark', 'light'] as const) {
       await logInAndCaptureReadyIdea(page, {
         title: `${KETTLE_TITLE} ${run}`,
         idea: `${KETTLE_STATEMENT} ${run}`,
-        problem: `${KETTLE_PROBLEM} ${run}`
+        problem: `${KETTLE_PROBLEM_TITLE} ${run}`
       })
       await page
         .getByRole('textbox', {
@@ -213,12 +214,11 @@ for (const scheme of ['dark', 'light'] as const) {
     test('the Problems screens and the delete dialog pass the accessibility scan', async ({
       page
     }) => {
-      const problem = `${KETTLE_PROBLEM} ${randomSuffix()}`
+      const problem = `${KETTLE_PROBLEM_TITLE} ${randomSuffix()}`
       await page.goto('/login')
       await logInThroughFake(page)
       await page.goto('/problems')
-      await page.getByLabel('Problem statement', {exact: true}).fill(problem)
-      await page.getByRole('button', {name: 'Add Problem', exact: true}).click()
+      await addProblem(page, problem)
       await expectNoAxeViolations(page)
 
       await page.getByRole('link', {name: problem, exact: true}).click()

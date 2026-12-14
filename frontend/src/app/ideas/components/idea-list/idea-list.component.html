@@ -36,7 +36,7 @@
           <mat-option [value]="null">Any Problem</mat-option>
           @for (problem of problemOptions; track problem.id) {
             <mat-option [value]="problem.id">{{
-              problem.statement ?? 'No longer linked to any Idea'
+              problem.title ?? 'No longer linked to any Idea'
             }}</mat-option>
           }
         </mat-select>
