@@ -91,6 +91,8 @@ Every value a person enters, even a search box that submits nothing, lives in a 
 - A form in a child component receives its save as a function input returning `Promise<boolean>` and awaits it in `submission.action`: on `true` it clears or closes itself, on `false` it keeps the draft. This is the one exception to handing data back through `output()`. The parent still shows page alerts.
 - While a save runs, the submit button is `[disabled]` with `disabledInteractive`, so it keeps focus.
 - A refusal that belongs to one field, such as a taken Title, is returned from `submission.action` as an error on that field. Conflicts and general failures stay page alerts.
+- A template `(input)` handler that reshapes what was typed changes the element's own value. `[formField]` reads the element after the handler runs, so a model write there is overwritten (`joinLines` in `entry-list.component.ts`).
+- Items of an array field are objects, such as `{text}` in `EntryDraft`. Signal Forms keeps each item's field by object identity, so a list of plain strings hands the fields to the wrong items when one is inserted or removed.
 
 ## Security
 
