@@ -2,7 +2,6 @@ import {Injector, signal} from '@angular/core'
 import {TestBed} from '@angular/core/testing'
 import {form, type SchemaOrSchemaFn} from '@angular/forms/signals'
 
-// Lists the messages of every error in the form, its fields' included.
 export function listErrorMessages<TModel>(
   model: TModel,
   rules: SchemaOrSchemaFn<TModel>
