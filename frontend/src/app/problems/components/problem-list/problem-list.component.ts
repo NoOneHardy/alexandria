@@ -1,21 +1,31 @@
 import {Component, effect, inject, signal} from '@angular/core'
-import {debounce, form, FormField} from '@angular/forms/signals'
+import {debounce, form, FormField, FormRoot} from '@angular/forms/signals'
+import {MatButton} from '@angular/material/button'
 import {MatFormField, MatLabel} from '@angular/material/form-field'
 import {MatInput} from '@angular/material/input'
 import {RouterLink} from '@angular/router'
 import type {Problem} from '@alexandria/common/problem-schema'
+import {TitleFieldComponent} from '../../../shared/components/title-field/title-field.component'
 import {ProblemsService} from '../../../shared/services/problems.service'
-import {ProblemStatementFormComponent} from '../problem-statement-form/problem-statement-form.component'
+import {problemTitleTakenError} from '../../validation/problem-title-taken-error'
+import {validateProblemStatement} from '../../validation/validate-problem-statement'
+import {validateProblemTitle} from '../../validation/validate-problem-title'
+import {ProblemStatementFieldComponent} from '../problem-statement-field/problem-statement-field.component'
+
+const EMPTY_DRAFT = {title: '', statement: ''}
 
 @Component({
   selector: 'alx-problem-list',
   imports: [
     FormField,
+    FormRoot,
+    MatButton,
     MatFormField,
     MatInput,
     MatLabel,
-    ProblemStatementFormComponent,
-    RouterLink
+    ProblemStatementFieldComponent,
+    RouterLink,
+    TitleFieldComponent
   ],
   templateUrl: './problem-list.component.html',
   styleUrl: './problem-list.component.scss'
@@ -28,23 +38,41 @@ export class ProblemListComponent {
   protected readonly search = form(signal(''), (search) => {
     debounce(search, 200)
   })
+  protected readonly createForm = form(
+    signal(EMPTY_DRAFT),
+    (draft) => {
+      validateProblemTitle(draft.title)
+      validateProblemStatement(draft.statement)
+    },
+    {
+      submission: {
+        action: async (draft) => {
+          this.createFailed.set(false)
+          const {title, statement} = draft().value()
+          try {
+            const outcome = await this.problemsService.create({
+              title: title.trim(),
+              statement: statement.trim()
+            })
+            if (outcome.status === 'title-taken') {
+              return problemTitleTakenError(draft.title)
+            }
+            draft().reset(EMPTY_DRAFT)
+          } catch {
+            this.createFailed.set(true)
+            return undefined
+          }
+          await this.loadProblems(this.search().value())
+          return undefined
+        }
+      }
+    }
+  )
 
   constructor() {
     effect(() => {
       void this.loadProblems(this.search().value())
     })
-  }
-
-  protected readonly create = async (statement: string): Promise<boolean> => {
-    this.createFailed.set(false)
-    try {
-      await this.problemsService.create({statement})
-    } catch {
-      this.createFailed.set(true)
-      return false
-    }
-    await this.loadProblems(this.search().value())
-    return true
   }
 
   private async loadProblems(search: string): Promise<void> {

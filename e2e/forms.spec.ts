@@ -1,8 +1,9 @@
 import {expect, test, type Page, type Route} from '@playwright/test'
 import {ASSUMPTION_NOTE_MAX_LENGTH} from '@alexandria/common/assumption-note-max-length'
+import {addProblem} from './add-problem.ts'
 import {captureIdea} from './capture-idea.ts'
 import {KETTLE_NOTE} from './kettle-note.ts'
-import {KETTLE_PROBLEM} from './kettle-problem.ts'
+import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
 import {logInThroughFake} from './log-in.ts'
@@ -97,27 +98,28 @@ test('a person is told on the field to write the Problem statement', async ({
   ).toBeHidden()
 })
 
-test('a person finds the Problem statement cleared once the Problem is added', async ({
+test('a person finds the Problem form cleared once the Problem is added', async ({
   page
 }) => {
-  const problem = `${KETTLE_PROBLEM} ${randomSuffix()}`
+  const problemTitle = `${KETTLE_PROBLEM_TITLE} ${randomSuffix()}`
   await page.goto('/login')
   await logInThroughFake(page)
   await page
     .getByRole('navigation', {name: 'Main', exact: true})
     .getByRole('link', {name: 'Problems', exact: true})
     .click()
-  const statement = page.getByLabel('Problem statement', {exact: true})
 
-  await statement.fill(problem)
-  await page.getByRole('button', {name: 'Add Problem', exact: true}).click()
+  await addProblem(page, problemTitle)
 
   await expect(
     page
       .getByRole('list', {name: 'Problems', exact: true})
-      .getByRole('link', {name: problem, exact: true})
+      .getByRole('link', {name: problemTitle, exact: true})
   ).toBeVisible()
-  await expect(statement).toHaveValue('')
+  await expect(page.getByLabel('Title', {exact: true})).toHaveValue('')
+  await expect(page.getByLabel('Problem statement', {exact: true})).toHaveValue(
+    ''
+  )
 })
 
 test('a person submitting a note twice while it saves adds it once, and the button keeps focus', async ({

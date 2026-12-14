@@ -1,7 +1,7 @@
 import {expect, test} from '@playwright/test'
 import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
 import {randomSuffix} from './random-suffix.ts'
-import {KETTLE_PROBLEM} from './kettle-problem.ts'
+import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {KETTLE_QUESTION} from './kettle-question.ts'
 import {KETTLE_ANSWER} from './kettle-answer.ts'
 import {SECOND_KETTLE_STATEMENT} from './second-kettle-statement.ts'
@@ -11,7 +11,7 @@ test('a person sets a Scale, answers a Blocking Question and moves an Explored I
   page
 }) => {
   const run = randomSuffix()
-  const problem = `${KETTLE_PROBLEM} ${run}`
+  const problem = `${KETTLE_PROBLEM_TITLE} ${run}`
   const idea = `${SECOND_KETTLE_STATEMENT} ${run}`
   const title = `${KETTLE_TITLE} ${run}`
   const question = `${KETTLE_QUESTION} ${run}`

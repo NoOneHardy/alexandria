@@ -1,6 +1,6 @@
 import {type Idea, ideaSchema} from '@alexandria/common/idea-schema'
-import {problemSchema} from '@alexandria/common/problem-schema'
 import type {Client} from '@modelcontextprotocol/client'
+import {createProblemOverMcp} from '../../problems/testing/create-problem-over-mcp.ts'
 import {KETTLE_PROBLEM} from '../../problems/testing/kettle-problem.ts'
 import {KETTLE_FIRST_STEP} from './kettle-first-step.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
@@ -22,14 +22,7 @@ export async function saveReadyIdeaOverMcp(mcp: Client): Promise<Idea> {
     )
   }
 
-  const problem = problemSchema.parse(
-    (
-      await mcp.callTool({
-        name: 'create_problem',
-        arguments: {statement: KETTLE_PROBLEM}
-      })
-    ).structuredContent
-  )
+  const problem = await createProblemOverMcp(mcp, KETTLE_PROBLEM)
   let idea = ideaSchema.parse(
     (
       await mcp.callTool({

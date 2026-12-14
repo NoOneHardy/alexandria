@@ -9,8 +9,8 @@ import {
 import {MatInput} from '@angular/material/input'
 import {TITLE_MAX_LENGTH} from '@alexandria/common/title-max-length'
 
-// The Title is named the same way on Capture an Idea and when renaming, so
-// both forms share this field.
+// Ideas and Problems are named by a Title the same way when created and when
+// renamed, so every one of those forms shares this field.
 @Component({
   selector: 'alx-title-field',
   imports: [FormField, MatError, MatFormField, MatHint, MatInput, MatLabel],

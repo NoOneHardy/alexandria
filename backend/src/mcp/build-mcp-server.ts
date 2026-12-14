@@ -28,7 +28,8 @@ import {
 import {
   createProblemTool,
   listProblemsTool,
-  type Problems
+  type Problems,
+  renameProblemTool
 } from '../problems/index.ts'
 import type {AgentActor} from '../shared/models/agent-actor.ts'
 
@@ -62,5 +63,6 @@ export function buildMcpServer(
   setAssumptionStateTool(server, actor, ideas)
   createProblemTool(server, problems)
   listProblemsTool(server, problems)
+  renameProblemTool(server, problems)
   return server
 }

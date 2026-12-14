@@ -3,7 +3,7 @@ import {captureIdea} from './capture-idea.ts'
 import {logInThroughFake} from './log-in.ts'
 import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
 import {randomSuffix} from './random-suffix.ts'
-import {KETTLE_PROBLEM} from './kettle-problem.ts'
+import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {SECOND_KETTLE_STATEMENT} from './second-kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
 
@@ -12,7 +12,7 @@ test('a person cancels deleting an Idea, then deletes it and its Problem is left
 }) => {
   const run = randomSuffix()
   const title = `${KETTLE_TITLE} ${run}`
-  const problem = `${KETTLE_PROBLEM} ${run}`
+  const problem = `${KETTLE_PROBLEM_TITLE} ${run}`
   await logInAndCaptureExploredIdea(page, {
     title,
     idea: `${SECOND_KETTLE_STATEMENT} ${run}`,

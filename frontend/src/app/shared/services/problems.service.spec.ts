@@ -8,8 +8,18 @@ import {beforeEach, describe, expect, it} from 'vitest'
 import {flushResponse} from '../testing/flush-response'
 import {ProblemsService} from './problems.service'
 
+const PROBLEM_TITLE_TAKEN = {
+  type: '/problems/problem-title-taken',
+  title: 'Problem Title taken',
+  status: 409,
+  detail:
+    'The Problem problem-1 already has the Title "Cold tea"; choose another',
+  problemId: 'problem-1'
+}
+
 const KETTLE_PROBLEM = {
   id: 'problem-1',
+  title: 'Cold tea',
   statement: 'Tea goes cold before anyone drinks it',
   version: 1
 }
@@ -41,12 +51,67 @@ describe('ProblemsService', () => {
   })
 
   it('creates a Problem', async () => {
-    const creating = problems.create({statement: KETTLE_PROBLEM.statement})
+    const input = {
+      title: KETTLE_PROBLEM.title,
+      statement: KETTLE_PROBLEM.statement
+    }
+    const creating = problems.create(input)
     const request = http.expectOne({method: 'POST', url: '/api/problems'})
-    expect(request.request.body).toEqual({statement: KETTLE_PROBLEM.statement})
+    expect(request.request.body).toEqual(input)
     flushResponse(request, KETTLE_PROBLEM, 201)
 
-    expect(await creating).toEqual(KETTLE_PROBLEM)
+    expect(await creating).toEqual({status: 'created'})
+  })
+
+  it('reports a Problem created with a taken Title as taken by the Problem holding it', async () => {
+    const creating = problems.create({
+      title: 'COLD TEA',
+      statement: 'Kitchens get loud at tea time'
+    })
+    flushResponse(http.expectOne('/api/problems'), PROBLEM_TITLE_TAKEN, 409)
+
+    expect(await creating).toEqual({
+      status: 'title-taken',
+      problemId: 'problem-1'
+    })
+  })
+
+  it('renames the version of the Problem it read', async () => {
+    const renaming = problems.rename(KETTLE_PROBLEM, 'Lukewarm tea')
+    const request = http.expectOne({
+      method: 'PUT',
+      url: '/api/problems/problem-1/title'
+    })
+    expect(request.request.body).toEqual({title: 'Lukewarm tea', version: 1})
+    const renamed = {...KETTLE_PROBLEM, title: 'Lukewarm tea', version: 2}
+    flushResponse(request, renamed)
+
+    expect(await renaming).toEqual({status: 'saved', value: renamed})
+  })
+
+  it('reports a rename to a taken Title as taken by the Problem holding it', async () => {
+    const renaming = problems.rename({id: 'problem-2', version: 1}, 'Cold tea')
+    flushResponse(
+      http.expectOne('/api/problems/problem-2/title'),
+      PROBLEM_TITLE_TAKEN,
+      409
+    )
+
+    expect(await renaming).toEqual({
+      status: 'title-taken',
+      problemId: 'problem-1'
+    })
+  })
+
+  it('reports a rename of a stale version as a conflict', async () => {
+    const renaming = problems.rename(KETTLE_PROBLEM, 'Lukewarm tea')
+    flushResponse(
+      http.expectOne('/api/problems/problem-1/title'),
+      {type: 'about:blank', title: 'Version conflict', status: 409},
+      409
+    )
+
+    expect(await renaming).toEqual({status: 'conflict'})
   })
 
   it('reads a Problem with its linked Ideas', async () => {

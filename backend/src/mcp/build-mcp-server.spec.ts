@@ -31,6 +31,7 @@ describe('the tools an Agent gets', () => {
       'list_problems',
       'move_stage',
       'rename_idea',
+      'rename_problem',
       'reopen_question',
       'revive_idea',
       'save_idea',

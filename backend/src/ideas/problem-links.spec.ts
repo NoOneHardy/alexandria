@@ -80,7 +80,7 @@ describe('PUT /api/ideas/:ideaId/problems/:problemId', () => {
     const linked = ideaSchema.parse(response.json())
     expect(linked).toMatchObject({
       version: 2,
-      problems: [{id: cold.id, statement: KETTLE_PROBLEM}]
+      problems: [{id: cold.id, title: cold.title, statement: KETTLE_PROBLEM}]
     })
     expect(linked.contributions.at(-1)).toEqual(
       buildContribution({
@@ -252,7 +252,7 @@ describe('POST /api/ideas with Problem IDs', () => {
     const idea = ideaSchema.parse(response.json())
     expect(idea).toMatchObject({
       version: 1,
-      problems: [{id: cold.id, statement: KETTLE_PROBLEM}]
+      problems: [{id: cold.id, title: cold.title, statement: KETTLE_PROBLEM}]
     })
     expect(idea.contributions.map(({kind, body}) => ({kind, body}))).toEqual([
       {kind: 'captured', body: KETTLE_STATEMENT},

@@ -3,7 +3,11 @@ import {buildIdea} from '../testing/build-idea'
 import {FilterIdeasPipe} from './filter-ideas.pipe'
 
 const NO_FILTER = {search: '', ideaType: null, problemId: null}
-const TEA_PROBLEM = {id: 'tea', statement: 'Tea goes cold while I work'}
+const TEA_PROBLEM = {
+  id: 'tea',
+  title: 'Cold tea',
+  statement: 'Tea goes cold while I work'
+}
 const KETTLE_IN_TITLE = buildIdea({id: 'titled', title: 'Kettle lamp'})
 const KETTLE_IN_CORE_STATEMENT = buildIdea({
   id: 'stated',

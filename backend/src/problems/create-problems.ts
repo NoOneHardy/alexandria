@@ -2,15 +2,16 @@ import {randomUUID} from 'node:crypto'
 import type {Problem} from '@alexandria/common/problem-schema'
 import {textMatchesSearch} from '@alexandria/common/text-matches-search'
 import BetterSqlite3 from 'better-sqlite3'
-import {and, asc, eq, inArray, sql} from 'drizzle-orm'
+import {and, asc, eq, inArray, ne, sql} from 'drizzle-orm'
 import type {Database} from '../db/models/database.ts'
 import {ProblemNotFoundError} from './errors/problem-not-found.error.ts'
 import {ProblemStillLinkedError} from './errors/problem-still-linked.error.ts'
+import {ProblemTitleTakenError} from './errors/problem-title-taken.error.ts'
 import {ProblemVersionConflictError} from './errors/problem-version-conflict.error.ts'
 import type {Problems} from './models/problems.ts'
 import {problems as problemsTable} from './tables/problems.table.ts'
 
-const alphabetically = asc(sql`${problemsTable.statement} collate nocase`)
+const alphabetically = asc(sql`${problemsTable.title} collate nocase`)
 
 export function createProblems(db: Database): Problems {
   function getMany(problemIds: string[]): Problem[] {
@@ -33,14 +34,50 @@ export function createProblems(db: Database): Problems {
     return problem
   }
 
+  function update(
+    problemId: string,
+    version: number,
+    change: Partial<Pick<Problem, 'title' | 'statement'>>
+  ): Problem {
+    const [updated] = db
+      .update(problemsTable)
+      .set({...change, version: version + 1})
+      .where(
+        and(eq(problemsTable.id, problemId), eq(problemsTable.version, version))
+      )
+      .returning()
+      .all()
+    if (updated !== undefined) return updated
+    get(problemId)
+    throw new ProblemVersionConflictError()
+  }
+
+  function refuseTakenTitle(title: string, problemId: string): void {
+    const holder = db
+      .select({id: problemsTable.id})
+      .from(problemsTable)
+      .where(
+        and(
+          eq(sql`lower(${problemsTable.title})`, title.toLowerCase()),
+          ne(problemsTable.id, problemId)
+        )
+      )
+      .get()
+    if (holder !== undefined) throw new ProblemTitleTakenError(title, holder.id)
+  }
+
   return {
     create(input) {
       const problem: Problem = {
         id: randomUUID(),
+        title: input.title,
         statement: input.statement,
         version: 1
       }
-      db.insert(problemsTable).values(problem).run()
+      db.transaction(() => {
+        refuseTakenTitle(problem.title, problem.id)
+        db.insert(problemsTable).values(problem).run()
+      })
       return problem
     },
     list({search}) {
@@ -49,26 +86,19 @@ export function createProblems(db: Database): Problems {
         .from(problemsTable)
         .orderBy(alphabetically)
         .all()
-        .filter(({statement}) => textMatchesSearch([statement], search))
+        .filter(({title, statement}) =>
+          textMatchesSearch([title, statement], search)
+        )
     },
     get,
     getMany,
     rewrite(problemId, {statement, version}) {
+      return db.transaction(() => update(problemId, version, {statement}))
+    },
+    rename(problemId, {title, version}) {
       return db.transaction(() => {
-        const [rewritten] = db
-          .update(problemsTable)
-          .set({statement, version: version + 1})
-          .where(
-            and(
-              eq(problemsTable.id, problemId),
-              eq(problemsTable.version, version)
-            )
-          )
-          .returning()
-          .all()
-        if (rewritten !== undefined) return rewritten
-        get(problemId)
-        throw new ProblemVersionConflictError()
+        refuseTakenTitle(title, problemId)
+        return update(problemId, version, {title})
       })
     },
     delete(problemId) {

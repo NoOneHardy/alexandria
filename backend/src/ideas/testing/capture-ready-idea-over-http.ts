@@ -2,6 +2,7 @@ import {type Idea, ideaSchema} from '@alexandria/common/idea-schema'
 import type {FastifyInstance, LightMyRequestResponse} from 'fastify'
 import {createProblemOverHttp} from '../../problems/testing/create-problem-over-http.ts'
 import {KETTLE_PROBLEM} from '../../problems/testing/kettle-problem.ts'
+import {uniqueProblemTitle} from '../../problems/testing/unique-problem-title.ts'
 import {captureIdeaOverHttp} from './capture-idea-over-http.ts'
 import {KETTLE_FIRST_STEP} from './kettle-first-step.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
@@ -14,7 +15,8 @@ import {uniqueTitle} from './unique-title.ts'
 export async function captureReadyIdeaOverHttp(
   app: FastifyInstance,
   cookies: Record<string, string>,
-  title = uniqueTitle()
+  title = uniqueTitle(),
+  problemTitle = uniqueProblemTitle()
 ): Promise<Idea> {
   async function sendIdeaWrite(
     write: (idea: Idea) => Promise<LightMyRequestResponse>,
@@ -23,7 +25,12 @@ export async function captureReadyIdeaOverHttp(
     return ideaSchema.parse((await write(idea)).json())
   }
 
-  const problem = await createProblemOverHttp(app, cookies, KETTLE_PROBLEM)
+  const problem = await createProblemOverHttp(
+    app,
+    cookies,
+    KETTLE_PROBLEM,
+    problemTitle
+  )
   let idea = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT, title)
   idea = await sendIdeaWrite(
     (current) => linkProblemOverHttp(app, cookies, current, problem.id),

@@ -23,7 +23,12 @@ export function writeHandOffBrief(idea: GraduatingIdea): string {
     ['Core Statement', idea.coreStatement],
     ['Idea Type', IDEA_TYPE_LABELS[idea.ideaType]],
     ['Scale', idea.scale === null ? null : SCALE_LABELS[idea.scale]],
-    ['Problems', listItems(idea.problems.map(({statement}) => statement))],
+    [
+      'Problems',
+      listItems(
+        idea.problems.map(({title, statement}) => `${title}: ${statement}`)
+      )
+    ],
     [
       'Answered Questions',
       answeredQuestions.length === 0 ? null : answeredQuestions.join('\n\n')

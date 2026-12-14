@@ -8,16 +8,14 @@ export class ProblemFilterOptionsPipe implements PipeTransform {
     ideas: Idea[],
     chosenProblemId: string | null
   ): ProblemFilterOption[] {
-    const problemsById = new Map(
-      ideas.flatMap(({problems}) =>
-        problems.map((problem) => [problem.id, problem])
-      )
+    const titlesById = new Map(
+      ideas.flatMap(({problems}) => problems.map(({id, title}) => [id, title]))
     )
-    const linkedProblems = [...problemsById.values()].sort((first, second) =>
-      first.statement.localeCompare(second.statement)
-    )
-    return chosenProblemId === null || problemsById.has(chosenProblemId)
+    const linkedProblems = [...titlesById]
+      .map(([id, title]) => ({id, title}))
+      .sort((first, second) => first.title.localeCompare(second.title))
+    return chosenProblemId === null || titlesById.has(chosenProblemId)
       ? linkedProblems
-      : [...linkedProblems, {id: chosenProblemId, statement: null}]
+      : [...linkedProblems, {id: chosenProblemId, title: null}]
   }
 }

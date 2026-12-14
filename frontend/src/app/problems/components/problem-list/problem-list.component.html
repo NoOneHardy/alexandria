@@ -5,10 +5,25 @@
 
 <section aria-labelledby="add-problem-heading" class="alx-surface">
   <h2 id="add-problem-heading">Add a Problem</h2>
-  <alx-problem-statement-form submitLabel="Add Problem" [save]="create" />
-  @if (createFailed()) {
-    <p role="alert" class="alx-error">The Problem was not added. Try again.</p>
-  }
+  <form [formRoot]="createForm" class="create">
+    <alx-title-field [field]="createForm.title" />
+    <alx-problem-statement-field [field]="createForm.statement" />
+    <div class="alx-actions">
+      <button
+        matButton="filled"
+        type="submit"
+        disabledInteractive
+        [disabled]="createForm().submitting()"
+      >
+        Add Problem
+      </button>
+      @if (createFailed()) {
+        <p role="alert" class="alx-error">
+          The Problem was not added. Try again.
+        </p>
+      }
+    </div>
+  </form>
 </section>
 
 <section aria-labelledby="all-problems-heading" class="alx-surface">
@@ -33,9 +48,7 @@
     <ul aria-label="Problems">
       @for (problem of problems(); track problem.id) {
         <li class="alx-card">
-          <a [routerLink]="['/problems', problem.id]">{{
-            problem.statement
-          }}</a>
+          <a [routerLink]="['/problems', problem.id]">{{ problem.title }}</a>
         </li>
       }
     </ul>

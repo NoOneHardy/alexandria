@@ -1,0 +1,11 @@
+@let statement = field()();
+<mat-form-field>
+  <mat-label>Problem statement</mat-label>
+  <textarea matInput [formField]="field()" rows="2"></textarea>
+  <mat-hint align="end" class="count">
+    {{ statement.value().trim().length }} / {{ limit }}
+  </mat-hint>
+  @for (error of statement.errors(); track error.kind) {
+    <mat-error>{{ error.message }}</mat-error>
+  }
+</mat-form-field>

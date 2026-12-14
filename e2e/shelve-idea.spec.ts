@@ -1,7 +1,7 @@
 import {expect, test} from '@playwright/test'
 import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
 import {randomSuffix} from './random-suffix.ts'
-import {KETTLE_PROBLEM} from './kettle-problem.ts'
+import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {SECOND_KETTLE_STATEMENT} from './second-kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
 
@@ -14,7 +14,7 @@ test('a person shelves an Explored Idea, finds it among the Shelved and revives 
   await logInAndCaptureExploredIdea(page, {
     title,
     idea,
-    problem: `${KETTLE_PROBLEM} ${run}`
+    problem: `${KETTLE_PROBLEM_TITLE} ${run}`
   })
 
   await page.getByRole('button', {name: 'Shelve', exact: true}).click()

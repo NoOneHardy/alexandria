@@ -1,7 +1,7 @@
 import {expect, test} from '@playwright/test'
 import {captureIdea} from './capture-idea.ts'
 import {KETTLE_NOTE} from './kettle-note.ts'
-import {KETTLE_PROBLEM} from './kettle-problem.ts'
+import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {KETTLE_REPOSITORY_LINK} from './kettle-repository-link.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
@@ -59,7 +59,7 @@ test('a person adds a note to a Graduated Idea', async ({page}) => {
   await logInAndCaptureReadyIdea(page, {
     title: `${KETTLE_TITLE} ${run}`,
     idea: `${KETTLE_STATEMENT} ${run}`,
-    problem: `${KETTLE_PROBLEM} ${run}`
+    problem: `${KETTLE_PROBLEM_TITLE} ${run}`
   })
   await page
     .getByRole('textbox', {

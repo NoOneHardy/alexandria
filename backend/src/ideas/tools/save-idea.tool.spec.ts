@@ -1,5 +1,4 @@
 import {ideaSchema} from '@alexandria/common/idea-schema'
-import {problemSchema} from '@alexandria/common/problem-schema'
 import {whoamiOutputSchema} from '@alexandria/common/whoami-output-schema'
 import type {FastifyInstance} from 'fastify'
 import {afterEach, describe, expect, it} from 'vitest'
@@ -9,6 +8,7 @@ import {buildContribution} from '../testing/build-contribution.ts'
 import {KETTLE_ASSUMPTION} from '../testing/kettle-assumption.ts'
 import {KETTLE_TITLE} from '../testing/kettle-title.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
+import {createProblemOverMcp} from '../../problems/testing/create-problem-over-mcp.ts'
 import {KETTLE_PROBLEM} from '../../problems/testing/kettle-problem.ts'
 import {KETTLE_QUESTION} from '../testing/kettle-question.ts'
 import {saveIdeaOverMcp} from '../testing/save-idea-over-mcp.ts'
@@ -156,14 +156,7 @@ describe('save_idea', () => {
   it('links the Problems it names', async () => {
     app = buildTestApp()
     const {mcp} = await connectAgentOverMcp(app)
-    const problem = problemSchema.parse(
-      (
-        await mcp.callTool({
-          name: 'create_problem',
-          arguments: {statement: KETTLE_PROBLEM}
-        })
-      ).structuredContent
-    )
+    const problem = await createProblemOverMcp(mcp, KETTLE_PROBLEM)
 
     const result = await mcp.callTool({
       name: 'save_idea',
@@ -176,7 +169,9 @@ describe('save_idea', () => {
     })
 
     expect(ideaSchema.parse(result.structuredContent)).toMatchObject({
-      problems: [{id: problem.id, statement: KETTLE_PROBLEM}],
+      problems: [
+        {id: problem.id, title: problem.title, statement: KETTLE_PROBLEM}
+      ],
       contributions: [
         {kind: 'captured'},
         {kind: 'problem-linked', body: KETTLE_PROBLEM}

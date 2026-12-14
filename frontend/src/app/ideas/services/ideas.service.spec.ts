@@ -175,7 +175,9 @@ describe('IdeasService', () => {
     const linked = {
       ...SAVED_IDEA,
       version: 2,
-      problems: [{id: 'problem-1', statement: 'Tea goes cold'}]
+      problems: [
+        {id: 'problem-1', title: 'Cold tea', statement: 'Tea goes cold'}
+      ]
     }
     flushResponse(request, linked)
 
