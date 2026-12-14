@@ -9,6 +9,7 @@ import {readSessionCookie} from '../../auth/testing/read-session-cookie.ts'
 import {captureIdeaOverHttp} from '../../ideas/testing/capture-idea-over-http.ts'
 import {linkProblemOverHttp} from '../../ideas/testing/link-problem-over-http.ts'
 import {createProblemOverHttp} from '../testing/create-problem-over-http.ts'
+import {deleteProblemOverHttp} from '../testing/delete-problem-over-http.ts'
 import {KETTLE_STATEMENT} from '../../ideas/testing/kettle-statement.ts'
 import {KETTLE_PROBLEM} from '../testing/kettle-problem.ts'
 import {SECOND_PROBLEM} from '../testing/second-problem.ts'
@@ -229,11 +230,7 @@ describe('DELETE /api/problems/:problemId', () => {
   it('deletes a Problem no Idea is linked to', async () => {
     const cold = await createProblem(KETTLE_PROBLEM)
 
-    const response = await app.inject({
-      method: 'DELETE',
-      url: `/api/problems/${cold.id}`,
-      cookies
-    })
+    const response = await deleteProblemOverHttp(app, cookies, cold.id)
 
     expect(response.statusCode).toBe(204)
     const listed = await app.inject({
@@ -245,11 +242,11 @@ describe('DELETE /api/problems/:problemId', () => {
   })
 
   it('refuses to delete an unknown Problem as not found', async () => {
-    const response = await app.inject({
-      method: 'DELETE',
-      url: '/api/problems/no-such-problem',
-      cookies
-    })
+    const response = await deleteProblemOverHttp(
+      app,
+      cookies,
+      'no-such-problem'
+    )
 
     expect(response.statusCode).toBe(404)
   })
@@ -287,11 +284,7 @@ describe('a Problem with linked Ideas', () => {
     const kettle = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
     await linkProblemOverHttp(app, cookies, kettle, cold.id)
 
-    const response = await app.inject({
-      method: 'DELETE',
-      url: `/api/problems/${cold.id}`,
-      cookies
-    })
+    const response = await deleteProblemOverHttp(app, cookies, cold.id)
 
     expect(response.statusCode).toBe(409)
     expect(problemDetailsSchema.parse(response.json())).toMatchObject({
@@ -316,11 +309,7 @@ describe('a Problem with linked Ideas', () => {
       cookies
     })
 
-    const response = await app.inject({
-      method: 'DELETE',
-      url: `/api/problems/${cold.id}`,
-      cookies
-    })
+    const response = await deleteProblemOverHttp(app, cookies, cold.id)
 
     expect(response.statusCode).toBe(204)
   })

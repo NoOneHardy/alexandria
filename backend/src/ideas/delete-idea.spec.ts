@@ -6,6 +6,7 @@ import {buildTestApp} from '../app/testing/build-test-app.ts'
 import {logInThroughFake} from '../auth/testing/log-in-through-fake.ts'
 import {readSessionCookie} from '../auth/testing/read-session-cookie.ts'
 import {createProblemOverHttp} from '../problems/testing/create-problem-over-http.ts'
+import {deleteProblemOverHttp} from '../problems/testing/delete-problem-over-http.ts'
 import {KETTLE_PROBLEM} from '../problems/testing/kettle-problem.ts'
 import {addAssumptionOverHttp} from './testing/add-assumption-over-http.ts'
 import {addNoteOverHttp} from './testing/add-note-over-http.ts'
@@ -82,11 +83,11 @@ describe('DELETE /api/ideas/:ideaId', () => {
     const response = await deleteIdea(kettle)
 
     expect(response.statusCode).toBe(204)
-    const problemDeletion = await app.inject({
-      method: 'DELETE',
-      url: `/api/problems/${coldTea.id}`,
-      cookies
-    })
+    const problemDeletion = await deleteProblemOverHttp(
+      app,
+      cookies,
+      coldTea.id
+    )
     expect(problemDeletion.statusCode).toBe(204)
   })
 
