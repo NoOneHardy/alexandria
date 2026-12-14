@@ -155,7 +155,7 @@ export class IdeaDetailComponent {
           const {problemId} = link().value()
           if (problemId === null) return
           if (
-            await this.saves((idea) => this.ideas.linkProblem(idea, problemId))
+            await this.save((idea) => this.ideas.linkProblem(idea, problemId))
           ) {
             link().reset({problemId: null})
           }
@@ -192,7 +192,7 @@ export class IdeaDetailComponent {
       submission: {
         action: async (rename) => {
           const title = rename.title().value().trim()
-          const result = await this.save((idea) =>
+          const result = await this.saveWithResult((idea) =>
             this.ideas.rename(idea, title)
           )
           return result === 'title-taken'
@@ -320,7 +320,7 @@ export class IdeaDetailComponent {
   }
 
   protected async clearFirstStep(idea: Idea): Promise<void> {
-    if (await this.saves(() => this.ideas.clearFirstStep(idea))) {
+    if (await this.save(() => this.ideas.clearFirstStep(idea))) {
       this.firstStepField()?.nativeElement.focus()
     }
   }
@@ -369,13 +369,13 @@ export class IdeaDetailComponent {
   protected readonly addQuestion = (
     question: Pick<Question, 'text' | 'blocking'>
   ): Promise<boolean> =>
-    this.saves((idea) => this.ideas.addQuestion(idea, question))
+    this.save((idea) => this.ideas.addQuestion(idea, question))
 
   protected readonly editQuestion = ({
     id,
     text
   }: Pick<Question, 'id' | 'text'>): Promise<boolean> =>
-    this.saves((idea) => this.ideas.editQuestion(idea, id, text))
+    this.save((idea) => this.ideas.editQuestion(idea, id, text))
 
   protected readonly answerQuestion = ({
     id,
@@ -384,7 +384,7 @@ export class IdeaDetailComponent {
     id: string
     answer: string
   }): Promise<boolean> =>
-    this.saves((idea) => this.ideas.answerQuestion(idea, id, answer))
+    this.save((idea) => this.ideas.answerQuestion(idea, id, answer))
 
   protected async reopenQuestion(idea: Idea, questionId: string) {
     await this.save(() => this.ideas.reopenQuestion(idea, questionId))
@@ -395,7 +395,7 @@ export class IdeaDetailComponent {
     {id, blocking}: Pick<Question, 'id' | 'blocking'>
   ): Promise<void> {
     if (
-      !(await this.saves(() =>
+      !(await this.save(() =>
         this.ideas.setQuestionBlocking(idea, id, blocking)
       ))
     ) {
@@ -404,16 +404,16 @@ export class IdeaDetailComponent {
   }
 
   protected readonly addNote = (text: string): Promise<boolean> =>
-    this.saves((idea) => this.ideas.addNote(idea, text))
+    this.save((idea) => this.ideas.addNote(idea, text))
 
   protected readonly addAssumption = (text: string): Promise<boolean> =>
-    this.saves((idea) => this.ideas.addAssumption(idea, text))
+    this.save((idea) => this.ideas.addAssumption(idea, text))
 
   protected readonly editAssumption = ({
     id,
     text
   }: Pick<Assumption, 'id' | 'text'>): Promise<boolean> =>
-    this.saves((idea) => this.ideas.editAssumption(idea, id, text))
+    this.save((idea) => this.ideas.editAssumption(idea, id, text))
 
   protected readonly setAssumptionState = ({
     assumptionId,
@@ -422,7 +422,7 @@ export class IdeaDetailComponent {
     SetAssumptionState,
     'assumptionId' | 'state' | 'note'
   >): Promise<boolean> =>
-    this.saves((idea) =>
+    this.save((idea) =>
       this.ideas.setAssumptionState(idea, assumptionId, change)
     )
 
@@ -431,7 +431,7 @@ export class IdeaDetailComponent {
   private async changeStage(
     write: (idea: Idea) => Promise<WriteOutcome<Idea>>
   ): Promise<boolean> {
-    const changed = await this.saves(write)
+    const changed = await this.save(write)
     if (changed) {
       afterNextRender(() => this.currentStage()?.nativeElement.focus(), {
         injector: this.injector
@@ -440,13 +440,13 @@ export class IdeaDetailComponent {
     return changed
   }
 
-  private async saves(
+  private async save(
     write: (idea: Idea) => Promise<WriteOutcome<Idea> | TitleTakenOutcome>
   ): Promise<boolean> {
-    return (await this.save(write)) === 'saved'
+    return (await this.saveWithResult(write)) === 'saved'
   }
 
-  private async save(
+  private async saveWithResult(
     write: (idea: Idea) => Promise<WriteOutcome<Idea> | TitleTakenOutcome>
   ): Promise<SaveResult> {
     const idea = this.idea()
