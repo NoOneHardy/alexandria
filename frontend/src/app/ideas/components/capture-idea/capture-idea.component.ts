@@ -7,37 +7,26 @@ import {
   Validators
 } from '@angular/forms'
 import {MatButton} from '@angular/material/button'
-import {
-  MatError,
-  MatFormField,
-  MatHint,
-  MatLabel
-} from '@angular/material/form-field'
-import {MatInput} from '@angular/material/input'
 import {MatRadioButton, MatRadioGroup} from '@angular/material/radio'
 import {ASSUMPTION_TEXT_MAX_LENGTH} from '@alexandria/common/assumption-text-max-length'
-import {CORE_STATEMENT_MAX_LENGTH} from '@alexandria/common/core-statement-max-length'
 import {ideaTypeSchema} from '@alexandria/common/idea-type-schema'
 import {QUESTION_TEXT_MAX_LENGTH} from '@alexandria/common/question-text-max-length'
 import type {IdeaType} from '@alexandria/common/idea-type-schema'
 import {IDEA_TYPE_HINTS} from '../../models/idea-type-hints'
 import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
 import {IdeasService} from '../../services/ideas.service'
+import {CORE_STATEMENT_VALIDATORS} from '../../validators/core-statement-validators'
 import {TITLE_VALIDATORS} from '../../validators/title-validators'
-import {trimmedMaxLength} from '../../validators/trimmed-max-length'
+import {CoreStatementFieldComponent} from '../core-statement-field/core-statement-field.component'
 import {EntryListComponent} from '../entry-list/entry-list.component'
 import {TitleFieldComponent} from '../title-field/title-field.component'
 
 @Component({
   selector: 'alx-capture-idea',
   imports: [
+    CoreStatementFieldComponent,
     EntryListComponent,
     MatButton,
-    MatError,
-    MatFormField,
-    MatHint,
-    MatInput,
-    MatLabel,
     MatRadioButton,
     MatRadioGroup,
     ReactiveFormsModule,
@@ -51,7 +40,6 @@ export class CaptureIdeaComponent {
   protected readonly ideaTypes = ideaTypeSchema.options
   protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
   protected readonly ideaTypeHints = IDEA_TYPE_HINTS
-  protected readonly coreStatementLimit = CORE_STATEMENT_MAX_LENGTH
   protected readonly questionTextLimit = QUESTION_TEXT_MAX_LENGTH
   protected readonly assumptionTextLimit = ASSUMPTION_TEXT_MAX_LENGTH
   protected readonly saveFailed = signal(false)
@@ -63,10 +51,7 @@ export class CaptureIdeaComponent {
     }),
     coreStatement: new FormControl('', {
       nonNullable: true,
-      validators: [
-        Validators.pattern(/\S/),
-        trimmedMaxLength(this.coreStatementLimit)
-      ]
+      validators: CORE_STATEMENT_VALIDATORS
     }),
     ideaType: new FormControl<IdeaType | null>(null, (control) =>
       Validators.required(control)
