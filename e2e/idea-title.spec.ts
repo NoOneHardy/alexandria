@@ -1,5 +1,6 @@
 import {expect, test} from '@playwright/test'
 import {captureIdea} from './capture-idea.ts'
+import {TITLE_MAX_LENGTH} from '../common/src/title-max-length.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
 import {logInThroughFake} from './log-in.ts'
@@ -78,7 +79,12 @@ test('a person sees how much of the Title they used and is told when it is blank
 
   await page.getByLabel('Title', {exact: true}).fill(KETTLE_TITLE)
   await expect(
-    page.getByText(`${String(KETTLE_TITLE.length)} / 60`, {exact: true})
+    page.getByText(
+      `${String(KETTLE_TITLE.length)} / ${TITLE_MAX_LENGTH.toString()}`,
+      {
+        exact: true
+      }
+    )
   ).toBeVisible()
 
   await page.getByLabel('Title', {exact: true}).fill('   ')
@@ -89,6 +95,11 @@ test('a person sees how much of the Title they used and is told when it is blank
 
   await page.getByLabel('Title', {exact: true}).fill('x'.repeat(61))
   await expect(
-    page.getByText('Keep it to 60 characters or fewer.', {exact: true})
+    page.getByText(
+      `Keep it to ${TITLE_MAX_LENGTH.toString()} characters or fewer.`,
+      {
+        exact: true
+      }
+    )
   ).toBeVisible()
 })
