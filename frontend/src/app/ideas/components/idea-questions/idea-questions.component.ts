@@ -8,7 +8,12 @@ import {
   output,
   signal
 } from '@angular/core'
-import {form, FormField, FormRoot} from '@angular/forms/signals'
+import {
+  form,
+  FormField,
+  FormRoot,
+  type SchemaPath
+} from '@angular/forms/signals'
 import {MatButton} from '@angular/material/button'
 import {MatCheckbox, type MatCheckboxChange} from '@angular/material/checkbox'
 import {
@@ -85,8 +90,12 @@ export class IdeaQuestionsComponent {
     }
   )
   protected readonly draftForms = {
-    text: this.createDraftForm('text'),
-    answer: this.createDraftForm('answer')
+    text: this.createDraftForm(validateQuestionText, (id, text) =>
+      this.editQuestion()({id, text})
+    ),
+    answer: this.createDraftForm(validateQuestionAnswer, (id, answer) =>
+      this.answerQuestion()({id, answer})
+    )
   }
 
   // A refused change leaves the questions input as it was, so the binding
@@ -140,24 +149,23 @@ export class IdeaQuestionsComponent {
     this.blockingChanged.emit({id: question.id, blocking: change.checked})
   }
 
-  private createDraftForm(part: QuestionPart) {
+  private createDraftForm(
+    validateDraft: (path: SchemaPath<string>) => void,
+    saveDraft: (questionId: string, draft: string) => Promise<boolean>
+  ) {
     return form(
       signal({draft: ''}),
       (draft) => {
-        if (part === 'text') validateQuestionText(draft.draft)
-        else validateQuestionAnswer(draft.draft)
+        validateDraft(draft.draft)
       },
       {
         submission: {
           action: async (draft) => {
             const questionId = this.editing()?.questionId
             if (questionId === undefined) return
-            const value = draft.draft().value().trim()
-            const saved =
-              part === 'text'
-                ? await this.editQuestion()({id: questionId, text: value})
-                : await this.answerQuestion()({id: questionId, answer: value})
-            if (saved) this.closeEditor()
+            if (await saveDraft(questionId, draft.draft().value().trim())) {
+              this.closeEditor()
+            }
           }
         }
       }
