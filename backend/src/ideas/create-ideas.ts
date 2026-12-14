@@ -356,6 +356,12 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     }
   }
 
+  function findCurrentIdeaRow(ideaId: string, version: number): IdeaRow {
+    const row = findIdeaRow(ideaId)
+    if (row.version !== version) throw new IdeaVersionConflictError()
+    return row
+  }
+
   // Runs the change in one transaction against the version the caller read,
   // so a stale write changes nothing.
   function changeIdea(
@@ -365,8 +371,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     applyChange: (current: IdeaRow) => ContributionDraft[]
   ): Idea {
     return db.transaction(() => {
-      const current = findIdeaRow(ideaId)
-      if (current.version !== version) throw new IdeaVersionConflictError()
+      const current = findCurrentIdeaRow(ideaId, version)
       const drafts = applyChange(current)
       if (drafts.length > 0) {
         db.update(ideasTable)
@@ -719,9 +724,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     },
     delete({ideaId, version}) {
       db.transaction(() => {
-        if (findIdeaRow(ideaId).version !== version) {
-          throw new IdeaVersionConflictError()
-        }
+        findCurrentIdeaRow(ideaId, version)
         db.delete(ideasTable).where(eq(ideasTable.id, ideaId)).run()
       })
     }
