@@ -22,6 +22,7 @@ import {QUESTION_ANSWER_MAX_LENGTH} from '@alexandria/common/question-answer-max
 import type {Question} from '@alexandria/common/question-schema'
 import {QUESTION_TEXT_MAX_LENGTH} from '@alexandria/common/question-text-max-length'
 import {AutofocusDirective} from '../../directives/autofocus.directive'
+import type {QuestionAnswer} from '../../models/question-answer'
 import {validateQuestionAnswer} from '../../validation/validate-question-answer'
 import {validateQuestionText} from '../../validation/validate-question-text'
 
@@ -55,7 +56,7 @@ export class IdeaQuestionsComponent {
       (question: Pick<Question, 'id' | 'text'>) => Promise<boolean>
     >()
   readonly answerQuestion =
-    input.required<(answer: {id: string; answer: string}) => Promise<boolean>>()
+    input.required<(answer: QuestionAnswer) => Promise<boolean>>()
   readonly reopened = output<string>()
   readonly blockingChanged = output<Pick<Question, 'id' | 'blocking'>>()
   protected readonly textLimit = QUESTION_TEXT_MAX_LENGTH

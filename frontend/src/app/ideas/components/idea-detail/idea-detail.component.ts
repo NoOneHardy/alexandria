@@ -51,6 +51,7 @@ import {SCALE_LABELS} from '@alexandria/common/scale-labels'
 import {STAGE_REQUIREMENT_LABELS} from '../../models/stage-requirement-labels'
 import {HasRefutedAssumptionPipe} from '../../pipes/has-refuted-assumption.pipe'
 import {StageLabelPipe} from '../../pipes/stage-label.pipe'
+import type {QuestionAnswer} from '../../models/question-answer'
 import type {TitleTakenOutcome} from '../../models/title-taken-outcome'
 import {IdeasService} from '../../services/ideas.service'
 import {requireProblem} from '../../validation/require-problem'
@@ -380,10 +381,7 @@ export class IdeaDetailComponent {
   protected readonly answerQuestion = ({
     id,
     answer
-  }: {
-    id: string
-    answer: string
-  }): Promise<boolean> =>
+  }: QuestionAnswer): Promise<boolean> =>
     this.save((idea) => this.ideas.answerQuestion(idea, id, answer))
 
   protected async reopenQuestion(idea: Idea, questionId: string) {
