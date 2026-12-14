@@ -1,11 +1,5 @@
 import {Component, inject, signal} from '@angular/core'
-import {
-  FormArray,
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators
-} from '@angular/forms'
+import {form, FormField, FormRoot} from '@angular/forms/signals'
 import {MatButton} from '@angular/material/button'
 import {MatFormField, MatHint, MatLabel} from '@angular/material/form-field'
 import {MatRadioButton, MatRadioGroup} from '@angular/material/radio'
@@ -14,22 +8,36 @@ import {ASSUMPTION_TEXT_MAX_LENGTH} from '@alexandria/common/assumption-text-max
 import {ideaTypeSchema} from '@alexandria/common/idea-type-schema'
 import {QUESTION_TEXT_MAX_LENGTH} from '@alexandria/common/question-text-max-length'
 import {SCALE_LABELS} from '@alexandria/common/scale-labels'
-import {type Scale, scaleSchema} from '@alexandria/common/scale-schema'
-import type {IdeaType} from '@alexandria/common/idea-type-schema'
+import {scaleSchema} from '@alexandria/common/scale-schema'
 import {IDEA_TYPE_HINTS} from '../../models/idea-type-hints'
 import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
+import type {CaptureIdeaDraft} from '../../models/capture-idea-draft'
+import type {EntryDraft} from '../../models/entry-draft'
 import {IdeasService} from '../../services/ideas.service'
-import {CORE_STATEMENT_VALIDATORS} from '../../validators/core-statement-validators'
-import {TITLE_VALIDATORS} from '../../validators/title-validators'
+import {captureIdeaFormSchema} from '../../validation/capture-idea-form-schema'
+import {titleTakenError} from '../../validation/title-taken-error'
 import {CoreStatementFieldComponent} from '../core-statement-field/core-statement-field.component'
 import {EntryListComponent} from '../entry-list/entry-list.component'
 import {TitleFieldComponent} from '../title-field/title-field.component'
+
+function createEmptyDraft(): CaptureIdeaDraft {
+  return {
+    title: '',
+    coreStatement: '',
+    ideaType: null,
+    scale: null,
+    questions: [],
+    assumptions: []
+  }
+}
 
 @Component({
   selector: 'alx-capture-idea',
   imports: [
     CoreStatementFieldComponent,
     EntryListComponent,
+    FormField,
+    FormRoot,
     MatButton,
     MatFormField,
     MatHint,
@@ -38,7 +46,6 @@ import {TitleFieldComponent} from '../title-field/title-field.component'
     MatRadioButton,
     MatRadioGroup,
     MatSelect,
-    ReactiveFormsModule,
     TitleFieldComponent
   ],
   templateUrl: './capture-idea.component.html',
@@ -55,54 +62,46 @@ export class CaptureIdeaComponent {
   protected readonly assumptionTextLimit = ASSUMPTION_TEXT_MAX_LENGTH
   protected readonly saveFailed = signal(false)
 
-  protected readonly form = new FormGroup({
-    title: new FormControl('', {
-      nonNullable: true,
-      validators: TITLE_VALIDATORS
-    }),
-    coreStatement: new FormControl('', {
-      nonNullable: true,
-      validators: CORE_STATEMENT_VALIDATORS
-    }),
-    ideaType: new FormControl<IdeaType | null>(null, (control) =>
-      Validators.required(control)
-    ),
-    scale: new FormControl<Scale | null>(null),
-    questions: new FormArray<FormControl<string>>([]),
-    assumptions: new FormArray<FormControl<string>>([])
-  })
-
-  protected async capture(): Promise<void> {
-    this.saveFailed.set(false)
-    const {title, coreStatement, ideaType, scale, questions, assumptions} =
-      this.form.getRawValue()
-    if (this.form.invalid || ideaType === null) {
-      this.form.markAllAsTouched()
-      return
-    }
-    try {
-      const outcome = await this.ideas.capture({
-        title: title.trim(),
-        coreStatement: coreStatement.trim(),
-        ideaType,
-        ...(scale === null ? {} : {scale}),
-        problemIds: [],
-        questions: dropBlankEntries(questions),
-        assumptions: dropBlankEntries(assumptions)
-      })
-      if (outcome.status === 'title-taken') {
-        this.form.controls.title.setErrors({taken: true})
-        return
+  protected readonly form = form(
+    signal(createEmptyDraft()),
+    captureIdeaFormSchema,
+    {
+      submission: {
+        action: async (draft) => {
+          this.saveFailed.set(false)
+          const {
+            title,
+            coreStatement,
+            ideaType,
+            scale,
+            questions,
+            assumptions
+          } = draft().value()
+          if (ideaType === null) return
+          try {
+            const outcome = await this.ideas.capture({
+              title: title.trim(),
+              coreStatement: coreStatement.trim(),
+              ideaType,
+              ...(scale === null ? {} : {scale}),
+              problemIds: [],
+              questions: dropBlankEntries(questions),
+              assumptions: dropBlankEntries(assumptions)
+            })
+            if (outcome.status === 'title-taken') {
+              return titleTakenError(draft.title)
+            }
+            draft().reset(createEmptyDraft())
+          } catch {
+            this.saveFailed.set(true)
+          }
+          return undefined
+        }
       }
-      this.form.reset()
-      this.form.controls.questions.clear()
-      this.form.controls.assumptions.clear()
-    } catch {
-      this.saveFailed.set(true)
     }
-  }
+  )
 }
 
-function dropBlankEntries(entries: string[]): string[] {
-  return entries.map((entry) => entry.trim()).filter((entry) => entry !== '')
+function dropBlankEntries(entries: EntryDraft[]): string[] {
+  return entries.map(({text}) => text.trim()).filter((text) => text !== '')
 }

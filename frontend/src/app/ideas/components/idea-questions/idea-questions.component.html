@@ -7,35 +7,31 @@
       @for (question of questions(); track question.id) {
         <li class="alx-card">
           @if (isEditing(question, 'text')) {
-            <form
-              [formGroup]="draftForms.text"
-              (ngSubmit)="saveDraft(question, 'text')"
-            >
+            @let textDraft = draftForms.text.draft();
+            <form [formRoot]="draftForms.text">
               <mat-form-field>
                 <mat-label>Question</mat-label>
                 <textarea
                   matInput
                   alxAutofocus
                   rows="2"
-                  formControlName="draft"
+                  [formField]="draftForms.text.draft"
                 ></textarea>
                 <mat-hint align="end">
-                  {{ draftForms.text.controls.draft.value.length }} /
-                  {{ textLimit }}
+                  {{ textDraft.value().trim().length }} / {{ textLimit }}
                 </mat-hint>
-                @if (
-                  draftForms.text.controls.draft.hasError('required') ||
-                  draftForms.text.controls.draft.hasError('pattern')
-                ) {
-                  <mat-error>Write what is open.</mat-error>
-                }
-                @if (draftForms.text.controls.draft.hasError('maxlength')) {
-                  <mat-error
-                    >Keep it to {{ textLimit }} characters or fewer.</mat-error
-                  >
+                @for (error of textDraft.errors(); track error.kind) {
+                  <mat-error>{{ error.message }}</mat-error>
                 }
               </mat-form-field>
-              <button matButton="filled" type="submit">Save Question</button>
+              <button
+                matButton="filled"
+                type="submit"
+                disabledInteractive
+                [disabled]="draftForms.text().submitting()"
+              >
+                Save Question
+              </button>
               <button matButton type="button" (click)="closeEditor()">
                 Cancel
               </button>
@@ -45,36 +41,31 @@
           }
 
           @if (isEditing(question, 'answer')) {
-            <form
-              [formGroup]="draftForms.answer"
-              (ngSubmit)="saveDraft(question, 'answer')"
-            >
+            @let answerDraft = draftForms.answer.draft();
+            <form [formRoot]="draftForms.answer">
               <mat-form-field>
                 <mat-label>Answer</mat-label>
                 <textarea
                   matInput
                   alxAutofocus
                   rows="3"
-                  formControlName="draft"
+                  [formField]="draftForms.answer.draft"
                 ></textarea>
                 <mat-hint align="end">
-                  {{ draftForms.answer.controls.draft.value.length }} /
-                  {{ answerLimit }}
+                  {{ answerDraft.value().trim().length }} / {{ answerLimit }}
                 </mat-hint>
-                @if (
-                  draftForms.answer.controls.draft.hasError('required') ||
-                  draftForms.answer.controls.draft.hasError('pattern')
-                ) {
-                  <mat-error>Write the answer.</mat-error>
-                }
-                @if (draftForms.answer.controls.draft.hasError('maxlength')) {
-                  <mat-error
-                    >Keep it to {{ answerLimit }} characters or
-                    fewer.</mat-error
-                  >
+                @for (error of answerDraft.errors(); track error.kind) {
+                  <mat-error>{{ error.message }}</mat-error>
                 }
               </mat-form-field>
-              <button matButton="filled" type="submit">Save answer</button>
+              <button
+                matButton="filled"
+                type="submit"
+                disabledInteractive
+                [disabled]="draftForms.answer().submitting()"
+              >
+                Save answer
+              </button>
               <button matButton type="button" (click)="closeEditor()">
                 Cancel
               </button>
@@ -132,26 +123,21 @@
     </ul>
   }
 
-  <form [formGroup]="newQuestionForm" (ngSubmit)="add()">
+  @let newText = newQuestionForm.text();
+  <form [formRoot]="newQuestionForm">
     <mat-form-field>
       <mat-label>New Question</mat-label>
-      <textarea matInput formControlName="text" rows="2"></textarea>
+      <textarea matInput rows="2" [formField]="newQuestionForm.text"></textarea>
       <mat-hint align="end">
-        {{ newQuestionForm.controls.text.value.length }} / {{ textLimit }}
+        {{ newText.value().trim().length }} / {{ textLimit }}
       </mat-hint>
-      @if (
-        newQuestionForm.controls.text.hasError('required') ||
-        newQuestionForm.controls.text.hasError('pattern')
-      ) {
-        <mat-error>Write what is open.</mat-error>
-      }
-      @if (newQuestionForm.controls.text.hasError('maxlength')) {
-        <mat-error>Keep it to {{ textLimit }} characters or fewer.</mat-error>
+      @for (error of newText.errors(); track error.kind) {
+        <mat-error>{{ error.message }}</mat-error>
       }
     </mat-form-field>
     <mat-checkbox
-      formControlName="blocking"
       aria-label="Blocking: it must be answered before the Idea can be Shaped"
+      [formField]="newQuestionForm.blocking"
     >
       <span class="two-line">
         <span class="label">Blocking</span>
@@ -160,6 +146,13 @@
         >
       </span>
     </mat-checkbox>
-    <button matButton="filled" type="submit">Add Question</button>
+    <button
+      matButton="filled"
+      type="submit"
+      disabledInteractive
+      [disabled]="newQuestionForm().submitting()"
+    >
+      Add Question
+    </button>
   </form>
 </section>

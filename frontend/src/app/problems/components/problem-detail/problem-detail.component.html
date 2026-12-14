@@ -38,7 +38,7 @@
       <alx-problem-statement-form
         submitLabel="Save statement"
         [statement]="problem.statement"
-        (submitted)="rewrite(problem, $event)"
+        [save]="rewrite"
       />
     </section>
 

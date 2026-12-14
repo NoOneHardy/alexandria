@@ -1,11 +1,4 @@
-import {
-  Component,
-  effect,
-  inject,
-  input,
-  signal,
-  viewChild
-} from '@angular/core'
+import {Component, effect, inject, input, signal} from '@angular/core'
 import {MatButton} from '@angular/material/button'
 import {MatDialog, MatDialogConfig} from '@angular/material/dialog'
 import {Router, RouterLink} from '@angular/router'
@@ -32,7 +25,6 @@ export class ProblemDetailComponent {
   protected readonly saveFailed = signal(false)
   protected readonly changedElsewhere = signal(false)
   protected readonly linkedElsewhere = signal(false)
-  private readonly statementForm = viewChild(ProblemStatementFormComponent)
 
   constructor() {
     effect(() => {
@@ -46,28 +38,27 @@ export class ProblemDetailComponent {
     try {
       const problem = await this.problemsService.get(problemId)
       this.problem.set(problem)
-      this.statementForm()?.reset(problem.statement)
       this.loadFailed.set(false)
     } catch {
       this.loadFailed.set(true)
     }
   }
 
-  protected async rewrite(
-    problem: ProblemWithLinkedIdeas,
-    statement: string
-  ): Promise<void> {
+  protected readonly rewrite = async (statement: string): Promise<boolean> => {
+    const problem = this.problem()
+    if (problem === null) return false
     this.saveFailed.set(false)
     try {
       const outcome = await this.problemsService.rewrite(problem, statement)
       if (outcome.status === 'conflict') {
         this.changedElsewhere.set(true)
-        return
+        return false
       }
       this.problem.set({...problem, ...outcome.value})
-      this.statementForm()?.reset(outcome.value.statement)
+      return true
     } catch {
       this.saveFailed.set(true)
+      return false
     }
   }
 

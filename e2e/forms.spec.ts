@@ -1,0 +1,195 @@
+import {expect, test, type Page, type Route} from '@playwright/test'
+import {ASSUMPTION_NOTE_MAX_LENGTH} from '@alexandria/common/assumption-note-max-length'
+import {captureIdea} from './capture-idea.ts'
+import {KETTLE_NOTE} from './kettle-note.ts'
+import {KETTLE_PROBLEM} from './kettle-problem.ts'
+import {KETTLE_STATEMENT} from './kettle-statement.ts'
+import {KETTLE_TITLE} from './kettle-title.ts'
+import {logInThroughFake} from './log-in.ts'
+import {randomSuffix} from './random-suffix.ts'
+
+const NOTES_ROUTE = '**/api/ideas/*/notes'
+
+async function openNewIdea(page: Page, run: string): Promise<void> {
+  const title = `${KETTLE_TITLE} ${run}`
+  await page.goto('/login')
+  await logInThroughFake(page)
+  await captureIdea(page, title, `${KETTLE_STATEMENT} ${run}`)
+  await page.getByRole('link', {name: title, exact: true}).click()
+}
+
+test('a person sees no error on an untouched form, and every error once they submit it', async ({
+  page
+}) => {
+  await page.goto('/login')
+  await logInThroughFake(page)
+  const errors = [
+    page.getByText('Name the Idea in a few words.', {exact: true}),
+    page.getByText('Write what the Idea is.', {exact: true}),
+    page.getByText('Choose an Idea Type.', {exact: true})
+  ]
+  for (const error of errors) await expect(error).toBeHidden()
+
+  await page.getByRole('button', {name: 'Capture', exact: true}).click()
+
+  for (const error of errors) await expect(error).toBeVisible()
+})
+
+test('a person has the spaces around a Title left out of its count and limit', async ({
+  page
+}) => {
+  await page.goto('/login')
+  await logInThroughFake(page)
+  const title = page.getByLabel('Title', {exact: true})
+
+  await title.fill(`  ${KETTLE_TITLE}  `)
+  await expect(
+    page.getByText(`${String(KETTLE_TITLE.length)} / 60`, {exact: true})
+  ).toBeVisible()
+
+  await title.fill(` ${'x'.repeat(60)} `)
+  await title.blur()
+  await expect(page.getByText('60 / 60', {exact: true})).toBeVisible()
+  await expect(
+    page.getByText('Keep it to 60 characters or fewer.', {exact: true})
+  ).toBeHidden()
+})
+
+test('a person sees how much of an Assumption note they used', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const assumption = `People tell the kettle how they take tea ${run}`
+  await openNewIdea(page, run)
+  await page.getByLabel('New Assumption', {exact: true}).fill(assumption)
+  await page.getByRole('button', {name: 'Add Assumption', exact: true}).click()
+  await page
+    .getByRole('button', {name: `Mark ${assumption}`, exact: true})
+    .click()
+
+  await page.getByLabel('Note', {exact: true}).fill(` ${KETTLE_NOTE} `)
+
+  await expect(
+    page.getByText(
+      `${String(KETTLE_NOTE.length)} / ${String(ASSUMPTION_NOTE_MAX_LENGTH)}`,
+      {exact: true}
+    )
+  ).toBeVisible()
+})
+
+test('a person is told on the field to write the Problem statement', async ({
+  page
+}) => {
+  await page.goto('/login')
+  await logInThroughFake(page)
+  await page
+    .getByRole('navigation', {name: 'Main', exact: true})
+    .getByRole('link', {name: 'Problems', exact: true})
+    .click()
+
+  await page.getByRole('button', {name: 'Add Problem', exact: true}).click()
+
+  await expect(
+    page.getByText('Write what the Problem is.', {exact: true})
+  ).toBeVisible()
+  await expect(
+    page.getByText('The Problem was not added. Try again.', {exact: true})
+  ).toBeHidden()
+})
+
+test('a person finds the Problem statement cleared once the Problem is added', async ({
+  page
+}) => {
+  const problem = `${KETTLE_PROBLEM} ${randomSuffix()}`
+  await page.goto('/login')
+  await logInThroughFake(page)
+  await page
+    .getByRole('navigation', {name: 'Main', exact: true})
+    .getByRole('link', {name: 'Problems', exact: true})
+    .click()
+  const statement = page.getByLabel('Problem statement', {exact: true})
+
+  await statement.fill(problem)
+  await page.getByRole('button', {name: 'Add Problem', exact: true}).click()
+
+  await expect(
+    page
+      .getByRole('list', {name: 'Problems', exact: true})
+      .getByRole('link', {name: problem, exact: true})
+  ).toBeVisible()
+  await expect(statement).toHaveValue('')
+})
+
+test('a person submitting a note twice while it saves adds it once, and the button keeps focus', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const note = `${KETTLE_NOTE} ${run}`
+  await openNewIdea(page, run)
+  let releaseSave = (): void => undefined
+  const saveHeld = new Promise<void>((resolve) => {
+    releaseSave = resolve
+  })
+  await page.route(NOTES_ROUTE, async (route: Route) => {
+    await saveHeld
+    await route.continue()
+  })
+  const addNote = page.getByRole('button', {name: 'Add note', exact: true})
+
+  await page.getByLabel('New note', {exact: true}).fill(note)
+  await addNote.focus()
+  await page.keyboard.press('Enter')
+  await expect(addNote).toHaveAttribute('aria-disabled', 'true')
+  await expect(addNote).toBeFocused()
+  await page.keyboard.press('Enter')
+  releaseSave()
+
+  const history = page.getByRole('list', {
+    name: 'Notes and history',
+    exact: true
+  })
+  await expect(history.getByText(note, {exact: true})).toHaveCount(1)
+  await expect(page.getByLabel('New note', {exact: true})).toHaveValue('')
+  await expect(addNote).not.toHaveAttribute('aria-disabled', 'true')
+})
+
+test('a person keeps their note when it could not be saved', async ({page}) => {
+  const run = randomSuffix()
+  const note = `${KETTLE_NOTE} ${run}`
+  await openNewIdea(page, run)
+  await page.route(NOTES_ROUTE, (route: Route) => route.abort())
+
+  await page.getByLabel('New note', {exact: true}).fill(note)
+  await page.getByRole('button', {name: 'Add note', exact: true}).click()
+
+  await expect(
+    page.getByText('The change was not saved. Try again.', {exact: true})
+  ).toBeVisible()
+  await expect(page.getByLabel('New note', {exact: true})).toHaveValue(note)
+})
+
+test('a person renaming to a taken Title is told on the Title field until they change it', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const takenTitle = `${KETTLE_TITLE} ${run}`
+  const title = `Second kettle ${run}`
+  await page.goto('/login')
+  await logInThroughFake(page)
+  await captureIdea(page, takenTitle, `${KETTLE_STATEMENT} ${run}`)
+  await captureIdea(page, title, `A second kettle ${run}`)
+  await page.getByRole('link', {name: title, exact: true}).click()
+  const titleField = page.getByRole('textbox', {name: 'Title', exact: true})
+  const taken = page.getByText('Another Idea already has this Title.', {
+    exact: true
+  })
+
+  await titleField.fill(takenTitle)
+  await page.getByRole('button', {name: 'Rename', exact: true}).click()
+  await expect(taken).toBeVisible()
+  await expect(titleField).toHaveAttribute('aria-invalid', 'true')
+
+  await titleField.press('End')
+  await titleField.pressSequentially(' too')
+  await expect(taken).toBeHidden()
+})

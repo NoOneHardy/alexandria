@@ -3,14 +3,14 @@
     <p class="alx-eyebrow">New Spark</p>
     <h2 id="capture-heading">Capture an Idea</h2>
   </div>
-  <form [formGroup]="form" (ngSubmit)="capture()">
-    <alx-title-field [control]="form.controls.title" />
+  <form [formRoot]="form">
+    <alx-title-field [field]="form.title" />
 
-    <alx-core-statement-field [control]="form.controls.coreStatement" />
+    <alx-core-statement-field [field]="form.coreStatement" />
 
     <fieldset>
       <legend>Idea Type</legend>
-      <mat-radio-group formControlName="ideaType" class="types">
+      <mat-radio-group [formField]="form.ideaType" class="types">
         @for (ideaType of ideaTypes; track ideaType) {
           <mat-radio-button
             class="alx-tile"
@@ -25,14 +25,17 @@
           </mat-radio-button>
         }
       </mat-radio-group>
-      @if (form.controls.ideaType.invalid && form.controls.ideaType.touched) {
-        <p role="alert" class="alx-error">Choose an Idea Type.</p>
+      @let ideaType = form.ideaType();
+      @if (ideaType.touched()) {
+        @for (error of ideaType.errors(); track error.kind) {
+          <p role="alert" class="alx-error">{{ error.message }}</p>
+        }
       }
     </fieldset>
 
     <mat-form-field>
       <mat-label>Scale</mat-label>
-      <mat-select formControlName="scale">
+      <mat-select [formField]="form.scale">
         <mat-option [value]="null">Not set yet</mat-option>
         @for (scale of scales; track scale) {
           <mat-option [value]="scale">{{ scaleLabels[scale] }}</mat-option>
@@ -50,7 +53,7 @@
         article="a"
         prefix="Q"
         placeholder="What still needs an answer?"
-        [entries]="form.controls.questions"
+        [entries]="form.questions"
         [limit]="questionTextLimit"
       />
     </fieldset>
@@ -62,13 +65,21 @@
         article="an"
         prefix="A"
         placeholder="What are you taking for granted?"
-        [entries]="form.controls.assumptions"
+        [entries]="form.assumptions"
         [limit]="assumptionTextLimit"
       />
     </fieldset>
 
     <div class="alx-actions">
-      <button matButton="filled" type="submit" class="submit">Capture</button>
+      <button
+        matButton="filled"
+        type="submit"
+        class="submit"
+        disabledInteractive
+        [disabled]="form().submitting()"
+      >
+        Capture
+      </button>
       @if (saveFailed()) {
         <p role="alert" class="alx-error">
           The Idea was not captured. Try again.

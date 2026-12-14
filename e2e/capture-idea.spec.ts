@@ -185,6 +185,7 @@ test('a person is told which Question is over the limit', async ({page}) => {
   await page.keyboard.press('Enter')
   await expect(page.getByLabel('Question 2', {exact: true})).toBeFocused()
   await page.keyboard.insertText(LONG_KETTLE_QUESTION.repeat(2))
+  await page.keyboard.press('Tab')
 
   await expect(page.getByLabel('Question 2', {exact: true})).toHaveAttribute(
     'aria-invalid',

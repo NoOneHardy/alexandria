@@ -38,23 +38,31 @@
 
     <section aria-labelledby="title-heading" class="alx-surface">
       <h2 id="title-heading">Title</h2>
-      <form [formGroup]="titleForm" class="inline" (ngSubmit)="rename(idea)">
-        <alx-title-field [control]="titleForm.controls.title" />
-        <button matButton="filled" type="submit">Rename</button>
+      <form [formRoot]="titleForm" class="inline">
+        <alx-title-field [field]="titleForm.title" />
+        <button
+          matButton="filled"
+          type="submit"
+          disabledInteractive
+          [disabled]="titleForm().submitting()"
+        >
+          Rename
+        </button>
       </form>
     </section>
 
     <section aria-labelledby="core-statement-heading" class="alx-surface">
       <h2 id="core-statement-heading">Core Statement</h2>
-      <form
-        [formGroup]="coreStatementForm"
-        class="stacked"
-        (ngSubmit)="rewriteCoreStatement(idea)"
-      >
-        <alx-core-statement-field
-          [control]="coreStatementForm.controls.coreStatement"
-        />
-        <button matButton="filled" type="submit">Rewrite</button>
+      <form [formRoot]="coreStatementForm" class="stacked">
+        <alx-core-statement-field [field]="coreStatementForm.coreStatement" />
+        <button
+          matButton="filled"
+          type="submit"
+          disabledInteractive
+          [disabled]="coreStatementForm().submitting()"
+        >
+          Rewrite
+        </button>
       </form>
     </section>
 
@@ -64,14 +72,10 @@
       @if (idea.stage === graduated) {
         <p>A Graduated Idea keeps its Idea Type.</p>
       } @else {
-        <form
-          [formGroup]="ideaTypeForm"
-          class="inline"
-          (ngSubmit)="setIdeaType(idea)"
-        >
+        <form [formRoot]="ideaTypeForm" class="inline">
           <mat-form-field>
             <mat-label>Idea Type</mat-label>
-            <mat-select formControlName="ideaType">
+            <mat-select [formField]="ideaTypeForm.ideaType">
               @for (ideaType of ideaTypes; track ideaType) {
                 <mat-option [value]="ideaType">{{
                   ideaTypeLabels[ideaType]
@@ -79,7 +83,14 @@
               }
             </mat-select>
           </mat-form-field>
-          <button matButton="filled" type="submit">Change Idea Type</button>
+          <button
+            matButton="filled"
+            type="submit"
+            disabledInteractive
+            [disabled]="ideaTypeForm().submitting()"
+          >
+            Change Idea Type
+          </button>
         </form>
         <p>
           Retyped to Other, an Idea leaves the Lifecycle and loses its stage;
@@ -113,32 +124,22 @@
             }
           </ul>
         } @else if (nextStage() === graduated) {
-          <form
-            [formGroup]="graduateForm"
-            class="inline"
-            (ngSubmit)="graduate(idea)"
-          >
+          <form [formRoot]="graduateForm" class="inline">
             <mat-form-field>
               <mat-label>Link to where the work continues</mat-label>
-              <input matInput type="url" formControlName="link" />
-              @if (graduateForm.controls.link.hasError('required')) {
-                <mat-error
-                  >Give the link to where the work continues.</mat-error
-                >
-              }
-              @if (graduateForm.controls.link.hasError('maxlength')) {
-                <mat-error
-                  >Keep the link to {{ graduationLinkLimit }} characters or
-                  fewer.</mat-error
-                >
-              }
-              @if (graduateForm.controls.link.hasError('graduationLink')) {
-                <mat-error
-                  >Give a link that starts with http or https.</mat-error
-                >
+              <input matInput type="url" [formField]="graduateForm.link" />
+              @for (error of graduateForm.link().errors(); track error.kind) {
+                <mat-error>{{ error.message }}</mat-error>
               }
             </mat-form-field>
-            <button matButton="filled" type="submit">Graduate</button>
+            <button
+              matButton="filled"
+              type="submit"
+              disabledInteractive
+              [disabled]="graduateForm().submitting()"
+            >
+              Graduate
+            </button>
           </form>
         } @else if (nextStage(); as next) {
           <button matButton="filled" type="button" (click)="moveTo(idea, next)">
@@ -206,20 +207,28 @@
           Scale: {{ scaleLabels[idea.scale] }}
         }
       </p>
-      <form [formGroup]="scaleForm" class="inline" (ngSubmit)="setScale(idea)">
+      <form [formRoot]="scaleForm" class="inline">
         <mat-form-field>
           <mat-label>Scale</mat-label>
-          <mat-select formControlName="scale">
+          <mat-select [formField]="scaleForm.scale">
             @for (scale of scales; track scale) {
               <mat-option [value]="scale">{{ scaleLabels[scale] }}</mat-option>
             }
           </mat-select>
         </mat-form-field>
-        <button matButton="filled" type="submit">Set Scale</button>
-        @if (
-          scaleForm.controls.scale.invalid && scaleForm.controls.scale.touched
-        ) {
-          <p role="alert" class="alx-error">Choose a Scale.</p>
+        <button
+          matButton="filled"
+          type="submit"
+          disabledInteractive
+          [disabled]="scaleForm().submitting()"
+        >
+          Set Scale
+        </button>
+        @let scale = scaleForm.scale();
+        @if (scale.touched()) {
+          @for (error of scale.errors(); track error.kind) {
+            <p role="alert" class="alx-error">{{ error.message }}</p>
+          }
         }
       </form>
     </section>
@@ -229,18 +238,15 @@
       @if (idea.firstStep === null) {
         <p>No First Step is set yet.</p>
       }
-      <form
-        [formGroup]="firstStepForm"
-        class="stacked"
-        (ngSubmit)="setFirstStep(idea)"
-      >
+      @let firstStep = firstStepForm.firstStep();
+      <form [formRoot]="firstStepForm" class="stacked">
         <mat-form-field>
           <mat-label>First Step</mat-label>
           <textarea
             #firstStepField
             matInput
             rows="2"
-            formControlName="firstStep"
+            [formField]="firstStepForm.firstStep"
           ></textarea>
           @if (idea.firstStep !== null) {
             <button
@@ -254,22 +260,20 @@
             </button>
           }
           <mat-hint align="end">
-            {{ firstStepForm.controls.firstStep.value.length }} /
-            {{ firstStepLimit }}
+            {{ firstStep.value().trim().length }} / {{ firstStepLimit }}
           </mat-hint>
-          @if (
-            firstStepForm.controls.firstStep.hasError('required') ||
-            firstStepForm.controls.firstStep.hasError('pattern')
-          ) {
-            <mat-error>Write the one action that starts the work.</mat-error>
-          }
-          @if (firstStepForm.controls.firstStep.hasError('maxlength')) {
-            <mat-error
-              >Keep it to {{ firstStepLimit }} characters or fewer.</mat-error
-            >
+          @for (error of firstStep.errors(); track error.kind) {
+            <mat-error>{{ error.message }}</mat-error>
           }
         </mat-form-field>
-        <button matButton="filled" type="submit">Save First Step</button>
+        <button
+          matButton="filled"
+          type="submit"
+          disabledInteractive
+          [disabled]="firstStepForm().submitting()"
+        >
+          Save First Step
+        </button>
       </form>
     </section>
 
@@ -303,10 +307,10 @@
           <a routerLink="/problems">Add a Problem</a>
         </p>
       } @else {
-        <form [formGroup]="linkForm" class="inline" (ngSubmit)="link(idea)">
+        <form [formRoot]="linkForm" class="inline">
           <mat-form-field>
             <mat-label>Problem to link</mat-label>
-            <mat-select formControlName="problemId">
+            <mat-select [formField]="linkForm.problemId">
               @for (problem of unlinkedProblems(); track problem.id) {
                 <mat-option [value]="problem.id">{{
                   problem.statement
@@ -314,12 +318,19 @@
               }
             </mat-select>
           </mat-form-field>
-          <button matButton="filled" type="submit">Link Problem</button>
-          @if (
-            linkForm.controls.problemId.invalid &&
-            linkForm.controls.problemId.touched
-          ) {
-            <p role="alert" class="alx-error">Choose a Problem to link.</p>
+          <button
+            matButton="filled"
+            type="submit"
+            disabledInteractive
+            [disabled]="linkForm().submitting()"
+          >
+            Link Problem
+          </button>
+          @let problemId = linkForm.problemId();
+          @if (problemId.touched()) {
+            @for (error of problemId.errors(); track error.kind) {
+              <p role="alert" class="alx-error">{{ error.message }}</p>
+            }
           }
         </form>
         <p>Missing one? <a routerLink="/problems">Add a Problem</a> first.</p>
@@ -328,23 +339,23 @@
 
     <alx-idea-questions
       [questions]="idea.questions"
-      (added)="addQuestion(idea, $event)"
-      (edited)="editQuestion(idea, $event)"
-      (answered)="answerQuestion(idea, $event)"
+      [addQuestion]="addQuestion"
+      [editQuestion]="editQuestion"
+      [answerQuestion]="answerQuestion"
       (reopened)="reopenQuestion(idea, $event)"
       (blockingChanged)="setQuestionBlocking(idea, $event)"
     />
 
     <alx-idea-assumptions
       [assumptions]="idea.assumptions"
-      (added)="addAssumption(idea, $event)"
-      (edited)="editAssumption(idea, $event)"
-      (stateChanged)="setAssumptionState(idea, $event)"
+      [addAssumption]="addAssumption"
+      [editAssumption]="editAssumption"
+      [setAssumptionState]="setAssumptionState"
     />
 
     <alx-idea-contributions
       [contributions]="idea.contributions"
-      (noted)="addNote(idea, $event)"
+      [addNote]="addNote"
     />
 
     <section aria-labelledby="delete-heading" class="alx-surface">

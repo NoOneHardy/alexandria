@@ -34,9 +34,10 @@ A **part** is something an Idea holds a list of, with its own id and Contributio
 ## `frontend/src/app/ideas`
 
 - [ ] `services/ideas.service.ts` and its spec: one method per write.
-- [ ] `components/idea-<part>s/`: the panel, wired into `components/idea-detail/`.
+- [ ] `components/idea-<part>s/`: the panel, wired into `components/idea-detail/`. Its forms follow [Forms](../../CODING_STANDARDS.md#forms): each write reaches the panel as a save function input, not an output.
+- [ ] `validation/validate-<part>-text.ts` and its spec: the field's `common/` schema applied with `validateText`, with its messages.
 - [ ] `components/idea-list/`, if the list shows something about the part.
-- [ ] `components/capture-idea/`, with the length limit as a validator, if capture takes the part.
+- [ ] `components/capture-idea/` and `validation/capture-idea-form-schema.ts`, if capture takes the part.
 - [ ] `models/` for label maps and `pipes/` for anything the templates derive.
 - [ ] `pipes/contribution-summary.pipe.ts` and its spec: a sentence for each new Contribution kind.
 
@@ -54,7 +55,7 @@ A field the Idea holds one of, like Scale or First Step, needs no table, path sc
 
 - `common/src`: `first-step-schema.ts`, `first-step-max-length.ts`, `set-first-step-body-schema.ts`, `set-first-step-schema.ts`, `clear-first-step-schema.ts`, the field in `idea-schema.ts` and its kinds in `contribution-kind-schema.ts`.
 - `backend/src/ideas`: the column in `tables/ideas.table.ts` and a migration, the writes in `create-ideas.ts` and `models/ideas.ts`, the routes in `routes/ideas.routes.ts`, `tools/set-first-step.tool.ts`, and the `testing/set-first-step-over-http.ts` and `testing/clear-first-step-over-http.ts` helpers. The flow spec is `first-step.spec.ts`.
-- `frontend/src/app/ideas`: the methods in `services/ideas.service.ts` and the form in `components/idea-detail/`.
+- `frontend/src/app/ideas`: the methods in `services/ideas.service.ts`, the form in `components/idea-detail/` and its rule in `validation/validate-first-step.ts`.
 - `e2e/ready-idea.spec.ts`.
 
 If capture takes the field, it goes in `common/src/capture-idea-schema.ts`, which three adapters parse: the `save_idea` tool, `POST /api/ideas` and `components/capture-idea/`. Give each a test, as Scale did (#161): a case in `backend/src/ideas/tools/save-idea.tool.spec.ts`, a `POST /api/ideas` case in the field's flow spec, and an e2e case in `e2e/capture-idea.spec.ts`. A single field needs no `save-idea-…-over-mcp.ts` helper.
@@ -67,7 +68,7 @@ A kind that records something on the Idea itself, with no table or field behind 
 
 - `common/src`: `note-text-schema.ts`, `note-text-max-length.ts`, `add-note-body-schema.ts`, `add-note-schema.ts`, and the kind in `contribution-kind-schema.ts`.
 - `backend/src/ideas`: the write in `create-ideas.ts` and `models/ideas.ts` through `changeIdea`, the route in `routes/ideas.routes.ts`, `tools/add-note.tool.ts` with the MCP registration above, the `testing/add-note-over-http.ts` helper, and the flow in `notes.spec.ts`.
-- `frontend/src/app/ideas`: the method in `services/ideas.service.ts`, the form in `components/idea-contributions/` and the sentence in `pipes/contribution-summary.pipe.ts`.
+- `frontend/src/app/ideas`: the method in `services/ideas.service.ts`, the form in `components/idea-contributions/` with its rule in `validation/validate-note-text.ts`, and the sentence in `pipes/contribution-summary.pipe.ts`.
 - `e2e/notes.spec.ts`.
 
 ## A field on every Contribution

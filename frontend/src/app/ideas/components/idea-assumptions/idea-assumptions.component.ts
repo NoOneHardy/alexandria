@@ -5,15 +5,9 @@ import {
   afterNextRender,
   inject,
   input,
-  output,
   signal
 } from '@angular/core'
-import {
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators
-} from '@angular/forms'
+import {form, FormField, FormRoot} from '@angular/forms/signals'
 import {MatButton} from '@angular/material/button'
 import {
   MatError,
@@ -33,24 +27,17 @@ import {ASSUMPTION_TEXT_MAX_LENGTH} from '@alexandria/common/assumption-text-max
 import type {SetAssumptionState} from '@alexandria/common/set-assumption-state-schema'
 import {AutofocusDirective} from '../../directives/autofocus.directive'
 import {ASSUMPTION_STATE_LABELS} from '@alexandria/common/assumption-state-labels'
+import {validateAssumptionNote} from '../../validation/validate-assumption-note'
+import {validateAssumptionText} from '../../validation/validate-assumption-text'
 
 type AssumptionPart = 'text' | 'state'
-
-function createTextControl(): FormControl<string> {
-  return new FormControl('', {
-    nonNullable: true,
-    validators: [
-      (control) => Validators.required(control),
-      Validators.pattern(/\S/),
-      Validators.maxLength(ASSUMPTION_TEXT_MAX_LENGTH)
-    ]
-  })
-}
 
 @Component({
   selector: 'alx-idea-assumptions',
   imports: [
     AutofocusDirective,
+    FormField,
+    FormRoot,
     MatButton,
     MatError,
     MatFormField,
@@ -58,18 +45,24 @@ function createTextControl(): FormControl<string> {
     MatInput,
     MatLabel,
     MatRadioButton,
-    MatRadioGroup,
-    ReactiveFormsModule
+    MatRadioGroup
   ],
   templateUrl: './idea-assumptions.component.html',
   styleUrl: './idea-assumptions.component.scss'
 })
 export class IdeaAssumptionsComponent {
   readonly assumptions = input.required<Assumption[]>()
-  readonly added = output<string>()
-  readonly edited = output<Pick<Assumption, 'id' | 'text'>>()
-  readonly stateChanged =
-    output<Pick<SetAssumptionState, 'assumptionId' | 'state' | 'note'>>()
+  readonly addAssumption = input.required<(text: string) => Promise<boolean>>()
+  readonly editAssumption =
+    input.required<
+      (assumption: Pick<Assumption, 'id' | 'text'>) => Promise<boolean>
+    >()
+  readonly setAssumptionState =
+    input.required<
+      (
+        change: Pick<SetAssumptionState, 'assumptionId' | 'state' | 'note'>
+      ) => Promise<boolean>
+    >()
   protected readonly textLimit = ASSUMPTION_TEXT_MAX_LENGTH
   protected readonly noteLimit = ASSUMPTION_NOTE_MAX_LENGTH
   protected readonly states = assumptionStateSchema.options
@@ -80,23 +73,64 @@ export class IdeaAssumptionsComponent {
   } | null>(null)
   private readonly document = inject(DOCUMENT)
   private readonly injector = inject(Injector)
-  protected readonly newAssumptionForm = new FormGroup({
-    text: createTextControl()
-  })
-  protected readonly textForm = new FormGroup({text: createTextControl()})
-  protected readonly stateForm = new FormGroup({
-    state: new FormControl<AssumptionState>('untested', {nonNullable: true}),
-    note: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.maxLength(ASSUMPTION_NOTE_MAX_LENGTH)]
-    })
-  })
+  protected readonly newAssumptionForm = form(
+    signal({text: ''}),
+    (assumption) => {
+      validateAssumptionText(assumption.text)
+    },
+    {
+      submission: {
+        action: async (assumption) => {
+          if (await this.addAssumption()(assumption.text().value().trim())) {
+            assumption().reset({text: ''})
+          }
+        }
+      }
+    }
+  )
+  protected readonly textForm = form(
+    signal({text: ''}),
+    (assumption) => {
+      validateAssumptionText(assumption.text)
+    },
+    {
+      submission: {
+        action: async (assumption) => {
+          const id = this.editing()?.assumptionId
+          if (id === undefined) return
+          const text = assumption.text().value().trim()
+          if (await this.editAssumption()({id, text})) this.closeEditor()
+        }
+      }
+    }
+  )
+  protected readonly stateForm = form(
+    signal<{state: AssumptionState; note: string}>({
+      state: 'untested',
+      note: ''
+    }),
+    (change) => {
+      validateAssumptionNote(change.note)
+    },
+    {
+      submission: {
+        action: async (change) => {
+          const assumptionId = this.editing()?.assumptionId
+          if (assumptionId === undefined) return
+          const {state, note} = change().value()
+          const trimmedNote = note.trim()
+          const saved = await this.setAssumptionState()({
+            assumptionId,
+            state,
+            ...(trimmedNote === '' ? {} : {note: trimmedNote})
+          })
+          if (saved) this.closeEditor()
+        }
+      }
+    }
+  )
 
-  clearNewAssumption(): void {
-    this.newAssumptionForm.reset()
-  }
-
-  closeEditor(): void {
+  protected closeEditor(): void {
     const editing = this.editing()
     if (editing === null) return
     this.editing.set(null)
@@ -122,46 +156,13 @@ export class IdeaAssumptionsComponent {
   }
 
   protected openEditor(assumption: Assumption, part: AssumptionPart): void {
-    if (part === 'text') this.textForm.reset({text: assumption.text})
+    if (part === 'text') this.textForm().reset({text: assumption.text})
     else {
-      this.stateForm.reset({
+      this.stateForm().reset({
         state: assumption.state,
         note: assumption.note ?? ''
       })
     }
     this.editing.set({assumptionId: assumption.id, part})
-  }
-
-  protected add(): void {
-    if (this.newAssumptionForm.invalid) {
-      this.newAssumptionForm.markAllAsTouched()
-      return
-    }
-    this.added.emit(this.newAssumptionForm.getRawValue().text.trim())
-  }
-
-  protected saveText(assumption: Assumption): void {
-    if (this.textForm.invalid) {
-      this.textForm.markAllAsTouched()
-      return
-    }
-    this.edited.emit({
-      id: assumption.id,
-      text: this.textForm.getRawValue().text.trim()
-    })
-  }
-
-  protected saveState(assumption: Assumption): void {
-    if (this.stateForm.invalid) {
-      this.stateForm.markAllAsTouched()
-      return
-    }
-    const {state, note} = this.stateForm.getRawValue()
-    const trimmedNote = note.trim()
-    this.stateChanged.emit({
-      assumptionId: assumption.id,
-      state,
-      ...(trimmedNote === '' ? {} : {note: trimmedNote})
-    })
   }
 }

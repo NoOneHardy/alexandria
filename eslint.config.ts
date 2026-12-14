@@ -131,6 +131,14 @@ const noFeatureImportButRoutes: RestrictedPattern = {
     "The root may enter a feature only through its '<feature>.routes.ts'."
 }
 
+// Reports `import {FormControl} from '@angular/forms'`.
+const noOldFormsApi: RestrictedPath = {
+  name: '@angular/forms',
+  message:
+    'Build forms with Signal Forms from @angular/forms/signals, not the older forms APIs.'
+}
+const frontendPaths = [...processEnvImports, noOldFormsApi]
+
 const noHttpOutsideServices: RestrictedPattern = {
   regex: '^@angular/common/http(/|$)',
   message: 'Only services make HTTP requests. Move the call into a service.'
@@ -189,6 +197,25 @@ const frontendSyntaxRestrictions: SyntaxRestriction[] = [
   }
 ]
 
+const hasBinding = (name: string) => `:has(> BoundAttribute[name='${name}'])`
+
+// A checkbox may be a one-click toggle that saves at once rather than a form
+// value, which a selector can't tell apart, so checkboxes are left out.
+const signalFormsTemplateRestrictions: SyntaxRestriction[] = [
+  {
+    // Reports `<form (ngSubmit)="save()">`.
+    selector: `Element[name='form']:not(${hasBinding('formRoot')})`,
+    message:
+      'Bind the form with [formRoot] to a Signal Forms form that defines submission.action; without it, submitting reloads the page.'
+  },
+  {
+    // Reports `<textarea matInput></textarea>`.
+    selector: `Element[name=/^(input|textarea|mat-select|mat-radio-group)$/]:not(${hasBinding('formField')}):not(:has(> TextAttribute[name='type'][value='checkbox']))`,
+    message:
+      'Bind the control with [formField] to a field of a Signal Forms form, so its value lives in a form model.'
+  }
+]
+
 // Components and directives get their class suffix from angular-eslint.
 const classSuffixes = {service: 'Service', pipe: 'Pipe'}
 
@@ -228,15 +255,18 @@ function restrictFrontendImports(
     restrictImports({
       files: [files],
       patterns: [...patterns, noTestingImport, noHttpOutsideServices],
-      ignores: [...frontendTestFiles, '**/*.service.ts', FRONTEND_APP_CONFIG]
+      ignores: [...frontendTestFiles, '**/*.service.ts', FRONTEND_APP_CONFIG],
+      paths: frontendPaths
     }),
     restrictImports({
       files: [[files, '**/*.service.ts']],
-      patterns: [...patterns, noTestingImport]
+      patterns: [...patterns, noTestingImport],
+      paths: frontendPaths
     }),
     restrictImports({
       files: frontendTestFiles.map((testFiles) => [files, testFiles]),
-      patterns
+      patterns,
+      paths: frontendPaths
     })
   ]
 }
@@ -442,7 +472,7 @@ export default defineConfig(
             'directives',
             'pipes',
             'guards',
-            'validators',
+            'validation',
             'testing'
           ]
         }
@@ -500,17 +530,23 @@ export default defineConfig(
       '@angular-eslint/template/no-inline-styles': 'error',
       '@angular-eslint/template/button-has-type': 'error',
       '@angular-eslint/template/prefer-ngsrc': 'error',
-      '@angular-eslint/template/no-any': 'error'
+      '@angular-eslint/template/no-any': 'error',
+      'no-restricted-syntax': ['error', ...signalFormsTemplateRestrictions]
     }
   },
   restrictImports({files: ['**/*.ts'], patterns: []}),
-  restrictImports({files: ['frontend/**/*.ts'], patterns: [noBackend]}),
+  restrictImports({
+    files: ['frontend/**/*.ts'],
+    patterns: [noBackend],
+    paths: frontendPaths
+  }),
   ...restrictFrontendImports(`${FRONTEND_APP}/*.ts`, [
     noFeatureImportButRoutes
   ]),
   restrictImports({
     files: [FRONTEND_APP_CONFIG],
-    patterns: [noBackend, noFeatureImportButRoutes, noTestingImport]
+    patterns: [noBackend, noFeatureImportButRoutes, noTestingImport],
+    paths: frontendPaths
   }),
   ...restrictFrontendImports(
     `${FRONTEND_APP}/shared/**/*.ts`,

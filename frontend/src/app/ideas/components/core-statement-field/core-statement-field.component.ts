@@ -1,5 +1,5 @@
 import {Component, input} from '@angular/core'
-import {type FormControl, ReactiveFormsModule} from '@angular/forms'
+import {type FieldTree, FormField} from '@angular/forms/signals'
 import {
   MatError,
   MatFormField,
@@ -11,18 +11,11 @@ import {CORE_STATEMENT_MAX_LENGTH} from '@alexandria/common/core-statement-max-l
 
 @Component({
   selector: 'alx-core-statement-field',
-  imports: [
-    MatError,
-    MatFormField,
-    MatHint,
-    MatInput,
-    MatLabel,
-    ReactiveFormsModule
-  ],
+  imports: [FormField, MatError, MatFormField, MatHint, MatInput, MatLabel],
   templateUrl: './core-statement-field.component.html',
   styleUrl: './core-statement-field.component.scss'
 })
 export class CoreStatementFieldComponent {
-  readonly control = input.required<FormControl<string>>()
+  readonly field = input.required<FieldTree<string>>()
   protected readonly limit = CORE_STATEMENT_MAX_LENGTH
 }

@@ -27,23 +27,25 @@
     }
   </ol>
 
-  <form [formGroup]="noteForm" (ngSubmit)="addNote()">
+  <form [formRoot]="noteForm">
+    @let note = noteForm.text();
     <mat-form-field>
       <mat-label>New note</mat-label>
-      <textarea matInput rows="4" formControlName="text"></textarea>
+      <textarea matInput rows="4" [formField]="noteForm.text"></textarea>
       <mat-hint align="end">
-        {{ noteForm.controls.text.value.trim().length }} / {{ noteLimit }}
+        {{ note.value().trim().length }} / {{ noteLimit }}
       </mat-hint>
-      @if (
-        noteForm.controls.text.hasError('required') ||
-        noteForm.controls.text.hasError('pattern')
-      ) {
-        <mat-error>Write a thought, some research or a critique.</mat-error>
-      }
-      @if (noteForm.controls.text.hasError('maxlength')) {
-        <mat-error>Keep it to {{ noteLimit }} characters or fewer.</mat-error>
+      @for (error of note.errors(); track error.kind) {
+        <mat-error>{{ error.message }}</mat-error>
       }
     </mat-form-field>
-    <button matButton="filled" type="submit">Add note</button>
+    <button
+      matButton="filled"
+      type="submit"
+      disabledInteractive
+      [disabled]="noteForm().submitting()"
+    >
+      Add note
+    </button>
   </form>
 </section>
