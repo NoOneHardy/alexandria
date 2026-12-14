@@ -7,4 +7,4 @@ export const renameProblemBodySchema = z.object({
   version: versionSchema
 })
 
-export type RenameProblemBody = z.infer<typeof renameProblemBodySchema>
+export type RenameProblemBody = z.input<typeof renameProblemBodySchema>
