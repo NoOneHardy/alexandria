@@ -11,7 +11,7 @@ Use the Node version in `.nvmrc` and the pnpm version in `package.json` (`packag
 - `pnpm format:check` / `pnpm format`: check or write Prettier formatting
 - `pnpm lint`: ESLint over the whole repo, which takes minutes; while iterating, lint the changed files with `npx eslint <files>`, and the whole repo only after changing `eslint.config.ts`
 - `pnpm typecheck`: TypeScript in every workspace
-- `pnpm test`: Vitest in every workspace
+- `pnpm test`: Vitest in every workspace, which takes a few minutes; run it in the background or with a longer timeout
 - One test file: `npx vitest run <file>` in `backend/`, `npx ng test --watch=false --include <file>` in `frontend/`
 - `pnpm build`: build every workspace
 - `pnpm --filter @alexandria/backend db:generate --name <what_changed>`: generate a named Drizzle migration in `backend/drizzle` from the Drizzle tables in `backend/src/**/*.table.ts`; the backend applies pending migrations on startup. A migration over a table that may hold rows: read `docs/agents/migrations.md` first
