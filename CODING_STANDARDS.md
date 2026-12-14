@@ -143,7 +143,7 @@ Mechanical rules live only in tool config and are not repeated here: `tsconfig` 
 
 ## Control flow
 
-- An `if` whose body fits on the same line drops its braces: `if (session === null) return null`. A body that Prettier would wrap onto its own line keeps them. ESLint forbids the opposite, a brace-less body over several lines.
+- An `if` whose body fits on the same line drops its braces: `if (session === null) return null`. ESLint makes a body on its own line keep them.
 
 ## Comments
 
