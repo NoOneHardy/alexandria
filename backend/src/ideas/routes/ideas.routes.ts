@@ -42,6 +42,14 @@ export const ideasRoutes: FastifyPluginCallback<{ideas: Ideas}> = (
     return ideaSchema.parse(ideas.get(ideaId))
   })
 
+  app.delete('/api/ideas/:ideaId', (request, reply) => {
+    ideas.delete({
+      ...ideaIdSchema.parse(request.params),
+      ...versionQuerySchema.parse(request.query)
+    })
+    return reply.code(204).send()
+  })
+
   app.put('/api/ideas/:ideaId/title', (request): Idea => {
     const change = {
       ...ideaIdSchema.parse(request.params),

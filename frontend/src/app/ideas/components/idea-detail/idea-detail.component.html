@@ -330,5 +330,24 @@
       [contributions]="idea.contributions"
       (noted)="addNote(idea, $event)"
     />
+
+    <section aria-labelledby="delete-heading" class="alx-surface">
+      <h2 id="delete-heading">Delete</h2>
+      @if (deleteRefusal() === 'conflict') {
+        <div role="alert" class="alx-warning conflict">
+          <p>This Idea changed since you opened it. It was not deleted.</p>
+          <button matButton="outlined" type="button" (click)="reload()">
+            Reload the Idea
+          </button>
+        </div>
+      } @else if (deleteRefusal() === 'failed') {
+        <p role="alert" class="alx-error">
+          The Idea was not deleted. Try again.
+        </p>
+      }
+      <button matButton="outlined" type="button" (click)="delete(idea)">
+        Delete Idea
+      </button>
+    </section>
   }
 }

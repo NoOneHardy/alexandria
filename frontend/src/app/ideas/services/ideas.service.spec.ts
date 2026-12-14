@@ -493,6 +493,35 @@ describe('IdeasService', () => {
     }
   )
 
+  it('deletes the version of the Idea it read', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const deleting = ideas.delete({id: 'idea-1', version: 3})
+    flushResponse(
+      TestBed.inject(HttpTestingController).expectOne({
+        method: 'DELETE',
+        url: '/api/ideas/idea-1?version=3'
+      }),
+      null,
+      204
+    )
+
+    expect(await deleting).toEqual({status: 'saved', value: undefined})
+  })
+
+  it('reports a deletion of a stale version as a conflict', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const deleting = ideas.delete({id: 'idea-1', version: 1})
+    flushResponse(
+      TestBed.inject(HttpTestingController).expectOne(
+        '/api/ideas/idea-1?version=1'
+      ),
+      {type: 'about:blank', title: 'Version conflict', status: 409},
+      409
+    )
+
+    expect(await deleting).toEqual({status: 'conflict'})
+  })
+
   it('reports a link to a stale version as a conflict', async () => {
     const ideas = TestBed.inject(IdeasService)
     const linking = ideas.linkProblem({id: 'idea-1', version: 1}, 'problem-1')

@@ -4,6 +4,7 @@ import type {AddNote} from '@alexandria/common/add-note-schema'
 import type {AnswerQuestion} from '@alexandria/common/answer-question-schema'
 import type {CaptureIdea} from '@alexandria/common/capture-idea-schema'
 import type {ClearFirstStep} from '@alexandria/common/clear-first-step-schema'
+import type {DeleteIdea} from '@alexandria/common/delete-idea-schema'
 import type {EditAssumption} from '@alexandria/common/edit-assumption-schema'
 import type {EditQuestion} from '@alexandria/common/edit-question-schema'
 import type {GraduateIdea} from '@alexandria/common/graduate-idea-schema'
@@ -68,4 +69,6 @@ export interface Ideas {
   editAssumption(actor: Actor, edit: EditAssumption): Idea
   /** @throws IdeaNotFoundError, IdeaVersionConflictError, AssumptionNotFoundError */
   setAssumptionState(actor: Actor, change: SetAssumptionState): Idea
+  /** Takes the Idea's Contributions, Questions and Assumptions with it and unlinks its Problems, which stay. @throws IdeaNotFoundError, IdeaVersionConflictError */
+  delete(change: DeleteIdea): void
 }
