@@ -30,6 +30,19 @@
       }
     </fieldset>
 
+    <mat-form-field>
+      <mat-label>Scale</mat-label>
+      <mat-select formControlName="scale">
+        <mat-option [value]="null">Not set yet</mat-option>
+        @for (scale of scales; track scale) {
+          <mat-option [value]="scale">{{ scaleLabels[scale] }}</mat-option>
+        }
+      </mat-select>
+      <mat-hint
+        >Optional. Small if one person or a small team could make it.</mat-hint
+      >
+    </mat-form-field>
+
     <fieldset>
       <legend>Open Questions <span class="optional">optional</span></legend>
       <alx-entry-list
