@@ -55,9 +55,12 @@ describe('save_idea', () => {
     await mcp.close()
   })
 
-  it('saves the Scale it is given and records it', async () => {
+  it('saves the Scale it is given and records it for the Account and the Agent', async () => {
     app = buildTestApp()
-    const {mcp} = await connectAgentOverMcp(app)
+    const {client, mcp} = await connectAgentOverMcp(app)
+    const {account} = whoamiOutputSchema.parse(
+      (await mcp.callTool({name: 'whoami', arguments: {}})).structuredContent
+    )
 
     const result = await mcp.callTool({
       name: 'save_idea',
@@ -69,11 +72,20 @@ describe('save_idea', () => {
       }
     })
 
-    expect(ideaSchema.parse(result.structuredContent)).toMatchObject({
-      scale: 'small',
-      version: 1,
-      contributions: [{kind: 'captured'}, {kind: 'scale-set', body: 'small'}]
-    })
+    const kettle = ideaSchema.parse(result.structuredContent)
+    expect(kettle).toMatchObject({scale: 'small', version: 1})
+    expect(kettle.contributions.map(({kind}) => kind)).toEqual([
+      'captured',
+      'scale-set'
+    ])
+    expect(kettle.contributions.at(-1)).toEqual(
+      buildContribution({
+        kind: 'scale-set',
+        body: 'small',
+        accountId: account.id,
+        agentClientId: client.client_id
+      })
+    )
     await mcp.close()
   })
 
