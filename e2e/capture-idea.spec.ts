@@ -40,6 +40,28 @@ test('a person captures a Spark from the keyboard and sees it in the list', asyn
   ).toBeVisible()
 })
 
+test('a person captures a Spark with its Scale', async ({page}) => {
+  const run = randomSuffix()
+  const title = `${KETTLE_TITLE} ${run}`
+  await page.goto('/login')
+  await logInThroughFake(page)
+
+  await page.getByLabel('Title', {exact: true}).fill(title)
+  await page
+    .getByLabel('Core Statement', {exact: true})
+    .fill(`${KETTLE_STATEMENT} ${run}`)
+  await page.getByRole('radio', {name: 'Software', exact: true}).check()
+  await page.getByRole('combobox', {name: 'Scale', exact: true}).click()
+  await page.getByRole('option', {name: 'Large', exact: true}).click()
+  await page.getByRole('button', {name: 'Capture', exact: true}).click()
+  await page
+    .getByRole('list', {name: 'Spark', exact: true})
+    .getByRole('link', {name: title, exact: true})
+    .click()
+
+  await expect(page.getByText('Scale: Large', {exact: true})).toBeVisible()
+})
+
 test('a person captures an Other Idea outside the Lifecycle', async ({
   page
 }) => {

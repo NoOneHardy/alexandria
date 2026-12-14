@@ -393,7 +393,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         ideaType: input.ideaType,
         stage: input.ideaType === other ? null : spark,
         shelvedFrom: null,
-        scale: null,
+        scale: input.scale ?? null,
         firstStep: null,
         graduationLink: null,
         handOffBrief: null,
@@ -415,6 +415,14 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
             kind: contributionKindSchema.enum.captured,
             body: input.coreStatement
           },
+          ...(row.scale === null
+            ? []
+            : [
+                {
+                  kind: contributionKindSchema.enum['scale-set'],
+                  body: row.scale
+                }
+              ]),
           ...linkedProblems.map(({statement}): ContributionDraft => ({
             kind: contributionKindSchema.enum['problem-linked'],
             body: statement

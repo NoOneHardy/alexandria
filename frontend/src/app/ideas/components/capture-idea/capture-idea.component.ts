@@ -7,10 +7,14 @@ import {
   Validators
 } from '@angular/forms'
 import {MatButton} from '@angular/material/button'
+import {MatFormField, MatHint, MatLabel} from '@angular/material/form-field'
 import {MatRadioButton, MatRadioGroup} from '@angular/material/radio'
+import {MatOption, MatSelect} from '@angular/material/select'
 import {ASSUMPTION_TEXT_MAX_LENGTH} from '@alexandria/common/assumption-text-max-length'
 import {ideaTypeSchema} from '@alexandria/common/idea-type-schema'
 import {QUESTION_TEXT_MAX_LENGTH} from '@alexandria/common/question-text-max-length'
+import {SCALE_LABELS} from '@alexandria/common/scale-labels'
+import {type Scale, scaleSchema} from '@alexandria/common/scale-schema'
 import type {IdeaType} from '@alexandria/common/idea-type-schema'
 import {IDEA_TYPE_HINTS} from '../../models/idea-type-hints'
 import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
@@ -27,8 +31,13 @@ import {TitleFieldComponent} from '../title-field/title-field.component'
     CoreStatementFieldComponent,
     EntryListComponent,
     MatButton,
+    MatFormField,
+    MatHint,
+    MatLabel,
+    MatOption,
     MatRadioButton,
     MatRadioGroup,
+    MatSelect,
     ReactiveFormsModule,
     TitleFieldComponent
   ],
@@ -40,6 +49,8 @@ export class CaptureIdeaComponent {
   protected readonly ideaTypes = ideaTypeSchema.options
   protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
   protected readonly ideaTypeHints = IDEA_TYPE_HINTS
+  protected readonly scales = scaleSchema.options
+  protected readonly scaleLabels = SCALE_LABELS
   protected readonly questionTextLimit = QUESTION_TEXT_MAX_LENGTH
   protected readonly assumptionTextLimit = ASSUMPTION_TEXT_MAX_LENGTH
   protected readonly saveFailed = signal(false)
@@ -56,13 +67,14 @@ export class CaptureIdeaComponent {
     ideaType: new FormControl<IdeaType | null>(null, (control) =>
       Validators.required(control)
     ),
+    scale: new FormControl<Scale | null>(null),
     questions: new FormArray<FormControl<string>>([]),
     assumptions: new FormArray<FormControl<string>>([])
   })
 
   protected async capture(): Promise<void> {
     this.saveFailed.set(false)
-    const {title, coreStatement, ideaType, questions, assumptions} =
+    const {title, coreStatement, ideaType, scale, questions, assumptions} =
       this.form.getRawValue()
     if (this.form.invalid || ideaType === null) {
       this.form.markAllAsTouched()
@@ -73,6 +85,7 @@ export class CaptureIdeaComponent {
         title: title.trim(),
         coreStatement: coreStatement.trim(),
         ideaType,
+        ...(scale === null ? {} : {scale}),
         problemIds: [],
         questions: dropBlankEntries(questions),
         assumptions: dropBlankEntries(assumptions)
