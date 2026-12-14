@@ -114,6 +114,7 @@ export class IdeaDetailComponent {
   protected readonly loadFailed = signal(false)
   protected readonly saveFailed = signal(false)
   protected readonly changedElsewhere = signal(false)
+  protected readonly deleteRefusal = signal<'conflict' | 'failed' | null>(null)
   protected readonly briefCopyOutcome = signal<'copied' | 'failed' | null>(null)
   private readonly allProblems = signal<Problem[]>([])
   private readonly questionsPanel = viewChild(IdeaQuestionsComponent)
@@ -204,6 +205,7 @@ export class IdeaDetailComponent {
 
   protected async reload(ideaId = this.ideaId()): Promise<void> {
     this.changedElsewhere.set(false)
+    this.deleteRefusal.set(null)
     this.briefCopyOutcome.set(null)
     this.saveFailed.set(false)
     try {
@@ -312,15 +314,15 @@ export class IdeaDetailComponent {
       this.dialog.open(ConfirmDialogComponent, config).afterClosed()
     )
     if (confirmed !== true) return
-    this.saveFailed.set(false)
+    this.deleteRefusal.set(null)
     try {
       if ((await this.ideas.delete(idea)).status === 'conflict') {
-        this.changedElsewhere.set(true)
+        this.deleteRefusal.set('conflict')
         return
       }
       await this.router.navigateByUrl('/')
     } catch {
-      this.saveFailed.set(true)
+      this.deleteRefusal.set('failed')
     }
   }
 
