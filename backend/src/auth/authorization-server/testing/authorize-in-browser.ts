@@ -46,8 +46,9 @@ export async function authorizeInBrowser(
       TEST_ORIGIN
     )
     if (redirect.pathname === '/api/auth/login') {
-      if (fakeLogin === undefined)
+      if (fakeLogin === undefined) {
         throw new Error('The flow asked for an upstream login')
+      }
       next = await browser.follow(
         await submitFakeLogin(
           browser,

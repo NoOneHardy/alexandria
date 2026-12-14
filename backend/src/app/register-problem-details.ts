@@ -56,8 +56,9 @@ function mapErrorToProblem(
       missingRequirements: error.missingRequirements
     }
   }
-  if (error instanceof NotLoggedInError)
+  if (error instanceof NotLoggedInError) {
     return createProblem(401, 'Not logged in')
+  }
   if (error instanceof LoginStateInvalidError) {
     return createProblem(400, 'Login failed', error.message)
   }
@@ -106,8 +107,9 @@ function mapErrorToProblem(
   if (error instanceof ZodError) {
     return createProblem(400, 'Bad Request', error.message)
   }
-  if (isClientError(error))
+  if (isClientError(error)) {
     return createProblem(error.statusCode, error.message)
+  }
   return createProblem(500, 'Internal Server Error')
 }
 
