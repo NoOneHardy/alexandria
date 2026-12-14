@@ -14,6 +14,7 @@ import type {Idea} from '@alexandria/common/idea-schema'
 import type {ListIdeasQuery} from '@alexandria/common/list-ideas-query-schema'
 import type {MoveStage} from '@alexandria/common/move-stage-schema'
 import type {RenameIdea} from '@alexandria/common/rename-idea-schema'
+import type {RewriteCoreStatement} from '@alexandria/common/rewrite-core-statement-schema'
 import type {ReviveIdea} from '@alexandria/common/revive-idea-schema'
 import type {SetAssumptionState} from '@alexandria/common/set-assumption-state-schema'
 import type {SetFirstStep} from '@alexandria/common/set-first-step-schema'
@@ -31,6 +32,8 @@ export interface Ideas {
   get(ideaId: string): Idea
   /** @throws IdeaNotFoundError, IdeaVersionConflictError, TitleTakenError */
   rename(actor: Actor, change: RenameIdea): Idea
+  /** @throws IdeaNotFoundError, IdeaVersionConflictError */
+  rewriteCoreStatement(actor: Actor, change: RewriteCoreStatement): Idea
   /** @throws IdeaNotFoundError, IdeaVersionConflictError, ProblemNotFoundError */
   linkProblem(actor: Actor, change: IdeaAndProblem): Idea
   /** @throws IdeaNotFoundError, IdeaVersionConflictError */

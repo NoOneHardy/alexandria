@@ -28,6 +28,8 @@ import {readIdeaOverHttp} from './testing/read-idea-over-http.ts'
 import {renameIdeaOverHttp} from './testing/rename-idea-over-http.ts'
 import {RENAMED_KETTLE_TITLE} from './testing/renamed-kettle-title.ts'
 import {REWRITTEN_KETTLE_FIRST_STEP} from './testing/rewritten-kettle-first-step.ts'
+import {REWRITTEN_KETTLE_STATEMENT} from './testing/rewritten-kettle-statement.ts'
+import {rewriteCoreStatementOverHttp} from './testing/rewrite-core-statement-over-http.ts'
 import {setFirstStepOverHttp} from './testing/set-first-step-over-http.ts'
 import {setIdeaTypeOverHttp} from './testing/set-idea-type-over-http.ts'
 import {shelveIdeaOverHttp} from './testing/shelve-idea-over-http.ts'
@@ -215,6 +217,16 @@ Ask five tea drinkers how they take their tea
     )
     edited = await sendIdeaWrite(
       (current) =>
+        rewriteCoreStatementOverHttp(
+          app,
+          cookies,
+          current,
+          REWRITTEN_KETTLE_STATEMENT
+        ),
+      edited
+    )
+    edited = await sendIdeaWrite(
+      (current) =>
         setFirstStepOverHttp(
           app,
           cookies,
@@ -233,6 +245,7 @@ Ask five tea drinkers how they take their tea
 
     expect(edited).toMatchObject({
       title: RENAMED_KETTLE_TITLE,
+      coreStatement: REWRITTEN_KETTLE_STATEMENT,
       firstStep: REWRITTEN_KETTLE_FIRST_STEP,
       stage: 'graduated',
       handOffBrief: graduated.handOffBrief

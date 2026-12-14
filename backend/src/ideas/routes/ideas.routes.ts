@@ -13,6 +13,7 @@ import {ideaIdSchema} from '@alexandria/common/idea-id-schema'
 import {type Idea, ideaSchema} from '@alexandria/common/idea-schema'
 import {moveStageBodySchema} from '@alexandria/common/move-stage-body-schema'
 import {renameIdeaBodySchema} from '@alexandria/common/rename-idea-body-schema'
+import {rewriteCoreStatementBodySchema} from '@alexandria/common/rewrite-core-statement-body-schema'
 import {setAssumptionStateBodySchema} from '@alexandria/common/set-assumption-state-body-schema'
 import {setFirstStepBodySchema} from '@alexandria/common/set-first-step-body-schema'
 import {setIdeaTypeBodySchema} from '@alexandria/common/set-idea-type-body-schema'
@@ -56,6 +57,16 @@ export const ideasRoutes: FastifyPluginCallback<{ideas: Ideas}> = (
       ...renameIdeaBodySchema.parse(request.body)
     }
     return ideaSchema.parse(ideas.rename(requireActor(request), change))
+  })
+
+  app.put('/api/ideas/:ideaId/core-statement', (request): Idea => {
+    const change = {
+      ...ideaIdSchema.parse(request.params),
+      ...rewriteCoreStatementBodySchema.parse(request.body)
+    }
+    return ideaSchema.parse(
+      ideas.rewriteCoreStatement(requireActor(request), change)
+    )
   })
 
   app.put('/api/ideas/:ideaId/problems/:problemId', (request): Idea => {
