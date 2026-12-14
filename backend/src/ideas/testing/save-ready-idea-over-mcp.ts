@@ -38,13 +38,13 @@ export async function saveReadyIdeaOverMcp(mcp: Client): Promise<Idea> {
           title: uniqueTitle(),
           coreStatement: KETTLE_STATEMENT,
           ideaType: 'software',
+          scale: 'small',
           problemIds: [problem.id]
         }
       })
     ).structuredContent
   )
   idea = await callIdeaTool('move_stage', idea, {stage: 'explored'})
-  idea = await callIdeaTool('set_scale', idea, {scale: 'small'})
   idea = await callIdeaTool('move_stage', idea, {stage: 'shaped'})
   idea = await callIdeaTool('set_first_step', idea, {
     firstStep: KETTLE_FIRST_STEP

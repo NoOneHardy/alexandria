@@ -55,6 +55,45 @@ describe('save_idea', () => {
     await mcp.close()
   })
 
+  it('saves the Scale it is given and records it', async () => {
+    app = buildTestApp()
+    const {mcp} = await connectAgentOverMcp(app)
+
+    const result = await mcp.callTool({
+      name: 'save_idea',
+      arguments: {
+        title: uniqueTitle(),
+        coreStatement: KETTLE_STATEMENT,
+        ideaType: 'software',
+        scale: 'small'
+      }
+    })
+
+    expect(ideaSchema.parse(result.structuredContent)).toMatchObject({
+      scale: 'small',
+      version: 1,
+      contributions: [{kind: 'captured'}, {kind: 'scale-set', body: 'small'}]
+    })
+    await mcp.close()
+  })
+
+  it('saves an Idea without a Scale when none is given', async () => {
+    app = buildTestApp()
+    const {mcp} = await connectAgentOverMcp(app)
+
+    const result = await mcp.callTool({
+      name: 'save_idea',
+      arguments: {
+        title: uniqueTitle(),
+        coreStatement: KETTLE_STATEMENT,
+        ideaType: 'software'
+      }
+    })
+
+    expect(ideaSchema.parse(result.structuredContent).scale).toBeNull()
+    await mcp.close()
+  })
+
   it('attributes the saved Idea to the Account and the Agent that saved it', async () => {
     app = buildTestApp()
     const {client, mcp} = await connectAgentOverMcp(app, {displayName: 'Ada'})
@@ -226,6 +265,16 @@ describe('save_idea', () => {
       'with a blank Core Statement',
       {title: KETTLE_TITLE, coreStatement: '   ', ideaType: 'business'},
       'coreStatement'
+    ],
+    [
+      'with a Scale other than Small or Large',
+      {
+        title: KETTLE_TITLE,
+        coreStatement: KETTLE_STATEMENT,
+        ideaType: 'software',
+        scale: 'medium'
+      },
+      'scale'
     ]
   ])(
     'refuses a save %s as a tool error that names the field',
