@@ -69,6 +69,6 @@ export interface Ideas {
   editAssumption(actor: Actor, edit: EditAssumption): Idea
   /** @throws IdeaNotFoundError, IdeaVersionConflictError, AssumptionNotFoundError */
   setAssumptionState(actor: Actor, change: SetAssumptionState): Idea
-  /** Deletes the Idea with its Contributions, Questions and Assumptions, and unlinks it from its Problems. @throws IdeaNotFoundError, IdeaVersionConflictError */
+  /** Takes the Idea's Contributions, Questions and Assumptions with it and unlinks its Problems, which stay. @throws IdeaNotFoundError, IdeaVersionConflictError */
   delete(change: DeleteIdea): void
 }
