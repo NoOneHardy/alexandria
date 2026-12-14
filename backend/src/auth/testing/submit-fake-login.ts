@@ -8,8 +8,9 @@ export async function submitFakeLogin(
   name = ''
 ): Promise<LightMyRequestResponse> {
   const page = await browser.request(fakePage.href)
-  if (page.statusCode !== 200)
+  if (page.statusCode !== 200) {
     throw new Error(`The fake login page answered ${String(page.statusCode)}`)
+  }
   return browser.request(
     `/api/auth/callback?${new URLSearchParams({
       state: fakePage.searchParams.get('state') ?? '',

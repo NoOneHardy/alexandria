@@ -9,6 +9,7 @@ import vitest from '@vitest/eslint-plugin'
 import {contributionKindSchema} from './common/src/contribution-kind-schema.ts'
 import {ideaStageSchema} from './common/src/idea-stage-schema.ts'
 import {ideaTypeSchema} from './common/src/idea-type-schema.ts'
+import {braceWrappedBody} from './eslint/brace-wrapped-body.ts'
 import {oneExportPerFile} from './eslint/one-export-per-file.ts'
 import {roleFolders} from './eslint/role-folders.ts'
 
@@ -16,6 +17,7 @@ import {roleFolders} from './eslint/role-folders.ts'
 // bridge the two with the same cast.
 const alexandria = {
   rules: {
+    'brace-wrapped-body': braceWrappedBody,
     'one-export-per-file': oneExportPerFile,
     'role-folders': roleFolders
   } as unknown as ESLint.Plugin['rules']
@@ -265,6 +267,7 @@ export default defineConfig(
       tseslint.configs.strictTypeChecked,
       tseslint.configs.stylisticTypeChecked
     ],
+    plugins: {alexandria},
     languageOptions: {
       parserOptions: {
         projectService: true,
@@ -273,6 +276,7 @@ export default defineConfig(
     },
     rules: {
       curly: ['error', 'multi-line'],
+      'alexandria/brace-wrapped-body': 'error',
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/no-non-null-assertion': 'error',
       '@typescript-eslint/ban-ts-comment': [
