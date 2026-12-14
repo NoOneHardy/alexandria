@@ -58,7 +58,7 @@ Mechanical rules live only in tool config and are not repeated here: `tsconfig` 
   | `directives/` | directives                                                 |
   | `pipes/`      | pipes                                                      |
   | `guards/`     | route guards                                               |
-  | `validators/` | form validators                                            |
+  | `validation/` | form schemas, custom validators and their messages         |
   | `testing/`    | test helpers, never imported by production code or built   |
 
 - Any other folder needs the maintainer's approval first.
@@ -73,10 +73,24 @@ Mechanical rules live only in tool config and are not repeated here: `tsconfig` 
   - zoneless change detection with `OnPush`
   - built-in control flow (`@if`, `@for`)
   - `inject()` instead of constructor injection
-  - typed reactive forms
+  - Signal Forms (see [Forms](#forms))
 - Use RxJS only where the data really is a stream (HTTP, events). Expose state as signals.
 - Styles follow [the design document](docs/design.md): colours, fonts and shapes come from the theme module's tokens, and every screen is checked in dark and light mode.
 - Aim for an app that works with a screen reader and with the keyboard alone. Prefer Angular Material and CDK components over hand-built ones so this comes for free. There is no formal accessibility standard to meet; the angular-eslint accessibility rules are the automated floor.
+
+### Forms
+
+Every value a person enters, even a search box that submits nothing, lives in a Signal Forms model. Buttons and toggles that save at once, such as Reopen, are not form values.
+
+- A form that submits defines `submission.action`. Submitting a form without one does nothing.
+- Business rules are the Zod schemas in `common/`. A form applies the matching schema with `validateText` from `shared/validation/`, and a rule the backend also needs goes into `common/` first. A custom validator covers only what no contract does, such as choosing a Scale.
+- Each validation message is written beside its rule in a `validation/` file, and templates print the field's errors rather than test error kinds one by one.
+- Text is judged trimmed, as it will be saved. Text of only spaces counts as empty.
+- Errors show only on a field that is touched and invalid. Submitting touches every field, and an invalid form does not submit. Material fields print errors in `mat-error`; other controls, such as radio groups, in an alert paragraph.
+- Every length-limited text field shows its trimmed length and maximum, except where a count doesn't help, such as a pasted link.
+- A form in a child component receives its save as a function input returning `Promise<boolean>` and awaits it in `submission.action`: on `true` it clears or closes itself, on `false` it keeps the draft. This is the one exception to handing data back through `output()`. The parent still shows page alerts.
+- While a save runs, the submit button is `[disabled]` with `disabledInteractive`, so it keeps focus.
+- A refusal that belongs to one field, such as a taken Title, is returned from `submission.action` as an error on that field. Conflicts and general failures stay page alerts.
 
 ## Security
 
