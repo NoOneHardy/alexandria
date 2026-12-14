@@ -1,6 +1,7 @@
 import * as z from 'zod'
 import {assumptionSchema} from './assumption-schema.ts'
 import {contributionSchema} from './contribution-schema.ts'
+import {coreStatementSchema} from './core-statement-schema.ts'
 import {firstStepSchema} from './first-step-schema.ts'
 import {graduationLinkSchema} from './graduation-link-schema.ts'
 import {ideaTypeSchema} from './idea-type-schema.ts'
@@ -15,7 +16,7 @@ import {titleSchema} from './title-schema.ts'
 export const ideaSchema = z.object({
   id: z.string(),
   title: titleSchema,
-  coreStatement: z.string(),
+  coreStatement: coreStatementSchema,
   ideaType: ideaTypeSchema,
   stage: ideaStageSchema.nullable(),
   shelvedFrom: lifecycleStageSchema.nullable(),

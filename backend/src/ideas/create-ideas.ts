@@ -445,6 +445,22 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         ]
       })
     },
+    rewriteCoreStatement(actor, {ideaId, coreStatement, version}) {
+      return changeIdea(actor, ideaId, version, (current) => {
+        if (current.coreStatement === coreStatement) return []
+        db.update(ideasTable)
+          .set({coreStatement})
+          .where(eq(ideasTable.id, ideaId))
+          .run()
+        return [
+          {
+            kind: contributionKindSchema.enum['core-statement-rewritten'],
+            body: coreStatement,
+            previousBody: current.coreStatement
+          }
+        ]
+      })
+    },
     list({problemId, stage, ideaType, search} = {}) {
       return db
         .select()

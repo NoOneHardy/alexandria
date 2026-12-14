@@ -31,6 +31,15 @@ const CASES: {contribution: Contribution; summary: string}[] = [
   },
   {
     contribution: buildContribution({
+      kind: 'core-statement-rewritten',
+      body: 'A kettle that brews tea the way each person likes it',
+      previousBody: 'A kettle that remembers how each person takes tea'
+    }),
+    summary:
+      'Rewrote the Core Statement from "A kettle that remembers how each person takes tea" to "A kettle that brews tea the way each person likes it"'
+  },
+  {
+    contribution: buildContribution({
       kind: 'type-changed',
       body: 'physical-product',
       previousBody: 'software'

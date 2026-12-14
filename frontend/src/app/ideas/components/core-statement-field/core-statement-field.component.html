@@ -1,0 +1,16 @@
+@let coreStatement = control();
+<mat-form-field>
+  <mat-label>Core Statement</mat-label>
+  <textarea matInput [formControl]="coreStatement" rows="2"></textarea>
+  <mat-hint align="end" class="count">
+    {{ coreStatement.value.trim().length }} / {{ limit }}
+  </mat-hint>
+  @if (
+    coreStatement.hasError('required') || coreStatement.hasError('pattern')
+  ) {
+    <mat-error>Write what the Idea is.</mat-error>
+  }
+  @if (coreStatement.hasError('maxlength')) {
+    <mat-error>Keep it to {{ limit }} characters or fewer.</mat-error>
+  }
+</mat-form-field>

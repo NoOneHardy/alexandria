@@ -30,6 +30,8 @@ export class ContributionSummaryPipe implements PipeTransform {
         return `Captured the Idea: ${body}`
       case contributionKindSchema.enum['title-changed']:
         return `Renamed from "${String(previousBody)}" to "${body}"`
+      case contributionKindSchema.enum['core-statement-rewritten']:
+        return `Rewrote the Core Statement from "${String(previousBody)}" to "${body}"`
       case contributionKindSchema.enum['type-changed']:
         return `Changed the Idea Type from ${findLabel(ideaTypeSchema, IDEA_TYPE_LABELS, previousBody)} to ${findLabel(ideaTypeSchema, IDEA_TYPE_LABELS, body)}`
       case contributionKindSchema.enum['question-added']:
