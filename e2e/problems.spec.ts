@@ -12,7 +12,7 @@ test('a person links an Idea to a Problem, unlinks it and then deletes the Probl
   page
 }) => {
   const run = randomSuffix()
-  const problem = `${KETTLE_PROBLEM_TITLE} ${run}`
+  const problemTitle = `${KETTLE_PROBLEM_TITLE} ${run}`
   const idea = `${SECOND_KETTLE_STATEMENT} ${run}`
   const title = `${KETTLE_TITLE} ${run}`
   await page.goto('/login')
@@ -28,11 +28,11 @@ test('a person links an Idea to a Problem, unlinks it and then deletes the Probl
     .getByRole('navigation', {name: 'Main', exact: true})
     .getByRole('link', {name: 'Problems', exact: true})
     .click()
-  await addProblem(page, problem)
+  await addProblem(page, problemTitle)
   await page.getByLabel('Search Problems', {exact: true}).fill(run)
   await expect(
     page.getByRole('list', {name: 'Problems', exact: true}).getByRole('link')
-  ).toHaveText([problem])
+  ).toHaveText([problemTitle])
 
   await page
     .getByRole('navigation', {name: 'Main', exact: true})
@@ -42,16 +42,18 @@ test('a person links an Idea to a Problem, unlinks it and then deletes the Probl
   await page
     .getByRole('combobox', {name: 'Problem to link', exact: true})
     .click()
-  await page.getByRole('option', {name: problem, exact: true}).click()
+  await page.getByRole('option', {name: problemTitle, exact: true}).click()
   await page.getByRole('button', {name: 'Link Problem', exact: true}).click()
   const linkedProblems = page.getByRole('list', {name: 'Problems', exact: true})
   await expect(
-    linkedProblems.getByRole('link', {name: problem, exact: true})
+    linkedProblems.getByRole('link', {name: problemTitle, exact: true})
   ).toBeVisible()
 
-  await linkedProblems.getByRole('link', {name: problem, exact: true}).click()
+  await linkedProblems
+    .getByRole('link', {name: problemTitle, exact: true})
+    .click()
   await expect(
-    page.getByRole('heading', {name: problem, exact: true})
+    page.getByRole('heading', {name: problemTitle, exact: true})
   ).toBeVisible()
   await expect(
     page
@@ -66,7 +68,7 @@ test('a person links an Idea to a Problem, unlinks it and then deletes the Probl
 
   await page.getByRole('link', {name: title, exact: true}).click()
   await page
-    .getByRole('button', {name: `Unlink ${problem}`, exact: true})
+    .getByRole('button', {name: `Unlink ${problemTitle}`, exact: true})
     .click()
   await expect(
     page.getByText('No Problem is linked yet.', {exact: true})
