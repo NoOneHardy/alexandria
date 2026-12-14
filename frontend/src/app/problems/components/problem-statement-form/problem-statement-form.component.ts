@@ -38,8 +38,13 @@ export class ProblemStatementFormComponent {
     {
       submission: {
         action: async (problem) => {
-          if (await this.save()(problem.statement().value().trim())) {
-            problem().reset({statement: this.statement()})
+          const statement = problem.statement().value().trim()
+          if (await this.save()(statement)) {
+            // The saved statement reaches the input only after this save, so
+            // a rewrite shows what it saved, and a new Problem clears.
+            problem().reset({
+              statement: this.statement() === '' ? '' : statement
+            })
           }
         }
       }
