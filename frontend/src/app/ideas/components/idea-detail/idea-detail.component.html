@@ -330,5 +330,12 @@
       [contributions]="idea.contributions"
       (noted)="addNote(idea, $event)"
     />
+
+    <section aria-labelledby="delete-heading" class="alx-surface">
+      <h2 id="delete-heading">Delete</h2>
+      <button matButton="outlined" type="button" (click)="delete(idea)">
+        Delete Idea
+      </button>
+    </section>
   }
 }

@@ -177,6 +177,13 @@ export class IdeasService {
     )
   }
 
+  delete({id, version}: IdeaVersion): Promise<WriteOutcome<void>> {
+    return this.versionedWrite.send(
+      this.http.delete(`/api/ideas/${id}`, {params: {version}}),
+      () => undefined
+    )
+  }
+
   addQuestion(
     {id, version}: IdeaVersion,
     question: Pick<Question, 'text' | 'blocking'>

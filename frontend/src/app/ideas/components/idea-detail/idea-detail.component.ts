@@ -23,9 +23,10 @@ import {
   MatLabel,
   MatSuffix
 } from '@angular/material/form-field'
+import {MatDialog, MatDialogConfig} from '@angular/material/dialog'
 import {MatInput} from '@angular/material/input'
 import {MatOption, MatSelect} from '@angular/material/select'
-import {RouterLink} from '@angular/router'
+import {Router, RouterLink} from '@angular/router'
 import {FIRST_STEP_MAX_LENGTH} from '@alexandria/common/first-step-max-length'
 import {GRADUATION_LINK_MAX_LENGTH} from '@alexandria/common/graduation-link-max-length'
 import type {Assumption} from '@alexandria/common/assumption-schema'
@@ -44,6 +45,9 @@ import type {Problem} from '@alexandria/common/problem-schema'
 import type {Question} from '@alexandria/common/question-schema'
 import {type Scale, scaleSchema} from '@alexandria/common/scale-schema'
 import type {SetAssumptionState} from '@alexandria/common/set-assumption-state-schema'
+import {firstValueFrom} from 'rxjs'
+import {ConfirmDialogComponent} from '../../../shared/components/confirm-dialog/confirm-dialog.component'
+import type {ConfirmDialogData} from '../../../shared/models/confirm-dialog-data'
 import type {WriteOutcome} from '../../../shared/models/write-outcome'
 import {ProblemsService} from '../../../shared/services/problems.service'
 import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
@@ -95,6 +99,8 @@ export class IdeaDetailComponent {
   private readonly ideas = inject(IdeasService)
   private readonly problemsService = inject(ProblemsService)
   private readonly clipboard = inject(Clipboard)
+  private readonly dialog = inject(MatDialog)
+  private readonly router = inject(Router)
   readonly ideaId = input.required<string>()
   protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
   protected readonly ideaTypes = ideaTypeSchema.options
@@ -293,6 +299,29 @@ export class IdeaDetailComponent {
 
   protected async revive(idea: Idea): Promise<void> {
     await this.save(() => this.ideas.revive(idea))
+  }
+
+  protected async delete(idea: Idea): Promise<void> {
+    const config = new MatDialogConfig<ConfirmDialogData>()
+    config.data = {
+      title: 'Delete this Idea?',
+      message: `“${idea.title}” and its whole history will be removed from the collection for good.`,
+      confirmLabel: 'Delete'
+    }
+    const confirmed: unknown = await firstValueFrom(
+      this.dialog.open(ConfirmDialogComponent, config).afterClosed()
+    )
+    if (confirmed !== true) return
+    this.saveFailed.set(false)
+    try {
+      if ((await this.ideas.delete(idea)).status === 'conflict') {
+        this.changedElsewhere.set(true)
+        return
+      }
+      await this.router.navigateByUrl('/')
+    } catch {
+      this.saveFailed.set(true)
+    }
   }
 
   protected async addQuestion(
