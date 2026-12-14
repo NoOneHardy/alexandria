@@ -1,4 +1,5 @@
 import {expect, test} from '@playwright/test'
+import {e2eOrigin} from './e2e-origin.ts'
 import {createAuthorizationUrl} from './create-authorization-url.ts'
 
 test('a person logs in and allows an Agent to connect', async ({
@@ -14,7 +15,9 @@ test('a person logs in and allows an Agent to connect', async ({
   await expect(
     page.getByRole('heading', {name: 'Connect E2E Agent?', exact: true})
   ).toBeVisible()
-  await expect(page.getByText('localhost:8080', {exact: true})).toBeVisible()
+  await expect(
+    page.getByText(new URL(e2eOrigin).host, {exact: true})
+  ).toBeVisible()
   await page.getByRole('button', {name: 'Allow', exact: true}).click()
 
   await page.waitForURL(/\/e2e-agent-callback\?code=[^&]+&state=e2e/)
