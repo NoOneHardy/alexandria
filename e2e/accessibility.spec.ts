@@ -167,6 +167,27 @@ for (const scheme of ['dark', 'light'] as const) {
       await expectNoAxeViolations(page)
     })
 
+    test('the delete dialog over an Idea passes the accessibility scan', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      const title = `${KETTLE_TITLE} ${run}`
+      await page.goto('/login')
+      await logInThroughFake(page)
+      await page.getByLabel('Title', {exact: true}).fill(title)
+      await page
+        .getByLabel('Core Statement', {exact: true})
+        .fill(`${KETTLE_STATEMENT} ${run}`)
+      await page.getByRole('radio', {name: 'Software', exact: true}).check()
+      await page.getByRole('button', {name: 'Capture', exact: true}).click()
+      await page.getByRole('link', {name: title, exact: true}).click()
+      await page.getByRole('button', {name: 'Delete Idea', exact: true}).click()
+      await expect(
+        page.getByRole('dialog', {name: 'Delete this Idea?', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
     test('a Graduated Idea with its Hand-off Brief passes the accessibility scan', async ({
       page
     }) => {
