@@ -57,6 +57,8 @@ A field the Idea holds one of, like Scale or First Step, needs no table, path sc
 - `frontend/src/app/ideas`: the methods in `services/ideas.service.ts` and the form in `components/idea-detail/`.
 - `e2e/ready-idea.spec.ts`.
 
+If capture takes the field, it goes in `common/src/capture-idea-schema.ts`, which three adapters parse: the `save_idea` tool, `POST /api/ideas` and `components/capture-idea/`. Give each a test, as Scale did (#161): a case in `backend/src/ideas/tools/save-idea.tool.spec.ts`, a `POST /api/ideas` case in the field's flow spec, and an e2e case in `e2e/capture-idea.spec.ts`. A single field needs no `save-idea-…-over-mcp.ts` helper.
+
 If the field gates a stage, it also goes in `common/src/stage-requirement-schema.ts`, `backend/src/ideas/models/gate-facts.ts`, `backend/src/ideas/list-missing-requirements.ts` and `frontend/src/app/ideas/models/stage-requirement-labels.ts`.
 
 ## A Contribution kind without a part
