@@ -10,42 +10,29 @@ import {
   viewChildren
 } from '@angular/core'
 import {CdkTextareaAutosize} from '@angular/cdk/text-field'
-import {toObservable, toSignal} from '@angular/core/rxjs-interop'
-import {
-  FormArray,
-  FormControl,
-  ReactiveFormsModule,
-  Validators
-} from '@angular/forms'
+import {type FieldTree, FormField} from '@angular/forms/signals'
 import {MatButton, MatIconButton} from '@angular/material/button'
-import {map, startWith, switchMap} from 'rxjs'
 import {AutofocusDirective} from '../../directives/autofocus.directive'
-
-function createEntryControl(maxLength: number): FormControl<string> {
-  return new FormControl('', {
-    nonNullable: true,
-    validators: [Validators.maxLength(maxLength)]
-  })
-}
+import type {EntryDraft} from '../../models/entry-draft'
 
 // One field per Question or Assumption on Capture an Idea, so long text wraps
 // inside its entry instead of turning into a second one. It edits the
-// parent's FormArray in place, so the parent's form validates and submits the
-// entries like any other control.
+// parent's field in place, so the parent's form validates and submits the
+// entries like any other field.
 @Component({
   selector: 'alx-entry-list',
   imports: [
     AutofocusDirective,
     CdkTextareaAutosize,
+    FormField,
     MatButton,
-    MatIconButton,
-    ReactiveFormsModule
+    MatIconButton
   ],
   templateUrl: './entry-list.component.html',
   styleUrl: './entry-list.component.scss'
 })
 export class EntryListComponent {
-  readonly entries = input.required<FormArray<FormControl<string>>>()
+  readonly entries = input.required<FieldTree<EntryDraft[]>>()
   readonly noun = input.required<string>()
   readonly article = input.required<'a' | 'an'>()
   readonly prefix = input.required<string>()
@@ -59,28 +46,29 @@ export class EntryListComponent {
     ElementRef<HTMLElement>
   >('addButton', {read: ElementRef})
   protected readonly hintId = `entry-hint-${crypto.randomUUID()}`
-  private readonly values = toSignal(
-    toObservable(this.entries).pipe(
-      switchMap((entries) =>
-        entries.valueChanges.pipe(
-          startWith(entries.getRawValue()),
-          map(() => entries.getRawValue())
-        )
-      )
-    ),
-    {initialValue: []}
-  )
   protected readonly longest = computed(() =>
-    this.values().reduce((most, text) => Math.max(most, text.length), 0)
+    this.entries()()
+      .value()
+      .reduce((most, {text}) => Math.max(most, text.trim().length), 0)
   )
-  protected readonly overLimit = computed(() => this.longest() > this.limit())
+  protected readonly errorMessage = computed(() => {
+    for (const entry of this.entries()) {
+      const text = entry.text()
+      if (text.touched() && text.invalid()) {
+        return text.errors()[0]?.message ?? null
+      }
+    }
+    return null
+  })
 
   protected add(after = this.entries().length - 1): void {
-    this.entries().insert(after + 1, createEntryControl(this.limit()))
+    this.entries()().value.update((entries) =>
+      entries.toSpliced(after + 1, 0, {text: ''})
+    )
   }
 
   protected remove(index: number): void {
-    this.entries().removeAt(index)
+    this.entries()().value.update((entries) => entries.toSpliced(index, 1))
     afterNextRender(
       () => {
         const above = this.fields()[index - 1] ?? this.addButton()
@@ -96,16 +84,18 @@ export class EntryListComponent {
       this.add(index)
     } else if (
       event.key === 'Backspace' &&
-      this.entries().at(index).value === ''
+      this.entries()().value()[index]?.text === ''
     ) {
       event.preventDefault()
       this.remove(index)
     }
   }
 
-  protected joinLines(control: FormControl<string>): void {
-    if (/[\r\n]/.test(control.value)) {
-      control.setValue(control.value.replace(/\r?\n|\r/g, ' '))
+  // Runs before Signal Forms reads the textarea, so the model takes the
+  // joined text.
+  protected joinLines(field: HTMLTextAreaElement): void {
+    if (/[\r\n]/.test(field.value)) {
+      field.value = field.value.replace(/\r?\n|\r/g, ' ')
     }
   }
 }

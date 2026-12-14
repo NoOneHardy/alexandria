@@ -1,5 +1,5 @@
 import {Component, input} from '@angular/core'
-import {type FormControl, ReactiveFormsModule} from '@angular/forms'
+import {type FieldTree, FormField} from '@angular/forms/signals'
 import {
   MatError,
   MatFormField,
@@ -10,22 +10,14 @@ import {MatInput} from '@angular/material/input'
 import {TITLE_MAX_LENGTH} from '@alexandria/common/title-max-length'
 
 // The Title is named the same way on Capture an Idea and when renaming, so
-// both forms share this field. The parent owns the control and marks it
-// `taken` when another Idea holds the Title.
+// both forms share this field.
 @Component({
   selector: 'alx-title-field',
-  imports: [
-    MatError,
-    MatFormField,
-    MatHint,
-    MatInput,
-    MatLabel,
-    ReactiveFormsModule
-  ],
+  imports: [FormField, MatError, MatFormField, MatHint, MatInput, MatLabel],
   templateUrl: './title-field.component.html',
   styleUrl: './title-field.component.scss'
 })
 export class TitleFieldComponent {
-  readonly control = input.required<FormControl<string>>()
+  readonly field = input.required<FieldTree<string>>()
   protected readonly limit = TITLE_MAX_LENGTH
 }

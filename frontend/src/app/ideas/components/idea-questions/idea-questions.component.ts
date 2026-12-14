@@ -8,12 +8,7 @@ import {
   output,
   signal
 } from '@angular/core'
-import {
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators
-} from '@angular/forms'
+import {form, FormField, FormRoot} from '@angular/forms/signals'
 import {MatButton} from '@angular/material/button'
 import {MatCheckbox, type MatCheckboxChange} from '@angular/material/checkbox'
 import {
@@ -27,45 +22,40 @@ import {QUESTION_ANSWER_MAX_LENGTH} from '@alexandria/common/question-answer-max
 import type {Question} from '@alexandria/common/question-schema'
 import {QUESTION_TEXT_MAX_LENGTH} from '@alexandria/common/question-text-max-length'
 import {AutofocusDirective} from '../../directives/autofocus.directive'
+import {validateQuestionAnswer} from '../../validation/validate-question-answer'
+import {validateQuestionText} from '../../validation/validate-question-text'
 
 type QuestionPart = 'text' | 'answer'
-
-function createDraftForm(maxLength: number) {
-  return new FormGroup({draft: createDraftControl(maxLength)})
-}
-
-function createDraftControl(maxLength: number): FormControl<string> {
-  return new FormControl('', {
-    nonNullable: true,
-    validators: [
-      (control) => Validators.required(control),
-      Validators.pattern(/\S/),
-      Validators.maxLength(maxLength)
-    ]
-  })
-}
 
 @Component({
   selector: 'alx-idea-questions',
   imports: [
     AutofocusDirective,
+    FormField,
+    FormRoot,
     MatButton,
     MatCheckbox,
     MatError,
     MatFormField,
     MatHint,
     MatInput,
-    MatLabel,
-    ReactiveFormsModule
+    MatLabel
   ],
   templateUrl: './idea-questions.component.html',
   styleUrl: './idea-questions.component.scss'
 })
 export class IdeaQuestionsComponent {
   readonly questions = input.required<Question[]>()
-  readonly added = output<Pick<Question, 'text' | 'blocking'>>()
-  readonly edited = output<Pick<Question, 'id' | 'text'>>()
-  readonly answered = output<{id: string; answer: string}>()
+  readonly addQuestion =
+    input.required<
+      (question: Pick<Question, 'text' | 'blocking'>) => Promise<boolean>
+    >()
+  readonly editQuestion =
+    input.required<
+      (question: Pick<Question, 'id' | 'text'>) => Promise<boolean>
+    >()
+  readonly answerQuestion =
+    input.required<(answer: {id: string; answer: string}) => Promise<boolean>>()
   readonly reopened = output<string>()
   readonly blockingChanged = output<Pick<Question, 'id' | 'blocking'>>()
   protected readonly textLimit = QUESTION_TEXT_MAX_LENGTH
@@ -77,17 +67,25 @@ export class IdeaQuestionsComponent {
   private readonly document = inject(DOCUMENT)
   private readonly injector = inject(Injector)
   private unsavedBlockingBox: MatCheckbox | null = null
-  protected readonly newQuestionForm = new FormGroup({
-    text: createDraftControl(this.textLimit),
-    blocking: new FormControl(false, {nonNullable: true})
-  })
+  protected readonly newQuestionForm = form(
+    signal({text: '', blocking: false}),
+    (question) => {
+      validateQuestionText(question.text)
+    },
+    {
+      submission: {
+        action: async (question) => {
+          const {text, blocking} = question().value()
+          if (await this.addQuestion()({text: text.trim(), blocking})) {
+            question().reset({text: '', blocking: false})
+          }
+        }
+      }
+    }
+  )
   protected readonly draftForms = {
-    text: createDraftForm(this.textLimit),
-    answer: createDraftForm(this.answerLimit)
-  }
-
-  clearNewQuestion(): void {
-    this.newQuestionForm.reset()
+    text: this.createDraftForm('text'),
+    answer: this.createDraftForm('answer')
   }
 
   // A refused change leaves the questions input as it was, so the binding
@@ -98,7 +96,7 @@ export class IdeaQuestionsComponent {
     this.unsavedBlockingBox = null
   }
 
-  closeEditor(): void {
+  protected closeEditor(): void {
     const editing = this.editing()
     if (editing === null) return
     this.editing.set(null)
@@ -115,7 +113,7 @@ export class IdeaQuestionsComponent {
   }
 
   protected openEditor(question: Question, part: QuestionPart): void {
-    this.draftForms[part].reset({
+    this.draftForms[part]().reset({
       draft: part === 'text' ? question.text : (question.answer ?? '')
     })
     this.editing.set({questionId: question.id, part})
@@ -136,28 +134,32 @@ export class IdeaQuestionsComponent {
     )
   }
 
-  protected add(): void {
-    const {text, blocking} = this.newQuestionForm.getRawValue()
-    if (this.newQuestionForm.invalid) {
-      this.newQuestionForm.markAllAsTouched()
-      return
-    }
-    this.added.emit({text: text.trim(), blocking})
-  }
-
-  protected saveDraft(question: Question, part: QuestionPart): void {
-    const form = this.draftForms[part]
-    if (form.invalid) {
-      form.markAllAsTouched()
-      return
-    }
-    const value = form.getRawValue().draft.trim()
-    if (part === 'text') this.edited.emit({id: question.id, text: value})
-    else this.answered.emit({id: question.id, answer: value})
-  }
-
   protected changeBlocking(question: Question, change: MatCheckboxChange) {
     this.unsavedBlockingBox = change.source
     this.blockingChanged.emit({id: question.id, blocking: change.checked})
+  }
+
+  private createDraftForm(part: QuestionPart) {
+    return form(
+      signal({draft: ''}),
+      (draft) => {
+        if (part === 'text') validateQuestionText(draft.draft)
+        else validateQuestionAnswer(draft.draft)
+      },
+      {
+        submission: {
+          action: async (draft) => {
+            const questionId = this.editing()?.questionId
+            if (questionId === undefined) return
+            const value = draft.draft().value().trim()
+            const saved =
+              part === 'text'
+                ? await this.editQuestion()({id: questionId, text: value})
+                : await this.answerQuestion()({id: questionId, answer: value})
+            if (saved) this.closeEditor()
+          }
+        }
+      }
+    )
   }
 }

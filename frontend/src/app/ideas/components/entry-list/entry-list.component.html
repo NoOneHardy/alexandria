@@ -1,7 +1,8 @@
 @if (entries().length > 0) {
   <ul>
-    @for (control of entries().controls; track control; let index = $index) {
-      <li [class.invalid]="control.invalid">
+    @for (entry of entries(); track entry; let index = $index) {
+      @let invalid = entry.text().touched() && entry.text().invalid();
+      <li [class.invalid]="invalid">
         <span class="tag" aria-hidden="true"
           >{{ prefix() }}{{ index + 1 }}</span
         >
@@ -10,13 +11,13 @@
           alxAutofocus
           cdkTextareaAutosize
           cdkAutosizeMinRows="1"
-          [formControl]="control"
+          [formField]="entry.text"
           [attr.aria-label]="noun() + ' ' + (index + 1)"
-          [attr.aria-invalid]="control.invalid"
+          [attr.aria-invalid]="invalid"
           [attr.aria-describedby]="hintId"
           [placeholder]="placeholder()"
           (keydown)="addOrRemoveOnKey($event, index)"
-          (input)="joinLines(control)"
+          (input)="joinLines(field)"
         ></textarea>
         <button
           matIconButton
@@ -40,9 +41,13 @@
     }
   </ul>
   <div class="meta">
-    <span [id]="hintId" [class.alx-error]="overLimit()" aria-live="polite">
-      @if (overLimit()) {
-        Keep each {{ noun() }} to {{ limit() }} characters or fewer.
+    <span
+      [id]="hintId"
+      [class.alx-error]="errorMessage() !== null"
+      aria-live="polite"
+    >
+      @if (errorMessage(); as message) {
+        {{ message }}
       } @else {
         Enter starts the next one. Long text wraps and stays one {{ noun() }}.
       }

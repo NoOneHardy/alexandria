@@ -5,10 +5,7 @@
 
 <section aria-labelledby="add-problem-heading" class="alx-surface">
   <h2 id="add-problem-heading">Add a Problem</h2>
-  <alx-problem-statement-form
-    submitLabel="Add Problem"
-    (submitted)="create($event)"
-  />
+  <alx-problem-statement-form submitLabel="Add Problem" [save]="create" />
   @if (createFailed()) {
     <p role="alert" class="alx-error">The Problem was not added. Try again.</p>
   }
@@ -18,7 +15,7 @@
   <h2 id="all-problems-heading">All Problems</h2>
   <mat-form-field>
     <mat-label>Search Problems</mat-label>
-    <input matInput type="search" [formControl]="search" />
+    <input matInput type="search" [formField]="search" />
   </mat-form-field>
   @if (loadFailed()) {
     <p role="alert" class="alx-error">
@@ -27,7 +24,7 @@
   } @else if (problems().length === 0) {
     <p role="status">
       {{
-        search.value.trim() === ''
+        search().value().trim() === ''
           ? 'No Problems yet. Add the first one above.'
           : 'No Problem matches the search.'
       }}

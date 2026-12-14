@@ -1,18 +1,12 @@
-@let title = control();
+@let title = field()();
 <mat-form-field>
   <mat-label>Title</mat-label>
-  <input matInput [formControl]="title" autocomplete="off" />
+  <input matInput [formField]="field()" autocomplete="off" />
   <mat-hint>A few words that name it.</mat-hint>
   <mat-hint align="end" class="count">
-    {{ title.value.trim().length }} / {{ limit }}
+    {{ title.value().trim().length }} / {{ limit }}
   </mat-hint>
-  @if (title.hasError('required') || title.hasError('pattern')) {
-    <mat-error>Name the Idea in a few words.</mat-error>
-  }
-  @if (title.hasError('maxlength')) {
-    <mat-error>Keep it to {{ limit }} characters or fewer.</mat-error>
-  }
-  @if (title.hasError('taken')) {
-    <mat-error>Another Idea already has this Title.</mat-error>
+  @for (error of title.errors(); track error.kind) {
+    <mat-error>{{ error.message }}</mat-error>
   }
 </mat-form-field>

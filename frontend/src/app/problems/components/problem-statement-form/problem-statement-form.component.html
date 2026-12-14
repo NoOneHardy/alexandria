@@ -1,18 +1,21 @@
-<form [formGroup]="form" class="inline" (ngSubmit)="submit()">
+@let statementField = form.statement();
+<form [formRoot]="form" class="inline">
   <mat-form-field>
     <mat-label>Problem statement</mat-label>
-    <textarea matInput formControlName="statement" rows="2"></textarea>
+    <textarea matInput [formField]="form.statement" rows="2"></textarea>
     <mat-hint align="end">
-      {{ form.controls.statement.value.length }} / {{ statementLimit }}
+      {{ statementField.value().trim().length }} / {{ statementLimit }}
     </mat-hint>
-    @if (form.controls.statement.hasError('pattern')) {
-      <mat-error>Write what the Problem is.</mat-error>
-    }
-    @if (form.controls.statement.hasError('maxlength')) {
-      <mat-error
-        >Keep it to {{ statementLimit }} characters or fewer.</mat-error
-      >
+    @for (error of statementField.errors(); track error.kind) {
+      <mat-error>{{ error.message }}</mat-error>
     }
   </mat-form-field>
-  <button matButton="filled" type="submit">{{ submitLabel() }}</button>
+  <button
+    matButton="filled"
+    type="submit"
+    disabledInteractive
+    [disabled]="form().submitting()"
+  >
+    {{ submitLabel() }}
+  </button>
 </form>

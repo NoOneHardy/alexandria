@@ -9,6 +9,7 @@ const KETTLE_DRAFT: CaptureIdeaDraft = {
   title: 'Tea-minded kettle',
   coreStatement: 'A kettle that remembers how each person takes tea',
   ideaType: 'software',
+  scale: null,
   questions: [{text: 'Who shares the kettle?'}],
   assumptions: [{text: 'People drink tea every day'}]
 }
