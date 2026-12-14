@@ -716,6 +716,14 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
           }
         ]
       })
+    },
+    delete({ideaId, version}) {
+      db.transaction(() => {
+        if (findIdeaRow(ideaId).version !== version) {
+          throw new IdeaVersionConflictError()
+        }
+        db.delete(ideasTable).where(eq(ideasTable.id, ideaId)).run()
+      })
     }
   }
 }
