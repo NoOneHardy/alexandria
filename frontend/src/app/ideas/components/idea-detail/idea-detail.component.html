@@ -92,7 +92,9 @@
     @if (idea.stage !== null) {
       <section aria-labelledby="stage-heading" class="alx-surface">
         <h2 id="stage-heading">Stage</h2>
-        <p>Current stage: {{ idea.stage | stageLabel }}</p>
+        <p #currentStage tabindex="-1">
+          Current stage: {{ idea.stage | stageLabel }}
+        </p>
         @if (idea.stage === shelved) {
           <p>Shelved from {{ idea.shelvedFrom | stageLabel }}.</p>
           <button matButton="filled" type="button" (click)="revive(idea)">

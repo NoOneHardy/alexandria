@@ -1,9 +1,11 @@
 import {
+  afterNextRender,
   Component,
   computed,
   effect,
   type ElementRef,
   inject,
+  Injector,
   input,
   signal,
   viewChild
@@ -104,6 +106,7 @@ export class IdeaDetailComponent {
   private readonly clipboard = inject(Clipboard)
   private readonly dialog = inject(MatDialog)
   private readonly router = inject(Router)
+  private readonly injector = inject(Injector)
   readonly ideaId = input.required<string>()
   protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
   protected readonly ideaTypes = ideaTypeSchema.options
@@ -125,6 +128,8 @@ export class IdeaDetailComponent {
   private readonly contributionsPanel = viewChild(IdeaContributionsComponent)
   private readonly firstStepField =
     viewChild<ElementRef<HTMLTextAreaElement>>('firstStepField')
+  private readonly currentStage =
+    viewChild<ElementRef<HTMLParagraphElement>>('currentStage')
   protected readonly unlinkedProblems = computed(() => {
     const linkedIds = new Set(this.idea()?.problems.map(({id}) => id))
     return this.allProblems().filter(({id}) => !linkedIds.has(id))
@@ -303,7 +308,7 @@ export class IdeaDetailComponent {
   }
 
   protected async moveTo(idea: Idea, stage: LifecycleStage): Promise<void> {
-    await this.save(() => this.ideas.moveStage(idea, stage))
+    await this.changeStage(() => this.ideas.moveStage(idea, stage))
   }
 
   protected async graduate(idea: Idea): Promise<void> {
@@ -312,7 +317,7 @@ export class IdeaDetailComponent {
       return
     }
     const link = this.graduateForm.getRawValue().link.trim()
-    if (await this.save(() => this.ideas.graduate(idea, link))) {
+    if (await this.changeStage(() => this.ideas.graduate(idea, link))) {
       this.graduateForm.reset()
     }
   }
@@ -324,11 +329,11 @@ export class IdeaDetailComponent {
   }
 
   protected async shelve(idea: Idea): Promise<void> {
-    await this.save(() => this.ideas.shelve(idea))
+    await this.changeStage(() => this.ideas.shelve(idea))
   }
 
   protected async revive(idea: Idea): Promise<void> {
-    await this.save(() => this.ideas.revive(idea))
+    await this.changeStage(() => this.ideas.revive(idea))
   }
 
   protected async delete(idea: Idea): Promise<void> {
@@ -433,6 +438,20 @@ export class IdeaDetailComponent {
     ) {
       this.assumptionsPanel()?.closeEditor()
     }
+  }
+
+  // The button that changed the stage may leave with the old stage, so focus
+  // moves to the new stage, which a screen reader then reads out.
+  private async changeStage(
+    write: () => Promise<WriteOutcome<Idea>>
+  ): Promise<boolean> {
+    const changed = await this.save(write)
+    if (changed) {
+      afterNextRender(() => this.currentStage()?.nativeElement.focus(), {
+        injector: this.injector
+      })
+    }
+    return changed
   }
 
   private async save(
