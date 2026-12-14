@@ -403,6 +403,29 @@ describe('PUT /api/problems/:problemId/title', () => {
     })
   })
 
+  it('refuses a stale rename as a version conflict even when the Title is taken', async () => {
+    const holder = await createProblemOverHttp(
+      app,
+      cookies,
+      KETTLE_PROBLEM,
+      KETTLE_PROBLEM_TITLE
+    )
+    const problem = await createProblem(SECOND_PROBLEM)
+    await renameProblemOverHttp(app, cookies, problem, 'Loud kettle')
+
+    const response = await renameProblemOverHttp(
+      app,
+      cookies,
+      problem,
+      holder.title
+    )
+
+    expect(response.statusCode).toBe(409)
+    expect(problemDetailsSchema.parse(response.json())).toMatchObject({
+      title: 'Version conflict'
+    })
+  })
+
   it.each([
     ['a blank Title', '   '],
     ['a Title over 60 characters', 'x'.repeat(61)]

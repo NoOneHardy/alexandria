@@ -97,6 +97,9 @@ export function createProblems(db: Database): Problems {
     },
     rename(problemId, {title, version}) {
       return db.transaction(() => {
+        if (get(problemId).version !== version) {
+          throw new ProblemVersionConflictError()
+        }
         refuseTakenTitle(title, problemId)
         return update(problemId, version, {title})
       })
