@@ -25,9 +25,7 @@ afterEach(() => {
   rmSync(directory, {recursive: true, force: true})
 })
 
-// idea-undated was captured before Contributions kept a time. problem-shared is
-// linked to all three Ideas, problem-undated only to idea-undated, and
-// problem-unlinked to none.
+// idea-undated was captured before Contributions kept a time.
 function insertLinkedProblems(): void {
   const client = new BetterSqlite3(databasePath)
   try {
