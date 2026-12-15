@@ -474,6 +474,7 @@ export default defineConfig(
             'pipes',
             'guards',
             'validation',
+            'scene',
             'testing'
           ]
         }
