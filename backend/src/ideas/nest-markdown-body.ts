@@ -5,7 +5,10 @@ type MarkdownNode =
   | ReturnType<typeof fromMarkdown>['children'][number]
 type Heading = Extract<MarkdownNode, {type: 'heading'}>
 
-export function writeBody(body: string, topHeadingDepth: number): string {
+export function nestMarkdownBody(
+  body: string,
+  topHeadingDepth: number
+): string {
   const tree = fromMarkdown(body)
   const headings = findHeadings(tree)
   const shift = topHeadingDepth - Math.min(...headings.map(({depth}) => depth))
