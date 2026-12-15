@@ -1,0 +1,23 @@
+name: PR title
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  pr-title:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The merge subject appends the PR number to the title, so a title that
+      # already ends in the issue number leaves two references in history.
+      - name: Title carries no issue number
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if [[ "$TITLE" =~ \(#[0-9]+\)[[:space:]]*$ ]]; then
+            echo "::error::End the PR title without '(#<n>)'; the merge subject adds the PR number."
+            exit 1
+          fi
