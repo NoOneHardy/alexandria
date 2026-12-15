@@ -107,7 +107,7 @@ Every value a person enters, even a search box that submits nothing, lives in a 
 - Every route and MCP tool has a test for its success response, not only for its failures.
 - Never mock our own modules or the database. Fake only external systems (e.g. GitHub).
 - Build backend features test-first. On the frontend, test first where the code holds real logic.
-- Frontend unit tests cover class logic only (signals, computed state, services). Rendering, what the user sees and can do, is tested in the Playwright suite.
+- Frontend unit tests cover class logic only (signals, computed state, services). A component's class logic is tested on the `componentInstance` that `TestBed.createComponent` builds, never through its rendered template. Rendering, what the user sees and can do, is tested in the Playwright suite.
 - Use Playwright for the key end-to-end flows and for the rendering behaviour the frontend unit tests leave out, not for every screen.
 - A Playwright locator matches part of its text (`exact: false`) only when the text is huge, such as a long Idea description.
 - There is no coverage threshold. A test exists to pin down behaviour, not to raise a number.

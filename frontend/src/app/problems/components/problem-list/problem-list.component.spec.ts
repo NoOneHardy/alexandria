@@ -6,6 +6,7 @@ import {
 import type {Signal} from '@angular/core'
 import {TestBed} from '@angular/core/testing'
 import {type FieldTree, submit} from '@angular/forms/signals'
+import {provideRouter} from '@angular/router'
 import type {Problem} from '@alexandria/common/problem-schema'
 import {beforeEach, describe, expect, it} from 'vitest'
 import {flushResponse} from '../../../shared/testing/flush-response'
@@ -41,11 +42,14 @@ describe('ProblemListComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()]
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([])
+      ]
     })
-    list = TestBed.runInInjectionContext(
-      () => new ProblemListComponent()
-    ) as unknown as ProblemList
+    const fixture = TestBed.createComponent(ProblemListComponent)
+    list = fixture.componentInstance as unknown as ProblemList
     http = TestBed.inject(HttpTestingController)
     TestBed.tick()
   })
