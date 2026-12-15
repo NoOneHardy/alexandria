@@ -12,6 +12,7 @@ import type {BuildingForm} from '@alexandria/common/building-form-schema'
 import type {VillagePlan} from '@alexandria/common/village-plan-schema'
 import {
   AmbientLight,
+  Box3,
   BoxGeometry,
   type BufferGeometry,
   Color,
@@ -35,8 +36,8 @@ const FORM_GEOMETRIES: Record<BuildingForm, () => BufferGeometry> = {
   brick: () => new BoxGeometry(1.2, 0.5, 0.6).translate(0, 0.25, 0)
 }
 
-// Renders only when the plan, the theme or the camera changes, from three.js
-// events, so nothing here touches signals or runs Angular change detection.
+// Renders only when the plan, the theme or the camera changes. The camera's
+// three.js events never set a signal, so moving it runs no change detection.
 @Component({
   selector: 'alx-village-scene',
   templateUrl: './village-scene.component.html',
@@ -55,7 +56,7 @@ export class VillageSceneComponent {
   private readonly camera = new PerspectiveCamera(45, 1, 0.1, 500)
   private renderer: WebGLRenderer | undefined
   private controls: OrbitControls | undefined
-  private village: Mesh[] = []
+  private villageMeshes: Mesh[] = []
   private readonly groundMaterial = new MeshLambertMaterial()
   private readonly brickMaterial = new MeshLambertMaterial()
 
@@ -103,20 +104,23 @@ export class VillageSceneComponent {
 
   private buildVillage(plan: VillagePlan): void {
     this.clearVillage()
-    const xs = plan.buildings.map(({position}) => position.x)
-    const zs = plan.buildings.map(({position}) => position.z)
-    const minX = Math.min(0, ...xs) - GROUND_MARGIN
-    const maxX = Math.max(0, ...xs) + GROUND_MARGIN
-    const minZ = Math.min(0, ...zs) - GROUND_MARGIN
-    const maxZ = Math.max(0, ...zs) + GROUND_MARGIN
-    const centre = new Vector3((minX + maxX) / 2, 0, (minZ + maxZ) / 2)
+    const groundBounds = new Box3()
+      .setFromPoints([
+        new Vector3(),
+        ...plan.buildings.map(
+          ({position}) => new Vector3(position.x, 0, position.z)
+        )
+      ])
+      .expandByScalar(GROUND_MARGIN)
+    const centre = groundBounds.getCenter(new Vector3()).setY(0)
+    const size = groundBounds.getSize(new Vector3())
 
     const ground = new Mesh(
-      new PlaneGeometry(maxX - minX, maxZ - minZ).rotateX(-Math.PI / 2),
+      new PlaneGeometry(size.x, size.z).rotateX(-Math.PI / 2),
       this.groundMaterial
     )
     ground.position.copy(centre)
-    this.village.push(ground)
+    this.villageMeshes.push(ground)
 
     for (const [form, createGeometry] of Object.entries(FORM_GEOMETRIES)) {
       const buildings = plan.buildings.filter(
@@ -134,11 +138,11 @@ export class VillageSceneComponent {
           new Matrix4().makeTranslation(position.x, 0, position.z)
         )
       })
-      this.village.push(mesh)
+      this.villageMeshes.push(mesh)
     }
-    this.scene.add(...this.village)
+    this.scene.add(...this.villageMeshes)
 
-    const reach = Math.max(maxX - minX, maxZ - minZ)
+    const reach = Math.max(size.x, size.z)
     this.camera.position.set(centre.x, reach * 0.7, centre.z + reach * 0.9)
     this.controls?.target.copy(centre)
     this.controls?.update()
@@ -146,11 +150,11 @@ export class VillageSceneComponent {
   }
 
   private clearVillage(): void {
-    this.scene.remove(...this.village)
-    for (const mesh of this.village) {
+    this.scene.remove(...this.villageMeshes)
+    for (const mesh of this.villageMeshes) {
       mesh.geometry.dispose()
     }
-    this.village = []
+    this.villageMeshes = []
   }
 
   private paintInThemeColours(): void {
@@ -171,7 +175,8 @@ export class VillageSceneComponent {
     this.renderer?.render(this.scene, this.camera)
   }
 
-  // The theme's colours reach three.js through elements styled with them.
+  // three.js can't resolve the theme's CSS custom properties, but the computed
+  // colour of an element styled with one is plain rgb() it can parse.
   private readColour({nativeElement}: ElementRef<HTMLElement>): Color {
     return new Color(getComputedStyle(nativeElement).color)
   }
