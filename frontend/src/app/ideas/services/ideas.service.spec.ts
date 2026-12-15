@@ -7,6 +7,7 @@ import {TestBed} from '@angular/core/testing'
 import {IDEA_TITLE_TAKEN_TYPE} from '@alexandria/common/idea-title-taken-type'
 import {beforeEach, describe, expect, it} from 'vitest'
 import {flushResponse} from '../../shared/testing/flush-response'
+import {buildIdeaProblem} from '../testing/build-idea-problem'
 import {IdeasService} from './ideas.service'
 
 const KETTLE_STATEMENT = 'A kettle that remembers how each person takes tea'
@@ -175,9 +176,7 @@ describe('IdeasService', () => {
     const linked = {
       ...SAVED_IDEA,
       version: 2,
-      problems: [
-        {id: 'problem-1', title: 'Cold tea', statement: 'Tea goes cold'}
-      ]
+      problems: [buildIdeaProblem({id: 'problem-1'})]
     }
     flushResponse(request, linked)
 
