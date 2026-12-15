@@ -1,25 +1,18 @@
 import {ASSUMPTION_TEXT_MAX_LENGTH} from '@alexandria/common/assumption-text-max-length'
 import {ideaSchema} from '@alexandria/common/idea-schema'
 import {whoamiOutputSchema} from '@alexandria/common/whoami-output-schema'
-import type {FastifyInstance} from 'fastify'
-import {afterEach, describe, expect, it} from 'vitest'
-import {buildTestApp} from '../../app/testing/build-test-app.ts'
-import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
+import {describe, expect, it} from 'vitest'
+import {connectAgentOverMcpInHooks} from '../../mcp/testing/connect-agent-over-mcp-in-hooks.ts'
 import {buildContribution} from '../testing/build-contribution.ts'
 import {KETTLE_ASSUMPTION} from '../testing/kettle-assumption.ts'
 import {saveIdeaOverMcp} from '../testing/save-idea-over-mcp.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
 
-let app: FastifyInstance
-
-afterEach(async () => {
-  await app.close()
-})
+const agent = connectAgentOverMcpInHooks('per-file')
 
 describe('add_assumption', () => {
   it('adds an Untested Assumption and attributes it to the Account and the Agent', async () => {
-    app = buildTestApp()
-    const {client, mcp} = await connectAgentOverMcp(app)
+    const {client, mcp} = agent
     const {account} = whoamiOutputSchema.parse(
       (await mcp.callTool({name: 'whoami', arguments: {}})).structuredContent
     )
@@ -50,12 +43,10 @@ describe('add_assumption', () => {
         agentClientId: client.client_id
       })
     )
-    await mcp.close()
   })
 
   it(`refuses text longer than ${String(ASSUMPTION_TEXT_MAX_LENGTH)} characters`, async () => {
-    app = buildTestApp()
-    const {mcp} = await connectAgentOverMcp(app)
+    const {mcp} = agent
     const kettle = await saveIdeaOverMcp(mcp, KETTLE_STATEMENT)
 
     const result = await mcp.callTool({
@@ -68,6 +59,5 @@ describe('add_assumption', () => {
     })
 
     expect(result.isError).toBe(true)
-    await mcp.close()
   })
 })
