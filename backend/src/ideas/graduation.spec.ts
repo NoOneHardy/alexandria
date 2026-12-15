@@ -124,6 +124,99 @@ async function captureFullyWorkedReadyIdea(): Promise<Idea> {
 }
 
 describe('the Hand-off Brief', () => {
+  async function answerNewQuestion(
+    idea: Idea,
+    text: string,
+    answer: string
+  ): Promise<Idea> {
+    const asked = await sendIdeaWrite(
+      (current) => addQuestionOverHttp(app, cookies, current, {text}),
+      idea
+    )
+    return sendIdeaWrite(
+      (current) =>
+        answerQuestionOverHttp(app, cookies, current, {
+          questionId: asked.questions.at(-1)?.id ?? '',
+          answer
+        }),
+      asked
+    )
+  }
+
+  it('writes the Title, Problems, Questions and Assumptions as typed, each on its line', async () => {
+    let ready = await captureReadyIdeaOverHttp(
+      app,
+      cookies,
+      'Tea *for* two',
+      KETTLE_PROBLEM_TITLE
+    )
+    const [cold] = ready.problems
+    if (cold === undefined) throw new Error('The Ready Idea has no Problem')
+    await app.inject({
+      method: 'PUT',
+      url: `/api/problems/${cold.id}`,
+      cookies,
+      payload: {
+        statement: 'Tea goes cold\n\n- before anyone drinks it',
+        version: 1
+      }
+    })
+    ready = await answerNewQuestion(
+      ready,
+      '# Who\nshares a kettle?',
+      KETTLE_ANSWER
+    )
+    ready = await sendIdeaWrite(
+      (current) =>
+        addAssumptionOverHttp(
+          app,
+          cookies,
+          current,
+          'People tell the kettle\r\nhow they take tea'
+        ),
+      ready
+    )
+
+    const graduated = await graduate(ready)
+
+    expect(graduated.handOffBrief).toBe(`# Tea \\*for\\* two
+
+## Core Statement
+
+A kettle that remembers how each person takes tea
+
+## Idea Type
+
+Software
+
+## Scale
+
+Small
+
+## Problems
+
+- Cold tea: Tea goes cold \\- before anyone drinks it
+
+## Answered Questions
+
+### \\# Who shares a kettle\\?
+
+Everyone in a shared flat
+
+## Assumptions
+
+- People tell the kettle how they take tea (Untested)
+
+## First Step
+
+Ask five tea drinkers how they take their tea
+
+## Graduation Link
+
+<https://github.com/example/tea-kettle>
+`)
+  })
+
   it('holds every section in order, with only the answered Questions', async () => {
     const ready = await captureFullyWorkedReadyIdea()
 
@@ -133,7 +226,7 @@ describe('the Hand-off Brief', () => {
       ).json()
     )
 
-    expect(graduated.handOffBrief).toBe(`# Tea-minded kettle
+    expect(graduated.handOffBrief).toBe(`# Tea\\-minded kettle
 
 ## Core Statement
 
@@ -153,13 +246,354 @@ Small
 
 ## Answered Questions
 
-### Who shares a kettle?
+### Who shares a kettle\\?
 
 Everyone in a shared flat
 
 ## Assumptions
 
-- People tell the kettle how they take tea (Refuted): Nobody in the flat wanted to tell a kettle anything
+- People tell the kettle how they take tea (Refuted)
+
+  Nobody in the flat wanted to tell a kettle anything
+- The kettle can learn how each person takes tea (Untested)
+
+## First Step
+
+Ask five tea drinkers how they take their tea
+
+## Graduation Link
+
+<https://github.com/example/tea-kettle>
+`)
+  })
+
+  it('nests the headings of an answer below its Question, keeping their levels to each other', async () => {
+    const ready = await answerNewQuestion(
+      await captureReadyIdeaOverHttp(
+        app,
+        cookies,
+        KETTLE_TITLE,
+        KETTLE_PROBLEM_TITLE
+      ),
+      KETTLE_QUESTION,
+      '# Flats\n\nEveryone in a shared flat\n\n## Offices\n\nA team of four'
+    )
+
+    const graduated = await graduate(ready)
+
+    expect(graduated.handOffBrief).toBe(`# Tea\\-minded kettle
+
+## Core Statement
+
+A kettle that remembers how each person takes tea
+
+## Idea Type
+
+Software
+
+## Scale
+
+Small
+
+## Problems
+
+- Cold tea: Tea goes cold before anyone drinks it
+
+## Answered Questions
+
+### Who shares a kettle\\?
+
+#### Flats
+
+Everyone in a shared flat
+
+##### Offices
+
+A team of four
+
+## First Step
+
+Ask five tea drinkers how they take their tea
+
+## Graduation Link
+
+<https://github.com/example/tea-kettle>
+`)
+  })
+
+  it('nests underlined headings of an answer as # headings and leaves # lines in code alone', async () => {
+    const ready = await answerNewQuestion(
+      await captureReadyIdeaOverHttp(
+        app,
+        cookies,
+        KETTLE_TITLE,
+        KETTLE_PROBLEM_TITLE
+      ),
+      KETTLE_QUESTION,
+      'Shared\nflats\n======\n\nEveryone in a shared flat\n\nOffice #\n---\n\n```sh\n# count the cups\n```'
+    )
+
+    const graduated = await graduate(ready)
+
+    expect(graduated.handOffBrief).toBe(`# Tea\\-minded kettle
+
+## Core Statement
+
+A kettle that remembers how each person takes tea
+
+## Idea Type
+
+Software
+
+## Scale
+
+Small
+
+## Problems
+
+- Cold tea: Tea goes cold before anyone drinks it
+
+## Answered Questions
+
+### Who shares a kettle\\?
+
+#### Shared flats
+
+Everyone in a shared flat
+
+##### Office \\#
+
+\`\`\`sh
+# count the cups
+\`\`\`
+
+## First Step
+
+Ask five tea drinkers how they take their tea
+
+## Graduation Link
+
+<https://github.com/example/tea-kettle>
+`)
+  })
+
+  it('closes a code fence an answer leaves open, so the sections after it stay', async () => {
+    const ready = await answerNewQuestion(
+      await captureReadyIdeaOverHttp(
+        app,
+        cookies,
+        KETTLE_TITLE,
+        KETTLE_PROBLEM_TITLE
+      ),
+      KETTLE_QUESTION,
+      'Run this:\n\n~~~~sh\nboil --people 4'
+    )
+
+    const graduated = await graduate(ready)
+
+    expect(graduated.handOffBrief).toBe(`# Tea\\-minded kettle
+
+## Core Statement
+
+A kettle that remembers how each person takes tea
+
+## Idea Type
+
+Software
+
+## Scale
+
+Small
+
+## Problems
+
+- Cold tea: Tea goes cold before anyone drinks it
+
+## Answered Questions
+
+### Who shares a kettle\\?
+
+Run this:
+
+~~~~sh
+boil --people 4
+~~~~
+
+## First Step
+
+Ask five tea drinkers how they take their tea
+
+## Graduation Link
+
+<https://github.com/example/tea-kettle>
+`)
+  })
+
+  it('nests the headings of the Core Statement, First Step and a note below their section, no deeper than level 6', async () => {
+    let ready = await captureReadyIdeaOverHttp(
+      app,
+      cookies,
+      KETTLE_TITLE,
+      KETTLE_PROBLEM_TITLE
+    )
+    ready = await sendIdeaWrite(
+      (current) =>
+        rewriteCoreStatementOverHttp(
+          app,
+          cookies,
+          current,
+          '## Kettle\n\nA kettle that remembers how each person takes tea'
+        ),
+      ready
+    )
+    ready = await sendIdeaWrite(
+      (current) =>
+        setFirstStepOverHttp(
+          app,
+          cookies,
+          current,
+          '# Ask\n\nAsk five tea drinkers\n\n## Then\n\nBuild it'
+        ),
+      ready
+    )
+    ready = await sendIdeaWrite(
+      (current) =>
+        addAssumptionOverHttp(app, cookies, current, KETTLE_ASSUMPTION),
+      ready
+    )
+    ready = await sendIdeaWrite(
+      (current) =>
+        app.inject({
+          method: 'PUT',
+          url: `/api/ideas/${current.id}/assumptions/${current.assumptions[0]?.id ?? ''}/state`,
+          cookies,
+          payload: {
+            state: 'confirmed',
+            note: '# Flat\n\n## Room\n\n### Shelf\n\n#### Cup\n\n##### Drop',
+            version: current.version
+          }
+        }),
+      ready
+    )
+
+    const graduated = await graduate(ready)
+
+    expect(graduated.handOffBrief).toBe(`# Tea\\-minded kettle
+
+## Core Statement
+
+### Kettle
+
+A kettle that remembers how each person takes tea
+
+## Idea Type
+
+Software
+
+## Scale
+
+Small
+
+## Problems
+
+- Cold tea: Tea goes cold before anyone drinks it
+
+## Assumptions
+
+- People tell the kettle how they take tea (Confirmed)
+
+  ### Flat
+
+  #### Room
+
+  ##### Shelf
+
+  ###### Cup
+
+  ###### Drop
+
+## First Step
+
+### Ask
+
+Ask five tea drinkers
+
+#### Then
+
+Build it
+
+## Graduation Link
+
+<https://github.com/example/tea-kettle>
+`)
+  })
+
+  it("keeps an Assumption's note, with its paragraphs and lists, under the Assumption", async () => {
+    let ready = await captureReadyIdeaOverHttp(
+      app,
+      cookies,
+      KETTLE_TITLE,
+      KETTLE_PROBLEM_TITLE
+    )
+    ready = await sendIdeaWrite(
+      (current) =>
+        addAssumptionOverHttp(app, cookies, current, KETTLE_ASSUMPTION),
+      ready
+    )
+    ready = await sendIdeaWrite(
+      (current) =>
+        app.inject({
+          method: 'PUT',
+          url: `/api/ideas/${current.id}/assumptions/${current.assumptions[0]?.id ?? ''}/state`,
+          cookies,
+          payload: {
+            state: 'confirmed',
+            note: 'Four of five said yes.\n\nThey wanted:\n- milk first\n- no sugar',
+            version: current.version
+          }
+        }),
+      ready
+    )
+    ready = await sendIdeaWrite(
+      (current) =>
+        addAssumptionOverHttp(
+          app,
+          cookies,
+          current,
+          REWORDED_KETTLE_ASSUMPTION
+        ),
+      ready
+    )
+
+    const graduated = await graduate(ready)
+
+    expect(graduated.handOffBrief).toBe(`# Tea\\-minded kettle
+
+## Core Statement
+
+A kettle that remembers how each person takes tea
+
+## Idea Type
+
+Software
+
+## Scale
+
+Small
+
+## Problems
+
+- Cold tea: Tea goes cold before anyone drinks it
+
+## Assumptions
+
+- People tell the kettle how they take tea (Confirmed)
+
+  Four of five said yes.
+
+  They wanted:
+  - milk first
+  - no sugar
 - The kettle can learn how each person takes tea (Untested)
 
 ## First Step
@@ -182,7 +616,7 @@ Ask five tea drinkers how they take their tea
 
     const graduated = await graduate(ready)
 
-    expect(graduated.handOffBrief).toBe(`# Tea-minded kettle
+    expect(graduated.handOffBrief).toBe(`# Tea\\-minded kettle
 
 ## Core Statement
 

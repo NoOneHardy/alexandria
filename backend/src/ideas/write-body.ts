@@ -1,0 +1,57 @@
+import {fromMarkdown} from 'mdast-util-from-markdown'
+
+type MarkdownNode =
+  | ReturnType<typeof fromMarkdown>
+  | ReturnType<typeof fromMarkdown>['children'][number]
+type Heading = Extract<MarkdownNode, {type: 'heading'}>
+
+export function writeBody(body: string, topHeadingDepth: number): string {
+  const tree = fromMarkdown(body)
+  const headings = findHeadings(tree)
+  const shift = topHeadingDepth - Math.min(...headings.map(({depth}) => depth))
+  const openFence = findOpenFence(tree, body)
+  const nested = headings.reduceRight((written, {depth, position}) => {
+    const start = position?.start.offset ?? 0
+    const end = position?.end.offset ?? 0
+    return (
+      written.slice(0, start) +
+      writeAtxHeading(written.slice(start, end), Math.min(depth + shift, 6)) +
+      written.slice(end)
+    )
+  }, body)
+  return openFence === null ? nested : `${nested}\n${openFence}`
+}
+
+function findOpenFence(
+  tree: ReturnType<typeof fromMarkdown>,
+  body: string
+): string | null {
+  const last = tree.children.at(-1)
+  if (last?.type !== 'code') return null
+  const [opening = '', ...rest] = body
+    .slice(last.position?.start.offset, last.position?.end.offset)
+    .split(/\r\n|\n|\r/)
+  const fence = /^ {0,3}(`{3,}|~{3,})/.exec(opening)?.[1]
+  if (fence === undefined) return null
+  const closing = new RegExp(
+    `^ {0,3}${fence.charAt(0)}{${String(fence.length)},}[ \\t]*$`
+  )
+  return closing.test(rest.at(-1) ?? '') ? null : fence
+}
+
+function findHeadings(node: MarkdownNode): Heading[] {
+  if (node.type === 'heading') return [node]
+  return 'children' in node ? node.children.flatMap(findHeadings) : []
+}
+
+function writeAtxHeading(heading: string, depth: number): string {
+  const marks = '#'.repeat(depth)
+  if (heading.startsWith('#')) return heading.replace(/^#+/, marks)
+  const text = heading
+    .split(/\r\n|\n|\r/)
+    .slice(0, -1)
+    .map((line) => line.trim())
+    .join(' ')
+  // A trailing run of # after a space would close an ATX heading and vanish.
+  return `${marks} ${text.replace(/(^|[ \t])#(#*)$/, '$1\\#$2')}`
+}
