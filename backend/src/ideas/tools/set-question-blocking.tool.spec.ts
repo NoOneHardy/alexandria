@@ -1,22 +1,15 @@
 import {ideaSchema} from '@alexandria/common/idea-schema'
-import type {FastifyInstance} from 'fastify'
-import {afterEach, describe, expect, it} from 'vitest'
-import {buildTestApp} from '../../app/testing/build-test-app.ts'
-import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
+import {describe, expect, it} from 'vitest'
+import {connectAgentOverMcpBefore} from '../../mcp/testing/connect-agent-over-mcp-before.ts'
 import {saveIdeaAskingOverMcp} from '../testing/save-idea-asking-over-mcp.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
 import {KETTLE_QUESTION} from '../testing/kettle-question.ts'
 
-let app: FastifyInstance
-
-afterEach(async () => {
-  await app.close()
-})
+const agent = connectAgentOverMcpBefore('all')
 
 describe('set_question_blocking', () => {
   it('marks the Question Blocking and attributes it to the Agent', async () => {
-    app = buildTestApp()
-    const {client, mcp} = await connectAgentOverMcp(app)
+    const {client, mcp} = agent
     const {idea, questionId} = await saveIdeaAskingOverMcp(mcp, {
       coreStatement: KETTLE_STATEMENT,
       question: KETTLE_QUESTION
@@ -36,6 +29,5 @@ describe('set_question_blocking', () => {
       questionId,
       agentClientId: client.client_id
     })
-    await mcp.close()
   })
 })

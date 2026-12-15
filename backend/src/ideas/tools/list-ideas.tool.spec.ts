@@ -1,25 +1,18 @@
 import {ideaSchema} from '@alexandria/common/idea-schema'
 import {listIdeasOutputSchema} from '@alexandria/common/list-ideas-output-schema'
-import type {FastifyInstance} from 'fastify'
-import {afterEach, describe, expect, it} from 'vitest'
-import {buildTestApp} from '../../app/testing/build-test-app.ts'
-import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
+import {describe, expect, it} from 'vitest'
+import {connectAgentOverMcpBefore} from '../../mcp/testing/connect-agent-over-mcp-before.ts'
 import {createProblemOverMcp} from '../../problems/testing/create-problem-over-mcp.ts'
 import {KETTLE_PROBLEM} from '../../problems/testing/kettle-problem.ts'
 import {saveIdeaOfTypeOverMcp} from '../testing/save-idea-of-type-over-mcp.ts'
 import {saveIdeaOverMcp} from '../testing/save-idea-over-mcp.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
 
-let app: FastifyInstance
-
-afterEach(async () => {
-  await app.close()
-})
+const agent = connectAgentOverMcpBefore('each')
 
 describe('list_ideas', () => {
   it('lists every Idea', async () => {
-    app = buildTestApp()
-    const {mcp} = await connectAgentOverMcp(app)
+    const {mcp} = agent
     const kettle = await saveIdeaOverMcp(mcp, KETTLE_STATEMENT)
     const lamp = await saveIdeaOverMcp(mcp, 'A lamp that dims at bedtime')
 
@@ -29,12 +22,10 @@ describe('list_ideas', () => {
     expect(listIdeasOutputSchema.parse(result.structuredContent)).toEqual({
       ideas: [kettle, lamp]
     })
-    await mcp.close()
   })
 
   it('keeps only the Ideas at the stage asked for', async () => {
-    app = buildTestApp()
-    const {mcp} = await connectAgentOverMcp(app)
+    const {mcp} = agent
     const kettle = await saveIdeaOverMcp(mcp, KETTLE_STATEMENT)
     const lamp = await saveIdeaOverMcp(mcp, 'A lamp that dims at bedtime')
     const shelved = ideaSchema.parse(
@@ -61,12 +52,10 @@ describe('list_ideas', () => {
     expect(listIdeasOutputSchema.parse(shelvedIdeas.structuredContent)).toEqual(
       {ideas: [shelved]}
     )
-    await mcp.close()
   })
 
   it('keeps only the Ideas whose Title, Core Statement or First Step contains the search, ignoring case', async () => {
-    app = buildTestApp()
-    const {mcp} = await connectAgentOverMcp(app)
+    const {mcp} = agent
     const titled = await saveIdeaOverMcp(
       mcp,
       'A lamp that dims at bedtime',
@@ -104,12 +93,10 @@ describe('list_ideas', () => {
     expect(listIdeasOutputSchema.parse(result.structuredContent)).toEqual({
       ideas: [titled, stated, stepped]
     })
-    await mcp.close()
   })
 
   it('keeps only the Ideas of the Idea Type asked for', async () => {
-    app = buildTestApp()
-    const {mcp} = await connectAgentOverMcp(app)
+    const {mcp} = agent
     const kettle = await saveIdeaOverMcp(mcp, KETTLE_STATEMENT)
     const novel = await saveIdeaOfTypeOverMcp(mcp, {
       title: 'Kettle novel',
@@ -131,12 +118,10 @@ describe('list_ideas', () => {
     expect(listIdeasOutputSchema.parse(creative.structuredContent)).toEqual({
       ideas: [novel]
     })
-    await mcp.close()
   })
 
   it('keeps only the Ideas linked to the Problem asked for', async () => {
-    app = buildTestApp()
-    const {mcp} = await connectAgentOverMcp(app)
+    const {mcp} = agent
     const problem = await createProblemOverMcp(mcp, KETTLE_PROBLEM)
     const linked = await saveIdeaOfTypeOverMcp(mcp, {
       title: 'Warm kettle',
@@ -153,12 +138,10 @@ describe('list_ideas', () => {
     expect(listIdeasOutputSchema.parse(result.structuredContent)).toEqual({
       ideas: [linked]
     })
-    await mcp.close()
   })
 
   it('combines the Idea Type and Problem filters with the stage and the search', async () => {
-    app = buildTestApp()
-    const {mcp} = await connectAgentOverMcp(app)
+    const {mcp} = agent
     const problem = await createProblemOverMcp(mcp, KETTLE_PROBLEM)
     const problemIds = [problem.id]
     const matching = await saveIdeaOfTypeOverMcp(mcp, {
@@ -191,12 +174,10 @@ describe('list_ideas', () => {
     expect(listIdeasOutputSchema.parse(result.structuredContent)).toEqual({
       ideas: [matching]
     })
-    await mcp.close()
   })
 
   it('ignores the case of umlauts in the search', async () => {
-    app = buildTestApp()
-    const {mcp} = await connectAgentOverMcp(app)
+    const {mcp} = agent
     const angry = await saveIdeaOverMcp(
       mcp,
       'A doorbell that hums instead of ringing',
@@ -211,6 +192,5 @@ describe('list_ideas', () => {
     expect(listIdeasOutputSchema.parse(result.structuredContent)).toEqual({
       ideas: [angry]
     })
-    await mcp.close()
   })
 })

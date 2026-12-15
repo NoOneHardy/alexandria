@@ -1,23 +1,16 @@
 import {ideaSchema} from '@alexandria/common/idea-schema'
 import {whoamiOutputSchema} from '@alexandria/common/whoami-output-schema'
-import type {FastifyInstance} from 'fastify'
-import {afterEach, describe, expect, it} from 'vitest'
-import {buildTestApp} from '../../app/testing/build-test-app.ts'
-import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
+import {describe, expect, it} from 'vitest'
+import {connectAgentOverMcpBefore} from '../../mcp/testing/connect-agent-over-mcp-before.ts'
 import {buildContribution} from '../testing/build-contribution.ts'
 import {KETTLE_REPOSITORY_LINK} from '../testing/kettle-repository-link.ts'
 import {saveReadyIdeaOverMcp} from '../testing/save-ready-idea-over-mcp.ts'
 
-let app: FastifyInstance
-
-afterEach(async () => {
-  await app.close()
-})
+const agent = connectAgentOverMcpBefore('all')
 
 describe('graduate_idea', () => {
   it('graduates a Ready Idea, returns its Hand-off Brief and attributes it to the Account and the Agent', async () => {
-    app = buildTestApp()
-    const {client, mcp} = await connectAgentOverMcp(app)
+    const {client, mcp} = agent
     const {account} = whoamiOutputSchema.parse(
       (await mcp.callTool({name: 'whoami', arguments: {}})).structuredContent
     )
@@ -49,12 +42,10 @@ describe('graduate_idea', () => {
         agentClientId: client.client_id
       })
     )
-    await mcp.close()
   })
 
   it('refuses a link that is not http(s) as a tool error', async () => {
-    app = buildTestApp()
-    const {mcp} = await connectAgentOverMcp(app)
+    const {mcp} = agent
     const ready = await saveReadyIdeaOverMcp(mcp)
 
     const result = await mcp.callTool({
@@ -70,8 +61,7 @@ describe('graduate_idea', () => {
   })
 
   it('refuses a second Graduation as a tool error', async () => {
-    app = buildTestApp()
-    const {mcp} = await connectAgentOverMcp(app)
+    const {mcp} = agent
     const ready = await saveReadyIdeaOverMcp(mcp)
     const arguments_ = {ideaId: ready.id, link: KETTLE_REPOSITORY_LINK}
     await mcp.callTool({

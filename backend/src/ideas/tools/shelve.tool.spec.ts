@@ -1,24 +1,17 @@
 import {ideaSchema} from '@alexandria/common/idea-schema'
 import {whoamiOutputSchema} from '@alexandria/common/whoami-output-schema'
-import type {FastifyInstance} from 'fastify'
-import {afterEach, describe, expect, it} from 'vitest'
-import {buildTestApp} from '../../app/testing/build-test-app.ts'
-import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
+import {describe, expect, it} from 'vitest'
+import {connectAgentOverMcpBefore} from '../../mcp/testing/connect-agent-over-mcp-before.ts'
 import {buildContribution} from '../testing/build-contribution.ts'
 import {saveIdeaOverMcp} from '../testing/save-idea-over-mcp.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
 import {uniqueTitle} from '../testing/unique-title.ts'
 
-let app: FastifyInstance
-
-afterEach(async () => {
-  await app.close()
-})
+const agent = connectAgentOverMcpBefore('all')
 
 describe('shelve', () => {
   it('shelves the Idea and attributes it to the Account and the Agent', async () => {
-    app = buildTestApp()
-    const {client, mcp} = await connectAgentOverMcp(app)
+    const {client, mcp} = agent
     const {account} = whoamiOutputSchema.parse(
       (await mcp.callTool({name: 'whoami', arguments: {}})).structuredContent
     )
@@ -40,12 +33,10 @@ describe('shelve', () => {
         agentClientId: client.client_id
       })
     )
-    await mcp.close()
   })
 
   it('refuses an Other Idea as a tool error', async () => {
-    app = buildTestApp()
-    const {mcp} = await connectAgentOverMcp(app)
+    const {mcp} = agent
     const idea = ideaSchema.parse(
       (
         await mcp.callTool({
@@ -66,6 +57,5 @@ describe('shelve', () => {
 
     expect(result.isError).toBe(true)
     expect(JSON.stringify(result.content)).toContain('is of type Other')
-    await mcp.close()
   })
 })

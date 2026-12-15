@@ -1,9 +1,7 @@
 import {ideaSchema} from '@alexandria/common/idea-schema'
 import {whoamiOutputSchema} from '@alexandria/common/whoami-output-schema'
-import type {FastifyInstance} from 'fastify'
-import {afterEach, describe, expect, it} from 'vitest'
-import {buildTestApp} from '../../app/testing/build-test-app.ts'
-import {connectAgentOverMcp} from '../../mcp/testing/connect-agent-over-mcp.ts'
+import {describe, expect, it} from 'vitest'
+import {connectAgentOverMcpBefore} from '../../mcp/testing/connect-agent-over-mcp-before.ts'
 import {buildContribution} from '../testing/build-contribution.ts'
 import {KETTLE_ASSUMPTION} from '../testing/kettle-assumption.ts'
 import {KETTLE_TITLE} from '../testing/kettle-title.ts'
@@ -16,16 +14,11 @@ import {uniqueTitle} from '../testing/unique-title.ts'
 
 const RAIN_STATEMENT = 'A stray thought about rain'
 
-let app: FastifyInstance
-
-afterEach(async () => {
-  await app.close()
-})
+const agent = connectAgentOverMcpBefore('all')
 
 describe('save_idea', () => {
   it('saves a Lifecycle Idea as a Spark, with its Questions and Assumptions', async () => {
-    app = buildTestApp()
-    const {mcp} = await connectAgentOverMcp(app)
+    const {mcp} = agent
 
     const result = await mcp.callTool({
       name: 'save_idea',
@@ -52,12 +45,10 @@ describe('save_idea', () => {
         {kind: 'assumption-added', body: KETTLE_ASSUMPTION}
       ]
     })
-    await mcp.close()
   })
 
   it('saves the Scale it is given and records it for the Account and the Agent', async () => {
-    app = buildTestApp()
-    const {client, mcp} = await connectAgentOverMcp(app)
+    const {client, mcp} = agent
     const {account} = whoamiOutputSchema.parse(
       (await mcp.callTool({name: 'whoami', arguments: {}})).structuredContent
     )
@@ -86,12 +77,10 @@ describe('save_idea', () => {
         agentClientId: client.client_id
       })
     )
-    await mcp.close()
   })
 
   it('saves an Idea without a Scale when none is given', async () => {
-    app = buildTestApp()
-    const {mcp} = await connectAgentOverMcp(app)
+    const {mcp} = agent
 
     const result = await mcp.callTool({
       name: 'save_idea',
@@ -103,12 +92,10 @@ describe('save_idea', () => {
     })
 
     expect(ideaSchema.parse(result.structuredContent).scale).toBeNull()
-    await mcp.close()
   })
 
   it('attributes the saved Idea to the Account and the Agent that saved it', async () => {
-    app = buildTestApp()
-    const {client, mcp} = await connectAgentOverMcp(app, {displayName: 'Ada'})
+    const {client, mcp} = agent
     const {account} = whoamiOutputSchema.parse(
       (await mcp.callTool({name: 'whoami', arguments: {}})).structuredContent
     )
@@ -130,12 +117,10 @@ describe('save_idea', () => {
         agentClientId: client.client_id
       })
     ])
-    await mcp.close()
   })
 
   it('saves an Other Idea outside the Lifecycle, with no stage', async () => {
-    app = buildTestApp()
-    const {mcp} = await connectAgentOverMcp(app)
+    const {mcp} = agent
 
     const result = await mcp.callTool({
       name: 'save_idea',
@@ -150,12 +135,10 @@ describe('save_idea', () => {
       ideaType: 'other',
       stage: null
     })
-    await mcp.close()
   })
 
   it('links the Problems it names', async () => {
-    app = buildTestApp()
-    const {mcp} = await connectAgentOverMcp(app)
+    const {mcp} = agent
     const problem = await createProblemOverMcp(mcp, KETTLE_PROBLEM)
 
     const result = await mcp.callTool({
@@ -177,12 +160,10 @@ describe('save_idea', () => {
         {kind: 'problem-linked', body: KETTLE_PROBLEM}
       ]
     })
-    await mcp.close()
   })
 
   it('refuses Problem IDs that do not exist as a tool error naming them', async () => {
-    app = buildTestApp()
-    const {mcp} = await connectAgentOverMcp(app)
+    const {mcp} = agent
 
     const result = await mcp.callTool({
       name: 'save_idea',
@@ -198,12 +179,10 @@ describe('save_idea', () => {
     expect(JSON.stringify(result.content)).toContain(
       'No Problem has the id no-such-problem'
     )
-    await mcp.close()
   })
 
   it('saves the Title it is given', async () => {
-    app = buildTestApp()
-    const {mcp} = await connectAgentOverMcp(app)
+    const {mcp} = agent
 
     const result = await mcp.callTool({
       name: 'save_idea',
@@ -215,18 +194,16 @@ describe('save_idea', () => {
     })
 
     expect(ideaSchema.parse(result.structuredContent).title).toBe(KETTLE_TITLE)
-    await mcp.close()
   })
 
   it('refuses a Title another Idea holds as a tool error naming that Idea', async () => {
-    app = buildTestApp()
-    const {mcp} = await connectAgentOverMcp(app)
-    const kettle = await saveIdeaOverMcp(mcp, KETTLE_STATEMENT, KETTLE_TITLE)
+    const {mcp} = agent
+    const kettle = await saveIdeaOverMcp(mcp, KETTLE_STATEMENT)
 
     const result = await mcp.callTool({
       name: 'save_idea',
       arguments: {
-        title: KETTLE_TITLE.toLowerCase(),
+        title: kettle.title.toLowerCase(),
         coreStatement: RAIN_STATEMENT,
         ideaType: 'other'
       }
@@ -236,7 +213,6 @@ describe('save_idea', () => {
     expect(JSON.stringify(result.content)).toContain(
       `The Idea ${kettle.id} already has the Title`
     )
-    await mcp.close()
   })
 
   it.each([
@@ -286,8 +262,7 @@ describe('save_idea', () => {
   ])(
     'refuses a save %s as a tool error that names the field',
     async (_case, payload, field) => {
-      app = buildTestApp()
-      const {mcp} = await connectAgentOverMcp(app)
+      const {mcp} = agent
 
       const result = await mcp.callTool({name: 'save_idea', arguments: payload})
 
@@ -295,7 +270,6 @@ describe('save_idea', () => {
       expect(JSON.stringify(result.content)).toContain(
         `Invalid arguments for tool save_idea: ${field}:`
       )
-      await mcp.close()
     }
   )
 })
