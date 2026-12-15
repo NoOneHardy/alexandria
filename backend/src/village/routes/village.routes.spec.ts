@@ -4,7 +4,7 @@ import {
   type VillagePlan,
   villagePlanSchema
 } from '@alexandria/common/village-plan-schema'
-import type {FastifyInstance} from 'fastify'
+import type {FastifyInstance, LightMyRequestResponse} from 'fastify'
 import {afterEach, beforeEach, describe, expect, it} from 'vitest'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {logInThroughFake} from '../../auth/testing/log-in-through-fake.ts'
@@ -27,13 +27,18 @@ afterEach(async () => {
   await app.close()
 })
 
-async function readVillagePlan(): Promise<VillagePlan> {
-  const response = await app.inject({
+function requestVillagePlan(
+  requestCookies: Record<string, string> = cookies
+): Promise<LightMyRequestResponse> {
+  return app.inject({
     method: 'GET',
     url: '/api/village',
-    cookies
+    cookies: requestCookies
   })
-  return villagePlanSchema.parse(response.json())
+}
+
+async function readVillagePlan(): Promise<VillagePlan> {
+  return villagePlanSchema.parse((await requestVillagePlan()).json())
 }
 
 function captureIdea(): Promise<Idea> {
@@ -47,11 +52,7 @@ async function readPositions(): Promise<Map<string, VillagePosition>> {
 
 describe('GET /api/village', () => {
   it('plans an empty Village for an empty collection', async () => {
-    const response = await app.inject({
-      method: 'GET',
-      url: '/api/village',
-      cookies
-    })
+    const response = await requestVillagePlan()
 
     expect(response.statusCode).toBe(200)
     expect(villagePlanSchema.parse(response.json())).toEqual({
@@ -147,7 +148,7 @@ describe('GET /api/village', () => {
   })
 
   it('refuses a Village Plan without a session', async () => {
-    const response = await app.inject({method: 'GET', url: '/api/village'})
+    const response = await requestVillagePlan({})
 
     expect(response.statusCode).toBe(401)
   })
