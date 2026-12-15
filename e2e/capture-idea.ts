@@ -5,10 +5,11 @@ export async function captureIdea(
   title: string,
   coreStatement: string
 ): Promise<void> {
-  await page.getByLabel('Title', {exact: true}).fill(title)
-  await page.getByLabel('Core Statement', {exact: true}).fill(coreStatement)
-  await page.getByRole('radio', {name: 'Software', exact: true}).check()
-  await page.getByRole('button', {name: 'Capture', exact: true}).click()
+  const form = page.getByRole('region', {name: 'Capture an Idea', exact: true})
+  await form.getByLabel('Title', {exact: true}).fill(title)
+  await form.getByLabel('Core Statement', {exact: true}).fill(coreStatement)
+  await form.getByRole('radio', {name: 'Software', exact: true}).check()
+  await form.getByRole('button', {name: 'Capture', exact: true}).click()
   await expect(
     page
       .getByRole('list', {name: 'Spark', exact: true})
