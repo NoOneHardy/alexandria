@@ -8,19 +8,21 @@ import {
   input,
   viewChild
 } from '@angular/core'
-import type {BuildingForm} from '@alexandria/common/building-form-schema'
+import type {Building} from '@alexandria/common/building-schema'
+import {buildingFormSchema} from '@alexandria/common/building-form-schema'
+import type {IdeaType} from '@alexandria/common/idea-type-schema'
 import type {VillagePlan} from '@alexandria/common/village-plan-schema'
 import {
-  AmbientLight,
   Box3,
-  BoxGeometry,
-  type BufferGeometry,
   Color,
   DirectionalLight,
+  HemisphereLight,
   InstancedMesh,
   Matrix4,
   Mesh,
   MeshLambertMaterial,
+  MeshStandardMaterial,
+  PCFShadowMap,
   PerspectiveCamera,
   PlaneGeometry,
   Scene,
@@ -29,12 +31,11 @@ import {
 } from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {ThemeService} from '../../../shared/services/theme.service'
+import type {MaterialSlot} from '../../models/material-slot'
+import {MATERIAL_SLOTS} from '../../models/material-slots'
+import {buildBuildingModel} from '../../scene/build-building-model'
 
 const GROUND_MARGIN = 4
-
-const FORM_GEOMETRIES: Record<BuildingForm, () => BufferGeometry> = {
-  brick: () => new BoxGeometry(1.2, 0.5, 0.6).translate(0, 0.25, 0)
-}
 
 // Renders only when the plan, the theme or the camera changes. The camera's
 // three.js events never set a signal, so moving it runs no change detection.
@@ -48,17 +49,26 @@ export class VillageSceneComponent {
   private readonly theme = inject(ThemeService)
   private readonly canvas =
     viewChild.required<ElementRef<HTMLCanvasElement>>('canvas')
-  private readonly brickColour =
-    viewChild.required<ElementRef<HTMLElement>>('brickColour')
-  private readonly groundColour =
-    viewChild.required<ElementRef<HTMLElement>>('groundColour')
+  private readonly colourProbe =
+    viewChild.required<ElementRef<HTMLElement>>('colourProbe')
   private readonly scene = new Scene()
   private readonly camera = new PerspectiveCamera(45, 1, 0.1, 500)
+  private readonly sun = new DirectionalLight(undefined, 2.6)
+  private readonly sky = new HemisphereLight(undefined, undefined, 1.5)
   private renderer: WebGLRenderer | undefined
   private controls: OrbitControls | undefined
   private villageMeshes: Mesh[] = []
+  private tintedMeshes: {mesh: InstancedMesh; buildings: Building[]}[] = []
   private readonly groundMaterial = new MeshLambertMaterial()
-  private readonly brickMaterial = new MeshLambertMaterial()
+  private readonly materials = new Map(
+    MATERIAL_SLOTS.map((slot) => [
+      slot,
+      new MeshStandardMaterial({
+        flatShading: true,
+        roughness: slot === 'glass' ? 0.35 : 0.85
+      })
+    ])
+  )
 
   constructor() {
     const destroyRef = inject(DestroyRef)
@@ -66,15 +76,18 @@ export class VillageSceneComponent {
       const canvas = this.canvas().nativeElement
       const renderer = new WebGLRenderer({canvas, antialias: true, alpha: true})
       renderer.setPixelRatio(window.devicePixelRatio)
+      renderer.shadowMap.enabled = true
+      renderer.shadowMap.type = PCFShadowMap
       this.renderer = renderer
       this.controls = new OrbitControls(this.camera, canvas)
       this.controls.addEventListener('change', () => {
         this.render()
       })
-      this.scene.add(new AmbientLight(0xffffff, 1.6))
-      const sun = new DirectionalLight(0xffffff, 1.8)
-      sun.position.set(-8, 14, 6)
-      this.scene.add(sun)
+      this.sun.castShadow = true
+      this.sun.shadow.mapSize.set(2048, 2048)
+      this.sun.shadow.bias = -0.0004
+      this.sun.shadow.normalBias = 0.02
+      this.scene.add(this.sky, this.sun, this.sun.target)
       const resizeObserver = new ResizeObserver(() => {
         this.fitToCanvas()
       })
@@ -84,7 +97,8 @@ export class VillageSceneComponent {
         this.controls?.dispose()
         this.clearVillage()
         this.groundMaterial.dispose()
-        this.brickMaterial.dispose()
+        for (const material of this.materials.values()) material.dispose()
+        this.sun.dispose()
         renderer.dispose()
       })
       this.paintInThemeColours()
@@ -120,46 +134,109 @@ export class VillageSceneComponent {
       this.groundMaterial
     )
     ground.position.copy(centre)
+    ground.receiveShadow = true
     this.villageMeshes.push(ground)
 
-    for (const [form, createGeometry] of Object.entries(FORM_GEOMETRIES)) {
+    let tallest = 0
+    for (const form of buildingFormSchema.options) {
       const buildings = plan.buildings.filter(
         (building) => building.form === form
       )
       if (buildings.length === 0) continue
-      const mesh = new InstancedMesh(
-        createGeometry(),
-        this.brickMaterial,
-        buildings.length
-      )
-      buildings.forEach(({position}, index) => {
-        mesh.setMatrixAt(
-          index,
-          new Matrix4().makeTranslation(position.x, 0, position.z)
-        )
-      })
-      this.villageMeshes.push(mesh)
+      for (const [slot, geometry] of buildBuildingModel(form)) {
+        geometry.computeBoundingBox()
+        tallest = Math.max(tallest, geometry.boundingBox?.max.y ?? 0)
+        const mesh = this.placeInstances(slot, geometry, buildings)
+        this.villageMeshes.push(mesh)
+        if (slot === 'body') this.tintedMeshes.push({mesh, buildings})
+      }
     }
     this.scene.add(...this.villageMeshes)
+    this.tintBuildings()
 
-    const reach = Math.max(size.x, size.z)
+    const reach = Math.max(size.x, size.z, tallest * 1.4)
     this.camera.position.set(centre.x, reach * 0.7, centre.z + reach * 0.9)
     this.controls?.target.copy(centre)
     this.controls?.update()
+    this.aimSun(centre, reach)
     this.fitToCanvas()
+  }
+
+  private placeInstances(
+    slot: MaterialSlot,
+    geometry: Mesh['geometry'],
+    buildings: Building[]
+  ): InstancedMesh {
+    const mesh = new InstancedMesh(
+      geometry,
+      this.materials.get(slot),
+      buildings.length
+    )
+    buildings.forEach(({position}, index) => {
+      mesh.setMatrixAt(
+        index,
+        new Matrix4().makeTranslation(position.x, 0, position.z)
+      )
+    })
+    mesh.castShadow = true
+    mesh.receiveShadow = true
+    return mesh
+  }
+
+  private aimSun(centre: Vector3, reach: number): void {
+    this.sun.position
+      .copy(centre)
+      .add(new Vector3(-0.6, 1, 0.45).multiplyScalar(reach))
+    this.sun.target.position.copy(centre)
+    const shadowCamera = this.sun.shadow.camera
+    shadowCamera.left = -reach
+    shadowCamera.right = reach
+    shadowCamera.top = reach
+    shadowCamera.bottom = -reach
+    shadowCamera.near = 0.1
+    shadowCamera.far = reach * 4
+    shadowCamera.updateProjectionMatrix()
   }
 
   private clearVillage(): void {
     this.scene.remove(...this.villageMeshes)
     for (const mesh of this.villageMeshes) {
       mesh.geometry.dispose()
+      if (mesh instanceof InstancedMesh) mesh.dispose()
     }
     this.villageMeshes = []
+    this.tintedMeshes = []
   }
 
   private paintInThemeColours(): void {
-    this.groundMaterial.color = this.readColour(this.groundColour())
-    this.brickMaterial.color = this.readColour(this.brickColour())
+    this.groundMaterial.color = this.readColour(
+      '--mat-sys-surface-container-highest'
+    )
+    for (const [slot, material] of this.materials) {
+      if (slot !== 'body') {
+        material.color = this.readColour(`--alx-village-${slot}`)
+      }
+    }
+    this.sun.color = this.readColour('--alx-village-sunlight')
+    this.sky.color = this.readColour('--alx-village-skylight')
+    this.sky.groundColor = this.readColour('--alx-village-groundlight')
+    this.tintBuildings()
+  }
+
+  private tintBuildings(): void {
+    const palette: Record<IdeaType, Color> = {
+      software: this.readColour('--alx-idea-software'),
+      'physical-product': this.readColour('--alx-idea-physical-product'),
+      business: this.readColour('--alx-idea-business'),
+      'creative-work': this.readColour('--alx-idea-creative-work'),
+      other: this.readColour('--alx-idea-other')
+    }
+    for (const {mesh, buildings} of this.tintedMeshes) {
+      buildings.forEach(({colourKey}, index) => {
+        mesh.setColorAt(index, palette[colourKey])
+      })
+      if (mesh.instanceColor !== null) mesh.instanceColor.needsUpdate = true
+    }
   }
 
   private fitToCanvas(): void {
@@ -177,7 +254,9 @@ export class VillageSceneComponent {
 
   // three.js can't resolve the theme's CSS custom properties, but the computed
   // colour of an element styled with one is plain rgb() it can parse.
-  private readColour({nativeElement}: ElementRef<HTMLElement>): Color {
-    return new Color(getComputedStyle(nativeElement).color)
+  private readColour(token: string): Color {
+    const probe = this.colourProbe().nativeElement
+    probe.style.color = `var(${token})`
+    return new Color(getComputedStyle(probe).color)
   }
 }

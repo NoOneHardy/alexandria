@@ -1,4 +1,7 @@
-import type {Idea} from '@alexandria/common/idea-schema'
+import type {BuildingForm} from '@alexandria/common/building-form-schema'
+import {type Idea, ideaSchema} from '@alexandria/common/idea-schema'
+import type {LifecycleStage} from '@alexandria/common/lifecycle-stage-schema'
+import type {Scale} from '@alexandria/common/scale-schema'
 import type {VillagePosition} from '@alexandria/common/village-position-schema'
 import {
   type VillagePlan,
@@ -9,9 +12,11 @@ import {afterEach, beforeEach, describe, expect, it} from 'vitest'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {logInThroughFake} from '../../auth/testing/log-in-through-fake.ts'
 import {readSessionCookie} from '../../auth/testing/read-session-cookie.ts'
+import {advanceIdeaOverHttp} from '../../ideas/testing/advance-idea-over-http.ts'
 import {captureIdeaOverHttp} from '../../ideas/testing/capture-idea-over-http.ts'
 import {deleteIdeaOverHttp} from '../../ideas/testing/delete-idea-over-http.ts'
 import {KETTLE_STATEMENT} from '../../ideas/testing/kettle-statement.ts'
+import {shelveIdeaOverHttp} from '../../ideas/testing/shelve-idea-over-http.ts'
 
 let app: FastifyInstance
 let cookies: Record<string, string>
@@ -43,6 +48,17 @@ async function readVillagePlan(): Promise<VillagePlan> {
 
 function captureIdea(): Promise<Idea> {
   return captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
+}
+
+async function sendIdeaWrite(
+  response: Promise<LightMyRequestResponse>
+): Promise<Idea> {
+  return ideaSchema.parse((await response).json())
+}
+
+async function readBuildingOf(idea: Pick<Idea, 'id'>) {
+  const {buildings} = await readVillagePlan()
+  return buildings.find(({ideaId}) => ideaId === idea.id)
 }
 
 async function readPositions(): Promise<Map<string, VillagePosition>> {
@@ -83,7 +99,7 @@ describe('GET /api/village', () => {
       }),
       expect.objectContaining({
         ideaId: teapot.id,
-        form: 'brick',
+        form: 'scenery',
         homeProblemId: null
       })
     ])
@@ -145,6 +161,109 @@ describe('GET /api/village', () => {
 
     expect(after.get(mug.id)).toEqual(before.get(kettle.id))
     expect(after.get(cup.id)).toEqual(before.get(teapot.id))
+  })
+
+  const FORMS_BY_STAGE_AND_SCALE: [
+    LifecycleStage,
+    Scale | null,
+    BuildingForm
+  ][] = [
+    ['spark', null, 'brick'],
+    ['spark', 'small', 'brick'],
+    ['spark', 'large', 'brick'],
+    ['explored', null, 'construction-site'],
+    ['explored', 'small', 'construction-site'],
+    ['explored', 'large', 'construction-site'],
+    ['shaped', 'small', 'hut'],
+    ['ready', 'small', 'house'],
+    ['graduated', 'small', 'mansion'],
+    ['shaped', 'large', 'supermarket'],
+    ['ready', 'large', 'skyscraper'],
+    ['graduated', 'large', 'tower-complex']
+  ]
+
+  it.each(FORMS_BY_STAGE_AND_SCALE)(
+    'builds a %s Idea with Scale %s as a %s',
+    async (stage, scale, form) => {
+      const idea = await advanceIdeaOverHttp(
+        app,
+        cookies,
+        await captureIdea(),
+        stage,
+        scale
+      )
+
+      expect(await readBuildingOf(idea)).toEqual(
+        expect.objectContaining({form})
+      )
+    }
+  )
+
+  it.each(FORMS_BY_STAGE_AND_SCALE.filter(([stage]) => stage !== 'graduated'))(
+    'keeps a %s Idea with Scale %s a %s once it is Shelved',
+    async (stage, scale, form) => {
+      const idea = await advanceIdeaOverHttp(
+        app,
+        cookies,
+        await captureIdea(),
+        stage,
+        scale
+      )
+      const shelved = await sendIdeaWrite(
+        shelveIdeaOverHttp(app, cookies, idea)
+      )
+
+      expect(shelved.stage).toBe('shelved')
+      expect(await readBuildingOf(idea)).toEqual(
+        expect.objectContaining({form})
+      )
+    }
+  )
+
+  it('shows an Other Idea as scenery', async () => {
+    const teapot = await captureIdeaOverHttp(
+      app,
+      cookies,
+      'A teapot that keeps tea warm',
+      undefined,
+      'other'
+    )
+
+    expect(await readBuildingOf(teapot)).toEqual(
+      expect.objectContaining({form: 'scenery', colourKey: 'other'})
+    )
+  })
+
+  it('keys every Building to the colour of its Idea Type', async () => {
+    const ideaTypes = [
+      'software',
+      'physical-product',
+      'business',
+      'creative-work'
+    ] as const
+    const ideas = await Promise.all(
+      ideaTypes.map((ideaType) =>
+        captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT, undefined, ideaType)
+      )
+    )
+
+    const {buildings} = await readVillagePlan()
+
+    expect(buildings.map(({ideaId, colourKey}) => [ideaId, colourKey])).toEqual(
+      ideas.map(({id, ideaType}) => [id, ideaType])
+    )
+  })
+
+  it('rebuilds a Building on the same plot when its Idea changes stage', async () => {
+    const kettle = await captureIdea()
+    const before = await readBuildingOf(kettle)
+
+    await advanceIdeaOverHttp(app, cookies, kettle, 'explored')
+    const after = await readBuildingOf(kettle)
+
+    expect(before?.form).toBe('brick')
+    expect(after?.form).toBe('construction-site')
+    expect(after?.position).toEqual(before?.position)
   })
 
   it('refuses a Village Plan without a session', async () => {
