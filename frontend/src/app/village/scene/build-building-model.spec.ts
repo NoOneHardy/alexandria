@@ -5,7 +5,17 @@ import {
 import {Box3, Vector3} from 'three'
 import {describe, expect, it} from 'vitest'
 import type {BuildingModel} from '../models/building-model'
+import type {BuildingPart} from '../models/building-part'
+import {buildBrick} from './build-brick'
 import {buildBuildingModel} from './build-building-model'
+import {buildConstructionSite} from './build-construction-site'
+import {buildHouse} from './build-house'
+import {buildHut} from './build-hut'
+import {buildMansion} from './build-mansion'
+import {buildScenery} from './build-scenery'
+import {buildSkyscraper} from './build-skyscraper'
+import {buildSupermarket} from './build-supermarket'
+import {buildTowerComplex} from './build-tower-complex'
 
 function measureModel(model: BuildingModel): Box3 {
   const bounds = new Box3()
@@ -21,7 +31,43 @@ function measureVolume(model: BuildingModel): number {
   return x * y * z
 }
 
+function countModelVertices(model: BuildingModel): number {
+  return [...model.values()].reduce(
+    (sum, geometry) => sum + geometry.getAttribute('position').count,
+    0
+  )
+}
+
+function countPartVertices(parts: BuildingPart[]): number {
+  return parts.reduce(
+    (sum, [, geometry]) =>
+      sum + (geometry.index ?? geometry.getAttribute('position')).count,
+    0
+  )
+}
+
 describe('buildBuildingModel', () => {
+  it.each<[BuildingForm, () => BuildingPart[]]>([
+    ['brick', buildBrick],
+    ['construction-site', buildConstructionSite],
+    ['hut', buildHut],
+    ['house', buildHouse],
+    ['mansion', buildMansion],
+    ['supermarket', buildSupermarket],
+    ['skyscraper', buildSkyscraper],
+    ['tower-complex', buildTowerComplex],
+    ['scenery', buildScenery]
+  ])('serves a %s from its own builder', (form, build) => {
+    const parts = build()
+
+    expect(countModelVertices(buildBuildingModel(form))).toBe(
+      countPartVertices(parts)
+    )
+    expect(new Set(buildBuildingModel(form).keys())).toEqual(
+      new Set(parts.map(([slot]) => slot))
+    )
+  })
+
   it.each(buildingFormSchema.options)(
     'builds a %s with a body to tint and finished neutral parts',
     (form) => {
@@ -51,10 +97,7 @@ describe('buildBuildingModel', () => {
     const shapes = buildingFormSchema.options.map((form) => {
       const model = buildBuildingModel(form)
       const size = measureModel(model).getSize(new Vector3())
-      const vertices = [...model.values()].reduce(
-        (sum, geometry) => sum + geometry.getAttribute('position').count,
-        0
-      )
+      const vertices = countModelVertices(model)
       return JSON.stringify([
         ...size.toArray().map((side) => side.toFixed(2)),
         vertices
