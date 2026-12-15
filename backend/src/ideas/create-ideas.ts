@@ -487,6 +487,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
               : eq(ideasTable.ideaType, ideaType)
           )
         )
+        .orderBy(sql`rowid`)
         .all()
         .filter((row) => ideaMatchesSearch(row, search))
         .map(assembleIdea)
