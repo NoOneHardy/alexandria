@@ -130,6 +130,7 @@ test('a person is told when another Problem already has the Title', async ({
   const run = randomSuffix()
   const title = `${KETTLE_PROBLEM_TITLE} ${run}`
   const other = `Loud kitchen ${run}`
+  await page.emulateMedia({reducedMotion: 'reduce'})
   await page.goto('/login')
   await logInThroughFake(page)
   await page.goto('/problems')
@@ -143,6 +144,9 @@ test('a person is told when another Problem already has the Title', async ({
   await expect(page.getByLabel('Title', {exact: true})).toHaveValue(
     title.toUpperCase()
   )
+  await expect(
+    page.getByRole('button', {name: 'Add Problem', exact: true})
+  ).toBeEnabled()
   await expectNoAxeViolations(page)
 
   await addProblem(page, other)
