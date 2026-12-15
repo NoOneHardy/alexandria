@@ -1,15 +1,9 @@
-import {type Idea, ideaSchema} from '@alexandria/common/idea-schema'
-import type {FastifyInstance, LightMyRequestResponse} from 'fastify'
-import {createProblemOverHttp} from '../../problems/testing/create-problem-over-http.ts'
-import {KETTLE_PROBLEM} from '../../problems/testing/kettle-problem.ts'
+import type {Idea} from '@alexandria/common/idea-schema'
+import type {FastifyInstance} from 'fastify'
 import {uniqueProblemTitle} from '../../problems/testing/unique-problem-title.ts'
+import {advanceIdeaOverHttp} from './advance-idea-over-http.ts'
 import {captureIdeaOverHttp} from './capture-idea-over-http.ts'
-import {KETTLE_FIRST_STEP} from './kettle-first-step.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
-import {linkProblemOverHttp} from './link-problem-over-http.ts'
-import {moveStageOverHttp} from './move-stage-over-http.ts'
-import {setFirstStepOverHttp} from './set-first-step-over-http.ts'
-import {setScaleOverHttp} from './set-scale-over-http.ts'
 import {uniqueTitle} from './unique-title.ts'
 
 export async function captureReadyIdeaOverHttp(
@@ -18,42 +12,12 @@ export async function captureReadyIdeaOverHttp(
   title = uniqueTitle(),
   problemTitle = uniqueProblemTitle()
 ): Promise<Idea> {
-  async function sendIdeaWrite(
-    write: (idea: Idea) => Promise<LightMyRequestResponse>,
-    idea: Idea
-  ): Promise<Idea> {
-    return ideaSchema.parse((await write(idea)).json())
-  }
-
-  const problem = await createProblemOverHttp(
+  return advanceIdeaOverHttp(
     app,
     cookies,
-    KETTLE_PROBLEM,
+    await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT, title),
+    'ready',
+    'small',
     problemTitle
-  )
-  let idea = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT, title)
-  idea = await sendIdeaWrite(
-    (current) => linkProblemOverHttp(app, cookies, current, problem.id),
-    idea
-  )
-  idea = await sendIdeaWrite(
-    (current) => moveStageOverHttp(app, cookies, current, 'explored'),
-    idea
-  )
-  idea = await sendIdeaWrite(
-    (current) => setScaleOverHttp(app, cookies, current, 'small'),
-    idea
-  )
-  idea = await sendIdeaWrite(
-    (current) => moveStageOverHttp(app, cookies, current, 'shaped'),
-    idea
-  )
-  idea = await sendIdeaWrite(
-    (current) => setFirstStepOverHttp(app, cookies, current, KETTLE_FIRST_STEP),
-    idea
-  )
-  return sendIdeaWrite(
-    (current) => moveStageOverHttp(app, cookies, current, 'ready'),
-    idea
   )
 }
