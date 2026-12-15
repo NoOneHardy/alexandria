@@ -10,13 +10,14 @@ import {
   type LifecycleStage,
   lifecycleStageSchema
 } from '@alexandria/common/lifecycle-stage-schema'
-import {and, eq, inArray, ne, sql} from 'drizzle-orm'
+import {and, eq, inArray, sql} from 'drizzle-orm'
 import {accounts as accountsTable} from '../accounts/index.ts'
 import type {Database} from '../db/models/database.ts'
 import type {Problem} from '@alexandria/common/problem-schema'
 import type {Question} from '@alexandria/common/question-schema'
 import type {Assumption} from '@alexandria/common/assumption-schema'
 import {ProblemNotFoundError, type Problems} from '../problems/index.ts'
+import {findTitleHolder} from '../shared/find-title-holder.ts'
 import type {Actor} from '../shared/models/actor.ts'
 import {AssumptionNotFoundError} from './errors/assumption-not-found.error.ts'
 import {IdeaGraduatedError} from './errors/idea-graduated.error.ts'
@@ -27,7 +28,7 @@ import {IdeaShelvedError} from './errors/idea-shelved.error.ts'
 import {QuestionNotFoundError} from './errors/question-not-found.error.ts'
 import {StageSkippedError} from './errors/stage-skipped.error.ts'
 import {StageRequirementsMissingError} from './errors/stage-requirements-missing.error.ts'
-import {TitleTakenError} from './errors/title-taken.error.ts'
+import {IdeaTitleTakenError} from './errors/idea-title-taken.error.ts'
 import {UnknownProblemIdsError} from './errors/unknown-problem-ids.error.ts'
 import {listMissingRequirements} from './list-missing-requirements.ts'
 import {writeHandOffBrief} from './write-hand-off-brief.ts'
@@ -282,17 +283,8 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
   }
 
   function refuseTakenTitle(title: string, ideaId: string): void {
-    const holder = db
-      .select({id: ideasTable.id})
-      .from(ideasTable)
-      .where(
-        and(
-          eq(sql`lower(${ideasTable.title})`, title.toLowerCase()),
-          ne(ideasTable.id, ideaId)
-        )
-      )
-      .get()
-    if (holder !== undefined) throw new TitleTakenError(title, holder.id)
+    const holderId = findTitleHolder(db, ideasTable, title, ideaId)
+    if (holderId !== undefined) throw new IdeaTitleTakenError(title, holderId)
   }
 
   function matchesLink(ideaId: string, problemId: string) {

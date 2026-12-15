@@ -1,6 +1,6 @@
 import type {FieldTree, ValidationError} from '@angular/forms/signals'
 
-export function titleTakenError(
+export function ideaTitleTakenError(
   title: FieldTree<string>
 ): ValidationError.WithFieldTree {
   return {

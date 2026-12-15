@@ -2,7 +2,7 @@ import {type Idea, ideaSchema} from '@alexandria/common/idea-schema'
 import {accountSchema} from '@alexandria/common/account-schema'
 import {problemDetailsSchema} from '@alexandria/common/problem-details-schema'
 import {TITLE_MAX_LENGTH} from '@alexandria/common/title-max-length'
-import {titleTakenSchema} from '@alexandria/common/title-taken-schema'
+import {ideaTitleTakenSchema} from '@alexandria/common/idea-title-taken-schema'
 import type {FastifyInstance, LightMyRequestResponse} from 'fastify'
 import {afterEach, beforeEach, describe, expect, it} from 'vitest'
 import {buildTestApp} from '../app/testing/build-test-app.ts'
@@ -107,7 +107,7 @@ describe('POST /api/ideas with a Title', () => {
     expect(response.headers['content-type']).toMatch(
       /^application\/problem\+json/
     )
-    expect(titleTakenSchema.parse(response.json())).toMatchObject({
+    expect(ideaTitleTakenSchema.parse(response.json())).toMatchObject({
       status: 409,
       ideaId: kettle.id
     })
@@ -183,7 +183,7 @@ describe('PUT /api/ideas/:ideaId/title', () => {
     const response = await rename(rain, KETTLE_TITLE.toUpperCase())
 
     expect(response.statusCode).toBe(409)
-    expect(titleTakenSchema.parse(response.json())).toMatchObject({
+    expect(ideaTitleTakenSchema.parse(response.json())).toMatchObject({
       status: 409,
       ideaId: kettle.id
     })

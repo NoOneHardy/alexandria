@@ -1,17 +1,10 @@
 import {describe, expect, it} from 'vitest'
 import {buildIdea} from '../testing/build-idea'
+import {buildIdeaProblem} from '../testing/build-idea-problem'
 import {ProblemFilterOptionsPipe} from './problem-filter-options.pipe'
 
-const TEA_PROBLEM = {
-  id: 'tea',
-  title: 'Cold tea',
-  statement: 'Tea goes cold while I work'
-}
-const LIGHT_PROBLEM = {
-  id: 'light',
-  title: 'Sleepless nights',
-  statement: 'Bright light keeps me awake'
-}
+const TEA_PROBLEM = buildIdeaProblem({id: 'tea', title: 'Cold tea'})
+const LIGHT_PROBLEM = buildIdeaProblem({id: 'light', title: 'Sleepless nights'})
 const TEA_OPTION = {id: 'tea', title: 'Cold tea'}
 const LIGHT_OPTION = {id: 'light', title: 'Sleepless nights'}
 

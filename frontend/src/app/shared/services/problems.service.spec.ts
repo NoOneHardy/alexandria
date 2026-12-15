@@ -72,7 +72,7 @@ describe('ProblemsService', () => {
 
     expect(await creating).toEqual({
       status: 'title-taken',
-      problemId: 'problem-1'
+      holderId: 'problem-1'
     })
   })
 
@@ -99,7 +99,7 @@ describe('ProblemsService', () => {
 
     expect(await renaming).toEqual({
       status: 'title-taken',
-      problemId: 'problem-1'
+      holderId: 'problem-1'
     })
   })
 

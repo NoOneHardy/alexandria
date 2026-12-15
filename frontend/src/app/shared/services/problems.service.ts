@@ -9,14 +9,16 @@ import {
 } from '@alexandria/common/problem-with-linked-ideas-schema'
 import type {RenameProblemBody} from '@alexandria/common/rename-problem-body-schema'
 import {firstValueFrom} from 'rxjs'
-import type {ProblemTitleTakenOutcome} from '../models/problem-title-taken-outcome'
+import type {TitleTakenOutcome} from '../models/title-taken-outcome'
 import type {WriteOutcome} from '../models/write-outcome'
 import {VersionedWriteService} from './versioned-write.service'
+import {TitleTakenService} from './title-taken.service'
 
 @Injectable({providedIn: 'root'})
 export class ProblemsService {
   private readonly http = inject(HttpClient)
   private readonly versionedWrite = inject(VersionedWriteService)
+  private readonly titleTaken = inject(TitleTakenService)
 
   async list(search = ''): Promise<Problem[]> {
     const trimmed = search.trim()
@@ -29,14 +31,14 @@ export class ProblemsService {
 
   async create(
     input: CreateProblem
-  ): Promise<{status: 'created'} | ProblemTitleTakenOutcome> {
+  ): Promise<{status: 'created'} | TitleTakenOutcome> {
     try {
       problemSchema.parse(
         await firstValueFrom(this.http.post('/api/problems', input))
       )
       return {status: 'created'}
     } catch (error) {
-      return toTitleTakenOutcome(error)
+      return this.titleTaken.toOutcome(error, readProblemTitleHolder)
     }
   }
 
@@ -59,7 +61,7 @@ export class ProblemsService {
   async rename(
     {id, version}: Pick<Problem, 'id' | 'version'>,
     title: string
-  ): Promise<WriteOutcome<Problem> | ProblemTitleTakenOutcome> {
+  ): Promise<WriteOutcome<Problem> | TitleTakenOutcome> {
     const body: RenameProblemBody = {title, version}
     try {
       return await this.versionedWrite.send(
@@ -67,7 +69,7 @@ export class ProblemsService {
         (saved) => problemSchema.parse(saved)
       )
     } catch (error) {
-      return toTitleTakenOutcome(error)
+      return this.titleTaken.toOutcome(error, readProblemTitleHolder)
     }
   }
 
@@ -84,10 +86,6 @@ export class ProblemsService {
   }
 }
 
-function toTitleTakenOutcome(error: unknown): ProblemTitleTakenOutcome {
-  const taken = problemTitleTakenSchema.safeParse(
-    error instanceof HttpErrorResponse ? error.error : null
-  )
-  if (!taken.success) throw error
-  return {status: 'title-taken', problemId: taken.data.problemId}
+function readProblemTitleHolder(body: unknown): string | undefined {
+  return problemTitleTakenSchema.safeParse(body).data?.problemId
 }

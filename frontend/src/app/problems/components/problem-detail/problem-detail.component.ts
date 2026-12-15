@@ -9,7 +9,7 @@ import {firstValueFrom} from 'rxjs'
 import {ConfirmDialogComponent} from '../../../shared/components/confirm-dialog/confirm-dialog.component'
 import {TitleFieldComponent} from '../../../shared/components/title-field/title-field.component'
 import type {ConfirmDialogData} from '../../../shared/models/confirm-dialog-data'
-import type {ProblemTitleTakenOutcome} from '../../../shared/models/problem-title-taken-outcome'
+import type {TitleTakenOutcome} from '../../../shared/models/title-taken-outcome'
 import type {WriteOutcome} from '../../../shared/models/write-outcome'
 import {ProblemsService} from '../../../shared/services/problems.service'
 import {problemTitleTakenError} from '../../validation/problem-title-taken-error'
@@ -113,7 +113,7 @@ export class ProblemDetailComponent {
   private async save(
     write: (
       problem: Problem
-    ) => Promise<WriteOutcome<Problem> | ProblemTitleTakenOutcome>
+    ) => Promise<WriteOutcome<Problem> | TitleTakenOutcome>
   ): Promise<SaveResult> {
     const problem = this.problem()
     if (problem === null) return 'not-saved'

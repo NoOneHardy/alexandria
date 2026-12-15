@@ -2,8 +2,8 @@ import type {ProblemDetails} from '@alexandria/common/problem-details-schema'
 import type {ProblemTitleTaken} from '@alexandria/common/problem-title-taken-schema'
 import {PROBLEM_TITLE_TAKEN_TYPE} from '@alexandria/common/problem-title-taken-type'
 import type {StageMoveRefused} from '@alexandria/common/stage-move-refused-schema'
-import type {TitleTaken} from '@alexandria/common/title-taken-schema'
-import {TITLE_TAKEN_TYPE} from '@alexandria/common/title-taken-type'
+import type {IdeaTitleTaken} from '@alexandria/common/idea-title-taken-schema'
+import {IDEA_TITLE_TAKEN_TYPE} from '@alexandria/common/idea-title-taken-type'
 import type {FastifyInstance} from 'fastify'
 import {ZodError} from 'zod'
 import {
@@ -16,7 +16,7 @@ import {
   QuestionNotFoundError,
   StageRequirementsMissingError,
   StageSkippedError,
-  TitleTakenError,
+  IdeaTitleTakenError,
   UnknownProblemIdsError
 } from '../ideas/index.ts'
 import {
@@ -45,11 +45,11 @@ export function registerProblemDetails(app: FastifyInstance): void {
 
 function mapErrorToProblem(
   error: unknown
-): ProblemDetails | StageMoveRefused | TitleTaken | ProblemTitleTaken {
-  if (error instanceof TitleTakenError) {
+): ProblemDetails | StageMoveRefused | IdeaTitleTaken | ProblemTitleTaken {
+  if (error instanceof IdeaTitleTakenError) {
     return {
       ...createProblem(409, 'Title taken', error.message),
-      type: TITLE_TAKEN_TYPE,
+      type: IDEA_TITLE_TAKEN_TYPE,
       ideaId: error.ideaId
     }
   }

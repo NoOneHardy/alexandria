@@ -52,11 +52,11 @@ import {STAGE_REQUIREMENT_LABELS} from '../../models/stage-requirement-labels'
 import {HasRefutedAssumptionPipe} from '../../pipes/has-refuted-assumption.pipe'
 import {StageLabelPipe} from '../../pipes/stage-label.pipe'
 import type {QuestionAnswer} from '../../models/question-answer'
-import type {TitleTakenOutcome} from '../../models/title-taken-outcome'
+import type {TitleTakenOutcome} from '../../../shared/models/title-taken-outcome'
 import {IdeasService} from '../../services/ideas.service'
 import {requireProblem} from '../../validation/require-problem'
 import {requireScale} from '../../validation/require-scale'
-import {titleTakenError} from '../../validation/title-taken-error'
+import {ideaTitleTakenError} from '../../validation/idea-title-taken-error'
 import {validateCoreStatement} from '../../validation/validate-core-statement'
 import {validateFirstStep} from '../../validation/validate-first-step'
 import {validateGraduationLink} from '../../validation/validate-graduation-link'
@@ -197,7 +197,7 @@ export class IdeaDetailComponent {
             this.ideas.rename(idea, title)
           )
           return result === 'title-taken'
-            ? titleTakenError(rename.title)
+            ? ideaTitleTakenError(rename.title)
             : undefined
         }
       }

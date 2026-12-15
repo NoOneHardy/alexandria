@@ -1,5 +1,5 @@
-export class TitleTakenError extends Error {
-  override name = 'TitleTakenError'
+export class IdeaTitleTakenError extends Error {
+  override name = 'IdeaTitleTakenError'
   statusCode = 409
   readonly ideaId: string
 

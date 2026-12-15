@@ -4,9 +4,10 @@ import {
   provideHttpClientTesting
 } from '@angular/common/http/testing'
 import {TestBed} from '@angular/core/testing'
-import {TITLE_TAKEN_TYPE} from '@alexandria/common/title-taken-type'
+import {IDEA_TITLE_TAKEN_TYPE} from '@alexandria/common/idea-title-taken-type'
 import {beforeEach, describe, expect, it} from 'vitest'
 import {flushResponse} from '../../shared/testing/flush-response'
+import {buildIdeaProblem} from '../testing/build-idea-problem'
 import {IdeasService} from './ideas.service'
 
 const KETTLE_STATEMENT = 'A kettle that remembers how each person takes tea'
@@ -48,8 +49,8 @@ const SAVED_IDEA = {
   ]
 }
 
-const TITLE_TAKEN_PROBLEM = {
-  type: TITLE_TAKEN_TYPE,
+const IDEA_TITLE_TAKEN = {
+  type: IDEA_TITLE_TAKEN_TYPE,
   title: 'Title taken',
   status: 409,
   detail: `The Idea idea-1 already has the Title "${KETTLE_TITLE}"; choose another`,
@@ -175,9 +176,7 @@ describe('IdeasService', () => {
     const linked = {
       ...SAVED_IDEA,
       version: 2,
-      problems: [
-        {id: 'problem-1', title: 'Cold tea', statement: 'Tea goes cold'}
-      ]
+      problems: [buildIdeaProblem({id: 'problem-1'})]
     }
     flushResponse(request, linked)
 
@@ -576,11 +575,11 @@ describe('IdeasService', () => {
     })
     flushResponse(
       TestBed.inject(HttpTestingController).expectOne('/api/ideas'),
-      TITLE_TAKEN_PROBLEM,
+      IDEA_TITLE_TAKEN,
       409
     )
 
-    expect(await capturing).toEqual({status: 'title-taken', ideaId: 'idea-1'})
+    expect(await capturing).toEqual({status: 'title-taken', holderId: 'idea-1'})
     expect(ideas.ideas()).toEqual([])
   })
 
@@ -611,11 +610,11 @@ describe('IdeasService', () => {
       TestBed.inject(HttpTestingController).expectOne(
         '/api/ideas/idea-2/title'
       ),
-      TITLE_TAKEN_PROBLEM,
+      IDEA_TITLE_TAKEN,
       409
     )
 
-    expect(await renaming).toEqual({status: 'title-taken', ideaId: 'idea-1'})
+    expect(await renaming).toEqual({status: 'title-taken', holderId: 'idea-1'})
   })
 
   it('reports a rename of a stale version as a conflict', async () => {

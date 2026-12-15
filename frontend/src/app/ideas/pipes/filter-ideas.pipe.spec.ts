@@ -1,13 +1,10 @@
 import {describe, expect, it} from 'vitest'
 import {buildIdea} from '../testing/build-idea'
+import {buildIdeaProblem} from '../testing/build-idea-problem'
 import {FilterIdeasPipe} from './filter-ideas.pipe'
 
 const NO_FILTER = {search: '', ideaType: null, problemId: null}
-const TEA_PROBLEM = {
-  id: 'tea',
-  title: 'Cold tea',
-  statement: 'Tea goes cold while I work'
-}
+const TEA_PROBLEM = buildIdeaProblem({id: 'tea', title: 'Cold tea'})
 const KETTLE_IN_TITLE = buildIdea({id: 'titled', title: 'Kettle lamp'})
 const KETTLE_IN_CORE_STATEMENT = buildIdea({
   id: 'stated',
