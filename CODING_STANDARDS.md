@@ -75,6 +75,7 @@ Mechanical rules live only in tool config and are not repeated here: `tsconfig` 
   - `inject()` instead of constructor injection
   - Signal Forms (see [Forms](#forms))
 - Use RxJS only where the data really is a stream (HTTP, events). Expose state as signals.
+- State that more than one load can set keeps only the newest load's answer: loads answer out of order, and an older answer must not overwrite a newer one (`latestLoadNumber` in `problem-list.component.ts`).
 - Styles follow [the design document](docs/design.md): colours, fonts and shapes come from the theme module's tokens, and every screen is checked in dark and light mode.
 - Aim for an app that works with a screen reader and with the keyboard alone. Prefer Angular Material and CDK components over hand-built ones so this comes for free. There is no formal accessibility standard to meet; the angular-eslint accessibility rules are the automated floor.
 
