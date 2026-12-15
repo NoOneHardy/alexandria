@@ -32,6 +32,7 @@ const EMPTY_DRAFT = {title: '', statement: ''}
 })
 export class ProblemListComponent {
   private readonly problemsService = inject(ProblemsService)
+  private latestLoadNumber = 0
   protected readonly problems = signal<Problem[]>([])
   protected readonly loadFailed = signal(false)
   protected readonly createFailed = signal(false)
@@ -75,12 +76,20 @@ export class ProblemListComponent {
     })
   }
 
+  // Loads can answer out of order, so only the newest one may set the list.
   private async loadProblems(search: string): Promise<void> {
+    const loadNumber = ++this.latestLoadNumber
     try {
-      this.problems.set(await this.problemsService.list(search))
+      const problems = await this.problemsService.list(search)
+      if (loadNumber !== this.latestLoadNumber) {
+        return
+      }
+      this.problems.set(problems)
       this.loadFailed.set(false)
     } catch {
-      this.loadFailed.set(true)
+      if (loadNumber === this.latestLoadNumber) {
+        this.loadFailed.set(true)
+      }
     }
   }
 }

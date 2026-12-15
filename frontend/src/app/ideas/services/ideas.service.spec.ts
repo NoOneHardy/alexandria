@@ -4,6 +4,7 @@ import {
   provideHttpClientTesting
 } from '@angular/common/http/testing'
 import {TestBed} from '@angular/core/testing'
+import type {CaptureIdea} from '@alexandria/common/capture-idea-schema'
 import {IDEA_TITLE_TAKEN_TYPE} from '@alexandria/common/idea-title-taken-type'
 import {beforeEach, describe, expect, it} from 'vitest'
 import {flushResponse} from '../../shared/testing/flush-response'
@@ -100,6 +101,17 @@ const ASSUMING_IDEA = {
   ]
 }
 
+const RAIN_CAPTURE: CaptureIdea = {
+  title: 'Rain',
+  coreStatement: 'A stray thought about rain',
+  ideaType: 'other',
+  problemIds: [],
+  questions: [],
+  assumptions: []
+}
+
+const CAPTURED_RAIN_IDEA = {...SAVED_IDEA, id: 'idea-2', stage: null}
+
 describe('IdeasService', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -152,6 +164,44 @@ describe('IdeasService', () => {
     expect(await capturing).toEqual({status: 'captured'})
 
     expect(ideas.ideas().map((idea) => idea.id)).toEqual(['idea-1', 'idea-2'])
+  })
+
+  it('keeps a captured Idea when an older load answers after it', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const http = TestBed.inject(HttpTestingController)
+    const loading = ideas.load()
+    const olderLoad = http.expectOne('/api/ideas')
+    const capturing = ideas.capture(RAIN_CAPTURE)
+    flushResponse(
+      http.expectOne({method: 'POST', url: '/api/ideas'}),
+      CAPTURED_RAIN_IDEA
+    )
+    await capturing
+    flushResponse(http.expectOne('/api/ideas'), [
+      SAVED_IDEA,
+      CAPTURED_RAIN_IDEA
+    ])
+    flushResponse(olderLoad, [SAVED_IDEA])
+    await loading
+
+    expect(ideas.ideas().map((idea) => idea.id)).toEqual(['idea-1', 'idea-2'])
+  })
+
+  it('fails an older load when the newer load after a capture fails', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const http = TestBed.inject(HttpTestingController)
+    const loading = ideas.load()
+    const olderLoad = http.expectOne('/api/ideas')
+    const capturing = ideas.capture(RAIN_CAPTURE)
+    flushResponse(
+      http.expectOne({method: 'POST', url: '/api/ideas'}),
+      CAPTURED_RAIN_IDEA
+    )
+    await capturing
+    flushResponse(http.expectOne('/api/ideas'), null, 500)
+    flushResponse(olderLoad, [SAVED_IDEA])
+
+    await expect(loading).rejects.toThrow()
   })
 
   it('reads one Idea', async () => {
