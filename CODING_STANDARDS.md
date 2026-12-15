@@ -50,16 +50,17 @@ Mechanical rules live only in tool config and are not repeated here: `tsconfig` 
 - `frontend/src/app` is sorted by feature first, like the backend. At its root sit only the root component, the root routes and the app config, next to `shared/` (code several features use) and one folder per feature (`auth/`, …).
 - A feature's root holds only its `<feature>.routes.ts`, which is its public interface, like `index.ts` on the backend. The root routes load it lazily with `loadChildren`. Everything else goes into one of these role folders, which `shared/` uses too:
 
-  | Folder        | Holds                                                      |
-  | ------------- | ---------------------------------------------------------- |
-  | `components/` | one folder per component, with its `.ts`, `.html`, `.scss` |
-  | `models/`     | types, interfaces and enums                                |
-  | `services/`   | services, the only code that makes HTTP requests           |
-  | `directives/` | directives                                                 |
-  | `pipes/`      | pipes                                                      |
-  | `guards/`     | route guards                                               |
-  | `validation/` | form schemas, custom validators and their messages         |
-  | `testing/`    | test helpers, never imported by production code or built   |
+  | Folder        | Holds                                                               |
+  | ------------- | ------------------------------------------------------------------- |
+  | `components/` | one folder per component, with its `.ts`, `.html`, `.scss`          |
+  | `models/`     | types, interfaces and enums                                         |
+  | `services/`   | services, the only code that makes HTTP requests                    |
+  | `directives/` | directives                                                          |
+  | `pipes/`      | pipes                                                               |
+  | `guards/`     | route guards                                                        |
+  | `validation/` | form schemas, custom validators and their messages                  |
+  | `scene/`      | three.js builders of scene objects, one per file (`build-brick.ts`) |
+  | `testing/`    | test helpers, never imported by production code or built            |
 
 - Any other folder needs the maintainer's approval first.
 - A component without styles has no `.scss` file.
