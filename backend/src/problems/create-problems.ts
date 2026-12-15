@@ -2,8 +2,9 @@ import {randomUUID} from 'node:crypto'
 import type {Problem} from '@alexandria/common/problem-schema'
 import {textMatchesSearch} from '@alexandria/common/text-matches-search'
 import BetterSqlite3 from 'better-sqlite3'
-import {and, asc, eq, inArray, ne, sql} from 'drizzle-orm'
+import {and, asc, eq, inArray, sql} from 'drizzle-orm'
 import type {Database} from '../db/models/database.ts'
+import {findTitleHolder} from '../shared/find-title-holder.ts'
 import {ProblemNotFoundError} from './errors/problem-not-found.error.ts'
 import {ProblemStillLinkedError} from './errors/problem-still-linked.error.ts'
 import {ProblemTitleTakenError} from './errors/problem-title-taken.error.ts'
@@ -53,17 +54,10 @@ export function createProblems(db: Database): Problems {
   }
 
   function refuseTakenTitle(title: string, problemId: string): void {
-    const holder = db
-      .select({id: problemsTable.id})
-      .from(problemsTable)
-      .where(
-        and(
-          eq(sql`lower(${problemsTable.title})`, title.toLowerCase()),
-          ne(problemsTable.id, problemId)
-        )
-      )
-      .get()
-    if (holder !== undefined) throw new ProblemTitleTakenError(title, holder.id)
+    const holderId = findTitleHolder(db, problemsTable, title, problemId)
+    if (holderId !== undefined) {
+      throw new ProblemTitleTakenError(title, holderId)
+    }
   }
 
   return {
