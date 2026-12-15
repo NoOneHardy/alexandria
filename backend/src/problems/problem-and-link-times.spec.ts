@@ -12,6 +12,7 @@ import {captureIdeaOverHttp} from '../ideas/testing/capture-idea-over-http.ts'
 import {KETTLE_STATEMENT} from '../ideas/testing/kettle-statement.ts'
 import {linkProblemOverHttp} from '../ideas/testing/link-problem-over-http.ts'
 import {uniqueTitle} from '../ideas/testing/unique-title.ts'
+import {unlinkProblemOverHttp} from '../ideas/testing/unlink-problem-over-http.ts'
 import '../shared/testing/use-real-timers-after-each.ts'
 import {createProblemOverHttp} from './testing/create-problem-over-http.ts'
 import {KETTLE_PROBLEM} from './testing/kettle-problem.ts'
@@ -120,14 +121,7 @@ describe('a link between an Idea and a Problem', () => {
       (await linkProblemOverHttp(app, cookies, kettle, problem.id)).json()
     )
     const unlinked = ideaSchema.parse(
-      (
-        await app.inject({
-          method: 'DELETE',
-          url: `/api/ideas/${kettle.id}/problems/${problem.id}`,
-          cookies,
-          query: {version: String(linked.version)}
-        })
-      ).json()
+      (await unlinkProblemOverHttp(app, cookies, linked, problem.id)).json()
     )
     vi.setSystemTime(RELINKED_AT)
 

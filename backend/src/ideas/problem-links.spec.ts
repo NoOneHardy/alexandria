@@ -10,6 +10,7 @@ import {createProblemOverHttp} from '../problems/testing/create-problem-over-htt
 import {buildContribution} from './testing/build-contribution.ts'
 import {captureIdeaOverHttp} from './testing/capture-idea-over-http.ts'
 import {linkProblemOverHttp} from './testing/link-problem-over-http.ts'
+import {unlinkProblemOverHttp} from './testing/unlink-problem-over-http.ts'
 import {KETTLE_STATEMENT} from './testing/kettle-statement.ts'
 import {KETTLE_PROBLEM} from '../problems/testing/kettle-problem.ts'
 import {SECOND_PROBLEM} from '../problems/testing/second-problem.ts'
@@ -29,14 +30,6 @@ beforeEach(async () => {
 afterEach(async () => {
   await app.close()
 })
-
-function unlinkProblem(ideaId: string, problemId: string, version: number) {
-  return app.inject({
-    method: 'DELETE',
-    url: `/api/ideas/${ideaId}/problems/${problemId}?version=${String(version)}`,
-    cookies
-  })
-}
 
 describe('GET /api/ideas/:ideaId', () => {
   it('reads one Idea', async () => {
@@ -197,7 +190,12 @@ describe('DELETE /api/ideas/:ideaId/problems/:problemId', () => {
     const cold = await createProblemOverHttp(app, cookies, KETTLE_PROBLEM)
     await linkProblemOverHttp(app, cookies, kettle, cold.id)
 
-    const response = await unlinkProblem(kettle.id, cold.id, 2)
+    const response = await unlinkProblemOverHttp(
+      app,
+      cookies,
+      {id: kettle.id, version: 2},
+      cold.id
+    )
 
     expect(response.statusCode).toBe(200)
     const unlinked = ideaSchema.parse(response.json())
@@ -215,7 +213,12 @@ describe('DELETE /api/ideas/:ideaId/problems/:problemId', () => {
     const kettle = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
     const cold = await createProblemOverHttp(app, cookies, KETTLE_PROBLEM)
 
-    const response = await unlinkProblem(kettle.id, cold.id, 1)
+    const response = await unlinkProblemOverHttp(
+      app,
+      cookies,
+      {id: kettle.id, version: 1},
+      cold.id
+    )
 
     expect(response.statusCode).toBe(200)
     expect(ideaSchema.parse(response.json())).toEqual(kettle)
@@ -226,7 +229,12 @@ describe('DELETE /api/ideas/:ideaId/problems/:problemId', () => {
     const cold = await createProblemOverHttp(app, cookies, KETTLE_PROBLEM)
     await linkProblemOverHttp(app, cookies, kettle, cold.id)
 
-    const response = await unlinkProblem(kettle.id, cold.id, 1)
+    const response = await unlinkProblemOverHttp(
+      app,
+      cookies,
+      {id: kettle.id, version: 1},
+      cold.id
+    )
 
     expect(response.statusCode).toBe(409)
   })
