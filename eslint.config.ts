@@ -141,7 +141,8 @@ const frontendPaths = [...processEnvImports, noOldFormsApi]
 
 const noHttpOutsideServices: RestrictedPattern = {
   regex: '^@angular/common/http(/|$)',
-  message: 'Only services make HTTP requests. Move the call into a service.'
+  message:
+    'Only *.service.ts files import @angular/common/http, its error types included. Move the request or the HTTP error mapping into a service.'
 }
 
 interface SyntaxRestriction {
