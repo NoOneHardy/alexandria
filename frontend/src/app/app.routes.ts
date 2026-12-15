@@ -12,6 +12,13 @@ export const routes: Routes = [
     title: 'Alexandria',
     children: [
       {
+        path: 'village',
+        loadChildren: () =>
+          import('./village/village.routes').then(
+            ({villageRoutes}) => villageRoutes
+          )
+      },
+      {
         path: 'problems',
         loadChildren: () =>
           import('./problems/problems.routes').then(

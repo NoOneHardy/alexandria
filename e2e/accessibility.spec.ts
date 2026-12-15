@@ -92,6 +92,14 @@ for (const scheme of ['dark', 'light'] as const) {
       await expectNoAxeViolations(page)
     })
 
+    test('the Village passes the accessibility scan', async ({page}) => {
+      await page.goto('/login')
+      await logInThroughFake(page)
+      await page.goto('/village')
+      await expect(page.locator('canvas')).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
     test('the grouped Idea list passes the accessibility scan while searching and with no match', async ({
       page
     }) => {
