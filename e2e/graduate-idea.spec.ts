@@ -49,7 +49,8 @@ test('a person graduates a Ready Idea with a link and copies its Hand-off Brief'
   ).toBeHidden()
 
   const brief = page.getByRole('region', {name: 'Hand-off Brief', exact: true})
-  await expect(brief.locator('pre')).toContainText(`# ${title}`)
+  const titleHeading = `# Tea\\-minded kettle ${run}`
+  await expect(brief.locator('pre')).toContainText(titleHeading)
   await brief
     .getByRole('button', {name: 'Copy as Markdown', exact: true})
     .click()
@@ -57,7 +58,7 @@ test('a person graduates a Ready Idea with a link and copies its Hand-off Brief'
     brief.getByText('The Hand-off Brief is copied as Markdown.', {exact: true})
   ).toBeVisible()
   const copied = await page.evaluate(() => navigator.clipboard.readText())
-  expect(copied).toBe(`# ${title}
+  expect(copied).toBe(`${titleHeading}
 
 ## Core Statement
 

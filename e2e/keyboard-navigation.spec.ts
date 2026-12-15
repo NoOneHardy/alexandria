@@ -133,7 +133,7 @@ test('a person takes an Idea from the list through every stage and back to the l
     brief.getByText('The Hand-off Brief is copied as Markdown.', {exact: true})
   ).toBeVisible()
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
-    `# ${title}
+    `# Tea\\-minded kettle ${run}
 `
   )
 

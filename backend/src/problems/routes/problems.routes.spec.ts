@@ -55,6 +55,20 @@ describe('POST /api/problems', () => {
     })
   })
 
+  it('creates a Problem with a Title sent over several lines on one line', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/problems',
+      cookies,
+      payload: {title: 'Cold\ntea', statement: KETTLE_PROBLEM}
+    })
+
+    expect(response.statusCode).toBe(201)
+    expect(problemSchema.parse(response.json()).title).toBe(
+      KETTLE_PROBLEM_TITLE
+    )
+  })
+
   it.each([
     ['without a Title', {statement: KETTLE_PROBLEM}],
     ['with a blank Title', {title: '   ', statement: KETTLE_PROBLEM}],
@@ -335,6 +349,20 @@ describe('PUT /api/problems/:problemId/title', () => {
       title: KETTLE_PROBLEM_TITLE,
       version: 2
     })
+  })
+
+  it('renames the Problem to a Title sent over several lines on one line', async () => {
+    const problem = await createProblem(KETTLE_PROBLEM)
+
+    const response = await renameProblemOverHttp(
+      app,
+      cookies,
+      problem,
+      'Tea gone\r\ncold'
+    )
+
+    expect(response.statusCode).toBe(200)
+    expect(problemSchema.parse(response.json()).title).toBe('Tea gone cold')
   })
 
   it('renames a Problem to a different case of its own Title', async () => {

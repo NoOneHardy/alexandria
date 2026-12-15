@@ -2,6 +2,8 @@ import {ASSUMPTION_STATE_LABELS} from '@alexandria/common/assumption-state-label
 import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {SCALE_LABELS} from '@alexandria/common/scale-labels'
+import {nestMarkdownBody} from './nest-markdown-body.ts'
+import {writePlainLine} from './write-plain-line.ts'
 
 type GraduatingIdea = Pick<
   Idea,
@@ -17,36 +19,36 @@ type GraduatingIdea = Pick<
 
 export function writeHandOffBrief(idea: GraduatingIdea): string {
   const answeredQuestions = idea.questions.flatMap(({text, answer}) =>
-    answer === null ? [] : [`### ${text}\n\n${answer}`]
+    answer === null
+      ? []
+      : [`### ${writePlainLine(text)}\n\n${nestMarkdownBody(answer, 4)}`]
   )
   const sections: [heading: string, body: string | null][] = [
-    ['Core Statement', idea.coreStatement],
+    ['Core Statement', nestMarkdownBody(idea.coreStatement, 3)],
     ['Idea Type', IDEA_TYPE_LABELS[idea.ideaType]],
     ['Scale', idea.scale === null ? null : SCALE_LABELS[idea.scale]],
     [
       'Problems',
       listItems(
-        idea.problems.map(({title, statement}) => `${title}: ${statement}`)
+        idea.problems.map(
+          ({title, statement}) =>
+            `${writePlainLine(title)}: ${writePlainLine(statement)}`
+        )
       )
     ],
     [
       'Answered Questions',
       answeredQuestions.length === 0 ? null : answeredQuestions.join('\n\n')
     ],
+    ['Assumptions', listItems(idea.assumptions.map(writeAssumption))],
     [
-      'Assumptions',
-      listItems(
-        idea.assumptions.map(
-          ({text, state, note}) =>
-            `${text} (${ASSUMPTION_STATE_LABELS[state]})${note === null ? '' : `: ${note}`}`
-        )
-      )
+      'First Step',
+      idea.firstStep === null ? null : nestMarkdownBody(idea.firstStep, 3)
     ],
-    ['First Step', idea.firstStep],
     ['Graduation Link', `<${idea.graduationLink}>`]
   ]
   return [
-    `# ${idea.title}`,
+    `# ${writePlainLine(idea.title)}`,
     ...sections.flatMap(([heading, body]) =>
       body === null ? [] : [`## ${heading}\n\n${body}`]
     )
@@ -57,4 +59,15 @@ export function writeHandOffBrief(idea: GraduatingIdea): string {
 
 function listItems(items: string[]): string | null {
   return items.length === 0 ? null : items.map((item) => `- ${item}`).join('\n')
+}
+
+function writeAssumption({
+  text,
+  state,
+  note
+}: GraduatingIdea['assumptions'][number]): string {
+  const item = `${writePlainLine(text)} (${ASSUMPTION_STATE_LABELS[state]})`
+  if (note === null) return item
+  const noteUnderItem = nestMarkdownBody(note, 3).replaceAll(/^(?=.)/gm, '  ')
+  return `${item}\n\n${noteUnderItem}`
 }
