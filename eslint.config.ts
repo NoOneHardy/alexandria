@@ -39,7 +39,7 @@ const NO_DATABASE_ACCESS =
 const COMMON_STAYS_PORTABLE =
   'common may import only Zod (and its own files via ./) so contracts stay portable.'
 const RENDERING_BELONGS_IN_E2E =
-  'Frontend unit tests cover class logic only. Test rendering in the Playwright e2e suite.'
+  'Frontend unit tests cover class logic only: test a component on its componentInstance and its rendering in the Playwright e2e suite.'
 
 const STATE_HOW_TEXT_MATCHES =
   'Match the text exactly with `exact: true`; pass `exact: false` only for huge text.'
@@ -488,11 +488,6 @@ export default defineConfig(
         {
           selector:
             'MemberExpression[property.name=/^(nativeElement|debugElement)$/]',
-          message: RENDERING_BELONGS_IN_E2E
-        },
-        {
-          selector:
-            "CallExpression[callee.object.name='TestBed'][callee.property.name='createComponent']",
           message: RENDERING_BELONGS_IN_E2E
         }
       ]
