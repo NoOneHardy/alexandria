@@ -25,12 +25,12 @@ import type {SetQuestionBlocking} from '@alexandria/common/set-question-blocking
 import type {Actor} from '../../shared/models/actor.ts'
 
 export interface Ideas {
-  /** @throws UnknownProblemIdsError, TitleTakenError */
+  /** @throws UnknownProblemIdsError, IdeaTitleTakenError */
   capture(actor: Actor, input: CaptureIdea): Idea
   list(query?: ListIdeasQuery): Idea[]
   /** @throws IdeaNotFoundError */
   get(ideaId: string): Idea
-  /** @throws IdeaNotFoundError, IdeaVersionConflictError, TitleTakenError */
+  /** @throws IdeaNotFoundError, IdeaVersionConflictError, IdeaTitleTakenError */
   rename(actor: Actor, change: RenameIdea): Idea
   /** @throws IdeaNotFoundError, IdeaVersionConflictError */
   rewriteCoreStatement(actor: Actor, change: RewriteCoreStatement): Idea

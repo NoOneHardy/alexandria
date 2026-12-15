@@ -4,7 +4,7 @@ import {
   provideHttpClientTesting
 } from '@angular/common/http/testing'
 import {TestBed} from '@angular/core/testing'
-import {TITLE_TAKEN_TYPE} from '@alexandria/common/title-taken-type'
+import {IDEA_TITLE_TAKEN_TYPE} from '@alexandria/common/idea-title-taken-type'
 import {beforeEach, describe, expect, it} from 'vitest'
 import {flushResponse} from '../../shared/testing/flush-response'
 import {IdeasService} from './ideas.service'
@@ -48,8 +48,8 @@ const SAVED_IDEA = {
   ]
 }
 
-const TITLE_TAKEN_PROBLEM = {
-  type: TITLE_TAKEN_TYPE,
+const IDEA_TITLE_TAKEN = {
+  type: IDEA_TITLE_TAKEN_TYPE,
   title: 'Title taken',
   status: 409,
   detail: `The Idea idea-1 already has the Title "${KETTLE_TITLE}"; choose another`,
@@ -576,7 +576,7 @@ describe('IdeasService', () => {
     })
     flushResponse(
       TestBed.inject(HttpTestingController).expectOne('/api/ideas'),
-      TITLE_TAKEN_PROBLEM,
+      IDEA_TITLE_TAKEN,
       409
     )
 
@@ -611,7 +611,7 @@ describe('IdeasService', () => {
       TestBed.inject(HttpTestingController).expectOne(
         '/api/ideas/idea-2/title'
       ),
-      TITLE_TAKEN_PROBLEM,
+      IDEA_TITLE_TAKEN,
       409
     )
 

@@ -21,7 +21,7 @@ import type {SetFirstStepBody} from '@alexandria/common/set-first-step-body-sche
 import type {SetIdeaTypeBody} from '@alexandria/common/set-idea-type-body-schema'
 import type {SetScaleBody} from '@alexandria/common/set-scale-body-schema'
 import type {SetQuestionBlockingBody} from '@alexandria/common/set-question-blocking-body-schema'
-import {titleTakenSchema} from '@alexandria/common/title-taken-schema'
+import {ideaTitleTakenSchema} from '@alexandria/common/idea-title-taken-schema'
 import type {VersionBody} from '@alexandria/common/version-body-schema'
 import {firstValueFrom} from 'rxjs'
 import type {WriteOutcome} from '../../shared/models/write-outcome'
@@ -318,7 +318,7 @@ export class IdeasService {
 }
 
 function toTitleTakenOutcome(error: unknown): TitleTakenOutcome {
-  const taken = titleTakenSchema.safeParse(
+  const taken = ideaTitleTakenSchema.safeParse(
     error instanceof HttpErrorResponse ? error.error : null
   )
   if (!taken.success) throw error

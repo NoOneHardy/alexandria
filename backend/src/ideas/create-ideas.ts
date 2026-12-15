@@ -27,7 +27,7 @@ import {IdeaShelvedError} from './errors/idea-shelved.error.ts'
 import {QuestionNotFoundError} from './errors/question-not-found.error.ts'
 import {StageSkippedError} from './errors/stage-skipped.error.ts'
 import {StageRequirementsMissingError} from './errors/stage-requirements-missing.error.ts'
-import {TitleTakenError} from './errors/title-taken.error.ts'
+import {IdeaTitleTakenError} from './errors/idea-title-taken.error.ts'
 import {UnknownProblemIdsError} from './errors/unknown-problem-ids.error.ts'
 import {listMissingRequirements} from './list-missing-requirements.ts'
 import {writeHandOffBrief} from './write-hand-off-brief.ts'
@@ -292,7 +292,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         )
       )
       .get()
-    if (holder !== undefined) throw new TitleTakenError(title, holder.id)
+    if (holder !== undefined) throw new IdeaTitleTakenError(title, holder.id)
   }
 
   function matchesLink(ideaId: string, problemId: string) {
