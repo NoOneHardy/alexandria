@@ -77,7 +77,9 @@ export function createProblems(db: Database): Problems {
       }
       db.transaction(() => {
         refuseTakenTitle(problem.title, problem.id)
-        db.insert(problemsTable).values(problem).run()
+        db.insert(problemsTable)
+          .values({...problem, createdAt: new Date()})
+          .run()
       })
       return problem
     },
