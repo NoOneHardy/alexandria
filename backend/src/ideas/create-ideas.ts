@@ -396,9 +396,14 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         const linkedProblems = findCapturedProblems(input.problemIds)
         db.insert(ideasTable).values(row).run()
         if (linkedProblems.length > 0) {
+          const linkedAt = new Date()
           db.insert(ideaProblemsTable)
             .values(
-              linkedProblems.map(({id}) => ({ideaId: row.id, problemId: id}))
+              linkedProblems.map(({id}) => ({
+                ideaId: row.id,
+                problemId: id,
+                linkedAt
+              }))
             )
             .run()
         }
@@ -499,7 +504,9 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
             .where(matchesLink(ideaId, problemId))
             .get() !== undefined
         if (alreadyLinked) return []
-        db.insert(ideaProblemsTable).values({ideaId, problemId}).run()
+        db.insert(ideaProblemsTable)
+          .values({ideaId, problemId, linkedAt: new Date()})
+          .run()
         return [
           {kind: contributionKindSchema.enum['problem-linked'], body: statement}
         ]

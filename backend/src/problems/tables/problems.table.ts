@@ -7,7 +7,8 @@ export const problems = sqliteTable(
     id: text('id').primaryKey(),
     title: text('title').notNull(),
     statement: text('statement').notNull(),
-    version: integer('version').notNull()
+    version: integer('version').notNull(),
+    createdAt: integer('created_at', {mode: 'timestamp_ms'})
   },
   (table) => [
     uniqueIndex('problems_title_unique').on(sql`lower(${table.title})`)

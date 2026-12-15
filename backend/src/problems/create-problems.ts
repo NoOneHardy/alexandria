@@ -14,11 +14,18 @@ import {problems as problemsTable} from './tables/problems.table.ts'
 
 const alphabetically = asc(sql`${problemsTable.title} collate nocase`)
 
+const problemColumns = {
+  id: problemsTable.id,
+  title: problemsTable.title,
+  statement: problemsTable.statement,
+  version: problemsTable.version
+}
+
 export function createProblems(db: Database): Problems {
   function getMany(problemIds: string[]): Problem[] {
     if (problemIds.length === 0) return []
     const foundProblems = db
-      .select()
+      .select(problemColumns)
       .from(problemsTable)
       .where(inArray(problemsTable.id, problemIds))
       .orderBy(alphabetically)
@@ -46,7 +53,7 @@ export function createProblems(db: Database): Problems {
       .where(
         and(eq(problemsTable.id, problemId), eq(problemsTable.version, version))
       )
-      .returning()
+      .returning(problemColumns)
       .all()
     if (updated !== undefined) return updated
     get(problemId)
@@ -70,13 +77,15 @@ export function createProblems(db: Database): Problems {
       }
       db.transaction(() => {
         refuseTakenTitle(problem.title, problem.id)
-        db.insert(problemsTable).values(problem).run()
+        db.insert(problemsTable)
+          .values({...problem, createdAt: new Date()})
+          .run()
       })
       return problem
     },
     list({search}) {
       return db
-        .select()
+        .select(problemColumns)
         .from(problemsTable)
         .orderBy(alphabetically)
         .all()

@@ -57,7 +57,9 @@ function insertProblemsLinkedToIdeas(): void {
 function readLinks(): unknown[] {
   const client = new BetterSqlite3(databasePath, {readonly: true})
   try {
-    return client.prepare('SELECT * FROM idea_problems ORDER BY rowid').all()
+    return client
+      .prepare('SELECT idea_id, problem_id FROM idea_problems ORDER BY rowid')
+      .all()
   } finally {
     client.close()
   }
