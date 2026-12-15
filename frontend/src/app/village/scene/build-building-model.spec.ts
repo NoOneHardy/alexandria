@@ -1,12 +1,11 @@
-import {TestBed} from '@angular/core/testing'
 import {
   type BuildingForm,
   buildingFormSchema
 } from '@alexandria/common/building-form-schema'
 import {Box3, Vector3} from 'three'
-import {beforeEach, describe, expect, it} from 'vitest'
+import {describe, expect, it} from 'vitest'
 import type {BuildingModel} from '../models/building-model'
-import {BuildingModelService} from './building-model.service'
+import {buildBuildingModel} from './build-building-model'
 
 function measureModel(model: BuildingModel): Box3 {
   const bounds = new Box3()
@@ -22,17 +21,11 @@ function measureVolume(model: BuildingModel): number {
   return x * y * z
 }
 
-describe('BuildingModelService', () => {
-  let models: BuildingModelService
-
-  beforeEach(() => {
-    models = TestBed.inject(BuildingModelService)
-  })
-
+describe('buildBuildingModel', () => {
   it.each(buildingFormSchema.options)(
     'builds a %s with a body to tint and finished neutral parts',
     (form) => {
-      const model = models.buildModel(form)
+      const model = buildBuildingModel(form)
 
       expect(model.get('body')?.getAttribute('position').count).toBeGreaterThan(
         0
@@ -44,7 +37,7 @@ describe('BuildingModelService', () => {
   it.each(buildingFormSchema.options)(
     'stands a %s on the ground within its plot',
     (form) => {
-      const bounds = measureModel(models.buildModel(form))
+      const bounds = measureModel(buildBuildingModel(form))
 
       expect(bounds.min.y).toBeCloseTo(0)
       expect(bounds.min.x).toBeGreaterThanOrEqual(-1.5)
@@ -56,7 +49,7 @@ describe('BuildingModelService', () => {
 
   it('serves every form a model of its own', () => {
     const shapes = buildingFormSchema.options.map((form) => {
-      const model = models.buildModel(form)
+      const model = buildBuildingModel(form)
       const size = measureModel(model).getSize(new Vector3())
       const vertices = [...model.values()].reduce(
         (sum, geometry) => sum + geometry.getAttribute('position').count,
@@ -75,7 +68,7 @@ describe('BuildingModelService', () => {
     ['hut', 'house', 'mansion'],
     ['supermarket', 'skyscraper', 'tower-complex']
   ])('builds each stage grander than the one before: %s, %s, %s', (...line) => {
-    const volumes = line.map((form) => measureVolume(models.buildModel(form)))
+    const volumes = line.map((form) => measureVolume(buildBuildingModel(form)))
 
     expect(volumes).toEqual([...volumes].sort((a, b) => a - b))
     expect(new Set(volumes).size).toBe(volumes.length)
@@ -83,7 +76,7 @@ describe('BuildingModelService', () => {
 
   it('builds the tall forms taller as they grow', () => {
     const heights = (['skyscraper', 'tower-complex'] as const).map(
-      (form) => measureModel(models.buildModel(form)).max.y
+      (form) => measureModel(buildBuildingModel(form)).max.y
     )
 
     expect(heights[1]).toBeGreaterThan(heights[0] ?? Infinity)

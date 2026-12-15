@@ -33,7 +33,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {ThemeService} from '../../../shared/services/theme.service'
 import type {MaterialSlot} from '../../models/material-slot'
 import {MATERIAL_SLOTS} from '../../models/material-slots'
-import {BuildingModelService} from '../../services/building-model.service'
+import {buildBuildingModel} from '../../scene/build-building-model'
 
 const GROUND_MARGIN = 4
 
@@ -47,7 +47,6 @@ const GROUND_MARGIN = 4
 export class VillageSceneComponent {
   readonly plan = input.required<VillagePlan>()
   private readonly theme = inject(ThemeService)
-  private readonly buildingModels = inject(BuildingModelService)
   private readonly canvas =
     viewChild.required<ElementRef<HTMLCanvasElement>>('canvas')
   private readonly colourProbe =
@@ -144,7 +143,7 @@ export class VillageSceneComponent {
         (building) => building.form === form
       )
       if (buildings.length === 0) continue
-      for (const [slot, geometry] of this.buildingModels.buildModel(form)) {
+      for (const [slot, geometry] of buildBuildingModel(form)) {
         geometry.computeBoundingBox()
         tallest = Math.max(tallest, geometry.boundingBox?.max.y ?? 0)
         const mesh = this.placeInstances(slot, geometry, buildings)
