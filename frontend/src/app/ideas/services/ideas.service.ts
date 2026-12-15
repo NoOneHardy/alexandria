@@ -38,12 +38,13 @@ export class IdeasService {
   private readonly titleTaken = inject(TitleTakenService)
   private readonly writableIdeas = signal<Idea[]>([])
   readonly ideas = this.writableIdeas.asReadonly()
+  private latestLoad = 0
+  private newestLoading: Promise<void> = Promise.resolve()
 
-  async load(): Promise<void> {
-    const ideas = ideaSchema
-      .array()
-      .parse(await firstValueFrom(this.http.get('/api/ideas')))
-    this.writableIdeas.set(ideas)
+  load(): Promise<void> {
+    const loading = this.loadIdeas(++this.latestLoad)
+    this.newestLoading = loading
+    return loading
   }
 
   async capture(
@@ -54,10 +55,31 @@ export class IdeasService {
         await firstValueFrom(this.http.post('/api/ideas', input))
       )
       this.writableIdeas.update((ideas) => [...ideas, idea])
+      // A failed reload reaches the list through the load it replaced.
+      this.load().catch(() => undefined)
       return {status: 'captured'}
     } catch (error) {
       return this.titleTaken.toOutcome(error, readIdeaTitleHolder)
     }
+  }
+
+  // Loads can answer out of order, so only the newest one sets the list, and
+  // an older one settles the way the newest one does.
+  private async loadIdeas(load: number): Promise<void> {
+    try {
+      const ideas = ideaSchema
+        .array()
+        .parse(await firstValueFrom(this.http.get('/api/ideas')))
+      if (load === this.latestLoad) {
+        this.writableIdeas.set(ideas)
+        return
+      }
+    } catch (error) {
+      if (load === this.latestLoad) {
+        throw error
+      }
+    }
+    return this.newestLoading
   }
 
   async get(ideaId: string): Promise<Idea> {

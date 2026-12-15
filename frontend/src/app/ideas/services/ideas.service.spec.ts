@@ -154,6 +154,56 @@ describe('IdeasService', () => {
     expect(ideas.ideas().map((idea) => idea.id)).toEqual(['idea-1', 'idea-2'])
   })
 
+  it('keeps a captured Idea when an older load answers after it', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const http = TestBed.inject(HttpTestingController)
+    const loading = ideas.load()
+    const olderLoad = http.expectOne('/api/ideas')
+    const capturing = ideas.capture({
+      title: 'Rain',
+      coreStatement: 'A stray thought about rain',
+      ideaType: 'other',
+      problemIds: [],
+      questions: [],
+      assumptions: []
+    })
+    const captured = {...SAVED_IDEA, id: 'idea-2', stage: null}
+    flushResponse(http.expectOne({method: 'POST', url: '/api/ideas'}), captured)
+    await capturing
+    for (const newerLoad of http.match('/api/ideas')) {
+      flushResponse(newerLoad, [SAVED_IDEA, captured])
+    }
+    flushResponse(olderLoad, [SAVED_IDEA])
+    await loading
+
+    expect(ideas.ideas().map((idea) => idea.id)).toEqual(['idea-1', 'idea-2'])
+  })
+
+  it('fails an older load when the newer load after a capture fails', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const http = TestBed.inject(HttpTestingController)
+    const loading = ideas.load()
+    const olderLoad = http.expectOne('/api/ideas')
+    const capturing = ideas.capture({
+      title: 'Rain',
+      coreStatement: 'A stray thought about rain',
+      ideaType: 'other',
+      problemIds: [],
+      questions: [],
+      assumptions: []
+    })
+    flushResponse(http.expectOne({method: 'POST', url: '/api/ideas'}), {
+      ...SAVED_IDEA,
+      id: 'idea-2',
+      stage: null
+    })
+    await capturing
+    flushResponse(http.expectOne('/api/ideas'), null, 500)
+    flushResponse(olderLoad, [SAVED_IDEA])
+
+    await expect(loading).rejects.toThrow()
+  })
+
   it('reads one Idea', async () => {
     const ideas = TestBed.inject(IdeasService)
     const reading = ideas.get('idea-1')
