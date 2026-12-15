@@ -52,5 +52,6 @@ Adding a part of an Idea, like Questions or Assumptions, or an action on one, li
 - **Commits**: always commit with the `commit` skill.
 - **Merging pull requests**: always use a merge commit (no squash or rebase). The commit subject is the PR title followed by the PR number in parentheses, with an empty body:
   `gh pr merge <n> --merge --subject "<PR title> (#<n>)" --body ""`
-  After a force-push the merge stays blocked until the required checks finish on the new head commit. Wait for them; do not use `--admin`.
+  The merge also needs the branch to be up to date with `develop`. Before waiting on CI, run `gh pr view <n> --json mergeStateStatus`; if it reports `BEHIND`, run `gh pr update-branch <n> --rebase` first, so a single CI run covers the merge.
+  After a force-push or a branch update the merge stays blocked until the required checks finish on the new head commit. Wait for them; do not use `--admin`.
 - **After every merge**, whether you merged the pull request or notice the user did: close the linked issues if the merge did not close them (a `Refs #<n>` reference does not), then `git checkout develop && git pull --prune` so the working copy is ready for the next change. Delete the merged local branch with `git branch -d`, and stop any Compose stack you started for the work (`docker compose down`, without `--volumes`).
