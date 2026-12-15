@@ -55,7 +55,8 @@ export class IdeasService {
         await firstValueFrom(this.http.post('/api/ideas', input))
       )
       this.writableIdeas.update((ideas) => [...ideas, idea])
-      // A failed reload reaches the list through the load it replaced.
+      // Whoever awaits a load this reload replaced sees its failure, so it is
+      // dropped here.
       this.load().catch(() => undefined)
       return {status: 'captured'}
     } catch (error) {
