@@ -3,11 +3,15 @@ import type {Idea} from '@alexandria/common/idea-schema'
 import type {VillagePlan} from '@alexandria/common/village-plan-schema'
 import type {VillagePosition} from '@alexandria/common/village-position-schema'
 import {BRICKYARD_COLUMNS} from './brickyard-columns.ts'
+import {chooseBuildingForm} from './choose-building-form.ts'
 import {PLOT_SPACING} from './plot-spacing.ts'
 import type {VillagePlot} from './tables/village-plots.table.ts'
 
 export function planVillage(
-  collection: Pick<Idea, 'id'>[],
+  collection: Pick<
+    Idea,
+    'id' | 'ideaType' | 'stage' | 'shelvedFrom' | 'scale'
+  >[],
   existingPlots: VillagePlot[]
 ): {plan: VillagePlan; newcomerPlots: VillagePlot[]} {
   const slotsByIdea = new Map(
@@ -16,7 +20,8 @@ export function planVillage(
   const takenSlots = new Set(slotsByIdea.values())
   const newcomerPlots: VillagePlot[] = []
   let freeSlot = 0
-  const buildings = collection.map(({id}): Building => {
+  const buildings = collection.map((idea): Building => {
+    const {id} = idea
     let slot = slotsByIdea.get(id)
     if (slot === undefined) {
       while (takenSlots.has(freeSlot)) freeSlot += 1
@@ -26,7 +31,8 @@ export function planVillage(
     }
     return {
       ideaId: id,
-      form: 'brick',
+      form: chooseBuildingForm(idea),
+      colourKey: idea.ideaType,
       position: placeInBrickyard(slot),
       homeProblemId: null
     }
