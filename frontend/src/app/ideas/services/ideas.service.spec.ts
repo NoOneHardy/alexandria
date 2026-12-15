@@ -170,9 +170,7 @@ describe('IdeasService', () => {
     const captured = {...SAVED_IDEA, id: 'idea-2', stage: null}
     flushResponse(http.expectOne({method: 'POST', url: '/api/ideas'}), captured)
     await capturing
-    for (const newerLoad of http.match('/api/ideas')) {
-      flushResponse(newerLoad, [SAVED_IDEA, captured])
-    }
+    flushResponse(http.expectOne('/api/ideas'), [SAVED_IDEA, captured])
     flushResponse(olderLoad, [SAVED_IDEA])
     await loading
 
