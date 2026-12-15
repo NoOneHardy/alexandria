@@ -1,8 +1,7 @@
 import type {BuildingPart} from '../models/building-part'
 import {buildBlock} from './build-block'
-import {turnParts} from './turn-parts'
+import {placeParts} from './place-parts'
 
-// A framed window with a sill on the wall that faces `angle`.
 export function buildWindow(
   angle: number,
   width: number,
@@ -11,7 +10,7 @@ export function buildWindow(
   y: number,
   z: number
 ): BuildingPart[] {
-  return turnParts(
+  return placeParts(
     [
       ['trim', buildBlock(width + 0.08, height + 0.08, 0.04, 0, -0.04, 0.02)],
       ['glass', buildBlock(width, height, 0.06, 0, 0, 0.03)],

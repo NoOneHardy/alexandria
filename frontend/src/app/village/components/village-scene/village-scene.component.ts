@@ -10,7 +10,7 @@ import {
 } from '@angular/core'
 import type {Building} from '@alexandria/common/building-schema'
 import {buildingFormSchema} from '@alexandria/common/building-form-schema'
-import {ideaTypeSchema} from '@alexandria/common/idea-type-schema'
+import type {IdeaType} from '@alexandria/common/idea-type-schema'
 import type {VillagePlan} from '@alexandria/common/village-plan-schema'
 import {
   Box3,
@@ -224,15 +224,16 @@ export class VillageSceneComponent {
   }
 
   private tintBuildings(): void {
-    const palette = new Map(
-      ideaTypeSchema.options.map((ideaType) => [
-        ideaType,
-        this.readColour(`--alx-idea-${ideaType}`)
-      ])
-    )
+    const palette: Record<IdeaType, Color> = {
+      software: this.readColour('--alx-idea-software'),
+      'physical-product': this.readColour('--alx-idea-physical-product'),
+      business: this.readColour('--alx-idea-business'),
+      'creative-work': this.readColour('--alx-idea-creative-work'),
+      other: this.readColour('--alx-idea-other')
+    }
     for (const {mesh, buildings} of this.tintedMeshes) {
       buildings.forEach(({colourKey}, index) => {
-        mesh.setColorAt(index, palette.get(colourKey) ?? new Color())
+        mesh.setColorAt(index, palette[colourKey])
       })
       if (mesh.instanceColor !== null) mesh.instanceColor.needsUpdate = true
     }

@@ -2,7 +2,7 @@ import {CylinderGeometry, DodecahedronGeometry} from 'three'
 import type {BuildingPart} from '../models/building-part'
 import {buildBlock} from './build-block'
 import {buildTree} from './build-tree'
-import {turnParts} from './turn-parts'
+import {placeParts} from './place-parts'
 
 export function buildScenery(): BuildingPart[] {
   return [
@@ -13,7 +13,7 @@ export function buildScenery(): BuildingPart[] {
     ...buildTree(-0.45, -0.35, 1.5, 'body'),
     ...buildTree(0.5, -0.1, 1.15, 'body'),
     ...buildTree(-0.1, 0.6, 0.9, 'body'),
-    ...turnParts(
+    ...placeParts(
       [
         ['wood', buildBlock(0.6, 0.05, 0.2, 0, 0.22, 0)],
         ['wood', buildBlock(0.6, 0.18, 0.04, 0, 0.27, -0.1)],

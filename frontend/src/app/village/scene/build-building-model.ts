@@ -26,12 +26,9 @@ const BUILDERS: Record<BuildingForm, () => BuildingPart[]> = {
   scenery: buildScenery
 }
 
-/**
- * Builds a form from three.js primitives and merges its parts into one
- * geometry per material, so the scene draws each form in a few instanced
- * meshes however detailed it is. A form faces +z and stands on y = 0 within
- * a 3 × 3 plot.
- */
+// Merges a form's parts into one geometry per material, so the scene draws
+// each form in a few instanced meshes however detailed it is. A form faces +z
+// and stands on y = 0 within a 3 × 3 plot.
 export function buildBuildingModel(form: BuildingForm): BuildingModel {
   const geometriesBySlot = new Map<MaterialSlot, BufferGeometry[]>()
   for (const [slot, geometry] of BUILDERS[form]()) {

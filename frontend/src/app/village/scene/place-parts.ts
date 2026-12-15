@@ -1,6 +1,6 @@
 import type {BuildingPart} from '../models/building-part'
 
-export function turnParts(
+export function placeParts(
   parts: BuildingPart[],
   angle: number,
   x: number,

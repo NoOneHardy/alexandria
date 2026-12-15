@@ -1,6 +1,6 @@
 import type {BuildingPart} from '../models/building-part'
 import {buildBlock} from './build-block'
-import {turnParts} from './turn-parts'
+import {placeParts} from './place-parts'
 
 export function buildDoor(
   angle: number,
@@ -10,7 +10,7 @@ export function buildDoor(
   y: number,
   z: number
 ): BuildingPart[] {
-  return turnParts(
+  return placeParts(
     [
       ['trim', buildBlock(width + 0.1, height + 0.05, 0.04, 0, 0, 0.02)],
       ['wood', buildBlock(width, height, 0.07, 0, 0, 0.035)],

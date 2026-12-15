@@ -1,7 +1,6 @@
 import type {BuildingPart} from '../models/building-part'
 import {buildBlock} from './build-block'
 
-// Ribbon windows around a tower, as glass bands a little proud of its walls.
 export function buildGlassBands(
   width: number,
   depth: number,
