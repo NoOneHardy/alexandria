@@ -1,11 +1,11 @@
 import {listProblemsOutputSchema} from '@alexandria/common/list-problems-output-schema'
 import {describe, expect, it} from 'vitest'
-import {connectAgentOverMcpBefore} from '../../mcp/testing/connect-agent-over-mcp-before.ts'
+import {connectAgentOverMcpInHooks} from '../../mcp/testing/connect-agent-over-mcp-in-hooks.ts'
 import {createProblemOverMcp} from '../testing/create-problem-over-mcp.ts'
 import {KETTLE_PROBLEM} from '../testing/kettle-problem.ts'
 import {SECOND_PROBLEM} from '../testing/second-problem.ts'
 
-const agent = connectAgentOverMcpBefore('each')
+const agent = connectAgentOverMcpInHooks('per-test')
 
 describe('list_problems', () => {
   it('lists every Problem alphabetically by Title', async () => {

@@ -2,14 +2,14 @@ import {FIRST_STEP_MAX_LENGTH} from '@alexandria/common/first-step-max-length'
 import {ideaSchema} from '@alexandria/common/idea-schema'
 import {whoamiOutputSchema} from '@alexandria/common/whoami-output-schema'
 import {describe, expect, it} from 'vitest'
-import {connectAgentOverMcpBefore} from '../../mcp/testing/connect-agent-over-mcp-before.ts'
+import {connectAgentOverMcpInHooks} from '../../mcp/testing/connect-agent-over-mcp-in-hooks.ts'
 import {buildContribution} from '../testing/build-contribution.ts'
 import {saveIdeaOverMcp} from '../testing/save-idea-over-mcp.ts'
 import {KETTLE_FIRST_STEP} from '../testing/kettle-first-step.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
 import {REWRITTEN_KETTLE_FIRST_STEP} from '../testing/rewritten-kettle-first-step.ts'
 
-const agent = connectAgentOverMcpBefore('all')
+const agent = connectAgentOverMcpInHooks('per-file')
 
 describe('set_first_step', () => {
   it('sets the First Step and attributes it to the Account and the Agent', async () => {

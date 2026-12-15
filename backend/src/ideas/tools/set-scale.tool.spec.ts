@@ -1,12 +1,12 @@
 import {ideaSchema} from '@alexandria/common/idea-schema'
 import {whoamiOutputSchema} from '@alexandria/common/whoami-output-schema'
 import {describe, expect, it} from 'vitest'
-import {connectAgentOverMcpBefore} from '../../mcp/testing/connect-agent-over-mcp-before.ts'
+import {connectAgentOverMcpInHooks} from '../../mcp/testing/connect-agent-over-mcp-in-hooks.ts'
 import {buildContribution} from '../testing/build-contribution.ts'
 import {saveIdeaOverMcp} from '../testing/save-idea-over-mcp.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
 
-const agent = connectAgentOverMcpBefore('all')
+const agent = connectAgentOverMcpInHooks('per-file')
 
 describe('set_scale', () => {
   it('sets the Scale and attributes it to the Account and the Agent', async () => {

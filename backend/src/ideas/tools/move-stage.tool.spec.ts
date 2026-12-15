@@ -1,13 +1,13 @@
 import {ideaSchema} from '@alexandria/common/idea-schema'
 import {whoamiOutputSchema} from '@alexandria/common/whoami-output-schema'
 import {describe, expect, it} from 'vitest'
-import {connectAgentOverMcpBefore} from '../../mcp/testing/connect-agent-over-mcp-before.ts'
+import {connectAgentOverMcpInHooks} from '../../mcp/testing/connect-agent-over-mcp-in-hooks.ts'
 import {buildContribution} from '../testing/build-contribution.ts'
 import {saveIdeaAndProblemOverMcp} from '../testing/save-idea-and-problem-over-mcp.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
 import {KETTLE_PROBLEM} from '../../problems/testing/kettle-problem.ts'
 
-const agent = connectAgentOverMcpBefore('all')
+const agent = connectAgentOverMcpInHooks('per-file')
 
 describe('move_stage', () => {
   it('moves the Idea to Explored and attributes the move to the Account and the Agent', async () => {

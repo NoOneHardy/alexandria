@@ -1,14 +1,14 @@
 import {ideaSchema} from '@alexandria/common/idea-schema'
 import {listIdeasOutputSchema} from '@alexandria/common/list-ideas-output-schema'
 import {describe, expect, it} from 'vitest'
-import {connectAgentOverMcpBefore} from '../../mcp/testing/connect-agent-over-mcp-before.ts'
+import {connectAgentOverMcpInHooks} from '../../mcp/testing/connect-agent-over-mcp-in-hooks.ts'
 import {createProblemOverMcp} from '../../problems/testing/create-problem-over-mcp.ts'
 import {KETTLE_PROBLEM} from '../../problems/testing/kettle-problem.ts'
 import {saveIdeaOfTypeOverMcp} from '../testing/save-idea-of-type-over-mcp.ts'
 import {saveIdeaOverMcp} from '../testing/save-idea-over-mcp.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
 
-const agent = connectAgentOverMcpBefore('each')
+const agent = connectAgentOverMcpInHooks('per-test')
 
 describe('list_ideas', () => {
   it('lists every Idea', async () => {

@@ -1,11 +1,11 @@
 import {ideaSchema} from '@alexandria/common/idea-schema'
 import {describe, expect, it} from 'vitest'
-import {connectAgentOverMcpBefore} from '../../mcp/testing/connect-agent-over-mcp-before.ts'
+import {connectAgentOverMcpInHooks} from '../../mcp/testing/connect-agent-over-mcp-in-hooks.ts'
 import {saveIdeaAndProblemOverMcp} from '../testing/save-idea-and-problem-over-mcp.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
 import {KETTLE_PROBLEM} from '../../problems/testing/kettle-problem.ts'
 
-const agent = connectAgentOverMcpBefore('all')
+const agent = connectAgentOverMcpInHooks('per-file')
 
 describe('unlink_problem', () => {
   it('unlinks the Problem and records the change', async () => {

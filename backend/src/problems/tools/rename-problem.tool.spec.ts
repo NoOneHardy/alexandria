@@ -1,13 +1,13 @@
 import {problemSchema} from '@alexandria/common/problem-schema'
 import {describe, expect, it} from 'vitest'
-import {connectAgentOverMcpBefore} from '../../mcp/testing/connect-agent-over-mcp-before.ts'
+import {connectAgentOverMcpInHooks} from '../../mcp/testing/connect-agent-over-mcp-in-hooks.ts'
 import {createProblemOverMcp} from '../testing/create-problem-over-mcp.ts'
 import {KETTLE_PROBLEM} from '../testing/kettle-problem.ts'
 import {KETTLE_PROBLEM_TITLE} from '../testing/kettle-problem-title.ts'
 import {SECOND_PROBLEM} from '../testing/second-problem.ts'
 import {uniqueProblemTitle} from '../testing/unique-problem-title.ts'
 
-const agent = connectAgentOverMcpBefore('all')
+const agent = connectAgentOverMcpInHooks('per-file')
 
 describe('rename_problem', () => {
   it('renames the Problem and moves it to the next version', async () => {

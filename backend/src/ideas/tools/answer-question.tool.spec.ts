@@ -1,12 +1,12 @@
 import {ideaSchema} from '@alexandria/common/idea-schema'
 import {describe, expect, it} from 'vitest'
-import {connectAgentOverMcpBefore} from '../../mcp/testing/connect-agent-over-mcp-before.ts'
+import {connectAgentOverMcpInHooks} from '../../mcp/testing/connect-agent-over-mcp-in-hooks.ts'
 import {saveIdeaAskingOverMcp} from '../testing/save-idea-asking-over-mcp.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
 import {KETTLE_QUESTION} from '../testing/kettle-question.ts'
 import {KETTLE_ANSWER} from '../testing/kettle-answer.ts'
 
-const agent = connectAgentOverMcpBefore('all')
+const agent = connectAgentOverMcpInHooks('per-file')
 
 describe('answer_question', () => {
   it('answers the Question and attributes the answer to the Agent', async () => {

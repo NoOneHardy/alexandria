@@ -11,17 +11,16 @@ interface AgentOverMcp {
   readonly mcp: Client
 }
 
-/**
- * Connects an Agent to a fresh app in a hook, so the connection's cost stays out
- * of the tests. With 'all' the spec file shares one app: each test must make
- * its own Ideas and Problems and expect others in the database. With 'each'
- * every test gets an empty database.
- */
-export function connectAgentOverMcpBefore(scope: 'all' | 'each'): AgentOverMcp {
+// 'per-file' shares one app across the spec file: each test makes its own
+// Ideas and Problems and expects others in the database. 'per-test' gives
+// every test an empty database.
+export function connectAgentOverMcpInHooks(
+  scope: 'per-file' | 'per-test'
+): AgentOverMcp {
   let app: FastifyInstance | undefined
   let connection: AgentOverMcp | undefined
   const [before, after] =
-    scope === 'all' ? [beforeAll, afterAll] : [beforeEach, afterEach]
+    scope === 'per-file' ? [beforeAll, afterAll] : [beforeEach, afterEach]
 
   before(async () => {
     app = buildTestApp()

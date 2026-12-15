@@ -1,12 +1,12 @@
 import {ideaSchema} from '@alexandria/common/idea-schema'
 import {whoamiOutputSchema} from '@alexandria/common/whoami-output-schema'
 import {describe, expect, it} from 'vitest'
-import {connectAgentOverMcpBefore} from '../../mcp/testing/connect-agent-over-mcp-before.ts'
+import {connectAgentOverMcpInHooks} from '../../mcp/testing/connect-agent-over-mcp-in-hooks.ts'
 import {buildContribution} from '../testing/build-contribution.ts'
 import {KETTLE_REPOSITORY_LINK} from '../testing/kettle-repository-link.ts'
 import {saveReadyIdeaOverMcp} from '../testing/save-ready-idea-over-mcp.ts'
 
-const agent = connectAgentOverMcpBefore('all')
+const agent = connectAgentOverMcpInHooks('per-file')
 
 describe('graduate_idea', () => {
   it('graduates a Ready Idea, returns its Hand-off Brief and attributes it to the Account and the Agent', async () => {

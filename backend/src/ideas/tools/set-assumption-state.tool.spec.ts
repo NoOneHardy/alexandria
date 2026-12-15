@@ -1,12 +1,12 @@
 import {ideaSchema} from '@alexandria/common/idea-schema'
 import {describe, expect, it} from 'vitest'
-import {connectAgentOverMcpBefore} from '../../mcp/testing/connect-agent-over-mcp-before.ts'
+import {connectAgentOverMcpInHooks} from '../../mcp/testing/connect-agent-over-mcp-in-hooks.ts'
 import {saveIdeaAssumingOverMcp} from '../testing/save-idea-assuming-over-mcp.ts'
 import {KETTLE_ASSUMPTION} from '../testing/kettle-assumption.ts'
 import {KETTLE_REFUTING_NOTE} from '../testing/kettle-refuting-note.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
 
-const agent = connectAgentOverMcpBefore('all')
+const agent = connectAgentOverMcpInHooks('per-file')
 
 describe('set_assumption_state', () => {
   it('marks the Assumption Refuted with a note and attributes it to the Agent', async () => {

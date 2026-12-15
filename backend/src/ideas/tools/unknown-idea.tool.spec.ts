@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest'
-import {connectAgentOverMcpBefore} from '../../mcp/testing/connect-agent-over-mcp-before.ts'
+import {connectAgentOverMcpInHooks} from '../../mcp/testing/connect-agent-over-mcp-in-hooks.ts'
 import {KETTLE_ASSUMPTION} from '../testing/kettle-assumption.ts'
 import {KETTLE_FIRST_STEP} from '../testing/kettle-first-step.ts'
 import {KETTLE_NOTE} from '../testing/kettle-note.ts'
@@ -34,7 +34,7 @@ const ARGUMENTS_BESIDE_THE_IDEA: Record<string, Record<string, unknown>> = {
   set_assumption_state: {assumptionId: 'no-such-assumption', state: 'confirmed'}
 }
 
-const agent = connectAgentOverMcpBefore('all')
+const agent = connectAgentOverMcpInHooks('per-file')
 
 describe('every tool that takes an Idea', () => {
   it('has arguments here, so the test below covers it', async () => {

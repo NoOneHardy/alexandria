@@ -1,7 +1,7 @@
 import {ideaSchema} from '@alexandria/common/idea-schema'
 import {whoamiOutputSchema} from '@alexandria/common/whoami-output-schema'
 import {describe, expect, it} from 'vitest'
-import {connectAgentOverMcpBefore} from '../../mcp/testing/connect-agent-over-mcp-before.ts'
+import {connectAgentOverMcpInHooks} from '../../mcp/testing/connect-agent-over-mcp-in-hooks.ts'
 import {buildContribution} from '../testing/build-contribution.ts'
 import {saveIdeaOverMcp} from '../testing/save-idea-over-mcp.ts'
 import {uniqueTitle} from '../testing/unique-title.ts'
@@ -9,7 +9,7 @@ import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
 import {KETTLE_TITLE} from '../testing/kettle-title.ts'
 import {RENAMED_KETTLE_TITLE} from '../testing/renamed-kettle-title.ts'
 
-const agent = connectAgentOverMcpBefore('all')
+const agent = connectAgentOverMcpInHooks('per-file')
 
 describe('rename_idea', () => {
   it('renames the Idea and attributes it to the Account and the Agent', async () => {

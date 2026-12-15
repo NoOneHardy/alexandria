@@ -1,12 +1,12 @@
 import {ideaSchema} from '@alexandria/common/idea-schema'
 import {describe, expect, it} from 'vitest'
-import {connectAgentOverMcpBefore} from '../../mcp/testing/connect-agent-over-mcp-before.ts'
+import {connectAgentOverMcpInHooks} from '../../mcp/testing/connect-agent-over-mcp-in-hooks.ts'
 import {saveIdeaAssumingOverMcp} from '../testing/save-idea-assuming-over-mcp.ts'
 import {KETTLE_ASSUMPTION} from '../testing/kettle-assumption.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
 import {REWORDED_KETTLE_ASSUMPTION} from '../testing/reworded-kettle-assumption.ts'
 
-const agent = connectAgentOverMcpBefore('all')
+const agent = connectAgentOverMcpInHooks('per-file')
 
 describe('edit_assumption', () => {
   it("rewrites the Assumption's text and attributes it to the Agent", async () => {

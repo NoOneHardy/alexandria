@@ -1,7 +1,7 @@
 import {ideaSchema} from '@alexandria/common/idea-schema'
 import {whoamiOutputSchema} from '@alexandria/common/whoami-output-schema'
 import {describe, expect, it} from 'vitest'
-import {connectAgentOverMcpBefore} from '../../mcp/testing/connect-agent-over-mcp-before.ts'
+import {connectAgentOverMcpInHooks} from '../../mcp/testing/connect-agent-over-mcp-in-hooks.ts'
 import {buildContribution} from '../testing/build-contribution.ts'
 import {KETTLE_ASSUMPTION} from '../testing/kettle-assumption.ts'
 import {KETTLE_TITLE} from '../testing/kettle-title.ts'
@@ -14,7 +14,7 @@ import {uniqueTitle} from '../testing/unique-title.ts'
 
 const RAIN_STATEMENT = 'A stray thought about rain'
 
-const agent = connectAgentOverMcpBefore('all')
+const agent = connectAgentOverMcpInHooks('per-file')
 
 describe('save_idea', () => {
   it('saves a Lifecycle Idea as a Spark, with its Questions and Assumptions', async () => {
