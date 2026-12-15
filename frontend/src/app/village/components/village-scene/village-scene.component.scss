@@ -1,0 +1,20 @@
+:host {
+  display: block;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: min(70vh, 640px);
+  border-radius: var(--alx-shape-page);
+  background: var(--mat-sys-surface-container);
+  touch-action: none;
+}
+
+.brick-colour {
+  color: var(--alx-brick);
+}
+
+.ground-colour {
+  color: var(--mat-sys-surface-container-highest);
+}

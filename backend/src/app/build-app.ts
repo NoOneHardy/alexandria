@@ -3,6 +3,7 @@ import Fastify, {type FastifyInstance} from 'fastify'
 import {createAccounts, meRoutes} from '../accounts/index.ts'
 import {createIdeas, ideasRoutes} from '../ideas/index.ts'
 import {createProblems, problemsRoutes} from '../problems/index.ts'
+import {createVillage, villageRoutes} from '../village/index.ts'
 import {
   authRoutes,
   connectRoutes,
@@ -53,6 +54,7 @@ export function buildApp(
   const accounts = createAccounts(db)
   const problems = createProblems(db)
   const ideas = createIdeas(db, problems)
+  const village = createVillage(db, ideas)
   const auth = createAuth({
     db,
     accounts,
@@ -81,6 +83,7 @@ export function buildApp(
   void app.register(meRoutes, {accounts})
   void app.register(ideasRoutes, {ideas})
   void app.register(problemsRoutes, {problems, ideas})
+  void app.register(villageRoutes, {village})
   void app.register(oauthRoutes, {authorizationServer})
   void app.register(connectRoutes, {authorizationServer})
   void app.register(mcpRoutes, {authorizationServer, ideas, problems})

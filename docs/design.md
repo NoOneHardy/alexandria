@@ -25,6 +25,7 @@ Components use only `--mat-sys-*` and these `--alx-*` tokens:
 | `--alx-glow`, `--alx-focus-ring`            | the glow of a checked control, a focused entry       |
 | `--alx-ok`, `--alx-ok-container`            | Confirmed                                            |
 | `--alx-warn`, `--alx-warn-container`        | Refuted, conflicts and other warnings                |
+| `--alx-brick`                               | the Bricks in the Village                            |
 | `--alx-font-display`, `--alx-font-mono`     | see type roles                                       |
 | `--alx-shape-*`                             | see shapes                                           |
 | `--alx-target`, `--alx-page-width`          | sizes                                                |

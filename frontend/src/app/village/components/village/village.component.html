@@ -1,0 +1,16 @@
+<div>
+  <p class="alx-eyebrow">Every Idea as a Building</p>
+  <h1>Village</h1>
+</div>
+
+<p>
+  The Village is a picture of your Ideas. To read or change them, use the
+  <a routerLink="/">list of Ideas</a>.
+</p>
+
+@if (loadFailed()) {
+  <p role="alert" class="alx-error">The Village could not be loaded.</p>
+}
+@if (plan(); as plan) {
+  <alx-village-scene [plan]="plan" />
+}

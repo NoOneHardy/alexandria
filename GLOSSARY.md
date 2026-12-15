@@ -125,3 +125,7 @@ _Avoid_: District, quarter, cluster
 **Brickyard**:
 The edge of the Village where Ideas lie until they are linked to a Problem.
 _Avoid_: Inbox, backlog
+
+**Plot**:
+An Idea's lasting place in the Village, given the first time the Village is shown after the Idea arrives. A Building stays on its Plot, and a Plot freed by a deleted Idea goes only to a new arrival. Not the Construction Site that may stand on it.
+_Avoid_: Spot, lot, position

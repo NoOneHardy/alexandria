@@ -1,0 +1,155 @@
+import type {Idea} from '@alexandria/common/idea-schema'
+import type {VillagePosition} from '@alexandria/common/village-position-schema'
+import {
+  type VillagePlan,
+  villagePlanSchema
+} from '@alexandria/common/village-plan-schema'
+import type {FastifyInstance, LightMyRequestResponse} from 'fastify'
+import {afterEach, beforeEach, describe, expect, it} from 'vitest'
+import {buildTestApp} from '../../app/testing/build-test-app.ts'
+import {logInThroughFake} from '../../auth/testing/log-in-through-fake.ts'
+import {readSessionCookie} from '../../auth/testing/read-session-cookie.ts'
+import {captureIdeaOverHttp} from '../../ideas/testing/capture-idea-over-http.ts'
+import {deleteIdeaOverHttp} from '../../ideas/testing/delete-idea-over-http.ts'
+import {KETTLE_STATEMENT} from '../../ideas/testing/kettle-statement.ts'
+
+let app: FastifyInstance
+let cookies: Record<string, string>
+
+beforeEach(async () => {
+  app = buildTestApp({ALLOWED_GITHUB_IDS: '1'})
+  cookies = readSessionCookie(
+    await logInThroughFake(app, {id: '1', name: 'Ada Lovelace'})
+  )
+})
+
+afterEach(async () => {
+  await app.close()
+})
+
+function requestVillagePlan(
+  requestCookies: Record<string, string> = cookies
+): Promise<LightMyRequestResponse> {
+  return app.inject({
+    method: 'GET',
+    url: '/api/village',
+    cookies: requestCookies
+  })
+}
+
+async function readVillagePlan(): Promise<VillagePlan> {
+  return villagePlanSchema.parse((await requestVillagePlan()).json())
+}
+
+function captureIdea(): Promise<Idea> {
+  return captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
+}
+
+async function readPositions(): Promise<Map<string, VillagePosition>> {
+  const {buildings} = await readVillagePlan()
+  return new Map(buildings.map(({ideaId, position}) => [ideaId, position]))
+}
+
+describe('GET /api/village', () => {
+  it('plans an empty Village for an empty collection', async () => {
+    const response = await requestVillagePlan()
+
+    expect(response.statusCode).toBe(200)
+    expect(villagePlanSchema.parse(response.json())).toEqual({
+      neighbourhoods: [],
+      buildings: [],
+      scenery: [],
+      paths: []
+    })
+  })
+
+  it('lays every Idea as a Brick on a plot of its own in the Brickyard', async () => {
+    const kettle = await captureIdea()
+    const teapot = await captureIdeaOverHttp(
+      app,
+      cookies,
+      'A teapot that keeps tea warm',
+      undefined,
+      'other'
+    )
+
+    const plan = await readVillagePlan()
+
+    expect(plan.buildings).toEqual([
+      expect.objectContaining({
+        ideaId: kettle.id,
+        form: 'brick',
+        homeProblemId: null
+      }),
+      expect.objectContaining({
+        ideaId: teapot.id,
+        form: 'brick',
+        homeProblemId: null
+      })
+    ])
+    const [first, second] = plan.buildings
+    expect(first?.position).not.toEqual(second?.position)
+  })
+
+  it('keeps every Building on its plot while Ideas are added and deleted', async () => {
+    const kettle = await captureIdea()
+    const teapot = await captureIdea()
+    const beforeArrival = await readPositions()
+    const mug = await captureIdea()
+    const afterArrival = await readPositions()
+
+    await deleteIdeaOverHttp(app, cookies, kettle)
+    const afterDelete = await readPositions()
+
+    expect(afterArrival.get(kettle.id)).toEqual(beforeArrival.get(kettle.id))
+    expect(afterArrival.get(teapot.id)).toEqual(beforeArrival.get(teapot.id))
+    expect([...beforeArrival.values()]).not.toContainEqual(
+      afterArrival.get(mug.id)
+    )
+    expect(afterDelete).toEqual(
+      new Map([
+        [teapot.id, afterArrival.get(teapot.id)],
+        [mug.id, afterArrival.get(mug.id)]
+      ])
+    )
+  })
+
+  it('gives a freed plot to the next new arrival, not to an Idea that has a plot', async () => {
+    const kettle = await captureIdea()
+    const teapot = await captureIdea()
+    const mug = await captureIdea()
+    const before = await readPositions()
+    await deleteIdeaOverHttp(app, cookies, kettle)
+    const afterDelete = await readPositions()
+
+    const cup = await captureIdea()
+    const afterArrival = await readPositions()
+
+    expect(afterDelete.get(teapot.id)).toEqual(before.get(teapot.id))
+    expect(afterDelete.get(mug.id)).toEqual(before.get(mug.id))
+    expect(afterArrival.get(cup.id)).toEqual(before.get(kettle.id))
+    expect(afterArrival.get(mug.id)).toEqual(before.get(mug.id))
+  })
+
+  it('keeps the plots of Ideas that arrived together in the order they were captured', async () => {
+    const kettle = await captureIdea()
+    const teapot = await captureIdea()
+    const before = await readPositions()
+    await deleteIdeaOverHttp(app, cookies, kettle)
+    await deleteIdeaOverHttp(app, cookies, teapot)
+    await readVillagePlan()
+
+    const mug = await captureIdea()
+    const cup = await captureIdea()
+    const after = await readPositions()
+
+    expect(after.get(mug.id)).toEqual(before.get(kettle.id))
+    expect(after.get(cup.id)).toEqual(before.get(teapot.id))
+  })
+
+  it('refuses a Village Plan without a session', async () => {
+    const response = await requestVillagePlan({})
+
+    expect(response.statusCode).toBe(401)
+  })
+})
