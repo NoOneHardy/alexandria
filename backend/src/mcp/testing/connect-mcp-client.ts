@@ -4,6 +4,7 @@ import {
 } from '@modelcontextprotocol/client'
 import type {FastifyInstance, LightMyRequestResponse} from 'fastify'
 import {TEST_ORIGIN} from '../../shared/testing/test-origin.ts'
+import {createLazyJsonSchemaValidator} from './create-lazy-json-schema-validator.ts'
 
 export async function connectMcpClient(
   app: FastifyInstance,
@@ -30,7 +31,10 @@ export async function connectMcpClient(
       }
     }
   )
-  const client = new Client({name: 'test-agent', version: '1.0.0'})
+  const client = new Client(
+    {name: 'test-agent', version: '1.0.0'},
+    {jsonSchemaValidator: createLazyJsonSchemaValidator()}
+  )
   await client.connect(transport)
   return client
 }
