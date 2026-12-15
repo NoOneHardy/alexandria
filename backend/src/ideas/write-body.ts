@@ -13,11 +13,13 @@ export function writeBody(body: string, topHeadingDepth: number): string {
   const nested = headings.reduceRight((written, {depth, position}) => {
     const start = position?.start.offset ?? 0
     const end = position?.end.offset ?? 0
-    return (
-      written.slice(0, start) +
-      writeAtxHeading(written.slice(start, end), Math.min(depth + shift, 6)) +
-      written.slice(end)
-    )
+    const marks = '#'.repeat(Math.min(depth + shift, 6))
+    const heading = written.slice(start, end)
+    const rewritten =
+      position?.start.line === position?.end.line
+        ? heading.replace(/^#+/, marks)
+        : writeSetextAsAtx(heading, marks, (position?.start.column ?? 1) - 1)
+    return written.slice(0, start) + rewritten + written.slice(end)
   }, body)
   return openFence === null ? nested : `${nested}\n${openFence}`
 }
@@ -44,13 +46,19 @@ function findHeadings(node: MarkdownNode): Heading[] {
   return 'children' in node ? node.children.flatMap(findHeadings) : []
 }
 
-function writeAtxHeading(heading: string, depth: number): string {
-  const marks = '#'.repeat(depth)
-  if (heading.startsWith('#')) return heading.replace(/^#+/, marks)
+function writeSetextAsAtx(
+  heading: string,
+  marks: string,
+  containerPrefixWidth: number
+): string {
   const text = heading
     .split(/\r\n|\n|\r/)
     .slice(0, -1)
-    .map((line) => line.trim())
+    .map((line) => {
+      const containerPrefix =
+        /^[ \t>]*/.exec(line.slice(0, containerPrefixWidth))?.[0] ?? ''
+      return line.slice(containerPrefix.length).trim()
+    })
     .join(' ')
   // A trailing run of # after a space would close an ATX heading and vanish.
   return `${marks} ${text.replace(/(^|[ \t])#(#*)$/, '$1\\#$2')}`

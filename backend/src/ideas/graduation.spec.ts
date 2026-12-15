@@ -330,7 +330,7 @@ Ask five tea drinkers how they take their tea
         KETTLE_PROBLEM_TITLE
       ),
       KETTLE_QUESTION,
-      'Shared\nflats\n======\n\nEveryone in a shared flat\n\nOffice #\n---\n\n```sh\n# count the cups\n```'
+      '#2 shared\nflats\n======\n\nEveryone in a shared flat\n\nOffice #\n---\n\n> Big\n> offices\n> ---\n\n```sh\n# count the cups\n```'
     )
 
     const graduated = await graduate(ready)
@@ -357,11 +357,13 @@ Small
 
 ### Who shares a kettle\\?
 
-#### Shared flats
+#### #2 shared flats
 
 Everyone in a shared flat
 
 ##### Office \\#
+
+> ##### Big offices
 
 \`\`\`sh
 # count the cups
