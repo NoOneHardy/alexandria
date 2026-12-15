@@ -1,4 +1,5 @@
 import {fromMarkdown} from 'mdast-util-from-markdown'
+import {MAX_HEADING_DEPTH} from './max-heading-depth.ts'
 
 type MarkdownNode =
   | ReturnType<typeof fromMarkdown>
@@ -16,7 +17,7 @@ export function nestMarkdownBody(
   const nested = headings.reduceRight((written, {depth, position}) => {
     const start = position?.start.offset ?? 0
     const end = position?.end.offset ?? 0
-    const marks = '#'.repeat(Math.min(depth + shift, 6))
+    const marks = '#'.repeat(Math.min(depth + shift, MAX_HEADING_DEPTH))
     const heading = written.slice(start, end)
     const rewritten =
       position?.start.line === position?.end.line
