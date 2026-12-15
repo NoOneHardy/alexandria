@@ -152,7 +152,7 @@ describe('the Hand-off Brief', () => {
     )
     const [cold] = ready.problems
     if (cold === undefined) throw new Error('The Ready Idea has no Problem')
-    await app.inject({
+    const rewritten = await app.inject({
       method: 'PUT',
       url: `/api/problems/${cold.id}`,
       cookies,
@@ -161,6 +161,7 @@ describe('the Hand-off Brief', () => {
         version: 1
       }
     })
+    expect(rewritten.statusCode).toBe(200)
     ready = await answerNewQuestion(
       ready,
       '# Who\nshares a kettle?',
@@ -172,7 +173,7 @@ describe('the Hand-off Brief', () => {
           app,
           cookies,
           current,
-          'People tell the kettle\r\nhow they take tea'
+          'People tell the kettle\r\nhow they take [tea]'
         ),
       ready
     )
@@ -205,7 +206,7 @@ Everyone in a shared flat
 
 ## Assumptions
 
-- People tell the kettle how they take tea (Untested)
+- People tell the kettle how they take \\[tea\\] (Untested)
 
 ## First Step
 
