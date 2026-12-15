@@ -68,26 +68,60 @@ async function graduate(idea: Idea): Promise<Idea> {
   )
 }
 
-async function captureFullyWorkedReadyIdea(): Promise<Idea> {
-  let idea = await captureReadyIdeaOverHttp(
+function captureReadyKettle(): Promise<Idea> {
+  return captureReadyIdeaOverHttp(
     app,
     cookies,
     KETTLE_TITLE,
     KETTLE_PROBLEM_TITLE
   )
-  idea = await sendIdeaWrite(
-    (current) =>
-      addQuestionOverHttp(app, cookies, current, {text: KETTLE_QUESTION}),
+}
+
+async function answerNewQuestion(
+  idea: Idea,
+  text: string,
+  answer: string
+): Promise<Idea> {
+  const asked = await sendIdeaWrite(
+    (current) => addQuestionOverHttp(app, cookies, current, {text}),
     idea
   )
-  const questionId = idea.questions[0]?.id ?? ''
-  idea = await sendIdeaWrite(
+  return sendIdeaWrite(
     (current) =>
       answerQuestionOverHttp(app, cookies, current, {
-        questionId,
-        answer: KETTLE_ANSWER
+        questionId: asked.questions.at(-1)?.id ?? '',
+        answer
       }),
+    asked
+  )
+}
+
+async function addTestedAssumption(
+  idea: Idea,
+  text: string,
+  {state, note}: {state: 'confirmed' | 'refuted'; note: string}
+): Promise<Idea> {
+  const added = await sendIdeaWrite(
+    (current) => addAssumptionOverHttp(app, cookies, current, text),
     idea
+  )
+  return sendIdeaWrite(
+    (current) =>
+      app.inject({
+        method: 'PUT',
+        url: `/api/ideas/${current.id}/assumptions/${current.assumptions.at(-1)?.id ?? ''}/state`,
+        cookies,
+        payload: {state, note, version: current.version}
+      }),
+    added
+  )
+}
+
+async function captureFullyWorkedReadyIdea(): Promise<Idea> {
+  let idea = await answerNewQuestion(
+    await captureReadyKettle(),
+    KETTLE_QUESTION,
+    KETTLE_ANSWER
   )
   idea = await sendIdeaWrite(
     (current) =>
@@ -96,26 +130,10 @@ async function captureFullyWorkedReadyIdea(): Promise<Idea> {
       }),
     idea
   )
-  idea = await sendIdeaWrite(
-    (current) =>
-      addAssumptionOverHttp(app, cookies, current, KETTLE_ASSUMPTION),
-    idea
-  )
-  const assumptionId = idea.assumptions[0]?.id ?? ''
-  idea = await sendIdeaWrite(
-    (current) =>
-      app.inject({
-        method: 'PUT',
-        url: `/api/ideas/${current.id}/assumptions/${assumptionId}/state`,
-        cookies,
-        payload: {
-          state: 'refuted',
-          note: KETTLE_REFUTING_NOTE,
-          version: current.version
-        }
-      }),
-    idea
-  )
+  idea = await addTestedAssumption(idea, KETTLE_ASSUMPTION, {
+    state: 'refuted',
+    note: KETTLE_REFUTING_NOTE
+  })
   return sendIdeaWrite(
     (current) =>
       addAssumptionOverHttp(app, cookies, current, REWORDED_KETTLE_ASSUMPTION),
@@ -124,25 +142,6 @@ async function captureFullyWorkedReadyIdea(): Promise<Idea> {
 }
 
 describe('the Hand-off Brief', () => {
-  async function answerNewQuestion(
-    idea: Idea,
-    text: string,
-    answer: string
-  ): Promise<Idea> {
-    const asked = await sendIdeaWrite(
-      (current) => addQuestionOverHttp(app, cookies, current, {text}),
-      idea
-    )
-    return sendIdeaWrite(
-      (current) =>
-        answerQuestionOverHttp(app, cookies, current, {
-          questionId: asked.questions.at(-1)?.id ?? '',
-          answer
-        }),
-      asked
-    )
-  }
-
   it('writes the Title, Problems, Questions and Assumptions as typed, each on its line', async () => {
     let ready = await captureReadyIdeaOverHttp(
       app,
@@ -270,12 +269,7 @@ Ask five tea drinkers how they take their tea
 
   it('nests the headings of an answer below its Question, keeping their levels to each other', async () => {
     const ready = await answerNewQuestion(
-      await captureReadyIdeaOverHttp(
-        app,
-        cookies,
-        KETTLE_TITLE,
-        KETTLE_PROBLEM_TITLE
-      ),
+      await captureReadyKettle(),
       KETTLE_QUESTION,
       '# Flats\n\nEveryone in a shared flat\n\n## Offices\n\nA team of four'
     )
@@ -324,12 +318,7 @@ Ask five tea drinkers how they take their tea
 
   it('nests underlined headings of an answer as # headings and leaves # lines in code alone', async () => {
     const ready = await answerNewQuestion(
-      await captureReadyIdeaOverHttp(
-        app,
-        cookies,
-        KETTLE_TITLE,
-        KETTLE_PROBLEM_TITLE
-      ),
+      await captureReadyKettle(),
       KETTLE_QUESTION,
       '#2 shared\nflats\n======\n\nEveryone in a shared flat\n\nOffice #\n---\n\n> Big\n> offices\n> ---\n\n```sh\n# count the cups\n```'
     )
@@ -382,12 +371,7 @@ Ask five tea drinkers how they take their tea
 
   it('closes a code fence an answer leaves open, so the sections after it stay', async () => {
     const ready = await answerNewQuestion(
-      await captureReadyIdeaOverHttp(
-        app,
-        cookies,
-        KETTLE_TITLE,
-        KETTLE_PROBLEM_TITLE
-      ),
+      await captureReadyKettle(),
       KETTLE_QUESTION,
       'Run this:\n\n~~~~sh\nboil --people 4'
     )
@@ -433,12 +417,7 @@ Ask five tea drinkers how they take their tea
   })
 
   it('nests the headings of the Core Statement, First Step and a note below their section, no deeper than level 6', async () => {
-    let ready = await captureReadyIdeaOverHttp(
-      app,
-      cookies,
-      KETTLE_TITLE,
-      KETTLE_PROBLEM_TITLE
-    )
+    let ready = await captureReadyKettle()
     ready = await sendIdeaWrite(
       (current) =>
         rewriteCoreStatementOverHttp(
@@ -459,25 +438,10 @@ Ask five tea drinkers how they take their tea
         ),
       ready
     )
-    ready = await sendIdeaWrite(
-      (current) =>
-        addAssumptionOverHttp(app, cookies, current, KETTLE_ASSUMPTION),
-      ready
-    )
-    ready = await sendIdeaWrite(
-      (current) =>
-        app.inject({
-          method: 'PUT',
-          url: `/api/ideas/${current.id}/assumptions/${current.assumptions[0]?.id ?? ''}/state`,
-          cookies,
-          payload: {
-            state: 'confirmed',
-            note: '# Flat\n\n## Room\n\n### Shelf\n\n#### Cup\n\n##### Drop',
-            version: current.version
-          }
-        }),
-      ready
-    )
+    ready = await addTestedAssumption(ready, KETTLE_ASSUMPTION, {
+      state: 'confirmed',
+      note: '# Flat\n\n## Room\n\n### Shelf\n\n#### Cup\n\n##### Drop'
+    })
 
     const graduated = await graduate(ready)
 
@@ -532,31 +496,11 @@ Build it
   })
 
   it("keeps an Assumption's note, with its paragraphs and lists, under the Assumption", async () => {
-    let ready = await captureReadyIdeaOverHttp(
-      app,
-      cookies,
-      KETTLE_TITLE,
-      KETTLE_PROBLEM_TITLE
-    )
-    ready = await sendIdeaWrite(
-      (current) =>
-        addAssumptionOverHttp(app, cookies, current, KETTLE_ASSUMPTION),
-      ready
-    )
-    ready = await sendIdeaWrite(
-      (current) =>
-        app.inject({
-          method: 'PUT',
-          url: `/api/ideas/${current.id}/assumptions/${current.assumptions[0]?.id ?? ''}/state`,
-          cookies,
-          payload: {
-            state: 'confirmed',
-            note: 'Four of five said yes.\n\nThey wanted:\n- milk first\n- no sugar',
-            version: current.version
-          }
-        }),
-      ready
-    )
+    let ready = await captureReadyKettle()
+    ready = await addTestedAssumption(ready, KETTLE_ASSUMPTION, {
+      state: 'confirmed',
+      note: 'Four of five said yes.\n\nThey wanted:\n- milk first\n- no sugar'
+    })
     ready = await sendIdeaWrite(
       (current) =>
         addAssumptionOverHttp(
@@ -610,12 +554,7 @@ Ask five tea drinkers how they take their tea
   })
 
   it('leaves out the sections the Idea has nothing for', async () => {
-    const ready = await captureReadyIdeaOverHttp(
-      app,
-      cookies,
-      KETTLE_TITLE,
-      KETTLE_PROBLEM_TITLE
-    )
+    const ready = await captureReadyKettle()
 
     const graduated = await graduate(ready)
 
