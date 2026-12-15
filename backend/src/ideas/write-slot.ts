@@ -1,5 +1,8 @@
+import {foldLineBreaks} from '@alexandria/common/fold-line-breaks'
+
 export function writeSlot(text: string): string {
-  return text
-    .replaceAll(/[\r\n]+/g, ' ')
-    .replaceAll(/[!-/:-@[-`{-~]/g, (punctuation) => `\\${punctuation}`)
+  return foldLineBreaks(text).replaceAll(
+    /[!-/:-@[-`{-~]/g,
+    (punctuation) => `\\${punctuation}`
+  )
 }

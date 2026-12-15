@@ -30,9 +30,9 @@ function findOpenFence(
 ): string | null {
   const last = tree.children.at(-1)
   if (last?.type !== 'code') return null
-  const [opening = '', ...rest] = body
-    .slice(last.position?.start.offset, last.position?.end.offset)
-    .split(/\r\n|\n|\r/)
+  const [opening = '', ...rest] = splitLines(
+    body.slice(last.position?.start.offset, last.position?.end.offset)
+  )
   const fence = /^ {0,3}(`{3,}|~{3,})/.exec(opening)?.[1]
   if (fence === undefined) return null
   const closing = new RegExp(
@@ -51,8 +51,7 @@ function writeSetextAsAtx(
   marks: string,
   containerPrefixWidth: number
 ): string {
-  const text = heading
-    .split(/\r\n|\n|\r/)
+  const text = splitLines(heading)
     .slice(0, -1)
     .map((line) => {
       const containerPrefix =
@@ -62,4 +61,8 @@ function writeSetextAsAtx(
     .join(' ')
   // A trailing run of # after a space would close an ATX heading and vanish.
   return `${marks} ${text.replace(/(^|[ \t])#(#*)$/, '$1\\#$2')}`
+}
+
+function splitLines(text: string): string[] {
+  return text.split(/\r\n|\n|\r/)
 }
