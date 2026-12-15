@@ -56,6 +56,8 @@ export class VillageSceneComponent {
   private renderer: WebGLRenderer | undefined
   private controls: OrbitControls | undefined
   private village: Mesh[] = []
+  private readonly groundMaterial = new MeshLambertMaterial()
+  private readonly brickMaterial = new MeshLambertMaterial()
 
   constructor() {
     const destroyRef = inject(DestroyRef)
@@ -80,14 +82,22 @@ export class VillageSceneComponent {
         resizeObserver.disconnect()
         this.controls?.dispose()
         this.clearVillage()
+        this.groundMaterial.dispose()
+        this.brickMaterial.dispose()
         renderer.dispose()
       })
+      this.paintInThemeColours()
       this.buildVillage(this.plan())
     })
     effect(() => {
       const plan = this.plan()
-      this.theme.mode()
       if (this.renderer !== undefined) this.buildVillage(plan)
+    })
+    effect(() => {
+      this.theme.mode()
+      if (this.renderer === undefined) return
+      this.paintInThemeColours()
+      this.render()
     })
   }
 
@@ -103,14 +113,11 @@ export class VillageSceneComponent {
 
     const ground = new Mesh(
       new PlaneGeometry(maxX - minX, maxZ - minZ).rotateX(-Math.PI / 2),
-      new MeshLambertMaterial({color: this.readColour(this.groundColour())})
+      this.groundMaterial
     )
     ground.position.copy(centre)
     this.village.push(ground)
 
-    const brickMaterial = new MeshLambertMaterial({
-      color: this.readColour(this.brickColour())
-    })
     for (const [form, createGeometry] of Object.entries(FORM_GEOMETRIES)) {
       const buildings = plan.buildings.filter(
         (building) => building.form === form
@@ -118,7 +125,7 @@ export class VillageSceneComponent {
       if (buildings.length === 0) continue
       const mesh = new InstancedMesh(
         createGeometry(),
-        brickMaterial,
+        this.brickMaterial,
         buildings.length
       )
       buildings.forEach(({position}, index) => {
@@ -142,9 +149,13 @@ export class VillageSceneComponent {
     this.scene.remove(...this.village)
     for (const mesh of this.village) {
       mesh.geometry.dispose()
-      for (const material of [mesh.material].flat()) material.dispose()
     }
     this.village = []
+  }
+
+  private paintInThemeColours(): void {
+    this.groundMaterial.color = this.readColour(this.groundColour())
+    this.brickMaterial.color = this.readColour(this.brickColour())
   }
 
   private fitToCanvas(): void {
