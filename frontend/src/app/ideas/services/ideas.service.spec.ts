@@ -580,7 +580,7 @@ describe('IdeasService', () => {
       409
     )
 
-    expect(await capturing).toEqual({status: 'title-taken', ideaId: 'idea-1'})
+    expect(await capturing).toEqual({status: 'title-taken', holderId: 'idea-1'})
     expect(ideas.ideas()).toEqual([])
   })
 
@@ -615,7 +615,7 @@ describe('IdeasService', () => {
       409
     )
 
-    expect(await renaming).toEqual({status: 'title-taken', ideaId: 'idea-1'})
+    expect(await renaming).toEqual({status: 'title-taken', holderId: 'idea-1'})
   })
 
   it('reports a rename of a stale version as a conflict', async () => {

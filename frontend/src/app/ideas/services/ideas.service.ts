@@ -1,4 +1,4 @@
-import {HttpClient, HttpErrorResponse} from '@angular/common/http'
+import {HttpClient} from '@angular/common/http'
 import {Injectable, inject, signal} from '@angular/core'
 import type {AddAssumptionBody} from '@alexandria/common/add-assumption-body-schema'
 import type {AddNoteBody} from '@alexandria/common/add-note-body-schema'
@@ -26,7 +26,8 @@ import type {VersionBody} from '@alexandria/common/version-body-schema'
 import {firstValueFrom} from 'rxjs'
 import type {WriteOutcome} from '../../shared/models/write-outcome'
 import {VersionedWriteService} from '../../shared/services/versioned-write.service'
-import type {TitleTakenOutcome} from '../models/title-taken-outcome'
+import type {TitleTakenOutcome} from '../../shared/models/title-taken-outcome'
+import {TitleTakenService} from '../../shared/services/title-taken.service'
 
 type IdeaVersion = Pick<Idea, 'id' | 'version'>
 
@@ -34,6 +35,7 @@ type IdeaVersion = Pick<Idea, 'id' | 'version'>
 export class IdeasService {
   private readonly http = inject(HttpClient)
   private readonly versionedWrite = inject(VersionedWriteService)
+  private readonly titleTaken = inject(TitleTakenService)
   private readonly writableIdeas = signal<Idea[]>([])
   readonly ideas = this.writableIdeas.asReadonly()
 
@@ -54,7 +56,7 @@ export class IdeasService {
       this.writableIdeas.update((ideas) => [...ideas, idea])
       return {status: 'captured'}
     } catch (error) {
-      return toTitleTakenOutcome(error)
+      return this.titleTaken.toOutcome(error, readIdeaTitleHolder)
     }
   }
 
@@ -75,7 +77,7 @@ export class IdeasService {
         (saved) => ideaSchema.parse(saved)
       )
     } catch (error) {
-      return toTitleTakenOutcome(error)
+      return this.titleTaken.toOutcome(error, readIdeaTitleHolder)
     }
   }
 
@@ -317,10 +319,6 @@ export class IdeasService {
   }
 }
 
-function toTitleTakenOutcome(error: unknown): TitleTakenOutcome {
-  const taken = ideaTitleTakenSchema.safeParse(
-    error instanceof HttpErrorResponse ? error.error : null
-  )
-  if (!taken.success) throw error
-  return {status: 'title-taken', ideaId: taken.data.ideaId}
+function readIdeaTitleHolder(body: unknown): string | undefined {
+  return ideaTitleTakenSchema.safeParse(body).data?.ideaId
 }
