@@ -38,12 +38,12 @@ export class IdeasService {
   private readonly titleTaken = inject(TitleTakenService)
   private readonly writableIdeas = signal<Idea[]>([])
   readonly ideas = this.writableIdeas.asReadonly()
-  private latestLoad = 0
-  private newestLoading: Promise<void> = Promise.resolve()
+  private latestLoadNumber = 0
+  private latestLoading: Promise<void> = Promise.resolve()
 
   load(): Promise<void> {
-    const loading = this.loadIdeas(++this.latestLoad)
-    this.newestLoading = loading
+    const loading = this.loadIdeas(++this.latestLoadNumber)
+    this.latestLoading = loading
     return loading
   }
 
@@ -65,21 +65,21 @@ export class IdeasService {
 
   // Loads can answer out of order, so only the newest one sets the list, and
   // an older one settles the way the newest one does.
-  private async loadIdeas(load: number): Promise<void> {
+  private async loadIdeas(loadNumber: number): Promise<void> {
     try {
       const ideas = ideaSchema
         .array()
         .parse(await firstValueFrom(this.http.get('/api/ideas')))
-      if (load === this.latestLoad) {
+      if (loadNumber === this.latestLoadNumber) {
         this.writableIdeas.set(ideas)
         return
       }
     } catch (error) {
-      if (load === this.latestLoad) {
+      if (loadNumber === this.latestLoadNumber) {
         throw error
       }
     }
-    return this.newestLoading
+    return this.latestLoading
   }
 
   async get(ideaId: string): Promise<Idea> {
