@@ -58,6 +58,27 @@ describe('POST /api/ideas with a Title', () => {
     })
   })
 
+  it('captures a Title sent over several lines on one line, each run of line breaks as one space', async () => {
+    const response = await capture({
+      title: 'Tea-minded\r\n\nkettle',
+      coreStatement: KETTLE_STATEMENT,
+      ideaType: 'software'
+    })
+
+    expect(response.statusCode).toBe(201)
+    expect(ideaSchema.parse(response.json()).title).toBe(KETTLE_TITLE)
+  })
+
+  it(`accepts a Title of ${String(TITLE_MAX_LENGTH)} characters once its line breaks are folded`, async () => {
+    const response = await capture({
+      title: `${'x'.repeat(TITLE_MAX_LENGTH / 2)}\r\n${'x'.repeat(TITLE_MAX_LENGTH / 2 - 1)}`,
+      coreStatement: KETTLE_STATEMENT,
+      ideaType: 'software'
+    })
+
+    expect(response.statusCode).toBe(201)
+  })
+
   it.each([
     ['without a Title', {}],
     ['with a blank Title', {title: '   '}],
@@ -150,6 +171,15 @@ describe('PUT /api/ideas/:ideaId/title', () => {
         accountId: me.id
       })
     )
+  })
+
+  it('renames to a Title sent over several lines on one line', async () => {
+    const kettle = await captureKettle()
+
+    const response = await rename(kettle, 'Remembering\nkettle')
+
+    expect(response.statusCode).toBe(200)
+    expect(ideaSchema.parse(response.json()).title).toBe(RENAMED_KETTLE_TITLE)
   })
 
   it('changes nothing when the Idea already has the Title', async () => {
