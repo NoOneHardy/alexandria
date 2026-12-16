@@ -64,6 +64,7 @@ export function buildApp(
   })
   const authorizationServer = createAuthorizationServer({
     db,
+    log: app.log,
     auth,
     publicBaseUrl: config.PUBLIC_BASE_URL,
     cookieSecret: config.COOKIE_SECRET,

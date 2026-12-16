@@ -31,6 +31,9 @@ export async function connectAgent(
     redirect_uris: ['https://claude.ai/api/mcp/auth_callback'],
     ...metadata
   })
+  if (registration.statusCode !== 201) {
+    throw new Error(`The registration endpoint answered ${registration.body}`)
+  }
   const client = registration.json<RegisteredClient>()
   const browser = createBrowser(app)
   await logInOnTheWeb(browser, accountId, displayName)

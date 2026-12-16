@@ -5,12 +5,15 @@ import {connectRedirectSchema} from '@alexandria/common/connect-redirect-schema'
 import type {FastifyInstance} from 'fastify'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'
+import {listToolsOverHttp} from '../../mcp/testing/list-tools-over-http.ts'
 import {createBrowser} from '../../shared/testing/create-browser.ts'
+import {captureLogs} from '../../shared/testing/capture-logs.ts'
 import {logInOnTheWeb} from '../testing/log-in-on-the-web.ts'
 import {startWebLogin} from '../testing/start-web-login.ts'
 import {submitFakeLogin} from '../testing/submit-fake-login.ts'
 import {MCP_SCOPE} from './mcp-scope.ts'
 import {authorizeInBrowser} from './testing/authorize-in-browser.ts'
+import {connectAgent} from './testing/connect-agent.ts'
 import {createAuthorizationRequest} from './testing/create-authorization-request.ts'
 import {exchangeCode} from './testing/exchange-code.ts'
 import {leavesTheApp} from './testing/leaves-the-app.ts'
@@ -57,6 +60,103 @@ describe('dynamic client registration', () => {
     expect(client.client_id).toEqual(expect.any(String))
     expect(client).not.toHaveProperty('client_name')
     expect(client.grant_types).toEqual(['authorization_code', 'refresh_token'])
+  })
+
+  it('registers Claude asking for the mcp scope, which then reaches /mcp', async () => {
+    app = buildTestApp()
+
+    const {client, accessToken} = await connectAgent(app, {
+      metadata: {
+        client_name: 'Claude',
+        grant_types: ['authorization_code', 'refresh_token'],
+        response_types: ['code'],
+        scope: MCP_SCOPE
+      }
+    })
+
+    expect(client).not.toHaveProperty('scope')
+    expect(
+      (await listToolsOverHttp(app, `Bearer ${accessToken}`)).statusCode
+    ).toBe(200)
+  })
+
+  it('registers a client asking for offline_access, as every client gets refresh tokens', async () => {
+    app = buildTestApp()
+
+    const client = await register({
+      redirect_uris: [CLAUDE_CALLBACK],
+      scope: `${MCP_SCOPE} offline_access`
+    })
+
+    expect(client).not.toHaveProperty('scope')
+    expect(client.grant_types).toContain('refresh_token')
+  })
+
+  it('keeps the other scopes a client asks for, so openid is refused only when authorizing', async () => {
+    app = buildTestApp()
+
+    const client = await register({
+      redirect_uris: [CLAUDE_CALLBACK],
+      scope: `${MCP_SCOPE}  openid`
+    })
+
+    expect(client).toHaveProperty('scope', 'openid')
+  })
+
+  it('refuses a client asking for a scope Alexandria does not have', async () => {
+    app = buildTestApp()
+
+    const response = await registerClient(app, {
+      redirect_uris: [CLAUDE_CALLBACK],
+      scope: `${MCP_SCOPE} email`
+    })
+
+    expect(response.statusCode).toBe(400)
+    expect(response.json()).toMatchObject({error: 'invalid_client_metadata'})
+  })
+
+  it('logs a refused registration with the metadata the client sent', async () => {
+    const logs = captureLogs()
+    app = buildTestApp({LOG_LEVEL: 'warn'}, {logStream: logs.stream})
+
+    await registerClient(app, {
+      client_name: 'Claude',
+      redirect_uris: [CLAUDE_CALLBACK],
+      grant_types: ['authorization_code'],
+      scope: 'email',
+      logo_uri: 'https://claude.ai/logo.png'
+    })
+
+    expect(logs.linesWithMessage('Refused a client registration')).toEqual([
+      expect.objectContaining({
+        level: 40,
+        error: 'invalid_client_metadata',
+        errorDescription:
+          'scope must only contain Authorization Server supported scope values',
+        client: {
+          client_name: 'Claude',
+          redirect_uris: [CLAUDE_CALLBACK],
+          grant_types: ['authorization_code'],
+          scope: 'email'
+        }
+      })
+    ])
+  })
+
+  it('logs the scope a refused client sent, not what is left of it', async () => {
+    const logs = captureLogs()
+    app = buildTestApp({LOG_LEVEL: 'warn'}, {logStream: logs.stream})
+
+    await registerClient(app, {
+      redirect_uris: ['not a URL'],
+      scope: `${MCP_SCOPE} email`
+    })
+
+    expect(logs.linesWithMessage('Refused a client registration')).toEqual([
+      expect.objectContaining({
+        client: {redirect_uris: ['not a URL'], scope: `${MCP_SCOPE} email`}
+      })
+    ])
   })
 
   describe('is rate-limited per client IP behind the proxy', () => {

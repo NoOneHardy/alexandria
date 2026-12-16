@@ -5,6 +5,7 @@ import BetterSqlite3 from 'better-sqlite3'
 import type {FastifyInstance} from 'fastify'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {buildTestApp} from '../app/testing/build-test-app.ts'
+import {captureLogs} from '../shared/testing/capture-logs.ts'
 import {createAuthorizationRequest} from './authorization-server/testing/create-authorization-request.ts'
 import {registerClient} from './authorization-server/testing/register-client.ts'
 import type {RegisteredClient} from './authorization-server/testing/registered-client.ts'
@@ -13,26 +14,7 @@ import {logInThroughFake} from './testing/log-in-through-fake.ts'
 const HOUR = 60 * 60 * 1000
 const DAY = 24 * HOUR
 
-interface LogLine {
-  msg?: string
-  [field: string]: unknown
-}
-
-function captureLogs() {
-  const lines: LogLine[] = []
-  return {
-    lines,
-    stream: {
-      write(line: string) {
-        lines.push(JSON.parse(line) as LogLine)
-      }
-    },
-    cleanups: () =>
-      lines.filter(
-        ({msg}) => msg === 'Deleted expired and abandoned rows from storage'
-      )
-  }
-}
+const CLEANUP_MESSAGE = 'Deleted expired and abandoned rows from storage'
 
 describe('cleaning up storage', () => {
   let app: FastifyInstance
@@ -50,13 +32,13 @@ describe('cleaning up storage', () => {
     await app.inject({method: 'GET', url: '/api/auth/login'})
 
     vi.advanceTimersByTime(HOUR)
-    const afterAnHour = [...logs.cleanups()]
+    const afterAnHour = [...logs.linesWithMessage(CLEANUP_MESSAGE)]
     vi.advanceTimersByTime(30 * DAY)
 
     expect(afterAnHour).toEqual([
       expect.objectContaining({loginStates: 1, webSessions: 0})
     ])
-    expect(logs.cleanups()).toEqual([
+    expect(logs.linesWithMessage(CLEANUP_MESSAGE)).toEqual([
       ...afterAnHour,
       expect.objectContaining({loginStates: 0, webSessions: 1})
     ])
@@ -77,7 +59,7 @@ describe('cleaning up storage', () => {
 
     vi.advanceTimersByTime(HOUR)
 
-    expect(logs.cleanups()).toEqual([
+    expect(logs.linesWithMessage(CLEANUP_MESSAGE)).toEqual([
       expect.objectContaining({oidcModels: 1, abandonedClients: 0})
     ])
   })
@@ -107,7 +89,7 @@ describe('cleaning up storage', () => {
         {logStream: logs.stream}
       )
 
-      expect(logs.cleanups()).toEqual([
+      expect(logs.linesWithMessage(CLEANUP_MESSAGE)).toEqual([
         expect.objectContaining({webSessions: 1, loginStates: 0})
       ])
     })

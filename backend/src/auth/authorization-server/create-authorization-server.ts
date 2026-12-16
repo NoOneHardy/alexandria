@@ -1,5 +1,7 @@
 import type {webcrypto} from 'node:crypto'
+import type {IncomingMessage} from 'node:http'
 import {and, desc, eq, gt} from 'drizzle-orm'
+import type {FastifyBaseLogger} from 'fastify'
 import Provider, {
   errors,
   interactionPolicy,
@@ -10,11 +12,13 @@ import type {Database} from '../../db/models/database.ts'
 import {parsePath} from '../../shared/parse-path.ts'
 import type {Auth} from '../models/auth.ts'
 import {createOidcAdapter} from './create-oidc-adapter.ts'
+import {dropImpliedClientScopes} from './drop-implied-client-scopes.ts'
 import {InteractionNotFoundError} from './errors/interaction-not-found.error.ts'
 import {InvalidAccessTokenError} from './errors/invalid-access-token.error.ts'
 import {MCP_SCOPE} from './mcp-scope.ts'
 import type {AuthorizationServer} from './models/authorization-server.ts'
 import type {RawHttp} from './models/raw-http.ts'
+import {REGISTRATION_PATH} from './registration-path.ts'
 import {oidcModels} from './tables/oidc-models.table.ts'
 
 const UNNAMED_AGENT = 'Unnamed agent'
@@ -36,8 +40,19 @@ const missingResourceScopesSchema = z
   .record(z.string(), z.array(z.string()))
   .optional()
 
+// Logs only these fields of a refused registration, never the whole body.
+const loggedClientMetadataSchema = z
+  .object({
+    client_name: z.unknown(),
+    redirect_uris: z.unknown(),
+    grant_types: z.unknown(),
+    scope: z.unknown()
+  })
+  .partial()
+
 interface AuthorizationServerOptions {
   db: Database
+  log: FastifyBaseLogger
   auth: Auth
   publicBaseUrl: string
   cookieSecret: string
@@ -47,6 +62,7 @@ interface AuthorizationServerOptions {
 
 export function createAuthorizationServer({
   db,
+  log,
   auth,
   publicBaseUrl,
   cookieSecret,
@@ -118,7 +134,7 @@ export function createAuthorizationServer({
     routes: {
       authorization: '/oauth/authorize',
       token: '/oauth/token',
-      registration: '/oauth/register',
+      registration: REGISTRATION_PATH,
       revocation: '/oauth/revoke',
       jwks: '/oauth/jwks',
       end_session: '/oauth/logout',
@@ -217,6 +233,22 @@ export function createAuthorizationServer({
     }
   })
   provider.proxy = true
+  // What each replayed registration request's client sent, before the scopes
+  // every client gets were dropped from it.
+  const sentRegistrations = new WeakMap<IncomingMessage, unknown>()
+  provider.on('registration_create.error', (ctx, error) => {
+    const client = loggedClientMetadataSchema.safeParse(
+      sentRegistrations.get(ctx.req) ?? ctx.oidc.body
+    )
+    log.warn(
+      {
+        error: error.error,
+        errorDescription: error.error_description,
+        client: client.data
+      },
+      'Refused a client registration'
+    )
+  })
   provider.use(async (ctx, next) => {
     await next()
     const oidc: unknown = ctx['oidc']
@@ -261,7 +293,20 @@ export function createAuthorizationServer({
       // host and protocol the request came in on.
       req.headers['x-forwarded-host'] = publicUrl.host
       req.headers['x-forwarded-proto'] = publicUrl.protocol.slice(0, -1)
-      void callback(req, res)
+      if (req.method === 'POST' && path === REGISTRATION_PATH) {
+        dropImpliedClientScopes(req).then(
+          ({replayedRequest, sentMetadata}) => {
+            sentRegistrations.set(replayedRequest, sentMetadata)
+            void callback(replayedRequest, res)
+          },
+          (error: unknown) => {
+            log.warn({err: error}, 'Could not read a client registration')
+            res.destroy()
+          }
+        )
+      } else {
+        void callback(req, res)
+      }
       return true
     },
 
