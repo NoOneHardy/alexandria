@@ -37,8 +37,22 @@ const missingResourceScopesSchema = z
   .record(z.string(), z.array(z.string()))
   .optional()
 
+// What a refused registration logs of the client's metadata, never the whole
+// body.
+const LOGGED_CLIENT_METADATA = [
+  'client_name',
+  'redirect_uris',
+  'grant_types',
+  'scope'
+]
+
+interface AuthorizationServerLog {
+  warn(details: object, message: string): void
+}
+
 interface AuthorizationServerOptions {
   db: Database
+  log: AuthorizationServerLog
   auth: Auth
   publicBaseUrl: string
   cookieSecret: string
@@ -48,6 +62,7 @@ interface AuthorizationServerOptions {
 
 export function createAuthorizationServer({
   db,
+  log,
   auth,
   publicBaseUrl,
   cookieSecret,
@@ -218,6 +233,24 @@ export function createAuthorizationServer({
     }
   })
   provider.proxy = true
+  provider.on('registration_create.error', (ctx, error) => {
+    const body: unknown = ctx.oidc.body
+    log.warn(
+      {
+        error: error.error,
+        errorDescription: error.error_description,
+        client: isRecord(body)
+          ? Object.fromEntries(
+              LOGGED_CLIENT_METADATA.filter((key) => key in body).map((key) => [
+                key,
+                body[key]
+              ])
+            )
+          : undefined
+      },
+      'Refused a client registration'
+    )
+  })
   provider.use(async (ctx, next) => {
     await next()
     const oidc: unknown = ctx['oidc']

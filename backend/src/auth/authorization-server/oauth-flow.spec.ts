@@ -7,6 +7,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {listToolsOverHttp} from '../../mcp/testing/list-tools-over-http.ts'
 import {createBrowser} from '../../shared/testing/create-browser.ts'
+import {captureLogs} from '../../shared/testing/capture-logs.ts'
 import {logInOnTheWeb} from '../testing/log-in-on-the-web.ts'
 import {startWebLogin} from '../testing/start-web-login.ts'
 import {submitFakeLogin} from '../testing/submit-fake-login.ts'
@@ -101,6 +102,34 @@ describe('dynamic client registration', () => {
 
     expect(response.statusCode).toBe(400)
     expect(response.json()).toMatchObject({error: 'invalid_client_metadata'})
+  })
+
+  it('logs a refused registration with the metadata the client sent', async () => {
+    const logs = captureLogs()
+    app = buildTestApp({LOG_LEVEL: 'warn'}, {logStream: logs.stream})
+
+    await registerClient(app, {
+      client_name: 'Claude',
+      redirect_uris: [CLAUDE_CALLBACK],
+      grant_types: ['authorization_code'],
+      scope: 'email',
+      logo_uri: 'https://claude.ai/logo.png'
+    })
+
+    expect(logs.linesWithMessage('Refused a client registration')).toEqual([
+      expect.objectContaining({
+        level: 40,
+        error: 'invalid_client_metadata',
+        errorDescription:
+          'scope must only contain Authorization Server supported scope values',
+        client: {
+          client_name: 'Claude',
+          redirect_uris: [CLAUDE_CALLBACK],
+          grant_types: ['authorization_code'],
+          scope: 'email'
+        }
+      })
+    ])
   })
 
   describe('is rate-limited per client IP behind the proxy', () => {
