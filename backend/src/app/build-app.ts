@@ -54,7 +54,7 @@ export function buildApp(
   const accounts = createAccounts(db)
   const problems = createProblems(db)
   const ideas = createIdeas(db, problems)
-  const village = createVillage(db, ideas)
+  const village = createVillage(db, ideas, problems)
   const auth = createAuth({
     db,
     accounts,

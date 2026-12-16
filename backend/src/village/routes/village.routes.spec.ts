@@ -7,8 +7,10 @@ import {
   type VillagePlan,
   villagePlanSchema
 } from '@alexandria/common/village-plan-schema'
+import type {Neighbourhood} from '@alexandria/common/neighbourhood-schema'
+import type {Problem} from '@alexandria/common/problem-schema'
 import type {FastifyInstance, LightMyRequestResponse} from 'fastify'
-import {afterEach, beforeEach, describe, expect, it} from 'vitest'
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'
 import {logInThroughFake} from '../../auth/testing/log-in-through-fake.ts'
 import {readSessionCookie} from '../../auth/testing/read-session-cookie.ts'
@@ -16,7 +18,16 @@ import {advanceIdeaOverHttp} from '../../ideas/testing/advance-idea-over-http.ts
 import {captureIdeaOverHttp} from '../../ideas/testing/capture-idea-over-http.ts'
 import {deleteIdeaOverHttp} from '../../ideas/testing/delete-idea-over-http.ts'
 import {KETTLE_STATEMENT} from '../../ideas/testing/kettle-statement.ts'
+import {linkProblemOverHttp} from '../../ideas/testing/link-problem-over-http.ts'
+import {moveStageOverHttp} from '../../ideas/testing/move-stage-over-http.ts'
 import {shelveIdeaOverHttp} from '../../ideas/testing/shelve-idea-over-http.ts'
+import {uniqueTitle} from '../../ideas/testing/unique-title.ts'
+import {unlinkProblemOverHttp} from '../../ideas/testing/unlink-problem-over-http.ts'
+import {createProblemOverHttp} from '../../problems/testing/create-problem-over-http.ts'
+import {deleteProblemOverHttp} from '../../problems/testing/delete-problem-over-http.ts'
+import {KETTLE_PROBLEM} from '../../problems/testing/kettle-problem.ts'
+import {renameProblemOverHttp} from '../../problems/testing/rename-problem-over-http.ts'
+import '../../shared/testing/use-real-timers-after-each.ts'
 
 let app: FastifyInstance
 let cookies: Record<string, string>
@@ -59,6 +70,49 @@ async function sendIdeaWrite(
 async function readBuildingOf(idea: Pick<Idea, 'id'>) {
   const {buildings} = await readVillagePlan()
   return buildings.find(({ideaId}) => ideaId === idea.id)
+}
+
+function createProblem(title?: string): Promise<Problem> {
+  return createProblemOverHttp(app, cookies, KETTLE_PROBLEM, title)
+}
+
+function linkProblem(
+  idea: Pick<Idea, 'id' | 'version'>,
+  problem: Pick<Problem, 'id'>
+): Promise<Idea> {
+  return sendIdeaWrite(linkProblemOverHttp(app, cookies, idea, problem.id))
+}
+
+function unlinkProblem(
+  idea: Pick<Idea, 'id' | 'version'>,
+  problem: Pick<Problem, 'id'>
+): Promise<Idea> {
+  return sendIdeaWrite(unlinkProblemOverHttp(app, cookies, idea, problem.id))
+}
+
+async function captureIdeaIn(problem: Pick<Problem, 'id'>): Promise<Idea> {
+  return linkProblem(await captureIdea(), problem)
+}
+
+async function readNeighbourhoodOf(problem: Pick<Problem, 'id'>) {
+  const {neighbourhoods} = await readVillagePlan()
+  return neighbourhoods.find(({problemId}) => problemId === problem.id)
+}
+
+// How many rings out from the first Neighbourhood each one lies, in Village
+// units.
+function measureRingDistances(
+  neighbourhoods: Pick<Neighbourhood, 'position'>[]
+): number[] {
+  const [centre] = neighbourhoods
+  return neighbourhoods.map(({position}) =>
+    centre === undefined
+      ? 0
+      : Math.max(
+          Math.abs(position.x - centre.position.x),
+          Math.abs(position.z - centre.position.z)
+        )
+  )
 }
 
 async function readPositions(): Promise<Map<string, VillagePosition>> {
@@ -255,15 +309,300 @@ describe('GET /api/village', () => {
   })
 
   it('rebuilds a Building on the same plot when its Idea changes stage', async () => {
-    const kettle = await captureIdea()
+    const kettle = await captureIdeaIn(await createProblem())
     const before = await readBuildingOf(kettle)
 
-    await advanceIdeaOverHttp(app, cookies, kettle, 'explored')
+    await moveStageOverHttp(app, cookies, kettle, 'explored')
     const after = await readBuildingOf(kettle)
 
     expect(before?.form).toBe('brick')
     expect(after?.form).toBe('construction-site')
     expect(after?.position).toEqual(before?.position)
+  })
+
+  it('gathers the Ideas that address a Problem in a Neighbourhood named after it', async () => {
+    const problem = await createProblem('Cold tea')
+    const kettle = await captureIdeaIn(problem)
+    const teapot = await captureIdeaIn(problem)
+
+    const plan = await readVillagePlan()
+
+    expect(
+      plan.neighbourhoods.map(({problemId, title}) => ({problemId, title}))
+    ).toEqual([{problemId: problem.id, title: 'Cold tea'}])
+    expect(plan.buildings).toEqual([
+      expect.objectContaining({ideaId: kettle.id, homeProblemId: problem.id}),
+      expect.objectContaining({ideaId: teapot.id, homeProblemId: problem.id})
+    ])
+    const [first, second] = plan.buildings
+    expect(first?.position).not.toEqual(second?.position)
+  })
+
+  it('shows no Neighbourhood for a Problem no Idea addresses', async () => {
+    await createProblem()
+
+    expect((await readVillagePlan()).neighbourhoods).toEqual([])
+  })
+
+  it('names a Neighbourhood after its Problem once the Problem is renamed', async () => {
+    const problem = await createProblem('Cold tea')
+    await captureIdeaIn(problem)
+    const before = await readNeighbourhoodOf(problem)
+
+    await renameProblemOverHttp(app, cookies, problem, 'Lukewarm tea')
+
+    expect(await readNeighbourhoodOf(problem)).toEqual({
+      problemId: problem.id,
+      title: 'Lukewarm tea',
+      position: before?.position
+    })
+  })
+
+  it('lays Ideas without a Problem in the Brickyard at the edge of the Village', async () => {
+    const problems = await Promise.all([createProblem(), createProblem()])
+    for (const problem of problems) {
+      await captureIdeaIn(problem)
+      await captureIdeaIn(problem)
+    }
+    const kettle = await captureIdea()
+    const teapot = await captureIdea()
+
+    const plan = await readVillagePlan()
+
+    const brickyard = plan.buildings.filter(
+      ({homeProblemId}) => homeProblemId === null
+    )
+    const neighbourhoodPositions = [
+      ...plan.neighbourhoods.map(({position}) => position),
+      ...plan.buildings
+        .filter(({homeProblemId}) => homeProblemId !== null)
+        .map(({position}) => position)
+    ]
+    expect(brickyard.map(({ideaId}) => ideaId)).toEqual([kettle.id, teapot.id])
+    const villageFront = Math.min(...neighbourhoodPositions.map(({z}) => z))
+    for (const {position} of brickyard) {
+      expect(position.z).toBeLessThan(villageFront)
+    }
+  })
+
+  it('homes an Idea in the Problem it was linked to first', async () => {
+    const first = await createProblem()
+    const second = await createProblem()
+    vi.useFakeTimers({toFake: ['Date']})
+    vi.setSystemTime(Date.parse('2026-03-01T09:00:00Z'))
+    const kettle = await captureIdeaIn(second)
+    vi.setSystemTime(Date.parse('2026-03-02T09:00:00Z'))
+    await linkProblem(kettle, first)
+
+    const plan = await readVillagePlan()
+
+    expect(plan.buildings).toEqual([
+      expect.objectContaining({ideaId: kettle.id, homeProblemId: second.id})
+    ])
+    expect(plan.neighbourhoods.map(({problemId}) => problemId)).toEqual([
+      second.id
+    ])
+  })
+
+  it('homes an Idea linked to several Problems at once in the first by Title', async () => {
+    const tea = await createProblem('Tea goes cold')
+    const coffee = await createProblem('Coffee goes cold')
+    vi.useFakeTimers({toFake: ['Date']})
+    vi.setSystemTime(Date.parse('2026-03-01T09:00:00Z'))
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/ideas',
+      cookies,
+      payload: {
+        title: uniqueTitle(),
+        coreStatement: KETTLE_STATEMENT,
+        ideaType: 'software',
+        problemIds: [tea.id, coffee.id]
+      }
+    })
+    const kettle = ideaSchema.parse(response.json())
+
+    expect(await readBuildingOf(kettle)).toEqual(
+      expect.objectContaining({homeProblemId: coffee.id})
+    )
+  })
+
+  it('moves an Idea from the Brickyard into the Neighbourhood of its first Problem', async () => {
+    const problem = await createProblem()
+    const kettle = await captureIdea()
+    const before = await readBuildingOf(kettle)
+
+    await linkProblem(kettle, problem)
+    const after = await readBuildingOf(kettle)
+
+    expect(before?.homeProblemId).toBeNull()
+    expect(after?.homeProblemId).toBe(problem.id)
+    expect(after?.position).not.toEqual(before?.position)
+  })
+
+  it('moves an Idea to its next home when its home link is removed', async () => {
+    const first = await createProblem()
+    const second = await createProblem()
+    vi.useFakeTimers({toFake: ['Date']})
+    vi.setSystemTime(Date.parse('2026-03-01T09:00:00Z'))
+    let kettle = await captureIdeaIn(first)
+    vi.setSystemTime(Date.parse('2026-03-02T09:00:00Z'))
+    kettle = await linkProblem(kettle, second)
+    const inFirst = await readBuildingOf(kettle)
+
+    kettle = await unlinkProblem(kettle, first)
+    const inSecond = await readBuildingOf(kettle)
+    await unlinkProblem(kettle, second)
+    const inBrickyard = await readBuildingOf(kettle)
+
+    expect(inFirst?.homeProblemId).toBe(first.id)
+    expect(inSecond?.homeProblemId).toBe(second.id)
+    expect(inBrickyard?.homeProblemId).toBeNull()
+    expect(
+      new Set(
+        [inFirst, inSecond, inBrickyard].map((b) => JSON.stringify(b?.position))
+      ).size
+    ).toBe(3)
+  })
+
+  it('hides an emptied Neighbourhood and brings it back in the same place', async () => {
+    const problem = await createProblem()
+    const kettle = await captureIdeaIn(problem)
+    const before = await readNeighbourhoodOf(problem)
+
+    const unlinked = await unlinkProblem(kettle, problem)
+    const emptied = await readVillagePlan()
+    await linkProblem(unlinked, problem)
+
+    expect(before).toBeDefined()
+    expect(emptied.neighbourhoods).toEqual([])
+    expect(await readNeighbourhoodOf(problem)).toEqual(before)
+  })
+
+  it('places each new Neighbourhood further out than the ones before it', async () => {
+    const arrivals: Neighbourhood[] = []
+    for (let count = 0; count < 4; count += 1) {
+      const problem = await createProblem()
+      await captureIdeaIn(problem)
+      const arrival = await readNeighbourhoodOf(problem)
+      if (arrival !== undefined) arrivals.push(arrival)
+    }
+
+    const {neighbourhoods} = await readVillagePlan()
+
+    expect(neighbourhoods).toEqual(arrivals)
+    const distances = measureRingDistances(arrivals)
+    expect(distances[1]).toBeGreaterThan(0)
+    expect(distances).toEqual([...distances].sort((a, b) => a - b))
+  })
+
+  it('places Neighbourhoods that appear together in the order their Problems were created', async () => {
+    const older = await createProblem()
+    const newer = await createProblem()
+    await captureIdeaIn(newer)
+    await captureIdeaIn(older)
+
+    const {neighbourhoods} = await readVillagePlan()
+
+    expect(neighbourhoods.map(({problemId}) => problemId)).toEqual([
+      older.id,
+      newer.id
+    ])
+    expect(measureRingDistances(neighbourhoods)[1]).toBeGreaterThan(0)
+  })
+
+  it('keeps every Building and Neighbourhood in place while Ideas are added, promoted and deleted', async () => {
+    const problem = await createProblem()
+    const kettle = await captureIdeaIn(problem)
+    const teapot = await captureIdeaIn(problem)
+    const loose = await captureIdea()
+    const before = await readVillagePlan()
+
+    const mug = await captureIdeaIn(problem)
+    await captureIdea()
+    await moveStageOverHttp(app, cookies, teapot, 'explored')
+    await deleteIdeaOverHttp(app, cookies, kettle)
+    const otherProblem = await createProblem()
+    await captureIdeaIn(otherProblem)
+    const after = await readVillagePlan()
+
+    const positionsBefore = new Map(
+      before.buildings.map(({ideaId, position}) => [ideaId, position])
+    )
+    for (const idea of [teapot, loose]) {
+      expect(
+        after.buildings.find(({ideaId}) => ideaId === idea.id)?.position
+      ).toEqual(positionsBefore.get(idea.id))
+    }
+    expect(
+      after.buildings.find(({ideaId}) => ideaId === mug.id)?.position
+    ).not.toEqual(positionsBefore.get(teapot.id))
+    expect(after.neighbourhoods[0]).toEqual(before.neighbourhoods[0])
+  })
+
+  it('gives a plot freed in a Neighbourhood only to a new arrival', async () => {
+    const problem = await createProblem()
+    const kettle = await captureIdeaIn(problem)
+    const teapot = await captureIdeaIn(problem)
+    const mug = await captureIdeaIn(problem)
+    const before = await readPositions()
+
+    await deleteIdeaOverHttp(app, cookies, kettle)
+    await unlinkProblem(teapot, problem)
+    const afterLeaving = await readPositions()
+    const cup = await captureIdeaIn(problem)
+    const jug = await captureIdeaIn(problem)
+    const after = await readPositions()
+
+    expect(afterLeaving.get(mug.id)).toEqual(before.get(mug.id))
+    expect(after.get(mug.id)).toEqual(before.get(mug.id))
+    expect(after.get(cup.id)).toEqual(before.get(kettle.id))
+    expect(after.get(jug.id)).toEqual(before.get(teapot.id))
+  })
+
+  it('connects the Neighbourhoods and the Brickyard with paths', async () => {
+    const problems = await Promise.all([
+      createProblem(),
+      createProblem(),
+      createProblem()
+    ])
+    for (const problem of problems) await captureIdeaIn(problem)
+    await captureIdea()
+
+    const plan = await readVillagePlan()
+
+    expect(plan.neighbourhoods).toHaveLength(3)
+    const [first, ...others] = plan.neighbourhoods
+    const reachable = findPathEnds(plan, first?.position ?? {x: 0, z: 0})
+    for (const {position} of others) expect(reachable).toContainEqual(position)
+    const villageFront = Math.min(
+      ...plan.neighbourhoods.map(({position}) => position.z)
+    )
+    expect(reachable.some(({z}) => z < villageFront)).toBe(true)
+  })
+
+  it('lays no paths in a Village without Neighbourhoods', async () => {
+    await captureIdea()
+
+    expect((await readVillagePlan()).paths).toEqual([])
+  })
+
+  it('frees the place of a deleted Problem', async () => {
+    const problem = await createProblem()
+    const kettle = await captureIdeaIn(problem)
+    const before = await readNeighbourhoodOf(problem)
+    await unlinkProblem(kettle, problem)
+    await readVillagePlan()
+
+    const response = await deleteProblemOverHttp(app, cookies, problem.id)
+    const replacement = await createProblem()
+    await captureIdeaIn(replacement)
+
+    expect(before).toBeDefined()
+    expect(response.statusCode).toBe(204)
+    expect((await readNeighbourhoodOf(replacement))?.position).toEqual(
+      before?.position
+    )
   })
 
   it('refuses a Village Plan without a session', async () => {
@@ -272,3 +611,32 @@ describe('GET /api/village', () => {
     expect(response.statusCode).toBe(401)
   })
 })
+
+function samePosition(a: VillagePosition, b: VillagePosition): boolean {
+  return a.x === b.x && a.z === b.z
+}
+
+// Every end the paths reach from a start, walking along them.
+function findPathEnds(
+  plan: VillagePlan,
+  start: VillagePosition
+): VillagePosition[] {
+  const reached = [start]
+  // The loop also walks the ends it pushes while it runs.
+  for (const current of reached) {
+    for (const {from, to} of plan.paths) {
+      for (const [here, there] of [
+        [from, to],
+        [to, from]
+      ] as const) {
+        if (
+          samePosition(here, current) &&
+          !reached.some((end) => samePosition(end, there))
+        ) {
+          reached.push(there)
+        }
+      }
+    }
+  }
+  return reached
+}

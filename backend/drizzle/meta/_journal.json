@@ -113,6 +113,13 @@
       "when": 1797339960975,
       "tag": "0015_village_plots",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1797435848744,
+      "tag": "0016_village_neighbourhoods",
+      "breakpoints": true
     }
   ]
 }

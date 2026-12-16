@@ -1,0 +1,1 @@
+export const NEIGHBOURHOOD_COLUMNS = 4
