@@ -10,6 +10,7 @@ import type {Database} from '../../db/models/database.ts'
 import {parsePath} from '../../shared/parse-path.ts'
 import type {Auth} from '../models/auth.ts'
 import {createOidcAdapter} from './create-oidc-adapter.ts'
+import {dropImpliedClientScopes} from './drop-implied-client-scopes.ts'
 import {InteractionNotFoundError} from './errors/interaction-not-found.error.ts'
 import {InvalidAccessTokenError} from './errors/invalid-access-token.error.ts'
 import {MCP_SCOPE} from './mcp-scope.ts'
@@ -261,7 +262,14 @@ export function createAuthorizationServer({
       // host and protocol the request came in on.
       req.headers['x-forwarded-host'] = publicUrl.host
       req.headers['x-forwarded-proto'] = publicUrl.protocol.slice(0, -1)
-      void callback(req, res)
+      if (req.method === 'POST' && path === '/oauth/register') {
+        dropImpliedClientScopes(req).then(
+          (registration) => void callback(registration, res),
+          () => res.destroy()
+        )
+      } else {
+        void callback(req, res)
+      }
       return true
     },
 
