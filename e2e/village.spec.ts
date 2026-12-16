@@ -1,7 +1,9 @@
 import {expect, test} from '@playwright/test'
 import {captureIdea} from './capture-idea.ts'
+import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
+import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
 import {logInThroughFake} from './log-in.ts'
 import {randomSuffix} from './random-suffix.ts'
 
@@ -43,4 +45,23 @@ test('a person opens the Village and finds the way back to the list of Ideas', a
     .getByRole('link', {name: 'list of Ideas', exact: true})
     .click()
   await expect(page).toHaveURL('/')
+})
+
+test('a person finds the Ideas that address a Problem in its named Neighbourhood', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const problem = `${KETTLE_PROBLEM_TITLE} ${run}`
+  await logInAndCaptureExploredIdea(page, {
+    title: `${KETTLE_TITLE} ${run}`,
+    idea: `${KETTLE_STATEMENT} ${run}`,
+    problem
+  })
+
+  await page
+    .getByRole('navigation', {name: 'Main', exact: true})
+    .getByRole('link', {name: 'Village', exact: true})
+    .click()
+
+  await expect(page.getByText(problem, {exact: true})).toBeVisible()
 })

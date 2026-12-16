@@ -93,6 +93,16 @@ export function createProblems(db: Database): Problems {
           textMatchesSearch([title, statement], search)
         )
     },
+    listDated() {
+      return db
+        .select({
+          id: problemsTable.id,
+          title: problemsTable.title,
+          createdAt: problemsTable.createdAt
+        })
+        .from(problemsTable)
+        .all()
+    },
     get,
     getMany,
     rewrite(problemId, {statement, version}) {

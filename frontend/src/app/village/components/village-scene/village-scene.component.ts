@@ -3,10 +3,12 @@ import {
   DestroyRef,
   type ElementRef,
   afterNextRender,
+  afterRenderEffect,
   effect,
   inject,
   input,
-  viewChild
+  viewChild,
+  viewChildren
 } from '@angular/core'
 import type {Building} from '@alexandria/common/building-schema'
 import {buildingFormSchema} from '@alexandria/common/building-form-schema'
@@ -34,6 +36,7 @@ import {ThemeService} from '../../../shared/services/theme.service'
 import type {MaterialSlot} from '../../models/material-slot'
 import {MATERIAL_SLOTS} from '../../models/material-slots'
 import {buildBuildingModel} from '../../scene/build-building-model'
+import {buildPath} from '../../scene/build-path'
 
 const GROUND_MARGIN = 4
 
@@ -51,6 +54,8 @@ export class VillageSceneComponent {
     viewChild.required<ElementRef<HTMLCanvasElement>>('canvas')
   private readonly colourProbe =
     viewChild.required<ElementRef<HTMLElement>>('colourProbe')
+  private readonly neighbourhoodNames =
+    viewChildren<ElementRef<HTMLElement>>('neighbourhoodName')
   private readonly scene = new Scene()
   private readonly camera = new PerspectiveCamera(45, 1, 0.1, 500)
   private readonly sun = new DirectionalLight(undefined, 2.6)
@@ -60,6 +65,7 @@ export class VillageSceneComponent {
   private villageMeshes: Mesh[] = []
   private tintedMeshes: {mesh: InstancedMesh; buildings: Building[]}[] = []
   private readonly groundMaterial = new MeshLambertMaterial()
+  private readonly pathMaterial = new MeshLambertMaterial()
   private readonly materials = new Map(
     MATERIAL_SLOTS.map((slot) => [
       slot,
@@ -97,6 +103,7 @@ export class VillageSceneComponent {
         this.controls?.dispose()
         this.clearVillage()
         this.groundMaterial.dispose()
+        this.pathMaterial.dispose()
         for (const material of this.materials.values()) material.dispose()
         this.sun.dispose()
         renderer.dispose()
@@ -107,6 +114,12 @@ export class VillageSceneComponent {
     effect(() => {
       const plan = this.plan()
       if (this.renderer !== undefined) this.buildVillage(plan)
+    })
+    // The names change in the template after the plan, so they are placed once
+    // the template has rendered them.
+    afterRenderEffect(() => {
+      this.neighbourhoodNames()
+      this.placeNeighbourhoodNames()
     })
     effect(() => {
       this.theme.mode()
@@ -119,12 +132,13 @@ export class VillageSceneComponent {
   private buildVillage(plan: VillagePlan): void {
     this.clearVillage()
     const groundBounds = new Box3()
-      .setFromPoints([
-        new Vector3(),
-        ...plan.buildings.map(
-          ({position}) => new Vector3(position.x, 0, position.z)
-        )
-      ])
+      .setFromPoints(
+        [
+          {x: 0, z: 0},
+          ...plan.buildings.map(({position}) => position),
+          ...plan.paths.flatMap(({from, to}) => [from, to])
+        ].map(({x, z}) => new Vector3(x, 0, z))
+      )
       .expandByScalar(GROUND_MARGIN)
     const centre = groundBounds.getCenter(new Vector3()).setY(0)
     const size = groundBounds.getSize(new Vector3())
@@ -136,6 +150,11 @@ export class VillageSceneComponent {
     ground.position.copy(centre)
     ground.receiveShadow = true
     this.villageMeshes.push(ground)
+    for (const segment of plan.paths) {
+      const path = new Mesh(buildPath(segment), this.pathMaterial)
+      path.receiveShadow = true
+      this.villageMeshes.push(path)
+    }
 
     let tallest = 0
     for (const form of buildingFormSchema.options) {
@@ -212,6 +231,7 @@ export class VillageSceneComponent {
     this.groundMaterial.color = this.readColour(
       '--mat-sys-surface-container-highest'
     )
+    this.pathMaterial.color = this.readColour('--alx-village-path')
     for (const [slot, material] of this.materials) {
       if (slot !== 'body') {
         material.color = this.readColour(`--alx-village-${slot}`)
@@ -250,6 +270,23 @@ export class VillageSceneComponent {
 
   private render(): void {
     this.renderer?.render(this.scene, this.camera)
+    this.placeNeighbourhoodNames()
+  }
+
+  private placeNeighbourhoodNames(): void {
+    const canvas = this.canvas().nativeElement
+    const {neighbourhoods} = this.plan()
+    this.neighbourhoodNames().forEach(({nativeElement}, index) => {
+      const position = neighbourhoods[index]?.position
+      if (position === undefined) return
+      const onScreen = new Vector3(position.x, 0, position.z).project(
+        this.camera
+      )
+      nativeElement.hidden = onScreen.z > 1
+      const left = ((onScreen.x + 1) / 2) * canvas.clientWidth
+      const top = ((1 - onScreen.y) / 2) * canvas.clientHeight
+      nativeElement.style.transform = `translate(${String(left)}px, ${String(top)}px) translate(-50%, -50%)`
+    })
   }
 
   // three.js can't resolve the theme's CSS custom properties, but the computed

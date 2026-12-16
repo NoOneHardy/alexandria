@@ -2,11 +2,34 @@
   display: block;
 }
 
+.village {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--alx-shape-page);
+}
+
 canvas {
   display: block;
   width: 100%;
   height: min(70vh, 640px);
-  border-radius: var(--alx-shape-page);
   background: var(--mat-sys-surface-container);
   touch-action: none;
+}
+
+// The camera's events must reach the canvas through the names.
+.names {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.name {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  will-change: transform;
 }

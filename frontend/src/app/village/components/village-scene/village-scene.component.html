@@ -1,2 +1,14 @@
-<canvas #canvas aria-hidden="true"></canvas>
+<div class="village">
+  <canvas #canvas aria-hidden="true"></canvas>
+  <div class="names" aria-hidden="true">
+    @for (
+      neighbourhood of plan().neighbourhoods;
+      track neighbourhood.problemId
+    ) {
+      <span #neighbourhoodName class="alx-chip name">{{
+        neighbourhood.title
+      }}</span>
+    }
+  </div>
+</div>
 <span #colourProbe hidden></span>
