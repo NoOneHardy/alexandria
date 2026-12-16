@@ -5,7 +5,8 @@ import type {VillagePlan} from '@alexandria/common/village-plan-schema'
 import type {ProblemLink} from '../ideas/index.ts'
 import type {DatedProblem} from '../problems/index.ts'
 import {chooseBuildingForm} from './choose-building-form.ts'
-import {compareDatedProblems} from './compare-dated-problems.ts'
+import {compareDatedTitles} from './compare-dated-titles.ts'
+import {findFreeNumber} from './find-free-number.ts'
 import {findSpiralCell} from './find-spiral-cell.ts'
 import {layPaths} from './lay-paths.ts'
 import {placeCell} from './place-cell.ts'
@@ -13,7 +14,9 @@ import {placePlot} from './place-plot.ts'
 import type {VillageNeighbourhood} from './tables/village-neighbourhoods.table.ts'
 import type {VillagePlot} from './tables/village-plots.table.ts'
 
-const BRICKYARD = ''
+// The Problem whose Neighbourhood an Idea stands in, or null for the
+// Brickyard, the same as a plot's problemId.
+type Home = string | null
 
 interface VillageRecords {
   collection: Pick<
@@ -39,89 +42,49 @@ export function planVillage({
   newcomerNeighbourhoods: VillageNeighbourhood[]
 } {
   const problemsById = new Map(problems.map((problem) => [problem.id, problem]))
-  const homes = chooseHomes(problemLinks, problemsById)
-
+  const ideaIds = new Set(collection.map(({id}) => id))
+  const homes = chooseHomes(
+    problemLinks.filter(({ideaId}) => ideaIds.has(ideaId)),
+    problemsById
+  )
+  const findHome = (ideaId: string): Home => homes.get(ideaId) ?? null
   const locations = new Map(
     neighbourhoods.map(({problemId, location}) => [problemId, location])
   )
-  const takenLocations = new Set(locations.values())
-  const newcomerNeighbourhoods: VillageNeighbourhood[] = []
-  let freeLocation = 0
-  const arrivingProblems = [...new Set(homes.values())]
-    .filter((problemId) => !locations.has(problemId))
-    .flatMap((problemId) => problemsById.get(problemId) ?? [])
-    .sort((a, b) =>
-      compareDatedProblems(
-        {date: a.createdAt, problem: a},
-        {date: b.createdAt, problem: b}
-      )
-    )
-  for (const {id} of arrivingProblems) {
-    while (takenLocations.has(freeLocation)) freeLocation += 1
-    locations.set(id, freeLocation)
-    takenLocations.add(freeLocation)
-    newcomerNeighbourhoods.push({problemId: id, location: freeLocation})
-  }
-
-  const homeOf = (ideaId: string) => homes.get(ideaId) ?? BRICKYARD
-  const keptPlots = plots.filter(
-    ({ideaId, problemId}) =>
-      !collection.some(({id}) => id === ideaId) ||
-      (problemId ?? BRICKYARD) === homeOf(ideaId)
+  const newcomerNeighbourhoods = locateNewNeighbourhoods(
+    [...new Set(homes.values())]
+      .filter((problemId) => !locations.has(problemId))
+      .flatMap((problemId) => problemsById.get(problemId) ?? []),
+    locations
   )
-  const keptIdeaIds = new Set(keptPlots.map(({ideaId}) => ideaId))
-  const departedIdeaIds = plots
-    .filter(({ideaId}) => !keptIdeaIds.has(ideaId))
-    .map(({ideaId}) => ideaId)
-  const slotsByIdea = new Map(keptPlots.map(({ideaId, slot}) => [ideaId, slot]))
-  const takenSlots = new Map<string, Set<number>>()
-  const takeSlot = (home: string, slot: number) => {
-    const taken = takenSlots.get(home) ?? new Set()
-    taken.add(slot)
-    takenSlots.set(home, taken)
-  }
-  for (const {problemId, slot} of keptPlots)
-    takeSlot(problemId ?? BRICKYARD, slot)
-  const newcomerPlots: VillagePlot[] = []
-  for (const {id} of collection) {
-    if (slotsByIdea.has(id)) continue
-    const home = homeOf(id)
-    const taken = takenSlots.get(home) ?? new Set()
-    let slot = 0
-    while (taken.has(slot)) slot += 1
-    takeSlot(home, slot)
-    slotsByIdea.set(id, slot)
-    newcomerPlots.push({
-      ideaId: id,
-      problemId: home === BRICKYARD ? null : home,
-      slot
-    })
-  }
+  const {slotsByIdea, departedIdeaIds, newcomerPlots} = assignPlots(
+    collection.map(({id}) => ({ideaId: id, home: findHome(id)})),
+    plots
+  )
 
-  const cellOf = (problemId: string) =>
+  const findCell = (problemId: string) =>
     findSpiralCell(locations.get(problemId) ?? 0)
   const buildings = collection.map((idea): Building => {
-    const home = homeOf(idea.id)
+    const home = findHome(idea.id)
     return {
       ideaId: idea.id,
       form: chooseBuildingForm(idea),
       colourKey: idea.ideaType,
       position: placePlot(
-        home === BRICKYARD ? null : cellOf(home),
+        home === null ? null : findCell(home),
         slotsByIdea.get(idea.id) ?? 0
       ),
-      homeProblemId: home === BRICKYARD ? null : home
+      homeProblemId: home
     }
   })
-  const shownProblemIds = new Set(
-    buildings.flatMap(({homeProblemId}) => homeProblemId ?? [])
-  )
-  const shownNeighbourhoods = [...shownProblemIds]
+  const shownNeighbourhoods = [
+    ...new Set(buildings.flatMap(({homeProblemId}) => homeProblemId ?? []))
+  ]
     .sort((a, b) => (locations.get(a) ?? 0) - (locations.get(b) ?? 0))
     .map((problemId): Neighbourhood => ({
       problemId,
       title: problemsById.get(problemId)?.title ?? '',
-      position: placeCell(cellOf(problemId))
+      position: placeCell(findCell(problemId))
     }))
   return {
     plan: {
@@ -129,7 +92,7 @@ export function planVillage({
       buildings,
       scenery: [],
       paths: layPaths(
-        shownNeighbourhoods.map(({problemId}) => cellOf(problemId))
+        shownNeighbourhoods.map(({problemId}) => findCell(problemId))
       )
     },
     departedIdeaIds,
@@ -151,13 +114,80 @@ function chooseHomes(
   for (const {ideaId, problemId, linkedAt} of problemLinks) {
     const problem = problemsById.get(problemId)
     if (problem === undefined) continue
-    const link = {date: linkedAt, problem}
     const first = firstLinks.get(ideaId)
-    if (first === undefined || compareDatedProblems(link, first) < 0) {
-      firstLinks.set(ideaId, link)
+    if (
+      first === undefined ||
+      compareDatedTitles(
+        {date: linkedAt, title: problem.title},
+        {date: first.date, title: first.problem.title}
+      ) < 0
+    ) {
+      firstLinks.set(ideaId, {date: linkedAt, problem})
     }
   }
   return new Map(
     [...firstLinks].map(([ideaId, {problem}]) => [ideaId, problem.id])
   )
+}
+
+// Gives each arriving Problem the next free place on the spiral, in the order
+// the Problems were created, and adds it to locations.
+function locateNewNeighbourhoods(
+  arrivingProblems: DatedProblem[],
+  locations: Map<string, number>
+): VillageNeighbourhood[] {
+  const taken = new Set(locations.values())
+  return arrivingProblems
+    .toSorted((a, b) =>
+      compareDatedTitles(
+        {date: a.createdAt, title: a.title},
+        {date: b.createdAt, title: b.title}
+      )
+    )
+    .map(({id}) => {
+      const location = findFreeNumber(taken)
+      taken.add(location)
+      locations.set(id, location)
+      return {problemId: id, location}
+    })
+}
+
+// An Idea keeps its plot while its home stays the same. An Idea that arrives
+// in a home, new or moved, takes the first plot free there, so a plot freed by
+// one leaving goes only to an arrival.
+function assignPlots(
+  residents: {ideaId: string; home: Home}[],
+  plots: VillagePlot[]
+): {
+  slotsByIdea: Map<string, number>
+  departedIdeaIds: string[]
+  newcomerPlots: VillagePlot[]
+} {
+  const homesByIdea = new Map(residents.map(({ideaId, home}) => [ideaId, home]))
+  const departedIdeaIds: string[] = []
+  const slotsByIdea = new Map<string, number>()
+  const takenSlots = new Map<Home, Set<number>>()
+  const takeSlot = (home: Home, slot: number) => {
+    const taken = takenSlots.get(home) ?? new Set()
+    taken.add(slot)
+    takenSlots.set(home, taken)
+  }
+  for (const {ideaId, problemId, slot} of plots) {
+    const home = homesByIdea.get(ideaId)
+    if (home !== undefined && home !== problemId) {
+      departedIdeaIds.push(ideaId)
+      continue
+    }
+    slotsByIdea.set(ideaId, slot)
+    takeSlot(problemId, slot)
+  }
+  const newcomerPlots = residents
+    .filter(({ideaId}) => !slotsByIdea.has(ideaId))
+    .map(({ideaId, home}): VillagePlot => {
+      const slot = findFreeNumber(takenSlots.get(home) ?? new Set())
+      takeSlot(home, slot)
+      slotsByIdea.set(ideaId, slot)
+      return {ideaId, problemId: home, slot}
+    })
+  return {slotsByIdea, departedIdeaIds, newcomerPlots}
 }

@@ -15,7 +15,7 @@ export function layPaths(cells: VillageCell[]): PathSegment[] {
       const next = stepTowardsBrickyard(current)
       const from = placeCell(current)
       const to = next === null ? BRICKYARD_ENTRANCE : placeCell(next)
-      const key = `${describe(from)}>${describe(to)}`
+      const key = `${formatPositionKey(from)}>${formatPositionKey(to)}`
       if (segments.has(key)) break
       segments.set(key, {from, to})
       current = next
@@ -30,6 +30,6 @@ function stepTowardsBrickyard({x, z}: VillageCell): VillageCell | null {
   return null
 }
 
-function describe({x, z}: VillagePosition): string {
+function formatPositionKey({x, z}: VillagePosition): string {
   return `${String(x)},${String(z)}`
 }
