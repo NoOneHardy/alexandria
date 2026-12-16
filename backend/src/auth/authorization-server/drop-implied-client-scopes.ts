@@ -1,4 +1,5 @@
 import {IncomingMessage} from 'node:http'
+import {z} from 'zod'
 import {MCP_SCOPE} from './mcp-scope.ts'
 
 // oidc-provider's own limit for a request body. A larger body is passed on
@@ -10,6 +11,8 @@ const BODY_LIMIT = 56 * 1024
 // registered scope only against its OpenID scopes, which include neither, so a
 // client asking for one would be refused.
 const IMPLIED_SCOPES = new Set([MCP_SCOPE, 'offline_access'])
+
+const scopedMetadataSchema = z.looseObject({scope: z.string()})
 
 /**
  * The client registration request `req` with the scopes every client gets
@@ -40,25 +43,20 @@ export async function dropImpliedClientScopes(
 }
 
 function rewriteScope(body: Buffer): Buffer | undefined {
-  let metadata: unknown
+  let json: unknown
   try {
-    metadata = JSON.parse(body.toString('utf8'))
+    json = JSON.parse(body.toString('utf8'))
   } catch {
     return undefined
   }
-  if (
-    typeof metadata !== 'object' ||
-    metadata === null ||
-    Array.isArray(metadata) ||
-    !('scope' in metadata) ||
-    typeof metadata.scope !== 'string'
-  ) {
-    return undefined
-  }
-  const {scope, ...rest} = metadata
-  const remaining = scope
-    .split(' ')
-    .filter((value) => !IMPLIED_SCOPES.has(value))
+  const metadata = scopedMetadataSchema.safeParse(json)
+  if (!metadata.success) return undefined
+  const {scope, ...rest} = metadata.data
+  const scopes = scope.split(' ')
+  if (!scopes.some((value) => IMPLIED_SCOPES.has(value))) return undefined
+  const remaining = scopes.filter(
+    (value) => value !== '' && !IMPLIED_SCOPES.has(value)
+  )
   return Buffer.from(
     JSON.stringify(
       remaining.length === 0 ? rest : {...rest, scope: remaining.join(' ')}

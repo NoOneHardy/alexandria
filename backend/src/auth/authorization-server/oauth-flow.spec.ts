@@ -92,6 +92,17 @@ describe('dynamic client registration', () => {
     expect(client.grant_types).toContain('refresh_token')
   })
 
+  it('keeps the other scopes a client asks for, so openid is refused only when authorizing', async () => {
+    app = buildTestApp()
+
+    const client = await register({
+      redirect_uris: [CLAUDE_CALLBACK],
+      scope: `${MCP_SCOPE}  openid`
+    })
+
+    expect(client).toHaveProperty('scope', 'openid')
+  })
+
   it('refuses a client asking for a scope Alexandria does not have', async () => {
     app = buildTestApp()
 
