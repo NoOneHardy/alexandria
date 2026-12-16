@@ -18,6 +18,7 @@ import {InvalidAccessTokenError} from './errors/invalid-access-token.error.ts'
 import {MCP_SCOPE} from './mcp-scope.ts'
 import type {AuthorizationServer} from './models/authorization-server.ts'
 import type {RawHttp} from './models/raw-http.ts'
+import {REGISTRATION_PATH} from './registration-path.ts'
 import {oidcModels} from './tables/oidc-models.table.ts'
 
 const UNNAMED_AGENT = 'Unnamed agent'
@@ -133,7 +134,7 @@ export function createAuthorizationServer({
     routes: {
       authorization: '/oauth/authorize',
       token: '/oauth/token',
-      registration: '/oauth/register',
+      registration: REGISTRATION_PATH,
       revocation: '/oauth/revoke',
       jwks: '/oauth/jwks',
       end_session: '/oauth/logout',
@@ -292,7 +293,7 @@ export function createAuthorizationServer({
       // host and protocol the request came in on.
       req.headers['x-forwarded-host'] = publicUrl.host
       req.headers['x-forwarded-proto'] = publicUrl.protocol.slice(0, -1)
-      if (req.method === 'POST' && path === '/oauth/register') {
+      if (req.method === 'POST' && path === REGISTRATION_PATH) {
         dropImpliedClientScopes(req).then(
           ({replayedRequest, sentMetadata}) => {
             sentRegistrations.set(replayedRequest, sentMetadata)

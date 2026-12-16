@@ -4,6 +4,7 @@ import type {FastifyInstance} from 'fastify'
 import {parsePath} from '../../shared/parse-path.ts'
 import {TooManyRegistrationsError} from './errors/too-many-registrations.error.ts'
 import type {AuthorizationServer} from './models/authorization-server.ts'
+import {REGISTRATION_PATH} from './registration-path.ts'
 
 const REGISTRATIONS_PER_HOUR = 30
 
@@ -20,7 +21,7 @@ export function registerOidcProvider(
     })
     app.addHook('onRequest', async (request, reply) => {
       const path = parsePath(request.url)
-      if (request.method !== 'POST' || path !== '/oauth/register') return
+      if (request.method !== 'POST' || path !== REGISTRATION_PATH) return
       const limit = await registrationLimit(request)
       if (!limit.isAllowed && limit.isExceeded) {
         void reply.header('retry-after', limit.ttlInSeconds)
