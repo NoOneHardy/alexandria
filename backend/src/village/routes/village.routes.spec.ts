@@ -482,7 +482,9 @@ describe('GET /api/village', () => {
 
   it('places each new Neighbourhood further out than the ones before it', async () => {
     const arrivals: Neighbourhood[] = []
-    for (let count = 0; count < 4; count += 1) {
+    // The first ring around the centre holds five Neighbourhoods, so the
+    // seventh opens the second.
+    for (let count = 0; count < 7; count += 1) {
       const problem = await createProblem()
       await captureIdeaIn(problem)
       const arrival = await readNeighbourhoodOf(problem)
@@ -494,6 +496,7 @@ describe('GET /api/village', () => {
     expect(neighbourhoods).toEqual(arrivals)
     const distances = measureRingDistances(arrivals)
     expect(distances[1]).toBeGreaterThan(0)
+    expect(distances[6]).toBeGreaterThan(distances[5] ?? Infinity)
     expect(distances).toEqual([...distances].sort((a, b) => a - b))
   })
 
@@ -522,6 +525,7 @@ describe('GET /api/village', () => {
     const mug = await captureIdeaIn(problem)
     await captureIdea()
     await moveStageOverHttp(app, cookies, teapot, 'explored')
+    const shelved = await sendIdeaWrite(shelveIdeaOverHttp(app, cookies, loose))
     await deleteIdeaOverHttp(app, cookies, kettle)
     const otherProblem = await createProblem()
     await captureIdeaIn(otherProblem)
@@ -538,6 +542,7 @@ describe('GET /api/village', () => {
     expect(
       after.buildings.find(({ideaId}) => ideaId === mug.id)?.position
     ).not.toEqual(positionsBefore.get(teapot.id))
+    expect(shelved.stage).toBe('shelved')
     expect(after.neighbourhoods[0]).toEqual(before.neighbourhoods[0])
   })
 
