@@ -28,6 +28,7 @@ import {deleteProblemOverHttp} from '../../problems/testing/delete-problem-over-
 import {KETTLE_PROBLEM} from '../../problems/testing/kettle-problem.ts'
 import {renameProblemOverHttp} from '../../problems/testing/rename-problem-over-http.ts'
 import '../../shared/testing/use-real-timers-after-each.ts'
+import {readVillagePlanOverHttp} from '../testing/read-village-plan-over-http.ts'
 
 let app: FastifyInstance
 let cookies: Record<string, string>
@@ -53,8 +54,8 @@ function requestVillagePlan(
   })
 }
 
-async function readVillagePlan(): Promise<VillagePlan> {
-  return villagePlanSchema.parse((await requestVillagePlan()).json())
+function readVillagePlan(): Promise<VillagePlan> {
+  return readVillagePlanOverHttp(app, cookies)
 }
 
 function captureIdea(): Promise<Idea> {

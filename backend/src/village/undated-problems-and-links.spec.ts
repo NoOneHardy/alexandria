@@ -1,13 +1,5 @@
-import {mkdtempSync, rmSync} from 'node:fs'
-import {tmpdir} from 'node:os'
-import {join} from 'node:path'
 import {type Idea, ideaSchema} from '@alexandria/common/idea-schema'
 import type {Problem} from '@alexandria/common/problem-schema'
-import {
-  type VillagePlan,
-  villagePlanSchema
-} from '@alexandria/common/village-plan-schema'
-import BetterSqlite3 from 'better-sqlite3'
 import type {FastifyInstance} from 'fastify'
 import {afterEach, beforeEach, describe, expect, it} from 'vitest'
 import {buildTestApp} from '../app/testing/build-test-app.ts'
@@ -18,16 +10,17 @@ import {KETTLE_STATEMENT} from '../ideas/testing/kettle-statement.ts'
 import {linkProblemOverHttp} from '../ideas/testing/link-problem-over-http.ts'
 import {createProblemOverHttp} from '../problems/testing/create-problem-over-http.ts'
 import {KETTLE_PROBLEM} from '../problems/testing/kettle-problem.ts'
+import {makeDatabaseFile} from '../shared/testing/make-database-file.ts'
+import {queryDatabaseFile} from '../shared/testing/query-database-file.ts'
+import {readVillagePlanOverHttp} from './testing/read-village-plan-over-http.ts'
 
-let directory: string
-let databasePath: string
+let databaseFile: ReturnType<typeof makeDatabaseFile>
 let app: FastifyInstance
 let cookies: Record<string, string>
 
 beforeEach(async () => {
-  directory = mkdtempSync(join(tmpdir(), 'alexandria-'))
-  databasePath = join(directory, 'alexandria.db')
-  app = buildTestApp({DATABASE_PATH: databasePath})
+  databaseFile = makeDatabaseFile()
+  app = buildTestApp({DATABASE_PATH: databaseFile.databasePath})
   cookies = readSessionCookie(
     await logInThroughFake(app, {id: '1', name: 'Ada Lovelace'})
   )
@@ -35,17 +28,12 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await app.close()
-  rmSync(directory, {recursive: true, force: true})
+  databaseFile.remove()
 })
 
 // Stands in for rows written before Problem and link times were recorded.
 function forgetTime(statement: string, id: string): void {
-  const client = new BetterSqlite3(databasePath)
-  try {
-    client.prepare(statement).run(id)
-  } finally {
-    client.close()
-  }
+  queryDatabaseFile(databaseFile.databasePath, statement, id)
 }
 
 function createProblem(title: string): Promise<Problem> {
@@ -61,15 +49,6 @@ async function linkProblem(
   )
 }
 
-async function readVillagePlan(): Promise<VillagePlan> {
-  const response = await app.inject({
-    method: 'GET',
-    url: '/api/village',
-    cookies
-  })
-  return villagePlanSchema.parse(response.json())
-}
-
 describe('a Village whose Problems and links have no recorded time', () => {
   it('homes an Idea in a Problem linked before times were recorded', async () => {
     const dated = await createProblem('Cold tea')
@@ -82,7 +61,7 @@ describe('a Village whose Problems and links have no recorded time', () => {
       undated.id
     )
 
-    const {buildings} = await readVillagePlan()
+    const {buildings} = await readVillagePlanOverHttp(app, cookies)
 
     expect(buildings).toEqual([
       expect.objectContaining({ideaId: kettle.id, homeProblemId: undated.id})
@@ -103,7 +82,7 @@ describe('a Village whose Problems and links have no recorded time', () => {
       forgetTime('UPDATE problems SET created_at = NULL WHERE id = ?', id)
     }
 
-    const {neighbourhoods} = await readVillagePlan()
+    const {neighbourhoods} = await readVillagePlanOverHttp(app, cookies)
 
     expect(neighbourhoods.map(({problemId}) => problemId)).toEqual([
       undatedToo.id,
