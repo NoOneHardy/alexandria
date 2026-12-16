@@ -23,11 +23,14 @@ import type {SetScale} from '@alexandria/common/set-scale-schema'
 import type {ShelveIdea} from '@alexandria/common/shelve-idea-schema'
 import type {SetQuestionBlocking} from '@alexandria/common/set-question-blocking-schema'
 import type {Actor} from '../../shared/models/actor.ts'
+import type {ProblemLink} from './problem-link.ts'
 
 export interface Ideas {
   /** @throws UnknownProblemIdsError, IdeaTitleTakenError */
   capture(actor: Actor, input: CaptureIdea): Idea
   list(query?: ListIdeasQuery): Idea[]
+  /** Every link between an Idea and a Problem, with when it was made: null for a link made before times were recorded. */
+  listProblemLinks(): ProblemLink[]
   /** @throws IdeaNotFoundError */
   get(ideaId: string): Idea
   /** @throws IdeaNotFoundError, IdeaVersionConflictError, IdeaTitleTakenError */

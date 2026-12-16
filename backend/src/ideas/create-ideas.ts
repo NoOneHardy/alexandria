@@ -492,6 +492,16 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         .filter((row) => ideaMatchesSearch(row, search))
         .map(assembleIdea)
     },
+    listProblemLinks() {
+      return db
+        .select({
+          ideaId: ideaProblemsTable.ideaId,
+          problemId: ideaProblemsTable.problemId,
+          linkedAt: ideaProblemsTable.linkedAt
+        })
+        .from(ideaProblemsTable)
+        .all()
+    },
     get(ideaId) {
       return assembleIdea(findIdeaRow(ideaId))
     },
