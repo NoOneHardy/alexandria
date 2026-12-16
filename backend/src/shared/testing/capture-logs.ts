@@ -4,7 +4,6 @@ interface LogLine {
   [field: string]: unknown
 }
 
-/** A log stream for `buildTestApp` that keeps every line it is written. */
 export function captureLogs() {
   const lines: LogLine[] = []
   return {
