@@ -14,14 +14,12 @@ const IMPLIED_SCOPES = new Set([MCP_SCOPE, 'offline_access'])
 
 const scopedMetadataSchema = z.looseObject({scope: z.string()})
 
-/**
- * The client registration request `req` with the scopes every client gets
- * taken out of its `scope` metadata, and `scope` left out when none remain.
- * Reads `req`'s body: serve the returned request in its place.
- */
-export async function dropImpliedClientScopes(
-  req: IncomingMessage
-): Promise<IncomingMessage> {
+// Reads `req`'s body, so the returned request is served in its place. What
+// the client sent comes back too, for logging, when its body parses.
+export async function dropImpliedClientScopes(req: IncomingMessage): Promise<{
+  replayedRequest: IncomingMessage
+  sentMetadata: unknown
+}> {
   const chunks: Buffer[] = []
   let received = 0
   // Left undestroyed when the limit stops the reading early, so the response
@@ -33,23 +31,36 @@ export async function dropImpliedClientScopes(
     if (received > BODY_LIMIT) break
   }
   const body = Buffer.concat(chunks)
-  if (received > BODY_LIMIT) return replayRequest(req, body, req.headers)
+  if (received > BODY_LIMIT) {
+    return {
+      replayedRequest: replayRequest(req, body, req.headers),
+      sentMetadata: undefined
+    }
+  }
 
-  const rewritten = rewriteScope(body)
-  if (rewritten === undefined) return replayRequest(req, body, req.headers)
+  const sentMetadata = parseJson(body)
+  const rewritten = rewriteScope(sentMetadata)
+  if (rewritten === undefined) {
+    return {
+      replayedRequest: replayRequest(req, body, req.headers),
+      sentMetadata
+    }
+  }
   const headers = {...req.headers, 'content-length': String(rewritten.length)}
   delete headers['transfer-encoding']
-  return replayRequest(req, rewritten, headers)
+  return {replayedRequest: replayRequest(req, rewritten, headers), sentMetadata}
 }
 
-function rewriteScope(body: Buffer): Buffer | undefined {
-  let json: unknown
+function parseJson(body: Buffer): unknown {
   try {
-    json = JSON.parse(body.toString('utf8'))
+    return JSON.parse(body.toString('utf8'))
   } catch {
     return undefined
   }
-  const metadata = scopedMetadataSchema.safeParse(json)
+}
+
+function rewriteScope(sentMetadata: unknown): Buffer | undefined {
+  const metadata = scopedMetadataSchema.safeParse(sentMetadata)
   if (!metadata.success) return undefined
   const {scope, ...rest} = metadata.data
   const scopes = scope.split(' ')

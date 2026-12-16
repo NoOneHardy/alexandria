@@ -143,6 +143,22 @@ describe('dynamic client registration', () => {
     ])
   })
 
+  it('logs the scope a refused client sent, not what is left of it', async () => {
+    const logs = captureLogs()
+    app = buildTestApp({LOG_LEVEL: 'warn'}, {logStream: logs.stream})
+
+    await registerClient(app, {
+      redirect_uris: ['not a URL'],
+      scope: `${MCP_SCOPE} email`
+    })
+
+    expect(logs.linesWithMessage('Refused a client registration')).toEqual([
+      expect.objectContaining({
+        client: {redirect_uris: ['not a URL'], scope: `${MCP_SCOPE} email`}
+      })
+    ])
+  })
+
   describe('is rate-limited per client IP behind the proxy', () => {
     const registerFrom = (ip: string, url = '/oauth/register') =>
       app.inject({

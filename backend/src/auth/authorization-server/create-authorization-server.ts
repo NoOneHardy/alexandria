@@ -1,5 +1,7 @@
 import type {webcrypto} from 'node:crypto'
+import type {IncomingMessage} from 'node:http'
 import {and, desc, eq, gt} from 'drizzle-orm'
+import type {FastifyBaseLogger} from 'fastify'
 import Provider, {
   errors,
   interactionPolicy,
@@ -37,22 +39,19 @@ const missingResourceScopesSchema = z
   .record(z.string(), z.array(z.string()))
   .optional()
 
-// What a refused registration logs of the client's metadata, never the whole
-// body.
-const LOGGED_CLIENT_METADATA = [
-  'client_name',
-  'redirect_uris',
-  'grant_types',
-  'scope'
-]
-
-interface AuthorizationServerLog {
-  warn(details: object, message: string): void
-}
+// Logs only these fields of a refused registration, never the whole body.
+const loggedClientMetadataSchema = z
+  .object({
+    client_name: z.unknown(),
+    redirect_uris: z.unknown(),
+    grant_types: z.unknown(),
+    scope: z.unknown()
+  })
+  .partial()
 
 interface AuthorizationServerOptions {
   db: Database
-  log: AuthorizationServerLog
+  log: FastifyBaseLogger
   auth: Auth
   publicBaseUrl: string
   cookieSecret: string
@@ -233,20 +232,18 @@ export function createAuthorizationServer({
     }
   })
   provider.proxy = true
+  // What each replayed registration request's client sent, before the scopes
+  // every client gets were dropped from it.
+  const sentRegistrations = new WeakMap<IncomingMessage, unknown>()
   provider.on('registration_create.error', (ctx, error) => {
-    const body: unknown = ctx.oidc.body
+    const client = loggedClientMetadataSchema.safeParse(
+      sentRegistrations.get(ctx.req) ?? ctx.oidc.body
+    )
     log.warn(
       {
         error: error.error,
         errorDescription: error.error_description,
-        client: isRecord(body)
-          ? Object.fromEntries(
-              LOGGED_CLIENT_METADATA.filter((key) => key in body).map((key) => [
-                key,
-                body[key]
-              ])
-            )
-          : undefined
+        client: client.data
       },
       'Refused a client registration'
     )
@@ -297,8 +294,14 @@ export function createAuthorizationServer({
       req.headers['x-forwarded-proto'] = publicUrl.protocol.slice(0, -1)
       if (req.method === 'POST' && path === '/oauth/register') {
         dropImpliedClientScopes(req).then(
-          (registration) => void callback(registration, res),
-          () => res.destroy()
+          ({replayedRequest, sentMetadata}) => {
+            sentRegistrations.set(replayedRequest, sentMetadata)
+            void callback(replayedRequest, res)
+          },
+          (error: unknown) => {
+            log.warn({err: error}, 'Could not read a client registration')
+            res.destroy()
+          }
         )
       } else {
         void callback(req, res)
