@@ -28,12 +28,7 @@ canvas {
   top: 0;
   left: 0;
   max-width: 220px;
-  padding: 2px 10px;
   overflow: hidden;
-  border-radius: var(--alx-shape-chip);
-  background: var(--mat-sys-surface-container-highest);
-  color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-label-large);
   text-overflow: ellipsis;
   white-space: nowrap;
   will-change: transform;
