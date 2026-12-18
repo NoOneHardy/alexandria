@@ -18,11 +18,10 @@ export async function tabUntilFocused(
         if (!node.isConnected) return 'detached'
         return node === document.activeElement ? 'focused' : 'unfocused'
       })
+      if (focus === 'focused') break
       if (focus === 'detached') {
         await element.dispose()
         element = await target.elementHandle()
-      } else if (focus === 'focused') {
-        break
       } else {
         await page.keyboard.press(backwards ? 'Shift+Tab' : 'Tab')
         presses++
