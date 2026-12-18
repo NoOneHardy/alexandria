@@ -16,7 +16,8 @@ canvas {
   touch-action: none;
 }
 
-// The camera's events must reach the canvas through the names.
+// The camera's events must reach the canvas between the names; a name itself
+// is a link.
 .names {
   position: absolute;
   inset: 0;

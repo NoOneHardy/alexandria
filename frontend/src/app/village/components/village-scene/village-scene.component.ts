@@ -47,13 +47,14 @@ import {pickBuilding} from '../../scene/pick-building'
 
 const GROUND_MARGIN = 4
 // A press that moves further than this is a drag of the camera, not a click.
-const CLICK_TOLERANCE = 4
+const CLICK_TOLERANCE_PX = 4
 // Playwright reads where each Building is on screen through this hook,
 // because the canvas has no element to click per Building.
 const LOCATE_BUILDING_HOOK = 'locateVillageBuilding'
 
 // Renders only when the plan, the theme or the camera changes. The camera's
-// three.js events never set a signal, so moving it runs no change detection.
+// three.js events never set a signal, so moving it runs no change detection;
+// the pointer sets one only when it moves onto another Building.
 @Component({
   selector: 'alx-village-scene',
   imports: [RouterLink],
@@ -69,8 +70,8 @@ export class VillageSceneComponent {
     viewChild.required<ElementRef<HTMLCanvasElement>>('canvas')
   private readonly colourProbe =
     viewChild.required<ElementRef<HTMLElement>>('colourProbe')
-  private readonly hoverText =
-    viewChild.required<ElementRef<HTMLElement>>('hoverText')
+  private readonly hoverTextBox =
+    viewChild.required<ElementRef<HTMLElement>>('hoverTextBox')
   private readonly neighbourhoodNames =
     viewChildren<ElementRef<HTMLElement>>('neighbourhoodName')
   private readonly scene = new Scene()
@@ -83,7 +84,11 @@ export class VillageSceneComponent {
   private placedBuildings: BuildingInstances[] = []
   private tintedBuildings: BuildingInstances[] = []
   private readonly raycaster = new Raycaster()
+  private pointerAt: Vector2 | undefined
+  // Where the one pointer that may still click went down. A second pointer, as
+  // in a pinch, turns the press into a camera gesture.
   private pressedAt: Vector2 | undefined
+  private pressedPointers = 0
   private readonly groundMaterial = new MeshLambertMaterial()
   private readonly pathMaterial = new MeshLambertMaterial()
   private readonly materials = new Map(
@@ -107,8 +112,8 @@ export class VillageSceneComponent {
       this.renderer = renderer
       this.controls = new OrbitControls(this.camera, canvas)
       this.controls.addEventListener('change', () => {
-        this.showHoverText(undefined)
         this.render()
+        this.hoverBuildingUnderPointer()
       })
       this.sun.castShadow = true
       this.sun.shadow.mapSize.set(2048, 2048)
@@ -254,7 +259,7 @@ export class VillageSceneComponent {
     this.villageMeshes = []
     this.placedBuildings = []
     this.tintedBuildings = []
-    this.showHoverText(undefined)
+    this.hideHoverText()
   }
 
   private paintInThemeColours(): void {
@@ -292,18 +297,27 @@ export class VillageSceneComponent {
   private listenForPicks(canvas: HTMLCanvasElement): () => void {
     const abort = new AbortController()
     const options = {signal: abort.signal}
+    const forgetPointer = (): void => {
+      this.pointerAt = undefined
+      this.pressedAt = undefined
+      this.pressedPointers = 0
+      this.hideHoverText()
+    }
     canvas.addEventListener(
       'pointerdown',
       (event) => {
-        this.pressedAt = new Vector2(event.offsetX, event.offsetY)
-        this.showHoverText(undefined)
+        this.pressedPointers++
+        const clicking = this.pressedPointers === 1 && event.button === 0
+        this.pressedAt = clicking ? readOffset(event) : undefined
+        this.hideHoverText()
       },
       options
     )
     canvas.addEventListener(
       'pointermove',
       (event) => {
-        if (this.pressedAt === undefined) this.hoverAt(event)
+        this.pointerAt = readOffset(event)
+        if (this.pressedPointers === 0) this.hoverBuildingUnderPointer()
       },
       options
     )
@@ -312,55 +326,60 @@ export class VillageSceneComponent {
       (event) => {
         const pressedAt = this.pressedAt
         this.pressedAt = undefined
-        const released = new Vector2(event.offsetX, event.offsetY)
-        const building = this.hoverAt(event)
-        if (
-          building !== undefined &&
+        this.pressedPointers = Math.max(0, this.pressedPointers - 1)
+        this.pointerAt = readOffset(event)
+        const clicked =
           pressedAt !== undefined &&
-          pressedAt.distanceTo(released) <= CLICK_TOLERANCE
-        ) {
+          pressedAt.distanceTo(this.pointerAt) <= CLICK_TOLERANCE_PX
+        const building = this.hoverBuildingUnderPointer()
+        if (clicked && building !== undefined) {
           void this.router.navigate(['/ideas', building.ideaId])
         }
       },
       options
     )
-    canvas.addEventListener(
-      'pointerleave',
-      () => {
-        this.pressedAt = undefined
-        this.showHoverText(undefined)
-      },
-      options
-    )
+    canvas.addEventListener('pointercancel', forgetPointer, options)
+    canvas.addEventListener('pointerleave', forgetPointer, options)
     return () => {
       abort.abort()
     }
   }
 
-  private hoverAt({offsetX, offsetY}: PointerEvent): Building | undefined {
-    const canvas = this.canvas().nativeElement
-    this.raycaster.setFromCamera(
-      new Vector2(
-        (offsetX / canvas.clientWidth) * 2 - 1,
-        1 - (offsetY / canvas.clientHeight) * 2
-      ),
-      this.camera
-    )
-    const building = pickBuilding(this.raycaster, this.placedBuildings)
-    this.showHoverText(building, offsetX, offsetY)
+  private hoverBuildingUnderPointer(): Building | undefined {
+    if (this.pointerAt === undefined || this.pressedPointers > 0) {
+      this.hideHoverText()
+      return undefined
+    }
+    const building = this.pickBuildingAt(this.pointerAt)
+    if (building === undefined) this.hideHoverText()
+    else this.showHoverText(building, this.pointerAt)
     return building
   }
 
-  // The hover text follows the pointer, on whichever side of it has room.
-  private showHoverText(building: Building | undefined, x = 0, y = 0): void {
-    this.canvas().nativeElement.style.cursor =
-      building === undefined ? '' : 'pointer'
-    if (building !== this.hoveredBuilding()) this.hoveredBuilding.set(building)
-    if (building === undefined) return
+  private pickBuildingAt({x, y}: Vector2): Building | undefined {
     const canvas = this.canvas().nativeElement
+    this.raycaster.setFromCamera(
+      new Vector2(
+        (x / canvas.clientWidth) * 2 - 1,
+        1 - (y / canvas.clientHeight) * 2
+      ),
+      this.camera
+    )
+    return pickBuilding(this.raycaster, this.placedBuildings)
+  }
+
+  private showHoverText(building: Building, {x, y}: Vector2): void {
+    const canvas = this.canvas().nativeElement
+    canvas.style.cursor = 'pointer'
+    this.hoveredBuilding.set(building)
     const across = x > canvas.clientWidth / 2 ? 'calc(-100% - 12px)' : '12px'
     const down = y > canvas.clientHeight / 2 ? 'calc(-100% - 12px)' : '12px'
-    this.hoverText().nativeElement.style.transform = `translate(${String(x)}px, ${String(y)}px) translate(${across}, ${down})`
+    this.hoverTextBox().nativeElement.style.transform = `translate(${String(x)}px, ${String(y)}px) translate(${across}, ${down})`
+  }
+
+  private hideHoverText(): void {
+    this.canvas().nativeElement.style.cursor = ''
+    this.hoveredBuilding.set(undefined)
   }
 
   private locateBuilding(ideaId: string): {x: number; y: number} | null {
@@ -418,4 +437,8 @@ export class VillageSceneComponent {
     probe.style.color = `var(${token})`
     return new Color(getComputedStyle(probe).color)
   }
+}
+
+function readOffset({offsetX, offsetY}: PointerEvent): Vector2 {
+  return new Vector2(offsetX, offsetY)
 }
