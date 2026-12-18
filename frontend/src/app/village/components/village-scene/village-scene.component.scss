@@ -16,7 +16,8 @@ canvas {
   touch-action: none;
 }
 
-// The camera's events must reach the canvas through the names.
+// The camera's events must reach the canvas between the names; a name itself
+// is a link.
 .names {
   position: absolute;
   inset: 0;
@@ -31,5 +32,28 @@ canvas {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  text-decoration: none;
+  pointer-events: auto;
   will-change: transform;
+
+  &:hover {
+    background: var(--mat-sys-primary);
+    color: var(--mat-sys-on-primary);
+    text-decoration: underline;
+  }
+}
+
+.hover-text {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: 280px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--alx-shape-chip);
+  background: var(--mat-sys-inverse-surface);
+  color: var(--mat-sys-inverse-on-surface);
+  font: var(--mat-sys-body-small);
+  white-space: pre-line;
+  pointer-events: none;
 }

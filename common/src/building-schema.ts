@@ -8,6 +8,7 @@ export const buildingSchema = z.object({
   form: buildingFormSchema,
   colourKey: ideaTypeSchema,
   position: villagePositionSchema,
+  hoverText: z.string(),
   // The Neighbourhood's Problem, or null for the Brickyard.
   homeProblemId: z.string().nullable()
 })

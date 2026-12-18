@@ -275,6 +275,59 @@ describe('GET /api/village', () => {
     }
   )
 
+  it('describes a Building by its Core Statement, Idea Type and stage', async () => {
+    const kettle = await advanceIdeaOverHttp(
+      app,
+      cookies,
+      await captureIdeaOverHttp(
+        app,
+        cookies,
+        KETTLE_STATEMENT,
+        undefined,
+        'physical-product'
+      ),
+      'ready'
+    )
+
+    expect(await readBuildingOf(kettle)).toEqual(
+      expect.objectContaining({
+        hoverText: `${KETTLE_STATEMENT}\nPhysical Product · Ready`
+      })
+    )
+  })
+
+  it('names the stage a Shelved Building left in its description', async () => {
+    const kettle = await advanceIdeaOverHttp(
+      app,
+      cookies,
+      await captureIdea(),
+      'explored'
+    )
+    await shelveIdeaOverHttp(app, cookies, kettle)
+
+    expect(await readBuildingOf(kettle)).toEqual(
+      expect.objectContaining({
+        hoverText: `${KETTLE_STATEMENT}\nSoftware · Shelved from Explored`
+      })
+    )
+  })
+
+  it('describes an Other Building by its Core Statement and Idea Type alone', async () => {
+    const teapot = await captureIdeaOverHttp(
+      app,
+      cookies,
+      'A teapot that keeps tea warm',
+      undefined,
+      'other'
+    )
+
+    expect(await readBuildingOf(teapot)).toEqual(
+      expect.objectContaining({
+        hoverText: 'A teapot that keeps tea warm\nOther'
+      })
+    )
+  })
+
   it('shows an Other Idea as scenery', async () => {
     const teapot = await captureIdeaOverHttp(
       app,

@@ -5,7 +5,7 @@ import {ideaTypeSchema} from '@alexandria/common/idea-type-schema'
 import {lifecycleStageSchema} from '@alexandria/common/lifecycle-stage-schema'
 import type {IdeaGroup} from '../models/idea-group'
 import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
-import {STAGE_LABELS} from '../models/stage-labels'
+import {STAGE_LABELS} from '@alexandria/common/stage-labels'
 
 const {shelved} = ideaStageSchema.enum
 const {other} = ideaTypeSchema.enum

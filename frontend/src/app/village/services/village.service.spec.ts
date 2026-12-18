@@ -16,7 +16,8 @@ const KETTLE_VILLAGE_PLAN = {
       form: 'brick',
       colourKey: 'software',
       position: {x: 0, z: 0},
-      homeProblemId: null
+      homeProblemId: null,
+      hoverText: 'A kettle that boils itself\nSoftware · Spark'
     }
   ],
   scenery: [],
