@@ -35,10 +35,7 @@ describe('locateBuildingOnScreen', () => {
     for (const building of [KETTLE, TEAPOT]) {
       const onScreen = locateBuildingOnScreen(building, camera, placed)
 
-      expect(onScreen).toBeDefined()
-      if (onScreen !== undefined) {
-        expect(pickAt(onScreen, camera, placed)).toBe(building)
-      }
+      expect(onScreen && pickAt(onScreen, camera, placed)).toBe(building)
     }
   })
 
@@ -48,10 +45,7 @@ describe('locateBuildingOnScreen', () => {
 
     const onScreen = locateBuildingOnScreen(TEAPOT, camera, placed)
 
-    expect(onScreen).toBeDefined()
-    if (onScreen !== undefined) {
-      expect(pickAt(onScreen, camera, placed)).toBe(TEAPOT)
-    }
+    expect(onScreen && pickAt(onScreen, camera, placed)).toBe(TEAPOT)
   })
 
   it('finds no point for a Building hidden behind another', () => {

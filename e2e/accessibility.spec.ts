@@ -9,6 +9,7 @@ import {KETTLE_QUESTION} from './kettle-question.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {captureIdea} from './capture-idea.ts'
 import {KETTLE_REPOSITORY_LINK} from './kettle-repository-link.ts'
+import {logInAndCaptureIdeaForVillage} from './log-in-and-capture-idea-for-village.ts'
 import {logInAndCaptureReadyIdea} from './log-in-and-capture-ready-idea.ts'
 import {logInThroughFake} from './log-in.ts'
 import {randomSuffix} from './random-suffix.ts'
@@ -99,12 +100,7 @@ for (const scheme of ['dark', 'light'] as const) {
       const run = randomSuffix()
       const title = `${KETTLE_TITLE} ${run}`
       const statement = `${KETTLE_STATEMENT} ${run}`
-      await page.goto('/login')
-      await logInThroughFake(page)
-      await captureIdea(page, title, statement)
-      await page.getByRole('link', {name: title, exact: true}).click()
-      await expect(page).toHaveURL(/\/ideas\/[^/]+$/)
-      const ideaId = new URL(page.url()).pathname.split('/').at(-1) ?? ''
+      const ideaId = await logInAndCaptureIdeaForVillage(page, title, statement)
       await page.goto('/village')
       await expect(page.locator('canvas')).toBeVisible()
       await expectNoAxeViolations(page)

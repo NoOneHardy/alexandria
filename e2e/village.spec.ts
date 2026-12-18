@@ -4,6 +4,7 @@ import {hoverVillageBuilding} from './hover-village-building.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
+import {logInAndCaptureIdeaForVillage} from './log-in-and-capture-idea-for-village.ts'
 import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
 import {logInThroughFake} from './log-in.ts'
 import {randomSuffix} from './random-suffix.ts'
@@ -85,13 +86,7 @@ test('a person hovers a Building to identify its Idea and clicks it to open the 
   const run = randomSuffix()
   const title = `${KETTLE_TITLE} ${run}`
   const statement = `${KETTLE_STATEMENT} ${run}`
-  await page.goto('/login')
-  await logInThroughFake(page)
-  await captureIdea(page, title, statement)
-  await page.getByRole('link', {name: title, exact: true}).click()
-  await expect(page).toHaveURL(/\/ideas\/[^/]+$/)
-  const ideaUrl = new URL(page.url()).pathname
-  const ideaId = ideaUrl.split('/').at(-1) ?? ''
+  const ideaId = await logInAndCaptureIdeaForVillage(page, title, statement)
 
   await page
     .getByRole('navigation', {name: 'Main', exact: true})
@@ -104,7 +99,7 @@ test('a person hovers a Building to identify its Idea and clicks it to open the 
   ).toBeVisible()
   await page.mouse.click(building.x, building.y)
 
-  await expect(page).toHaveURL(ideaUrl)
+  await expect(page).toHaveURL(`/ideas/${ideaId}`)
   await expect(
     page.getByRole('heading', {name: title, exact: true})
   ).toBeVisible()
