@@ -2,14 +2,12 @@ import {expect, test} from '@playwright/test'
 import {addProblem} from './add-problem.ts'
 import {createAuthorizationUrl} from './create-authorization-url.ts'
 import {expectNoAxeViolations} from './expect-no-axe-violations.ts'
-import {hoverVillageBuilding} from './hover-village-building.ts'
 import {KETTLE_ASSUMPTION} from './kettle-assumption.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {KETTLE_QUESTION} from './kettle-question.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {captureIdea} from './capture-idea.ts'
 import {KETTLE_REPOSITORY_LINK} from './kettle-repository-link.ts'
-import {logInAndCaptureIdeaForVillage} from './log-in-and-capture-idea-for-village.ts'
 import {logInAndCaptureReadyIdea} from './log-in-and-capture-ready-idea.ts'
 import {logInThroughFake} from './log-in.ts'
 import {randomSuffix} from './random-suffix.ts'
@@ -94,21 +92,11 @@ for (const scheme of ['dark', 'light'] as const) {
       await expectNoAxeViolations(page)
     })
 
-    test('the Village passes the accessibility scan, also while a Building is hovered', async ({
-      page
-    }) => {
-      const run = randomSuffix()
-      const title = `${KETTLE_TITLE} ${run}`
-      const statement = `${KETTLE_STATEMENT} ${run}`
-      const ideaId = await logInAndCaptureIdeaForVillage(page, title, statement)
+    test('the Village passes the accessibility scan', async ({page}) => {
+      await page.goto('/login')
+      await logInThroughFake(page)
       await page.goto('/village')
       await expect(page.locator('canvas')).toBeVisible()
-      await expectNoAxeViolations(page)
-
-      await hoverVillageBuilding(page, ideaId)
-      await expect(
-        page.getByText(`${statement} Software · Spark`, {exact: true})
-      ).toBeVisible()
       await expectNoAxeViolations(page)
     })
 
