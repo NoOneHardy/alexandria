@@ -1,4 +1,4 @@
-import type {IdeaStage} from '@alexandria/common/idea-stage-schema'
+import type {IdeaStage} from './idea-stage-schema.ts'
 
 export const STAGE_LABELS: Record<IdeaStage, string> = {
   spark: 'Spark',

@@ -8,7 +8,7 @@ import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
 import {ideaTypeSchema} from '@alexandria/common/idea-type-schema'
 import {SCALE_LABELS} from '@alexandria/common/scale-labels'
 import {scaleSchema} from '@alexandria/common/scale-schema'
-import {STAGE_LABELS} from '../models/stage-labels'
+import {STAGE_LABELS} from '@alexandria/common/stage-labels'
 
 // A Contribution stores the raw value it set, not its label.
 function findLabel<Value extends string>(
