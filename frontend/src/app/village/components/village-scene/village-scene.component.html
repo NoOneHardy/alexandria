@@ -1,13 +1,19 @@
 <div class="village">
   <canvas #canvas aria-hidden="true"></canvas>
+  <!-- The list of Ideas and the Problem pages lead to the same places for a
+  screen reader or a keyboard, so the names stay out of both. -->
   <div class="names" aria-hidden="true">
     @for (
       neighbourhood of plan().neighbourhoods;
       track neighbourhood.problemId
     ) {
-      <span #neighbourhoodName class="alx-chip name">{{
-        neighbourhood.title
-      }}</span>
+      <a
+        #neighbourhoodName
+        class="alx-chip name"
+        tabindex="-1"
+        [routerLink]="['/problems', neighbourhood.problemId]"
+        >{{ neighbourhood.title }}</a
+      >
     }
   </div>
 </div>

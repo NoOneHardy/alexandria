@@ -31,5 +31,13 @@ canvas {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  text-decoration: none;
+  pointer-events: auto;
   will-change: transform;
+
+  &:hover {
+    background: var(--mat-sys-primary);
+    color: var(--mat-sys-on-primary);
+    text-decoration: underline;
+  }
 }

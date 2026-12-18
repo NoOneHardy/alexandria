@@ -10,6 +10,7 @@ import {
   viewChild,
   viewChildren
 } from '@angular/core'
+import {RouterLink} from '@angular/router'
 import type {Building} from '@alexandria/common/building-schema'
 import {buildingFormSchema} from '@alexandria/common/building-form-schema'
 import type {IdeaType} from '@alexandria/common/idea-type-schema'
@@ -44,6 +45,7 @@ const GROUND_MARGIN = 4
 // three.js events never set a signal, so moving it runs no change detection.
 @Component({
   selector: 'alx-village-scene',
+  imports: [RouterLink],
   templateUrl: './village-scene.component.html',
   styleUrl: './village-scene.component.scss'
 })

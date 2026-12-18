@@ -63,5 +63,17 @@ test('a person finds the Ideas that address a Problem in its named Neighbourhood
     .getByRole('link', {name: 'Village', exact: true})
     .click()
 
-  await expect(page.getByText(problem, {exact: true})).toBeVisible()
+  const name = page.getByText(problem, {exact: true})
+  await expect(name).toBeVisible()
+
+  await name.hover()
+  await expect(name).toHaveCSS('text-decoration-line', 'underline')
+  await name.click()
+
+  await expect(page).toHaveURL(/\/problems\/[^/]+$/)
+  await expect(
+    page
+      .getByRole('list', {name: 'Linked Ideas', exact: true})
+      .getByRole('link', {name: `${KETTLE_TITLE} ${run}`, exact: true})
+  ).toBeVisible()
 })
