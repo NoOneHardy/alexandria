@@ -12,12 +12,13 @@ export async function tabUntilFocused(
 ): Promise<void> {
   let element = await target.elementHandle()
   for (let presses = 0; presses < MAX_TAB_PRESSES;) {
-    const focused = await element.evaluate((node) =>
-      node.isConnected ? node === document.activeElement : undefined
-    )
-    if (focused === undefined) {
+    const focus = await element.evaluate((node) => {
+      if (!node.isConnected) return 'detached'
+      return node === document.activeElement ? 'focused' : 'unfocused'
+    })
+    if (focus === 'detached') {
       element = await target.elementHandle()
-    } else if (focused) {
+    } else if (focus === 'focused') {
       return
     } else {
       await page.keyboard.press(backwards ? 'Shift+Tab' : 'Tab')
