@@ -2,6 +2,7 @@ import {expect, test} from '@playwright/test'
 import {addProblem} from './add-problem.ts'
 import {createAuthorizationUrl} from './create-authorization-url.ts'
 import {expectNoAxeViolations} from './expect-no-axe-violations.ts'
+import {hoverVillageBuilding} from './hover-village-building.ts'
 import {KETTLE_ASSUMPTION} from './kettle-assumption.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {KETTLE_QUESTION} from './kettle-question.ts'
@@ -92,11 +93,26 @@ for (const scheme of ['dark', 'light'] as const) {
       await expectNoAxeViolations(page)
     })
 
-    test('the Village passes the accessibility scan', async ({page}) => {
+    test('the Village passes the accessibility scan, also while a Building is hovered', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      const title = `${KETTLE_TITLE} ${run}`
+      const statement = `${KETTLE_STATEMENT} ${run}`
       await page.goto('/login')
       await logInThroughFake(page)
+      await captureIdea(page, title, statement)
+      await page.getByRole('link', {name: title, exact: true}).click()
+      await expect(page).toHaveURL(/\/ideas\/[^/]+$/)
+      const ideaId = new URL(page.url()).pathname.split('/').at(-1) ?? ''
       await page.goto('/village')
       await expect(page.locator('canvas')).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await hoverVillageBuilding(page, ideaId)
+      await expect(
+        page.getByText(`${statement} Software · Spark`, {exact: true})
+      ).toBeVisible()
       await expectNoAxeViolations(page)
     })
 

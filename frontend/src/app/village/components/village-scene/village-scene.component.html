@@ -16,5 +16,13 @@
       >
     }
   </div>
+  <p
+    #hoverText
+    class="hover-text"
+    aria-hidden="true"
+    [hidden]="hoveredBuilding() === undefined"
+  >
+    {{ hoveredBuilding()?.hoverText }}
+  </p>
 </div>
 <span #colourProbe hidden></span>

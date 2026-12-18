@@ -1,5 +1,6 @@
 import {expect, test} from '@playwright/test'
 import {captureIdea} from './capture-idea.ts'
+import {hoverVillageBuilding} from './hover-village-building.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
@@ -75,5 +76,36 @@ test('a person finds the Ideas that address a Problem in its named Neighbourhood
     page
       .getByRole('list', {name: 'Linked Ideas', exact: true})
       .getByRole('link', {name: `${KETTLE_TITLE} ${run}`, exact: true})
+  ).toBeVisible()
+})
+
+test('a person hovers a Building to identify its Idea and clicks it to open the Idea', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const title = `${KETTLE_TITLE} ${run}`
+  const statement = `${KETTLE_STATEMENT} ${run}`
+  await page.goto('/login')
+  await logInThroughFake(page)
+  await captureIdea(page, title, statement)
+  await page.getByRole('link', {name: title, exact: true}).click()
+  await expect(page).toHaveURL(/\/ideas\/[^/]+$/)
+  const ideaUrl = new URL(page.url()).pathname
+  const ideaId = ideaUrl.split('/').at(-1) ?? ''
+
+  await page
+    .getByRole('navigation', {name: 'Main', exact: true})
+    .getByRole('link', {name: 'Village', exact: true})
+    .click()
+  await expect(page.locator('canvas[aria-hidden="true"]')).toBeVisible()
+  const building = await hoverVillageBuilding(page, ideaId)
+  await expect(
+    page.getByText(`${statement} Software · Spark`, {exact: true})
+  ).toBeVisible()
+  await page.mouse.click(building.x, building.y)
+
+  await expect(page).toHaveURL(ideaUrl)
+  await expect(
+    page.getByRole('heading', {name: title, exact: true})
   ).toBeVisible()
 })

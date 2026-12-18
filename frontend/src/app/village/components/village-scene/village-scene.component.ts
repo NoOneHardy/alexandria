@@ -7,10 +7,11 @@ import {
   effect,
   inject,
   input,
+  signal,
   viewChild,
   viewChildren
 } from '@angular/core'
-import {RouterLink} from '@angular/router'
+import {Router, RouterLink} from '@angular/router'
 import type {Building} from '@alexandria/common/building-schema'
 import {buildingFormSchema} from '@alexandria/common/building-form-schema'
 import type {IdeaType} from '@alexandria/common/idea-type-schema'
@@ -28,18 +29,28 @@ import {
   PCFShadowMap,
   PerspectiveCamera,
   PlaneGeometry,
+  Raycaster,
   Scene,
+  Vector2,
   Vector3,
   WebGLRenderer
 } from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {ThemeService} from '../../../shared/services/theme.service'
+import type {BuildingInstances} from '../../models/building-instances'
 import type {MaterialSlot} from '../../models/material-slot'
 import {MATERIAL_SLOTS} from '../../models/material-slots'
 import {buildBuildingModel} from '../../scene/build-building-model'
 import {buildPath} from '../../scene/build-path'
+import {locateBuildingOnScreen} from '../../scene/locate-building-on-screen'
+import {pickBuilding} from '../../scene/pick-building'
 
 const GROUND_MARGIN = 4
+// A press that moves further than this is a drag of the camera, not a click.
+const CLICK_TOLERANCE = 4
+// Playwright reads where each Building is on screen through this hook,
+// because the canvas has no element to click per Building.
+const LOCATE_BUILDING_HOOK = 'locateVillageBuilding'
 
 // Renders only when the plan, the theme or the camera changes. The camera's
 // three.js events never set a signal, so moving it runs no change detection.
@@ -52,10 +63,14 @@ const GROUND_MARGIN = 4
 export class VillageSceneComponent {
   readonly plan = input.required<VillagePlan>()
   private readonly theme = inject(ThemeService)
+  private readonly router = inject(Router)
+  protected readonly hoveredBuilding = signal<Building | undefined>(undefined)
   private readonly canvas =
     viewChild.required<ElementRef<HTMLCanvasElement>>('canvas')
   private readonly colourProbe =
     viewChild.required<ElementRef<HTMLElement>>('colourProbe')
+  private readonly hoverText =
+    viewChild.required<ElementRef<HTMLElement>>('hoverText')
   private readonly neighbourhoodNames =
     viewChildren<ElementRef<HTMLElement>>('neighbourhoodName')
   private readonly scene = new Scene()
@@ -65,7 +80,10 @@ export class VillageSceneComponent {
   private renderer: WebGLRenderer | undefined
   private controls: OrbitControls | undefined
   private villageMeshes: Mesh[] = []
-  private tintedMeshes: {mesh: InstancedMesh; buildings: Building[]}[] = []
+  private placedBuildings: BuildingInstances[] = []
+  private tintedBuildings: BuildingInstances[] = []
+  private readonly raycaster = new Raycaster()
+  private pressedAt: Vector2 | undefined
   private readonly groundMaterial = new MeshLambertMaterial()
   private readonly pathMaterial = new MeshLambertMaterial()
   private readonly materials = new Map(
@@ -89,6 +107,7 @@ export class VillageSceneComponent {
       this.renderer = renderer
       this.controls = new OrbitControls(this.camera, canvas)
       this.controls.addEventListener('change', () => {
+        this.showHoverText(undefined)
         this.render()
       })
       this.sun.castShadow = true
@@ -100,7 +119,13 @@ export class VillageSceneComponent {
         this.fitToCanvas()
       })
       resizeObserver.observe(canvas)
+      const stopPicking = this.listenForPicks(canvas)
+      Reflect.set(window, LOCATE_BUILDING_HOOK, (ideaId: string) =>
+        this.locateBuilding(ideaId)
+      )
       destroyRef.onDestroy(() => {
+        Reflect.deleteProperty(window, LOCATE_BUILDING_HOOK)
+        stopPicking()
         resizeObserver.disconnect()
         this.controls?.dispose()
         this.clearVillage()
@@ -169,7 +194,8 @@ export class VillageSceneComponent {
         tallest = Math.max(tallest, geometry.boundingBox?.max.y ?? 0)
         const mesh = this.placeInstances(slot, geometry, buildings)
         this.villageMeshes.push(mesh)
-        if (slot === 'body') this.tintedMeshes.push({mesh, buildings})
+        this.placedBuildings.push({mesh, buildings})
+        if (slot === 'body') this.tintedBuildings.push({mesh, buildings})
       }
     }
     this.scene.add(...this.villageMeshes)
@@ -226,7 +252,9 @@ export class VillageSceneComponent {
       if (mesh instanceof InstancedMesh) mesh.dispose()
     }
     this.villageMeshes = []
-    this.tintedMeshes = []
+    this.placedBuildings = []
+    this.tintedBuildings = []
+    this.showHoverText(undefined)
   }
 
   private paintInThemeColours(): void {
@@ -253,11 +281,103 @@ export class VillageSceneComponent {
       'creative-work': this.readColour('--alx-idea-creative-work'),
       other: this.readColour('--alx-idea-other')
     }
-    for (const {mesh, buildings} of this.tintedMeshes) {
+    for (const {mesh, buildings} of this.tintedBuildings) {
       buildings.forEach(({colourKey}, index) => {
         mesh.setColorAt(index, palette[colourKey])
       })
       if (mesh.instanceColor !== null) mesh.instanceColor.needsUpdate = true
+    }
+  }
+
+  private listenForPicks(canvas: HTMLCanvasElement): () => void {
+    const abort = new AbortController()
+    const options = {signal: abort.signal}
+    canvas.addEventListener(
+      'pointerdown',
+      (event) => {
+        this.pressedAt = new Vector2(event.offsetX, event.offsetY)
+        this.showHoverText(undefined)
+      },
+      options
+    )
+    canvas.addEventListener(
+      'pointermove',
+      (event) => {
+        if (this.pressedAt === undefined) this.hoverAt(event)
+      },
+      options
+    )
+    canvas.addEventListener(
+      'pointerup',
+      (event) => {
+        const pressedAt = this.pressedAt
+        this.pressedAt = undefined
+        const released = new Vector2(event.offsetX, event.offsetY)
+        const building = this.hoverAt(event)
+        if (
+          building !== undefined &&
+          pressedAt !== undefined &&
+          pressedAt.distanceTo(released) <= CLICK_TOLERANCE
+        ) {
+          void this.router.navigate(['/ideas', building.ideaId])
+        }
+      },
+      options
+    )
+    canvas.addEventListener(
+      'pointerleave',
+      () => {
+        this.pressedAt = undefined
+        this.showHoverText(undefined)
+      },
+      options
+    )
+    return () => {
+      abort.abort()
+    }
+  }
+
+  private hoverAt({offsetX, offsetY}: PointerEvent): Building | undefined {
+    const canvas = this.canvas().nativeElement
+    this.raycaster.setFromCamera(
+      new Vector2(
+        (offsetX / canvas.clientWidth) * 2 - 1,
+        1 - (offsetY / canvas.clientHeight) * 2
+      ),
+      this.camera
+    )
+    const building = pickBuilding(this.raycaster, this.placedBuildings)
+    this.showHoverText(building, offsetX, offsetY)
+    return building
+  }
+
+  // The hover text follows the pointer, on whichever side of it has room.
+  private showHoverText(building: Building | undefined, x = 0, y = 0): void {
+    this.canvas().nativeElement.style.cursor =
+      building === undefined ? '' : 'pointer'
+    if (building !== this.hoveredBuilding()) this.hoveredBuilding.set(building)
+    if (building === undefined) return
+    const canvas = this.canvas().nativeElement
+    const across = x > canvas.clientWidth / 2 ? 'calc(-100% - 12px)' : '12px'
+    const down = y > canvas.clientHeight / 2 ? 'calc(-100% - 12px)' : '12px'
+    this.hoverText().nativeElement.style.transform = `translate(${String(x)}px, ${String(y)}px) translate(${across}, ${down})`
+  }
+
+  private locateBuilding(ideaId: string): {x: number; y: number} | null {
+    const building = this.plan().buildings.find(
+      (candidate) => candidate.ideaId === ideaId
+    )
+    if (building === undefined) return null
+    const onScreen = locateBuildingOnScreen(
+      building,
+      this.camera,
+      this.placedBuildings
+    )
+    if (onScreen === undefined) return null
+    const bounds = this.canvas().nativeElement.getBoundingClientRect()
+    return {
+      x: bounds.left + ((onScreen.x + 1) / 2) * bounds.width,
+      y: bounds.top + ((1 - onScreen.y) / 2) * bounds.height
     }
   }
 
