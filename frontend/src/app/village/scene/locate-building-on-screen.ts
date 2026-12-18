@@ -5,9 +5,8 @@ import {pickBuilding} from './pick-building'
 
 const SAMPLED_HEIGHTS = 8
 
-// Tries points up the Building's centre, from the top down, and returns the
-// first in normalised device coordinates that picks this Building, so a point
-// hidden behind another Building is never returned.
+// Returns a point in normalised device coordinates that picks this Building,
+// so never one where another Building stands in front of it.
 export function locateBuildingOnScreen(
   building: Building,
   camera: Camera,

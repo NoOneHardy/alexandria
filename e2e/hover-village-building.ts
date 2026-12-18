@@ -4,8 +4,6 @@ interface VillageTestHook {
   locateVillageBuilding?: (ideaId: string) => {x: number; y: number} | null
 }
 
-// The canvas has no element per Building, so the Village's test hook says
-// where on the page a point picks the Building.
 export async function hoverVillageBuilding(
   page: Page,
   ideaId: string
