@@ -11,7 +11,8 @@ export async function tabUntilFocused(
   {backwards = false}: {backwards?: boolean} = {}
 ): Promise<void> {
   let element = await target.elementHandle()
-  for (let presses = 0; presses < MAX_TAB_PRESSES;) {
+  let presses = 0
+  while (presses < MAX_TAB_PRESSES) {
     const focus = await element.evaluate((node) => {
       if (!node.isConnected) return 'detached'
       return node === document.activeElement ? 'focused' : 'unfocused'
