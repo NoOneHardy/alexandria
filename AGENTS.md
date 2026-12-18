@@ -24,7 +24,7 @@ Use the Node version in `.nvmrc` and the pnpm version in `package.json` (`packag
 
 ### Issue tracker
 
-Issues and specs are GitHub issues, managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues and specs are GitHub issues, managed with the `gh` CLI. Before reading or writing an issue or PR with `gh`, read `docs/agents/issue-tracker.md`: some `gh` flags print less than they seem to.
 
 ### Code review
 
