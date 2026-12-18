@@ -3,8 +3,7 @@ import {expect, type Locator, type Page} from '@playwright/test'
 const MAX_TAB_PRESSES = 60
 
 // Resolving a role locator works out accessible names across the page, slow
-// enough to time out a long keyboard test when it runs before every press, so
-// the target is resolved again only once it leaves the DOM.
+// enough to time out a long keyboard test when it runs before every press.
 export async function tabUntilFocused(
   page: Page,
   target: Locator,
