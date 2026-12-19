@@ -17,3 +17,7 @@ How a code review runs in this repo, on top of the `code-review` skill.
    - the reasoning behind the outcome, with the commit that holds the fix, the evidence, the issue or the user's answer.
 
 The review is done when every finding in the saved reports has an outcome in the final report, and every asked finding has the user's answer.
+
+## Changes after the review
+
+When the behaviour changes after the review, such as a rule the user adds on reading the report, that change gets a review of its own before the push: commit it apart from the reviewed commits, then run the steps above on it with `git diff <last reviewed commit>..HEAD` as the diff command and the user's request as the spec. A fix for one of the review's own findings needs no second review.
