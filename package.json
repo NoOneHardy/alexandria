@@ -16,8 +16,8 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p e2e && pnpm -r --if-present run typecheck",
     "test": "pnpm -r --if-present run test",
     "build": "pnpm -r --if-present run build",
-    "e2e": "playwright install chromium && playwright test",
-    "e2e:fresh": "playwright install chromium && docker compose --project-name ${E2E_PROJECT:-alexandria-e2e} --file compose.yaml --file e2e/compose.yaml down --volumes && docker compose --project-name ${E2E_PROJECT:-alexandria-e2e} --file compose.yaml --file e2e/compose.yaml up --build --detach --wait && playwright test",
+    "e2e": "playwright install chromium && node --env-file-if-exists=.env node_modules/@playwright/test/cli.js test",
+    "e2e:fresh": "node --env-file-if-exists=.env scripts/run-e2e-fresh.ts",
     "check": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run test"
   },
   "devDependencies": {
