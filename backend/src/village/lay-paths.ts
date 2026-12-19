@@ -4,7 +4,7 @@ import {BRICKYARD_ENTRANCE} from './brickyard-entrance.ts'
 import type {VillageCell} from './models/village-cell.ts'
 import {placeCell} from './place-cell.ts'
 
-// Each Neighbourhood's path runs down its column to the front row, along the
+// Each cell's path runs down its column to the front row, along the
 // front row to the centre, and from there to the Brickyard. Paths that meet
 // share their segments, so the Village gets one tree of paths.
 export function layPaths(cells: VillageCell[]): PathSegment[] {

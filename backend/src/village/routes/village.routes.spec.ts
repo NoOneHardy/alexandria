@@ -95,6 +95,13 @@ async function captureIdeaIn(problem: Pick<Problem, 'id'>): Promise<Idea> {
   return linkProblem(await captureIdea(), problem)
 }
 
+function captureIdeasIn(
+  problem: Pick<Problem, 'id'>,
+  count: number
+): Promise<Idea[]> {
+  return Promise.all(Array.from({length: count}, () => captureIdeaIn(problem)))
+}
+
 async function readNeighbourhoodOf(problem: Pick<Problem, 'id'>) {
   const {neighbourhoods} = await readVillagePlan()
   return neighbourhoods.find(({problemId}) => problemId === problem.id)
@@ -619,6 +626,236 @@ describe('GET /api/village', () => {
     expect(after.get(jug.id)).toEqual(before.get(teapot.id))
   })
 
+  it('grows a Neighbourhood into the cell beside it from its 17th Idea on', async () => {
+    const crowded = await createProblem()
+    await captureIdeasIn(crowded, 16)
+    const neighbour = await createProblem()
+    await captureIdeaIn(neighbour)
+    const before = await readVillagePlan()
+
+    await captureIdeaIn(crowded)
+    const after = await readVillagePlan()
+
+    expect(findCellsOf(before, crowded)).toEqual(['0,0'])
+    expect(findCellsOf(before, neighbour)).toEqual(['1,0'])
+    expect(findCellsOf(after, crowded)).toEqual(['0,0', '0,1'])
+    expect(after.buildings).toEqual(expect.arrayContaining(before.buildings))
+    expect(countPlots(after)).toBe(18)
+  })
+
+  it('keeps a Neighbourhood in one piece however many Ideas it holds', async () => {
+    const crowded = await createProblem()
+    const neighbour = await createProblem()
+    await captureIdeasIn(crowded, 49)
+    await captureIdeaIn(neighbour)
+
+    const plan = await readVillagePlan()
+
+    expect(findCellsOf(plan, crowded)).toEqual(['0,0', '1,0', '1,1', '0,1'])
+    expect(findCellsOf(plan, neighbour)).toEqual(['-1,1'])
+    expect(countPlots(plan)).toBe(50)
+  })
+
+  it('names a Neighbourhood of several cells once, in their middle', async () => {
+    const problem = await createProblem('Cold tea')
+    await captureIdeasIn(problem, 17)
+
+    expect((await readVillagePlan()).neighbourhoods).toEqual([
+      {problemId: problem.id, title: 'Cold tea', position: {x: 9, z: 0}}
+    ])
+  })
+
+  it('keeps the cells of a Neighbourhood when Ideas leave, with paths only to those with Buildings', async () => {
+    const problem = await createProblem()
+    await captureIdeasIn(problem, 16)
+    await readVillagePlan()
+    const last = await captureIdeaIn(problem)
+    const crowded = await readVillagePlan()
+
+    await deleteIdeaOverHttp(app, cookies, last)
+    const thinned = await readVillagePlan()
+    const otherProblem = await createProblem()
+    await captureIdeaIn(otherProblem)
+    const after = await readVillagePlan()
+
+    expect(findPathEnds(crowded, {x: 0, z: 0})).toContainEqual({x: 18, z: 0})
+    expect(thinned.neighbourhoods).toEqual(crowded.neighbourhoods)
+    expect(findPathEnds(thinned, {x: 0, z: 0})).not.toContainEqual({
+      x: 18,
+      z: 0
+    })
+    expect(findCellsOf(after, otherProblem)).toEqual(['1,1'])
+  })
+
+  it('moves only the neighbour with the fewest Buildings to make room for a crowded Neighbourhood', async () => {
+    const crowded = await createProblem()
+    await captureIdeasIn(crowded, 16)
+    const others: Problem[] = []
+    // Fills the ring around the centre: the third of them stands at its top.
+    for (const buildingCount of [2, 1, 2, 1, 3]) {
+      const problem = await createProblem()
+      await captureIdeasIn(problem, buildingCount)
+      await readVillagePlan()
+      others.push(problem)
+    }
+    const smallest = others[2] ?? crowded
+    const [east] = others
+    if (east !== undefined) await captureIdeaIn(east)
+    const before = await readVillagePlan()
+
+    await captureIdeaIn(crowded)
+    const after = await readVillagePlan()
+
+    expect(others.map((problem) => findCellsOf(before, problem))).toEqual([
+      ['1,0'],
+      ['1,1'],
+      ['0,1'],
+      ['-1,1'],
+      ['-1,0']
+    ])
+    expect(findCellsOf(after, crowded)).toEqual(['0,0', '0,1'])
+    expect(findCellsOf(after, smallest)).toEqual(['2,0'])
+    const findStaying = ({buildings}: VillagePlan) =>
+      buildings.filter(({homeProblemId}) => homeProblemId !== smallest.id)
+    expect(findStaying(after)).toEqual(
+      expect.arrayContaining(findStaying(before))
+    )
+    expect(countPlots(after)).toBe(27)
+    expect(await readVillagePlan()).toEqual(after)
+  })
+
+  it('counts an emptied neighbour as having no Buildings', async () => {
+    const crowded = await createProblem()
+    await captureIdeasIn(crowded, 16)
+    const others: Problem[] = []
+    let lastArrival = await captureIdea()
+    for (let count = 0; count < 5; count += 1) {
+      const problem = await createProblem()
+      lastArrival = await captureIdeaIn(problem)
+      await readVillagePlan()
+      others.push(problem)
+    }
+    const emptied = others[4] ?? crowded
+    const returning = await unlinkProblem(lastArrival, emptied)
+
+    await captureIdeaIn(crowded)
+    const whileEmpty = await readVillagePlan()
+    await linkProblem(returning, emptied)
+    const after = await readVillagePlan()
+
+    expect(findCellsOf(whileEmpty, crowded)).toEqual(['0,0', '-1,0'])
+    expect(
+      others.slice(0, 4).map((problem) => findCellsOf(whileEmpty, problem))
+    ).toEqual([['1,0'], ['1,1'], ['0,1'], ['-1,1']])
+    expect(findCellsOf(after, emptied)).toEqual(['2,0'])
+  })
+
+  it('moves a neighbour of several cells as a whole', async () => {
+    const crowded = await createProblem()
+    await captureIdeasIn(crowded, 16)
+    await readVillagePlan()
+    const spread = await createProblem()
+    await captureIdeaIn(spread)
+    await readVillagePlan()
+    const passing = await captureIdeasIn(spread, 15)
+    await readVillagePlan()
+    await captureIdeaIn(spread)
+    await readVillagePlan()
+    for (const idea of passing) await deleteIdeaOverHttp(app, cookies, idea)
+    for (let count = 0; count < 3; count += 1) {
+      await captureIdeasIn(await createProblem(), 3)
+      await readVillagePlan()
+    }
+    const before = await readVillagePlan()
+
+    await captureIdeaIn(crowded)
+    const after = await readVillagePlan()
+
+    const findSpread = ({buildings}: VillagePlan) =>
+      buildings
+        .filter(({homeProblemId}) => homeProblemId === spread.id)
+        .map(({position}) => position)
+    expect(findCellsOf(before, spread)).toEqual(['1,0', '1,1'])
+    expect(findCellsOf(after, crowded)).toEqual(['0,0', '1,0'])
+    expect(findCellsOf(after, spread)).toEqual(['1,1', '1,2'])
+    expect(findSpread(after)).toEqual(
+      findSpread(before).map(({x, z}) => ({x, z: z + 18}))
+    )
+    expect(countPlots(after)).toBe(28)
+  })
+
+  it('moves a neighbour of several cells as close to the centre as it fits', async () => {
+    const crowded = await createProblem()
+    const spread = await createProblem()
+    const leaving: {problem: Problem; ideas: Idea[]}[] = []
+    const fillCell = async (problem: Problem, buildingCount: number) => {
+      const ideas = await captureIdeasIn(problem, buildingCount)
+      await readVillagePlan()
+      return ideas
+    }
+    await fillCell(await createProblem(), 3)
+    await fillCell(crowded, 16)
+    await fillCell(await createProblem(), 3)
+    await fillCell(await createProblem(), 3)
+    for (let count = 0; count < 2; count += 1) {
+      const problem = await createProblem()
+      leaving.push({problem, ideas: await fillCell(problem, 1)})
+    }
+    await fillCell(spread, 1)
+    const passing = await fillCell(spread, 15)
+    await fillCell(spread, 1)
+    for (const idea of [...passing, ...leaving.flatMap(({ideas}) => ideas)]) {
+      await deleteIdeaOverHttp(app, cookies, idea)
+    }
+    for (const {problem} of leaving) {
+      await deleteProblemOverHttp(app, cookies, problem.id)
+    }
+    const before = await readVillagePlan()
+
+    await captureIdeaIn(crowded)
+    const after = await readVillagePlan()
+
+    expect(findCellsOf(before, spread)).toEqual(['2,0', '2,1'])
+    expect(findCellsOf(after, crowded)).toEqual(['1,0', '2,0'])
+    expect(findCellsOf(after, spread)).toEqual(['-1,0', '-1,1'])
+  })
+
+  it('moves a Neighbourhood out once another wraps it, and gives its cell to the one around it', async () => {
+    const crowded = await createProblem()
+    await captureIdeaIn(crowded)
+    await readVillagePlan()
+    const passing = await createProblem()
+    const passingIdea = await captureIdeaIn(passing)
+    await readVillagePlan()
+    const wrapped = await createProblem()
+    await captureIdeasIn(wrapped, 2)
+    await readVillagePlan()
+    await deleteIdeaOverHttp(app, cookies, passingIdea)
+    await deleteProblemOverHttp(app, cookies, passing.id)
+    await captureIdeasIn(crowded, 127)
+    const before = await readVillagePlan()
+
+    await captureIdeaIn(crowded)
+    const after = await readVillagePlan()
+    const newcomer = await createProblem()
+    await captureIdeaIn(newcomer)
+    await captureIdeasIn(crowded, 16)
+    const filled = await readVillagePlan()
+
+    const cellsAround = [
+      ...['0,0', '1,0', '0,1', '-1,1', '-1,0'],
+      ...['2,0', '2,1', '2,2', '1,2']
+    ]
+    expect(findCellsOf(before, crowded)).toEqual(cellsAround.slice(0, 8))
+    expect(findCellsOf(before, wrapped)).toEqual(['1,1'])
+    expect(findCellsOf(after, crowded)).toEqual(cellsAround)
+    expect(findCellsOf(after, wrapped)).toEqual(['0,2'])
+    expect(findCellsOf(filled, crowded)).toEqual([...cellsAround, '1,1'])
+    expect(findCellsOf(filled, wrapped)).toEqual(['0,2'])
+    expect(findCellsOf(filled, newcomer)).toEqual(['-1,2'])
+    expect(countPlots(filled)).toBe(148)
+  })
+
   it('connects the Neighbourhoods and the Brickyard with paths', async () => {
     const problems = await Promise.all([
       createProblem(),
@@ -670,6 +907,27 @@ describe('GET /api/village', () => {
     expect(response.statusCode).toBe(401)
   })
 })
+
+// The cells a Problem's Buildings stand in, counted in Neighbourhoods from the
+// centre, in the order its Ideas first stood in them.
+function findCellsOf(
+  {buildings}: VillagePlan,
+  problem: Pick<Problem, 'id'>
+): string[] {
+  const cells = buildings
+    .filter(({homeProblemId}) => homeProblemId === problem.id)
+    .map(
+      ({position: {x, z}}) =>
+        `${String(Math.round(x / 18) + 0)},${String(Math.round(z / 18) + 0)}`
+    )
+  return [...new Set(cells)]
+}
+
+function countPlots({buildings}: VillagePlan): number {
+  return new Set(
+    buildings.map(({position: {x, z}}) => `${String(x)},${String(z)}`)
+  ).size
+}
 
 function samePosition(a: VillagePosition, b: VillagePosition): boolean {
   return a.x === b.x && a.z === b.z

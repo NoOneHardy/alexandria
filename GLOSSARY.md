@@ -119,13 +119,17 @@ Building models that an agent hands in for one Idea, one each for Shaped, Ready 
 _Avoid_: Custom model, skin
 
 **Neighbourhood**:
-The part of the Village where the Ideas that address the same Problem stand together.
+The part of the Village where the Ideas that address the same Problem stand together. It stays in one piece however many Ideas it holds, and keeps its place unless it has to make room for a crowded Neighbourhood next to it, or one has grown all the way around it.
 _Avoid_: District, quarter, cluster
+
+**Cell**:
+A square piece of the Village with room for 16 Plots. A Neighbourhood starts with one Cell and takes another beside it once its Plots run out. Each Cell belongs to one Neighbourhood at most.
+_Avoid_: Tile, block
 
 **Brickyard**:
 The edge of the Village where Ideas lie until they are linked to a Problem.
 _Avoid_: Inbox, backlog
 
 **Plot**:
-An Idea's lasting place in the Village, given the first time the Village is shown after the Idea arrives. A Building stays on its Plot, and a Plot freed by a deleted Idea goes only to a new arrival. Not the Construction Site that may stand on it.
+The piece of ground an Idea's Building stands on, whatever the Building's form, given the first time the Village is shown after the Idea arrives in a Neighbourhood or the Brickyard. The Idea keeps its Plot for as long as it stays there, and a freed Plot goes only to a new arrival. When a Neighbourhood moves, its Plots move with everything that stands on them.
 _Avoid_: Spot, lot, position

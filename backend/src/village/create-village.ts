@@ -4,7 +4,7 @@ import type {Ideas} from '../ideas/index.ts'
 import type {Problems} from '../problems/index.ts'
 import type {Village} from './models/village.ts'
 import {planVillage} from './plan-village.ts'
-import {villageNeighbourhoods} from './tables/village-neighbourhoods.table.ts'
+import {villageNeighbourhoodCells} from './tables/village-neighbourhood-cells.table.ts'
 import {villagePlots} from './tables/village-plots.table.ts'
 
 export function createVillage(
@@ -15,21 +15,32 @@ export function createVillage(
   return {
     plan() {
       return db.transaction(() => {
-        const {plan, departedIdeaIds, newcomerPlots, newcomerNeighbourhoods} =
+        const {plan, departedIdeaIds, newcomerPlots, changedCells} =
           planVillage({
             collection: ideas.list(),
             problemLinks: ideas.listProblemLinks(),
             problems: problems.listDated(),
             plots: db.select().from(villagePlots).all(),
-            neighbourhoods: db.select().from(villageNeighbourhoods).all()
+            neighbourhoodCells: db
+              .select()
+              .from(villageNeighbourhoodCells)
+              .all()
           })
         if (departedIdeaIds.length > 0) {
           db.delete(villagePlots)
             .where(inArray(villagePlots.ideaId, departedIdeaIds))
             .run()
         }
-        if (newcomerNeighbourhoods.length > 0) {
-          db.insert(villageNeighbourhoods).values(newcomerNeighbourhoods).run()
+        if (changedCells.length > 0) {
+          db.delete(villageNeighbourhoodCells)
+            .where(
+              inArray(
+                villageNeighbourhoodCells.problemId,
+                changedCells.map(({problemId}) => problemId)
+              )
+            )
+            .run()
+          db.insert(villageNeighbourhoodCells).values(changedCells).run()
         }
         if (newcomerPlots.length > 0) {
           db.insert(villagePlots).values(newcomerPlots).run()

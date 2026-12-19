@@ -7,12 +7,15 @@ import type {DatedProblem} from '../problems/index.ts'
 import {chooseBuildingForm} from './choose-building-form.ts'
 import {describeBuilding} from './describe-building.ts'
 import {compareDatedTitles} from './compare-dated-titles.ts'
+import {findCellNumber} from './find-cell-number.ts'
 import {findFreeNumber} from './find-free-number.ts'
+import {findMiddle} from './find-middle.ts'
 import {findSpiralCell} from './find-spiral-cell.ts'
 import {layPaths} from './lay-paths.ts'
-import {placeCell} from './place-cell.ts'
+import {locateNeighbourhoods} from './locate-neighbourhoods.ts'
+import {measureNeighbourhoods} from './measure-neighbourhoods.ts'
 import {placePlot} from './place-plot.ts'
-import type {VillageNeighbourhood} from './tables/village-neighbourhoods.table.ts'
+import type {VillageNeighbourhoodCell} from './tables/village-neighbourhood-cells.table.ts'
 import type {VillagePlot} from './tables/village-plots.table.ts'
 
 // The Problem whose Neighbourhood an Idea stands in, or null for the
@@ -27,7 +30,7 @@ interface VillageRecords {
   problemLinks: ProblemLink[]
   problems: DatedProblem[]
   plots: VillagePlot[]
-  neighbourhoods: VillageNeighbourhood[]
+  neighbourhoodCells: VillageNeighbourhoodCell[]
 }
 
 export function planVillage({
@@ -35,12 +38,12 @@ export function planVillage({
   problemLinks,
   problems,
   plots,
-  neighbourhoods
+  neighbourhoodCells
 }: VillageRecords): {
   plan: VillagePlan
   departedIdeaIds: string[]
   newcomerPlots: VillagePlot[]
-  newcomerNeighbourhoods: VillageNeighbourhood[]
+  changedCells: VillageNeighbourhoodCell[]
 } {
   const problemsById = new Map(problems.map((problem) => [problem.id, problem]))
   const ideaIds = new Set(collection.map(({id}) => id))
@@ -49,31 +52,27 @@ export function planVillage({
     problemsById
   )
   const findHome = (ideaId: string): Home => homes.get(ideaId) ?? null
-  const locations = new Map(
-    neighbourhoods.map(({problemId, location}) => [problemId, location])
-  )
-  const newcomerNeighbourhoods = locateNewNeighbourhoods(
-    [...new Set(homes.values())]
-      .filter((problemId) => !locations.has(problemId))
-      .flatMap((problemId) => problemsById.get(problemId) ?? []),
-    locations
-  )
   const {slotsByIdea, departedIdeaIds, newcomerPlots} = assignPlots(
     collection.map(({id}) => ({ideaId: id, home: findHome(id)})),
     plots
   )
 
-  const findCell = (problemId: string) =>
-    findSpiralCell(locations.get(problemId) ?? 0)
+  const {locationsByProblem, changedCells} = locateNeighbourhoods(
+    measureNeighbourhoods(homes, slotsByIdea, problemsById),
+    neighbourhoodCells
+  )
+  const findLocation = (problemId: string, slot: number): number =>
+    locationsByProblem.get(problemId)?.[findCellNumber(slot)] ?? 0
   const buildings = collection.map((idea): Building => {
     const home = findHome(idea.id)
+    const slot = slotsByIdea.get(idea.id) ?? 0
     return {
       ideaId: idea.id,
       form: chooseBuildingForm(idea),
       colourKey: idea.ideaType,
       position: placePlot(
-        home === null ? null : findCell(home),
-        slotsByIdea.get(idea.id) ?? 0
+        home === null ? null : findSpiralCell(findLocation(home, slot)),
+        slot
       ),
       homeProblemId: home,
       hoverText: describeBuilding(idea)
@@ -82,24 +81,27 @@ export function planVillage({
   const shownNeighbourhoods = [
     ...new Set(buildings.flatMap(({homeProblemId}) => homeProblemId ?? []))
   ]
-    .sort((a, b) => (locations.get(a) ?? 0) - (locations.get(b) ?? 0))
+    .sort((a, b) => findLocation(a, 0) - findLocation(b, 0))
     .map((problemId): Neighbourhood => ({
       problemId,
       title: problemsById.get(problemId)?.title ?? '',
-      position: placeCell(findCell(problemId))
+      position: findMiddle(locationsByProblem.get(problemId) ?? [])
     }))
+  const builtLocations = new Set(
+    [...homes].map(([ideaId, problemId]) =>
+      findLocation(problemId, slotsByIdea.get(ideaId) ?? 0)
+    )
+  )
   return {
     plan: {
       neighbourhoods: shownNeighbourhoods,
       buildings,
       scenery: [],
-      paths: layPaths(
-        shownNeighbourhoods.map(({problemId}) => findCell(problemId))
-      )
+      paths: layPaths([...builtLocations].map(findSpiralCell))
     },
     departedIdeaIds,
     newcomerPlots,
-    newcomerNeighbourhoods
+    changedCells
   }
 }
 
@@ -130,28 +132,6 @@ function chooseHomes(
   return new Map(
     [...firstLinks].map(([ideaId, {problem}]) => [ideaId, problem.id])
   )
-}
-
-// Gives each arriving Problem the next free place on the spiral, in the order
-// the Problems were created, and adds it to locations.
-function locateNewNeighbourhoods(
-  arrivingProblems: DatedProblem[],
-  locations: Map<string, number>
-): VillageNeighbourhood[] {
-  const taken = new Set(locations.values())
-  return arrivingProblems
-    .toSorted((a, b) =>
-      compareDatedTitles(
-        {date: a.createdAt, title: a.title},
-        {date: b.createdAt, title: b.title}
-      )
-    )
-    .map(({id}) => {
-      const location = findFreeNumber(taken)
-      taken.add(location)
-      locations.set(id, location)
-      return {problemId: id, location}
-    })
 }
 
 // An Idea keeps its plot while its home stays the same. An Idea that arrives
