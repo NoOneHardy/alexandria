@@ -105,6 +105,43 @@ test('a person hovers a Building to identify its Idea and clicks it to open the 
   ).toBeVisible()
 })
 
+test('a stage change shows as a new Building when a person returns to the Village', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const statement = `${KETTLE_STATEMENT} ${run}`
+  await logInAndCaptureExploredIdea(page, {
+    title: `${KETTLE_TITLE} ${run}`,
+    idea: statement,
+    problem: `${KETTLE_PROBLEM_TITLE} ${run}`
+  })
+  const ideaId = new URL(page.url()).pathname.split('/').at(-1) ?? ''
+  const openVillage = () =>
+    page
+      .getByRole('navigation', {name: 'Main', exact: true})
+      .getByRole('link', {name: 'Village', exact: true})
+      .click()
+
+  await openVillage()
+  const building = await hoverVillageBuilding(page, ideaId)
+  await expect(
+    page.getByText(`${statement} Software · Explored`, {exact: true})
+  ).toBeVisible()
+  await page.mouse.click(building.x, building.y)
+  await page
+    .getByRole('button', {name: 'Move back to Spark', exact: true})
+    .click()
+  await expect(
+    page.getByText('Current stage: Spark', {exact: true})
+  ).toBeVisible()
+
+  await openVillage()
+  await hoverVillageBuilding(page, ideaId)
+  await expect(
+    page.getByText(`${statement} Software · Spark`, {exact: true})
+  ).toBeVisible()
+})
+
 test('an empty collection shows bare ground and the way to the first Idea, which leaves the Village the chosen view', async ({
   page
 }) => {
