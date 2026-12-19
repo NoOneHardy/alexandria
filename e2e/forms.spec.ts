@@ -6,15 +6,14 @@ import {KETTLE_NOTE} from './kettle-note.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
-import {logInThroughFake} from './log-in.ts'
+import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {randomSuffix} from './random-suffix.ts'
 
 const NOTES_ROUTE = '**/api/ideas/*/notes'
 
 async function openNewIdea(page: Page, run: string): Promise<void> {
   const title = `${KETTLE_TITLE} ${run}`
-  await page.goto('/login')
-  await logInThroughFake(page)
+  await logInAndOpenIdeas(page)
   await captureIdea(page, title, `${KETTLE_STATEMENT} ${run}`)
   await page.getByRole('link', {name: title, exact: true}).click()
 }
@@ -22,8 +21,7 @@ async function openNewIdea(page: Page, run: string): Promise<void> {
 test('a person sees no error on an untouched form, and every error once they submit it', async ({
   page
 }) => {
-  await page.goto('/login')
-  await logInThroughFake(page)
+  await logInAndOpenIdeas(page)
   const errors = [
     page.getByText('Name the Idea in a few words.', {exact: true}),
     page.getByText('Write what the Idea is.', {exact: true}),
@@ -39,8 +37,7 @@ test('a person sees no error on an untouched form, and every error once they sub
 test('a person has the spaces around a Title left out of its count and limit', async ({
   page
 }) => {
-  await page.goto('/login')
-  await logInThroughFake(page)
+  await logInAndOpenIdeas(page)
   const title = page.getByLabel('Title', {exact: true})
 
   await title.fill(`  ${KETTLE_TITLE}  `)
@@ -81,8 +78,7 @@ test('a person sees how much of an Assumption note they used', async ({
 test('a person is told on the field to write the Problem statement', async ({
   page
 }) => {
-  await page.goto('/login')
-  await logInThroughFake(page)
+  await logInAndOpenIdeas(page)
   await page
     .getByRole('navigation', {name: 'Main', exact: true})
     .getByRole('link', {name: 'Problems', exact: true})
@@ -102,8 +98,7 @@ test('a person finds the Problem form cleared once the Problem is added', async 
   page
 }) => {
   const problemTitle = `${KETTLE_PROBLEM_TITLE} ${randomSuffix()}`
-  await page.goto('/login')
-  await logInThroughFake(page)
+  await logInAndOpenIdeas(page)
   await page
     .getByRole('navigation', {name: 'Main', exact: true})
     .getByRole('link', {name: 'Problems', exact: true})
@@ -176,8 +171,7 @@ test('a person renaming to a taken Title is told on the Title field until they c
   const run = randomSuffix()
   const takenTitle = `${KETTLE_TITLE} ${run}`
   const title = `Second kettle ${run}`
-  await page.goto('/login')
-  await logInThroughFake(page)
+  await logInAndOpenIdeas(page)
   await captureIdea(page, takenTitle, `${KETTLE_STATEMENT} ${run}`)
   await captureIdea(page, title, `A second kettle ${run}`)
   await page.getByRole('link', {name: title, exact: true}).click()

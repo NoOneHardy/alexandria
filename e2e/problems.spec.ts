@@ -2,7 +2,7 @@ import {expect, test} from '@playwright/test'
 import {addProblem} from './add-problem.ts'
 import {expectNoAxeViolations} from './expect-no-axe-violations.ts'
 import {KETTLE_PROBLEM} from './kettle-problem.ts'
-import {logInThroughFake} from './log-in.ts'
+import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {SECOND_KETTLE_STATEMENT} from './second-kettle-statement.ts'
@@ -15,8 +15,7 @@ test('a person links an Idea to a Problem, unlinks it and then deletes the Probl
   const problemTitle = `${KETTLE_PROBLEM_TITLE} ${run}`
   const idea = `${SECOND_KETTLE_STATEMENT} ${run}`
   const title = `${KETTLE_TITLE} ${run}`
-  await page.goto('/login')
-  await logInThroughFake(page)
+  await logInAndOpenIdeas(page)
 
   await page.getByLabel('Title', {exact: true}).fill(title)
 
@@ -97,8 +96,7 @@ test('a person sees the Title as the heading of a Problem, with its statement un
   const title = `${KETTLE_PROBLEM_TITLE} ${run}`
   const statement = `${KETTLE_PROBLEM} ${run}`
   const renamed = `Lukewarm tea ${run}`
-  await page.goto('/login')
-  await logInThroughFake(page)
+  await logInAndOpenIdeas(page)
   await page.goto('/problems')
   await addProblem(page, title, statement)
   await page.getByLabel('Search Problems', {exact: true}).fill(run)
@@ -131,8 +129,7 @@ test('a person is told when another Problem already has the Title', async ({
   const title = `${KETTLE_PROBLEM_TITLE} ${run}`
   const other = `Loud kitchen ${run}`
   await page.emulateMedia({reducedMotion: 'reduce'})
-  await page.goto('/login')
-  await logInThroughFake(page)
+  await logInAndOpenIdeas(page)
   await page.goto('/problems')
   await addProblem(page, title)
   await expect(page.getByRole('link', {name: title, exact: true})).toBeVisible()
@@ -165,8 +162,7 @@ test('a person is told when another Problem already has the Title', async ({
 test('a person sees how much of the Problem Title they used and is told when it is blank or too long', async ({
   page
 }) => {
-  await page.goto('/login')
-  await logInThroughFake(page)
+  await logInAndOpenIdeas(page)
   await page.goto('/problems')
 
   await page.getByLabel('Title', {exact: true}).fill(KETTLE_PROBLEM_TITLE)

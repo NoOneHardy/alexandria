@@ -9,7 +9,7 @@ import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {captureIdea} from './capture-idea.ts'
 import {KETTLE_REPOSITORY_LINK} from './kettle-repository-link.ts'
 import {logInAndCaptureReadyIdea} from './log-in-and-capture-ready-idea.ts'
-import {logInThroughFake} from './log-in.ts'
+import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
 
@@ -51,8 +51,7 @@ for (const scheme of ['dark', 'light'] as const) {
       const run = randomSuffix()
       const idea = `${KETTLE_STATEMENT} ${run}`
       const title = `${KETTLE_TITLE} ${run}`
-      await page.goto('/login')
-      await logInThroughFake(page)
+      await logInAndOpenIdeas(page)
       await page.getByLabel('Title', {exact: true}).fill(title)
       await page.getByLabel('Core Statement', {exact: true}).fill(idea)
       await page.getByRole('radio', {name: 'Software', exact: true}).check()
@@ -93,8 +92,7 @@ for (const scheme of ['dark', 'light'] as const) {
     })
 
     test('the Village passes the accessibility scan', async ({page}) => {
-      await page.goto('/login')
-      await logInThroughFake(page)
+      await logInAndOpenIdeas(page)
       await page.goto('/village')
       await expect(page.locator('canvas')).toBeVisible()
       await expectNoAxeViolations(page)
@@ -105,8 +103,7 @@ for (const scheme of ['dark', 'light'] as const) {
     }) => {
       const run = randomSuffix()
       const title = `${KETTLE_TITLE} ${run}`
-      await page.goto('/login')
-      await logInThroughFake(page)
+      await logInAndOpenIdeas(page)
       await captureIdea(page, title, `${KETTLE_STATEMENT} ${run}`)
       const search = page.getByRole('searchbox', {
         name: 'Search Ideas',
@@ -134,8 +131,7 @@ for (const scheme of ['dark', 'light'] as const) {
       const run = randomSuffix()
       const takenTitle = `${KETTLE_TITLE} ${run}`
       const title = `Second kettle ${run}`
-      await page.goto('/login')
-      await logInThroughFake(page)
+      await logInAndOpenIdeas(page)
       await captureIdea(page, takenTitle, `${KETTLE_STATEMENT} ${run}`)
       await captureIdea(page, title, `A second kettle ${run}`)
       await page.getByRole('link', {name: title, exact: true}).click()
@@ -156,8 +152,7 @@ for (const scheme of ['dark', 'light'] as const) {
       const run = randomSuffix()
       const idea = `${KETTLE_STATEMENT} ${run}`
       const title = `${KETTLE_TITLE} ${run}`
-      await page.goto('/login')
-      await logInThroughFake(page)
+      await logInAndOpenIdeas(page)
       await page.getByLabel('Title', {exact: true}).fill(title)
       await page.getByLabel('Core Statement', {exact: true}).fill(idea)
       await page.getByRole('radio', {name: 'Software', exact: true}).check()
@@ -181,8 +176,7 @@ for (const scheme of ['dark', 'light'] as const) {
     }) => {
       const run = randomSuffix()
       const title = `${KETTLE_TITLE} ${run}`
-      await page.goto('/login')
-      await logInThroughFake(page)
+      await logInAndOpenIdeas(page)
       await page.getByLabel('Title', {exact: true}).fill(title)
       await page
         .getByLabel('Core Statement', {exact: true})
@@ -223,8 +217,7 @@ for (const scheme of ['dark', 'light'] as const) {
       page
     }) => {
       const problem = `${KETTLE_PROBLEM_TITLE} ${randomSuffix()}`
-      await page.goto('/login')
-      await logInThroughFake(page)
+      await logInAndOpenIdeas(page)
       await page.goto('/problems')
       await addProblem(page, problem)
       await expectNoAxeViolations(page)

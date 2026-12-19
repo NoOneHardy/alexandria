@@ -1,6 +1,6 @@
 import {expect, test} from '@playwright/test'
 import {addProblem} from './add-problem.ts'
-import {logInThroughFake} from './log-in.ts'
+import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {SECOND_KETTLE_STATEMENT} from './second-kettle-statement.ts'
@@ -13,8 +13,7 @@ test('a person links a Problem to a Spark, moves it to Explored and back', async
   const problem = `${KETTLE_PROBLEM_TITLE} ${run}`
   const idea = `${SECOND_KETTLE_STATEMENT} ${run}`
   const title = `${KETTLE_TITLE} ${run}`
-  await page.goto('/login')
-  await logInThroughFake(page)
+  await logInAndOpenIdeas(page)
 
   await page.getByLabel('Title', {exact: true}).fill(title)
 

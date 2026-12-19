@@ -6,15 +6,14 @@ import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
 import {logInAndCaptureIdeaForVillage} from './log-in-and-capture-idea-for-village.ts'
 import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
-import {logInThroughFake} from './log-in.ts'
+import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {randomSuffix} from './random-suffix.ts'
 
 test('a person opens the Village and finds the way back to the list of Ideas', async ({
   page
 }) => {
   const run = randomSuffix()
-  await page.goto('/login')
-  await logInThroughFake(page)
+  await logInAndOpenIdeas(page)
   await captureIdea(
     page,
     `${KETTLE_TITLE} ${run}`,
@@ -46,7 +45,7 @@ test('a person opens the Village and finds the way back to the list of Ideas', a
     .getByRole('main')
     .getByRole('link', {name: 'list of Ideas', exact: true})
     .click()
-  await expect(page).toHaveURL('/')
+  await expect(page).toHaveURL('/ideas')
 })
 
 test('a person finds the Ideas that address a Problem in its named Neighbourhood', async ({

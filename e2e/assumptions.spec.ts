@@ -1,5 +1,5 @@
 import {expect, test} from '@playwright/test'
-import {logInThroughFake} from './log-in.ts'
+import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_REFUTING_NOTE} from './kettle-refuting-note.ts'
@@ -16,8 +16,7 @@ test('a person adds an Assumption, refutes it with a note, sees the warning, rew
   const title = `${KETTLE_TITLE} ${run}`
   const assumption = `People tell the kettle how they take tea ${run}`
   const reworded = `The kettle can learn how each person takes tea ${run}`
-  await page.goto('/login')
-  await logInThroughFake(page)
+  await logInAndOpenIdeas(page)
   await page.getByLabel('Title', {exact: true}).fill(title)
   await page.getByLabel('Core Statement', {exact: true}).fill(idea)
   await page.getByRole('radio', {name: 'Software', exact: true}).check()

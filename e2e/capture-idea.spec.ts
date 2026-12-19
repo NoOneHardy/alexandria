@@ -1,5 +1,5 @@
 import {expect, test} from '@playwright/test'
-import {logInThroughFake} from './log-in.ts'
+import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {KETTLE_ASSUMPTION} from './kettle-assumption.ts'
 import {KETTLE_QUESTION} from './kettle-question.ts'
@@ -13,8 +13,7 @@ test('a person captures a Spark from the keyboard and sees it in the list', asyn
   const run = randomSuffix()
   const idea = `${KETTLE_STATEMENT} ${run}`
   const title = `${KETTLE_TITLE} ${run}`
-  await page.goto('/login')
-  await logInThroughFake(page)
+  await logInAndOpenIdeas(page)
   await expect(
     page.getByRole('heading', {name: 'Ideas', exact: true})
   ).toBeVisible()
@@ -43,8 +42,7 @@ test('a person captures a Spark from the keyboard and sees it in the list', asyn
 test('a person captures a Spark with its Scale', async ({page}) => {
   const run = randomSuffix()
   const title = `${KETTLE_TITLE} ${run}`
-  await page.goto('/login')
-  await logInThroughFake(page)
+  await logInAndOpenIdeas(page)
 
   await page.getByLabel('Title', {exact: true}).fill(title)
   await page
@@ -67,8 +65,7 @@ test('a person captures an Other Idea outside the Lifecycle', async ({
 }) => {
   const run = randomSuffix()
   const title = `Rain ${run}`
-  await page.goto('/login')
-  await logInThroughFake(page)
+  await logInAndOpenIdeas(page)
 
   await page.getByLabel('Title', {exact: true}).fill(title)
   await page
@@ -89,8 +86,7 @@ test('a person captures an Other Idea outside the Lifecycle', async ({
 test('a person is told to choose an Idea Type before capturing', async ({
   page
 }) => {
-  await page.goto('/login')
-  await logInThroughFake(page)
+  await logInAndOpenIdeas(page)
 
   await page.getByLabel('Title', {exact: true}).fill('Untyped')
   await page
@@ -110,8 +106,7 @@ test('a person lists Questions and Assumptions one per entry from the keyboard',
   const question = `${KETTLE_QUESTION} ${run}`
   const assumption = `${KETTLE_ASSUMPTION} ${run}`
   const title = `${KETTLE_TITLE} ${run}`
-  await page.goto('/login')
-  await logInThroughFake(page)
+  await logInAndOpenIdeas(page)
   await page.getByLabel('Title', {exact: true}).fill(title)
   await page.getByLabel('Core Statement', {exact: true}).fill(idea)
   await page.getByRole('radio', {name: 'Software', exact: true}).check()
@@ -156,8 +151,7 @@ test('a person lists Questions and Assumptions one per entry from the keyboard',
 test('a person removes a listed Question with its remove button', async ({
   page
 }) => {
-  await page.goto('/login')
-  await logInThroughFake(page)
+  await logInAndOpenIdeas(page)
   await page.getByRole('button', {name: 'Add a Question', exact: true}).click()
   await expect(page.getByLabel('Question 1', {exact: true})).toBeFocused()
   await page.keyboard.type(KETTLE_QUESTION)
@@ -177,8 +171,7 @@ test('a person removes a listed Question with its remove button', async ({
 })
 
 test('a person is told which Question is over the limit', async ({page}) => {
-  await page.goto('/login')
-  await logInThroughFake(page)
+  await logInAndOpenIdeas(page)
   await page.getByRole('button', {name: 'Add a Question', exact: true}).click()
   await expect(page.getByLabel('Question 1', {exact: true})).toBeFocused()
   await page.keyboard.type(KETTLE_QUESTION)

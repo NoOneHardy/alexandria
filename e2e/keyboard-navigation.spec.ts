@@ -6,7 +6,7 @@ import {KETTLE_FIRST_STEP} from './kettle-first-step.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {KETTLE_REPOSITORY_LINK} from './kettle-repository-link.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
-import {logInThroughFake} from './log-in.ts'
+import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {SECOND_KETTLE_STATEMENT} from './second-kettle-statement.ts'
 import {tabUntilFocused} from './tab-until-focused.ts'
@@ -19,15 +19,14 @@ test('a person takes an Idea from the list through every stage and back to the l
   const run = randomSuffix()
   const title = `${KETTLE_TITLE} ${run}`
   const problem = `${KETTLE_PROBLEM_TITLE} ${run}`
-  await page.goto('/login')
-  await logInThroughFake(page)
+  await logInAndOpenIdeas(page)
   await captureIdea(page, title, `${SECOND_KETTLE_STATEMENT} ${run}`)
   await page.goto('/problems')
   await addProblem(page, problem)
   await expect(
     page.getByRole('link', {name: problem, exact: true})
   ).toBeVisible()
-  await page.goto('/')
+  await page.goto('/ideas')
   const searchBox = page.getByRole('searchbox', {
     name: 'Search Ideas',
     exact: true

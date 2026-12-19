@@ -2,9 +2,12 @@ import type {Routes} from '@angular/router'
 import {ShellComponent} from './shared/components/shell/shell.component'
 import {authGuard} from './shared/guards/auth.guard'
 
-// The shell must come first: a lazy '' route matches '/' on its own even when
-// none of its children do, which would render nothing.
 export const routes: Routes = [
+  {
+    path: '',
+    pathMatch: 'full',
+    redirectTo: '/ideas'
+  },
   {
     path: '',
     component: ShellComponent,
@@ -26,7 +29,7 @@ export const routes: Routes = [
           )
       },
       {
-        path: '',
+        path: 'ideas',
         loadChildren: () =>
           import('./ideas/ideas.routes').then(({ideasRoutes}) => ideasRoutes)
       }

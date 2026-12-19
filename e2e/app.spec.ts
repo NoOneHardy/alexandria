@@ -5,7 +5,7 @@ import {logInThroughFake} from './log-in.ts'
 test.beforeEach(async ({page}) => {
   await page.goto('/')
   await logInThroughFake(page)
-  await expect(page).toHaveURL('/')
+  await expect(page).toHaveURL('/ideas')
 })
 
 test('the proxy serves the app shell and a healthy backend', async ({page}) => {
