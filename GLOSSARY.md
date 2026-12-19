@@ -119,8 +119,12 @@ Building models that an agent hands in for one Idea, one each for Shaped, Ready 
 _Avoid_: Custom model, skin
 
 **Neighbourhood**:
-The part of the Village where the Ideas that address the same Problem stand together. It stays in one piece however many Ideas it holds, and keeps its place unless it has to make room for a crowded Neighbourhood next to it.
+The part of the Village where the Ideas that address the same Problem stand together. It stays in one piece however many Ideas it holds, and keeps its place unless it has to make room for a crowded Neighbourhood next to it, or one has grown all the way around it.
 _Avoid_: District, quarter, cluster
+
+**Cell**:
+A square piece of the Village with room for 16 Plots. A Neighbourhood starts with one Cell and takes another beside it once its Plots run out. Each Cell belongs to one Neighbourhood at most.
+_Avoid_: Tile, block
 
 **Brickyard**:
 The edge of the Village where Ideas lie until they are linked to a Problem.
