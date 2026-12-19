@@ -37,6 +37,13 @@ export class ShellComponent {
     this.viewPreference.remember(view)
   }
 
+  // The router leaves the focus on the link, so Tab would go through the
+  // navigation that the person wants to skip.
+  protected skipToList(main: HTMLElement): void {
+    this.rememberView('list')
+    main.focus()
+  }
+
   protected toggleMode(): void {
     this.theme.toggle()
   }

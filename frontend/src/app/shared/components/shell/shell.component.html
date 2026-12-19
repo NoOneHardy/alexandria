@@ -1,3 +1,6 @@
+<a class="skip" routerLink="/ideas" (click)="skipToList(main)"
+  >Skip to list view</a
+>
 <header>
   <mat-toolbar>
     <div class="brand">
@@ -81,6 +84,6 @@
     <button matButton type="button" (click)="logOut()">Log out</button>
   </mat-toolbar>
 </header>
-<main>
+<main #main tabindex="-1">
   <router-outlet />
 </main>

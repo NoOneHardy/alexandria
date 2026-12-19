@@ -1,6 +1,38 @@
 import {expect, test} from '@playwright/test'
 import {logInThroughFake} from './log-in.ts'
 
+test('the root opens the Village, and the skip link is the first tab stop and goes to the list', async ({
+  page
+}) => {
+  await page.goto('/')
+  await logInThroughFake(page)
+  await expect(page).toHaveURL('/village')
+  await expect(page.locator('canvas[aria-hidden="true"]')).toBeVisible()
+
+  await page.keyboard.press('Tab')
+  const skipLink = page.getByRole('link', {
+    name: 'Skip to list view',
+    exact: true
+  })
+  await expect(skipLink).toBeFocused()
+  await expect(skipLink).toBeInViewport({ratio: 1})
+  await page.keyboard.press('Enter')
+
+  await expect(page).toHaveURL('/ideas')
+  await expect(
+    page.getByRole('heading', {name: 'Ideas', exact: true})
+  ).toBeVisible()
+  await page.keyboard.press('Tab')
+  await expect(
+    page
+      .getByRole('region', {name: 'Capture an Idea', exact: true})
+      .getByLabel('Title', {exact: true})
+  ).toBeFocused()
+
+  await page.goto('/')
+  await expect(page).toHaveURL('/ideas')
+})
+
 test('a person moves through the Village with the keyboard without the canvas taking the focus', async ({
   page
 }) => {
