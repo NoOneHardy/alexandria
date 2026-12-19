@@ -33,6 +33,8 @@ Create a GitHub issue.
 
 A spec's testing decisions name only seams `CODING_STANDARDS.md` § Testing allows. Frontend unit tests cover class logic; rendering, such as a counter or an error message, belongs in Playwright.
 
+Before creating the issue, check each of its domain words against `GLOSSARY.md`, the quoted UI text included, because the implementation copies the wording. "Empty plot" for an empty Village was wrong, for example: a Plot is the place of one Idea.
+
 ## When a skill says "fetch the relevant ticket"
 
 Read it as in **Read an issue** above.
