@@ -48,7 +48,7 @@ import type {WriteOutcome} from '../../../shared/models/write-outcome'
 import {ProblemsService} from '../../../shared/services/problems.service'
 import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
 import {SCALE_LABELS} from '@alexandria/common/scale-labels'
-import {STAGE_REQUIREMENT_LABELS} from '../../models/stage-requirement-labels'
+import type {StageRequirement} from '@alexandria/common/stage-requirement-schema'
 import {HasRefutedAssumptionPipe} from '../../pipes/has-refuted-assumption.pipe'
 import {StageLabelPipe} from '../../pipes/stage-label.pipe'
 import type {QuestionAnswer} from '../../models/question-answer'
@@ -71,6 +71,12 @@ import {TitleFieldComponent} from '../../../shared/components/title-field/title-
 const stages = lifecycleStageSchema.options
 const {shelved} = ideaStageSchema.enum
 const {graduated} = lifecycleStageSchema.enum
+const STAGE_REQUIREMENT_LABELS: Record<StageRequirement, string> = {
+  problem: 'A linked Problem',
+  scale: 'A Scale',
+  'answered-blocking-questions': 'An answer to every Blocking Question',
+  'first-step': 'A First Step'
+}
 
 type SaveResult = 'saved' | 'title-taken' | 'not-saved'
 

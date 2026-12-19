@@ -1,7 +1,8 @@
 import {DOCUMENT} from '@angular/common'
 import {Injectable, inject, signal} from '@angular/core'
 import type {ThemeMode} from '../models/theme-mode'
-import {THEME_STORAGE_KEY} from '../models/theme-storage-key'
+
+const THEME_STORAGE_KEY = 'alexandria-theme'
 
 @Injectable({providedIn: 'root'})
 export class ThemeService {

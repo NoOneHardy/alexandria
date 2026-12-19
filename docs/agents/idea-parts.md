@@ -38,7 +38,7 @@ A **part** is something an Idea holds a list of, with its own id and Contributio
 - [ ] `validation/validate-<part>-text.ts` and its spec: the field's `common/` schema applied with `validateText`, with its messages.
 - [ ] `components/idea-list/`, if the list shows something about the part.
 - [ ] `components/capture-idea/` and `validation/capture-idea-form-schema.ts`, if capture takes the part.
-- [ ] `models/` for label maps and `pipes/` for anything the templates derive.
+- [ ] `pipes/` for anything the templates derive. A label map is a constant in the component that shows it, or goes in `common/` if the backend or a second component needs it.
 - [ ] `pipes/contribution-summary.pipe.ts` and its spec: a sentence for each new Contribution kind.
 
 ## `e2e`
@@ -60,7 +60,7 @@ A field the Idea holds one of, like Scale or First Step, needs no table, path sc
 
 If capture takes the field, it goes in `common/src/capture-idea-schema.ts`, which three adapters parse: the `save_idea` tool, `POST /api/ideas` and `components/capture-idea/`. Give each a test, as Scale did (#161): a case in `backend/src/ideas/tools/save-idea.tool.spec.ts`, a `POST /api/ideas` case in the field's flow spec, and an e2e case in `e2e/capture-idea.spec.ts`. A single field needs no `save-idea-…-over-mcp.ts` helper.
 
-If the field gates a stage, it also goes in `common/src/stage-requirement-schema.ts`, `backend/src/ideas/models/gate-facts.ts`, `backend/src/ideas/list-missing-requirements.ts` and `frontend/src/app/ideas/models/stage-requirement-labels.ts`.
+If the field gates a stage, it also goes in `common/src/stage-requirement-schema.ts`, `backend/src/ideas/models/gate-facts.ts`, `backend/src/ideas/list-missing-requirements.ts` and `STAGE_REQUIREMENT_LABELS` in `frontend/src/app/ideas/components/idea-detail/idea-detail.component.ts`.
 
 ## A Contribution kind without a part
 
@@ -93,5 +93,5 @@ Graduate (#62) moves an Idea to a new last stage. On top of the action's files a
 - `common/src/lifecycle-stage-schema.ts` takes the stage, not `idea-stage-schema.ts`, which adds only `shelved`. If only the action reaches the stage, exclude it in `move-stage-body-schema.ts`. If no stage action applies there any more, exclude it in `is-movable-stage.ts`.
 - `backend/src/ideas/list-missing-requirements.ts`: the stage's own gates in `GATES` (`[]` if it has none).
 - `backend/src/ideas/create-ideas.ts`: every other write refuses or allows the stage. Graduated refuses shelve and set-idea-type with `IdeaGraduatedError`.
-- `frontend/src/app/ideas/models/stage-labels.ts`: the label.
+- `common/src/stage-labels.ts`: the label.
 - `e2e/capture-idea.spec.ts` asserts "Stage 1 of N": raise N.

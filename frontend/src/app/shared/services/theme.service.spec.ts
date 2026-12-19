@@ -1,7 +1,8 @@
 import {TestBed} from '@angular/core/testing'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
-import {THEME_STORAGE_KEY} from '../models/theme-storage-key'
 import {ThemeService} from './theme.service'
+
+const THEME_STORAGE_KEY = 'alexandria-theme'
 
 function prefersDark(dark: boolean): void {
   vi.stubGlobal('matchMedia', (query: string) => ({

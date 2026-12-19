@@ -5,11 +5,13 @@ import {MatFormField, MatHint, MatLabel} from '@angular/material/form-field'
 import {MatRadioButton, MatRadioGroup} from '@angular/material/radio'
 import {MatOption, MatSelect} from '@angular/material/select'
 import {ASSUMPTION_TEXT_MAX_LENGTH} from '@alexandria/common/assumption-text-max-length'
-import {ideaTypeSchema} from '@alexandria/common/idea-type-schema'
+import {
+  type IdeaType,
+  ideaTypeSchema
+} from '@alexandria/common/idea-type-schema'
 import {QUESTION_TEXT_MAX_LENGTH} from '@alexandria/common/question-text-max-length'
 import {SCALE_LABELS} from '@alexandria/common/scale-labels'
 import {scaleSchema} from '@alexandria/common/scale-schema'
-import {IDEA_TYPE_HINTS} from '../../models/idea-type-hints'
 import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
 import type {CaptureIdeaDraft} from '../../models/capture-idea-draft'
 import type {EntryDraft} from '../../models/entry-draft'
@@ -19,6 +21,14 @@ import {ideaTitleTakenError} from '../../validation/idea-title-taken-error'
 import {CoreStatementFieldComponent} from '../core-statement-field/core-statement-field.component'
 import {EntryListComponent} from '../entry-list/entry-list.component'
 import {TitleFieldComponent} from '../../../shared/components/title-field/title-field.component'
+
+const IDEA_TYPE_HINTS: Record<IdeaType, string> = {
+  software: 'Apps, tools, services',
+  'physical-product': 'Things you can hold',
+  business: 'Ventures and offers',
+  'creative-work': 'Writing, art, media',
+  other: 'Stays outside the Lifecycle'
+}
 
 function createEmptyDraft(): CaptureIdeaDraft {
   return {
