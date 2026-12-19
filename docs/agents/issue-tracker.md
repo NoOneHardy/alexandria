@@ -11,6 +11,7 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 - **Comment on an issue**: `gh issue comment <number> --body "..."`
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
 - **Close**: `gh issue close <number> --comment "..."`
+- **Create or edit a pull request**: write the body to a file and pass it with `--body-file <file>`. `gh pr view` prints a hint about `gh event listen` on stderr, so a body built from captured output can pick it up.
 
 Infer the repo from `git remote -v`; `gh` does this automatically when run inside a clone.
 
