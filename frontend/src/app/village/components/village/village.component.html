@@ -12,5 +12,12 @@
   <p role="alert" class="alx-error">The Village could not be loaded.</p>
 }
 @if (plan(); as plan) {
+  @if (plan.buildings.length === 0) {
+    <p>
+      No Ideas yet, so nothing stands in the Village.
+      <a routerLink="/ideas">Capture your first Idea</a>
+      and its Building appears here.
+    </p>
+  }
   <alx-village-scene [plan]="plan" />
 }

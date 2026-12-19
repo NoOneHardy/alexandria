@@ -6,6 +6,7 @@ import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
 import {logInAndCaptureIdeaForVillage} from './log-in-and-capture-idea-for-village.ts'
 import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
+import {logInThroughFake} from './log-in.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {randomSuffix} from './random-suffix.ts'
 
@@ -102,4 +103,27 @@ test('a person hovers a Building to identify its Idea and clicks it to open the 
   await expect(
     page.getByRole('heading', {name: title, exact: true})
   ).toBeVisible()
+})
+
+test('an empty collection shows bare ground and the way to the first Idea, which leaves the Village the chosen view', async ({
+  page
+}) => {
+  await page.route('**/api/village', (route) =>
+    route.fulfill({
+      json: {neighbourhoods: [], buildings: [], scenery: [], paths: []}
+    })
+  )
+  await page.goto('/')
+  await logInThroughFake(page)
+
+  await expect(page.locator('canvas[aria-hidden="true"]')).toBeVisible()
+  await page
+    .getByRole('link', {name: 'Capture your first Idea', exact: true})
+    .click()
+
+  await expect(
+    page.getByRole('region', {name: 'Capture an Idea', exact: true})
+  ).toBeVisible()
+  await page.goto('/')
+  await expect(page).toHaveURL('/village')
 })
