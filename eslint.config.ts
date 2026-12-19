@@ -96,6 +96,15 @@ const noTestingImport: RestrictedPattern = {
   message: 'Production code may not import test helpers.'
 }
 
+// Leaves a spec the public interfaces, test helpers, types, the database's
+// entry point and the constants that name a cookie or scope.
+const noInternalsInSpecs: RestrictedPattern = {
+  regex:
+    '^\\.\\.?/(?!([^/]+/|\\.\\./)*(index\\.ts$|testing/|models/|open-database\\.ts$|mcp-scope\\.ts$|session-cookie-name\\.ts$))',
+  message:
+    'Test through a public interface. The one exception is in CODING_STANDARDS.md § Testing and needs the maintainer.'
+}
+
 const noDatabaseLayer: RestrictedPattern[] = [
   {
     regex: '^(drizzle-orm|drizzle-kit|better-sqlite3)(/|$)',
@@ -110,6 +119,15 @@ const noDatabaseLayer: RestrictedPattern[] = [
 const testFiles = [
   `${BACKEND_SRC}/**/*.spec.ts`,
   `${BACKEND_SRC}/**/testing/**`
+]
+// Backend specs that may call internal functions. A new one needs the
+// maintainer's approval and has to meet the exception in CODING_STANDARDS.md
+// § Testing. The first three are older than that exception.
+const specsOfInternals = [
+  `${BACKEND_SRC}/auth/authorization-server/create-oidc-adapter.spec.ts`,
+  `${BACKEND_SRC}/config/parse-config.spec.ts`,
+  `${BACKEND_SRC}/ideas/create-ideas.spec.ts`,
+  `${BACKEND_SRC}/village/locate-neighbourhoods.spec.ts`
 ]
 const adapterFiles = [
   `${BACKEND_SRC}/**/routes/**/*.ts`,
@@ -599,6 +617,11 @@ export default defineConfig(
   restrictImports({
     files: testFiles,
     patterns: [noFrontend, noDeepFeatureImportButTesting]
+  }),
+  restrictImports({
+    files: [`${BACKEND_SRC}/**/*.spec.ts`],
+    patterns: [noFrontend, noDeepFeatureImportButTesting, noInternalsInSpecs],
+    ignores: specsOfInternals
   }),
   restrictImports({
     files: ['common/src/**/*.ts'],

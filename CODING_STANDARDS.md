@@ -106,6 +106,14 @@ Every value a person enters, even a search box that submits nothing, lives in a 
 ## Testing
 
 - Test through public interfaces. Backend tests drive the HTTP routes and MCP tools against a real in-memory SQLite database.
+- The one exception: a backend spec may call an internal function directly when every one of these holds. `locate-neighbourhoods.spec.ts` is the example.
+  - The function is pure: its result depends only on its arguments, and it changes nothing else.
+  - The spec checks rules that hold for every input, over inputs generated from a fixed seed. Hand-picked cases go through the public interface.
+  - As many inputs as it takes to find a violation would be too slow through the public interface.
+  - Each rule also has an example tested through the public interface.
+  - Each test was seen to fail with its rule broken in the code, and the pull request says so.
+  - The spec imports that one function, and otherwise only what it needs to read the function's arguments and result.
+  - The maintainer approved the spec, and it is listed in `specsOfInternals` in `eslint.config.ts`.
 - Every route and MCP tool has a test for its success response, not only for its failures.
 - Never mock our own modules or the database. Fake only external systems (e.g. GitHub).
 - Build backend features test-first. On the frontend, test first where the code holds real logic.
