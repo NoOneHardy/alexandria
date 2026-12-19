@@ -21,12 +21,14 @@
         routerLinkActive="active"
         ariaCurrentWhenActive="page"
         [routerLinkActiveOptions]="{exact: true}"
+        (click)="rememberView('list')"
         >Ideas</a
       >
       <a
         routerLink="/village"
         routerLinkActive="active"
         ariaCurrentWhenActive="page"
+        (click)="rememberView('village')"
         >Village</a
       >
       <a

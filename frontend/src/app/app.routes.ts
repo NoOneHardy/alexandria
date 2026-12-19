@@ -1,12 +1,14 @@
+import {inject} from '@angular/core'
 import type {Routes} from '@angular/router'
 import {ShellComponent} from './shared/components/shell/shell.component'
 import {authGuard} from './shared/guards/auth.guard'
+import {ViewPreferenceService} from './shared/services/view-preference.service'
 
 export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
-    redirectTo: '/ideas'
+    redirectTo: () => inject(ViewPreferenceService).readStartUrl()
   },
   {
     path: '',

@@ -5,7 +5,7 @@
 
 <p>
   The Village is a picture of your Ideas. To read or change them, use the
-  <a routerLink="/ideas">list of Ideas</a>.
+  <a routerLink="/ideas" (click)="rememberList()">list of Ideas</a>.
 </p>
 
 @if (loadFailed()) {
