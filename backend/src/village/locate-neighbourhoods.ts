@@ -1,6 +1,7 @@
 import {findFreeNumber} from './find-free-number.ts'
 import {findSpiralCell} from './find-spiral-cell.ts'
 import {findSpiralLocation} from './find-spiral-location.ts'
+import {listWrappedLocations} from './list-wrapped-locations.ts'
 import type {NeighbourhoodSize} from './models/neighbourhood-size.ts'
 import type {VillageNeighbourhoodCell} from './tables/village-neighbourhood-cells.table.ts'
 
@@ -34,6 +35,7 @@ export function locateNeighbourhoods(
     }
     while ((locationsByProblem.get(problemId)?.length ?? 0) < cellCount) {
       claimCellBeside(problemId, locationsByProblem, buildingCounts)
+      claimWrappedCells(problemId, locationsByProblem)
     }
   }
   return {
@@ -77,9 +79,7 @@ function claimCellBeside(
       const claimed = beside.find((location) =>
         neighbourLocations.includes(location)
       )
-      return claimed === undefined
-        ? []
-        : {neighbour, neighbourLocations, claimed}
+      return claimed === undefined ? [] : {neighbour, claimed}
     })
     .sort(
       (a, b) =>
@@ -89,15 +89,34 @@ function claimCellBeside(
   if (smallest === undefined) {
     throw new Error(`Neighbourhood ${problemId} has neither room nor neighbour`)
   }
-  const {neighbour, neighbourLocations, claimed} = smallest
-  locationsByProblem.set(problemId, [...locations, claimed])
-  locationsByProblem.delete(neighbour)
+  locationsByProblem.set(problemId, [...locations, smallest.claimed])
+  moveAway(smallest.neighbour, locationsByProblem)
+}
+
+// Free wrapped cells are claimed as well, or the next new Neighbourhood would
+// be placed in one.
+function claimWrappedCells(
+  problemId: string,
+  locationsByProblem: CellLocations
+): void {
+  const locations = locationsByProblem.get(problemId) ?? []
+  const wrapped = listWrappedLocations(locations)
+  if (wrapped.length === 0) return
+  const wrappedNeighbours = [...locationsByProblem]
+    .filter(([, owned]) => owned.some((location) => wrapped.includes(location)))
+    .map(([neighbour]) => neighbour)
+  locationsByProblem.set(problemId, [...locations, ...wrapped])
+  for (const neighbour of wrappedNeighbours) {
+    moveAway(neighbour, locationsByProblem)
+  }
+}
+
+function moveAway(problemId: string, locationsByProblem: CellLocations): void {
+  const locations = locationsByProblem.get(problemId) ?? []
+  locationsByProblem.delete(problemId)
   locationsByProblem.set(
-    neighbour,
-    findClosestRoom(
-      neighbourLocations,
-      collectTakenLocations(locationsByProblem)
-    )
+    problemId,
+    findClosestRoom(locations, collectTakenLocations(locationsByProblem))
   )
 }
 

@@ -820,6 +820,42 @@ describe('GET /api/village', () => {
     expect(findCellsOf(after, spread)).toEqual(['-1,0', '-1,1'])
   })
 
+  it('moves a Neighbourhood out once another wraps it, and gives its cell to the one around it', async () => {
+    const crowded = await createProblem()
+    await captureIdeaIn(crowded)
+    await readVillagePlan()
+    const passing = await createProblem()
+    const passingIdea = await captureIdeaIn(passing)
+    await readVillagePlan()
+    const wrapped = await createProblem()
+    await captureIdeasIn(wrapped, 2)
+    await readVillagePlan()
+    await deleteIdeaOverHttp(app, cookies, passingIdea)
+    await deleteProblemOverHttp(app, cookies, passing.id)
+    await captureIdeasIn(crowded, 127)
+    const before = await readVillagePlan()
+
+    await captureIdeaIn(crowded)
+    const after = await readVillagePlan()
+    const newcomer = await createProblem()
+    await captureIdeaIn(newcomer)
+    await captureIdeasIn(crowded, 16)
+    const filled = await readVillagePlan()
+
+    const cellsAround = [
+      ...['0,0', '1,0', '0,1', '-1,1', '-1,0'],
+      ...['2,0', '2,1', '2,2', '1,2']
+    ]
+    expect(findCellsOf(before, crowded)).toEqual(cellsAround.slice(0, 8))
+    expect(findCellsOf(before, wrapped)).toEqual(['1,1'])
+    expect(findCellsOf(after, crowded)).toEqual(cellsAround)
+    expect(findCellsOf(after, wrapped)).toEqual(['0,2'])
+    expect(findCellsOf(filled, crowded)).toEqual([...cellsAround, '1,1'])
+    expect(findCellsOf(filled, wrapped)).toEqual(['0,2'])
+    expect(findCellsOf(filled, newcomer)).toEqual(['-1,2'])
+    expect(countPlots(filled)).toBe(148)
+  })
+
   it('connects the Neighbourhoods and the Brickyard with paths', async () => {
     const problems = await Promise.all([
       createProblem(),
