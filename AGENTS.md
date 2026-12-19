@@ -9,9 +9,9 @@ Use the Node version in `.nvmrc` and the pnpm version in `package.json` (`packag
 - `pnpm install --frozen-lockfile`: install all workspaces (`frontend`, `backend`, `common`)
 - `pnpm check`: all fast checks (format check, lint, typecheck, test); run before pushing
 - `pnpm format:check` / `pnpm format`: check or write Prettier formatting
-- `pnpm lint`: ESLint over the whole repo, which takes minutes; while iterating, lint the changed files with `npx eslint <files>`, and the whole repo only after changing `eslint.config.ts`
+- `pnpm lint`: ESLint, Stylelint and the dependency checks over the whole repo; while iterating, lint only the changed files with `npx eslint <files>`
 - `pnpm typecheck`: TypeScript in every workspace
-- `pnpm test`: Vitest in every workspace, which takes a few minutes; run it in the background or with a longer timeout
+- `pnpm test`: Vitest in every workspace
 - A change under `common/` reaches every workspace: run `pnpm typecheck` and `pnpm test` before committing it, not only the checks of the workspace you are working in
 - One test file: `npx vitest run <file>` in `backend/`, `npx ng test --watch=false --include <file>` in `frontend/`
 - `pnpm build`: build every workspace
