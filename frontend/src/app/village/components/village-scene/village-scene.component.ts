@@ -39,10 +39,10 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {ThemeService} from '../../../shared/services/theme.service'
 import type {BuildingInstances} from '../../models/building-instances'
 import type {MaterialSlot} from '../../models/material-slot'
-import {MATERIAL_SLOTS} from '../../models/material-slots'
 import {buildBuildingModel} from '../../scene/build-building-model'
 import {buildPath} from '../../scene/build-path'
 import {locateBuildingOnScreen} from '../../scene/locate-building-on-screen'
+import {MATERIAL_SLOTS} from '../../scene/material-slots'
 import {pickBuilding} from '../../scene/pick-building'
 
 const GROUND_MARGIN = 4
