@@ -5,7 +5,7 @@ import {logInThroughFake} from './log-in.ts'
 test.beforeEach(async ({page}) => {
   await page.goto('/')
   await logInThroughFake(page)
-  await expect(page).toHaveURL('/')
+  await expect(page).toHaveURL('/village')
 })
 
 test('the proxy serves the app shell and a healthy backend', async ({page}) => {
@@ -15,7 +15,7 @@ test('the proxy serves the app shell and a healthy backend', async ({page}) => {
 
   await page.reload()
 
-  await expect(page).toHaveTitle('Ideas · Alexandria')
+  await expect(page).toHaveTitle('Village · Alexandria')
   await expect(
     page.getByRole('heading', {name: 'Alexandria', level: 1, exact: true})
   ).toBeVisible()

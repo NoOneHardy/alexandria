@@ -5,12 +5,19 @@
 
 <p>
   The Village is a picture of your Ideas. To read or change them, use the
-  <a routerLink="/">list of Ideas</a>.
+  <a routerLink="/ideas" (click)="rememberList()">list of Ideas</a>.
 </p>
 
 @if (loadFailed()) {
   <p role="alert" class="alx-error">The Village could not be loaded.</p>
 }
 @if (plan(); as plan) {
+  @if (plan.buildings.length === 0) {
+    <p>
+      No Ideas yet, so nothing stands in the Village.
+      <a routerLink="/ideas">Capture your first Idea</a>
+      and its Building appears here.
+    </p>
+  }
   <alx-village-scene [plan]="plan" />
 }

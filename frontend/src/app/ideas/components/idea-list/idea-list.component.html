@@ -2,6 +2,12 @@
   <p class="alx-eyebrow">Collection · {{ ideaList().length }} Ideas</p>
   <h1>Ideas</h1>
 </div>
+@if (villageUnavailable()) {
+  <p role="alert" class="alx-warning">
+    This browser can't show the Village because WebGL isn't available. Here is
+    the list of your Ideas instead.
+  </p>
+}
 <alx-capture-idea />
 @if (loadFailed()) {
   <p role="alert" class="alx-error">

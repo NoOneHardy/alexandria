@@ -1,10 +1,11 @@
-import {Component, computed, inject, signal} from '@angular/core'
+import {Component, DestroyRef, computed, inject, signal} from '@angular/core'
 import {form, FormField} from '@angular/forms/signals'
 import {MatFormField, MatHint, MatLabel} from '@angular/material/form-field'
 import {MatInput} from '@angular/material/input'
 import {MatOption, MatSelect} from '@angular/material/select'
 import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
 import {ideaTypeSchema} from '@alexandria/common/idea-type-schema'
+import {VillageFallbackService} from '../../../shared/services/village-fallback.service'
 import type {IdeaListFilter} from '../../models/idea-list-filter'
 import {FilterIdeasPipe} from '../../pipes/filter-ideas.pipe'
 import {GroupIdeasByStagePipe} from '../../pipes/group-ideas-by-stage.pipe'
@@ -34,6 +35,9 @@ import {IdeaCardComponent} from '../idea-card/idea-card.component'
 })
 export class IdeaListComponent {
   private readonly ideas = inject(IdeasService)
+  private readonly villageFallback = inject(VillageFallbackService)
+  protected readonly villageUnavailable =
+    this.villageFallback.villageUnavailable
   protected readonly ideaList = this.ideas.ideas
   protected readonly ideaTypes = ideaTypeSchema.options
   protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
@@ -50,6 +54,9 @@ export class IdeaListComponent {
   constructor() {
     this.ideas.load().catch(() => {
       this.loadFailed.set(true)
+    })
+    inject(DestroyRef).onDestroy(() => {
+      this.villageFallback.dismissNotice()
     })
   }
 }

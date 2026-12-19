@@ -1,5 +1,5 @@
 import {expect, test} from '@playwright/test'
-import {logInThroughFake} from './log-in.ts'
+import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_QUESTION} from './kettle-question.ts'
@@ -14,8 +14,7 @@ test('a person asks a Blocking Question, answers, revises, reopens and rewords i
   const title = `${KETTLE_TITLE} ${run}`
   const question = `${KETTLE_QUESTION} ${run}`
   const reworded = `Who shares a kettle at home? ${run}`
-  await page.goto('/login')
-  await logInThroughFake(page)
+  await logInAndOpenIdeas(page)
   await page.getByLabel('Title', {exact: true}).fill(title)
   await page.getByLabel('Core Statement', {exact: true}).fill(idea)
   await page.getByRole('radio', {name: 'Software', exact: true}).check()

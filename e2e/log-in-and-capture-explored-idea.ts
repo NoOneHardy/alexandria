@@ -1,13 +1,12 @@
 import {expect, type Page} from '@playwright/test'
 import {addProblem} from './add-problem.ts'
-import {logInThroughFake} from './log-in.ts'
+import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 
 export async function logInAndCaptureExploredIdea(
   page: Page,
   {title, idea, problem}: {title: string; idea: string; problem: string}
 ): Promise<void> {
-  await page.goto('/login')
-  await logInThroughFake(page)
+  await logInAndOpenIdeas(page)
   await page.getByLabel('Title', {exact: true}).fill(title)
   await page.getByLabel('Core Statement', {exact: true}).fill(idea)
   await page.getByRole('radio', {name: 'Software', exact: true}).check()

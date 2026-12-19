@@ -5,14 +5,14 @@ test('a person logs in, sees their Account and logs out again', async ({
   page
 }) => {
   await page.goto('/')
-  await expect(page).toHaveURL('/login?returnTo=%2F')
+  await expect(page).toHaveURL('/login?returnTo=%2Fvillage')
   await expect(
     page.getByRole('heading', {name: 'Log in to Alexandria', exact: true})
   ).toBeVisible()
 
   await logInThroughFake(page, {name: 'Ada Lovelace'})
 
-  await expect(page).toHaveURL('/')
+  await expect(page).toHaveURL('/village')
   await expect(page.getByText('Ada Lovelace', {exact: true})).toBeVisible()
 
   await page.getByRole('button', {name: 'Log out', exact: true}).click()

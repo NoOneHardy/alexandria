@@ -1,6 +1,6 @@
 import {expect, test} from '@playwright/test'
 import {captureIdea} from './capture-idea.ts'
-import {logInThroughFake} from './log-in.ts'
+import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
@@ -53,8 +53,7 @@ test('a person deleting an Idea someone renamed meanwhile is told it was not del
   const run = randomSuffix()
   const title = `${KETTLE_TITLE} ${run}`
   const renamed = `${title} renamed`
-  await page.goto('/login')
-  await logInThroughFake(page)
+  await logInAndOpenIdeas(page)
   await captureIdea(page, title, `${SECOND_KETTLE_STATEMENT} ${run}`)
   await page.getByRole('link', {name: title, exact: true}).click()
   const elsewhere = await page.context().newPage()

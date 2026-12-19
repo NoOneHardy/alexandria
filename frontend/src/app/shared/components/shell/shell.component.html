@@ -1,3 +1,6 @@
+<a class="skip" routerLink="/ideas" (click)="skipToList(main)"
+  >Skip to list view</a
+>
 <header>
   <mat-toolbar>
     <div class="brand">
@@ -17,16 +20,18 @@
     </div>
     <nav aria-label="Main">
       <a
-        routerLink="/"
+        routerLink="/ideas"
         routerLinkActive="active"
         ariaCurrentWhenActive="page"
         [routerLinkActiveOptions]="{exact: true}"
+        (click)="rememberView('list')"
         >Ideas</a
       >
       <a
         routerLink="/village"
         routerLinkActive="active"
         ariaCurrentWhenActive="page"
+        (click)="rememberView('village')"
         >Village</a
       >
       <a
@@ -79,6 +84,6 @@
     <button matButton type="button" (click)="logOut()">Log out</button>
   </mat-toolbar>
 </header>
-<main>
+<main #main tabindex="-1">
   <router-outlet />
 </main>

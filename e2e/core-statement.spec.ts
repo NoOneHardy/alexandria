@@ -2,7 +2,7 @@ import {expect, test} from '@playwright/test'
 import {captureIdea} from './capture-idea.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
-import {logInThroughFake} from './log-in.ts'
+import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {randomSuffix} from './random-suffix.ts'
 
 test('a person rewrites the Core Statement and reads the old and new wording in the history', async ({
@@ -12,8 +12,7 @@ test('a person rewrites the Core Statement and reads the old and new wording in 
   const title = `${KETTLE_TITLE} ${run}`
   const idea = `${KETTLE_STATEMENT} ${run}`
   const rewritten = `A kettle that brews each person’s tea the way they like it ${run}`
-  await page.goto('/login')
-  await logInThroughFake(page)
+  await logInAndOpenIdeas(page)
   await captureIdea(page, title, idea)
   await page.getByRole('link', {name: title, exact: true}).click()
   const coreStatement = page.getByRole('textbox', {
@@ -50,8 +49,7 @@ test('a person is told when a rewritten Core Statement is blank or too long', as
   const run = randomSuffix()
   const title = `${KETTLE_TITLE} ${run}`
   const idea = `${KETTLE_STATEMENT} ${run}`
-  await page.goto('/login')
-  await logInThroughFake(page)
+  await logInAndOpenIdeas(page)
   await captureIdea(page, title, idea)
   await page.getByRole('link', {name: title, exact: true}).click()
   const coreStatement = page.getByRole('textbox', {

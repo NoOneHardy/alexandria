@@ -1,3 +1,26 @@
+.skip {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  left: 24px;
+  display: inline-flex;
+  align-items: center;
+  height: var(--alx-target);
+  padding: 0 16px;
+  border-radius: var(--alx-shape-pill);
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+  font: var(--mat-sys-label-large);
+
+  &:hover {
+    color: var(--mat-sys-on-primary);
+  }
+
+  &:not(:focus) {
+    transform: translateY(calc(-100% - 24px));
+  }
+}
+
 header {
   border-bottom: 1px solid var(--mat-sys-outline-variant);
 }
@@ -72,4 +95,9 @@ main {
   max-width: var(--alx-page-width);
   margin: 0 auto;
   padding: 40px 24px 64px;
+
+  // It takes the focus only from the skip link and is no target itself.
+  &:focus {
+    outline: none;
+  }
 }

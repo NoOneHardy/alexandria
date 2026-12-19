@@ -6,7 +6,7 @@ import {KETTLE_REPOSITORY_LINK} from './kettle-repository-link.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
 import {logInAndCaptureReadyIdea} from './log-in-and-capture-ready-idea.ts'
-import {logInThroughFake} from './log-in.ts'
+import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {randomSuffix} from './random-suffix.ts'
 
 test('a person adds a note and reads it in the history after the capture, with their name and the time', async ({
@@ -16,8 +16,7 @@ test('a person adds a note and reads it in the history after the capture, with t
   const title = `${KETTLE_TITLE} ${run}`
   const idea = `${KETTLE_STATEMENT} ${run}`
   const note = `${KETTLE_NOTE} ${run}`
-  await page.goto('/login')
-  await logInThroughFake(page)
+  await logInAndOpenIdeas(page)
   await captureIdea(page, title, idea)
   await page.getByRole('link', {name: title, exact: true}).click()
   const history = page.getByRole('list', {

@@ -361,7 +361,7 @@ export class IdeaDetailComponent {
         this.deleteRefusal.set('conflict')
         return
       }
-      await this.router.navigateByUrl('/')
+      await this.router.navigateByUrl('/ideas')
     } catch {
       this.deleteRefusal.set('failed')
     }

@@ -3,7 +3,7 @@ import {captureIdea} from './capture-idea.ts'
 import {TITLE_MAX_LENGTH} from '../common/src/title-max-length.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
-import {logInThroughFake} from './log-in.ts'
+import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {randomSuffix} from './random-suffix.ts'
 
 test('a person sees the Title as the heading of an Idea, with its Core Statement underneath', async ({
@@ -12,8 +12,7 @@ test('a person sees the Title as the heading of an Idea, with its Core Statement
   const run = randomSuffix()
   const title = `${KETTLE_TITLE} ${run}`
   const idea = `${KETTLE_STATEMENT} ${run}`
-  await page.goto('/login')
-  await logInThroughFake(page)
+  await logInAndOpenIdeas(page)
   await captureIdea(page, title, idea)
 
   await page.getByRole('link', {name: title, exact: true}).click()
@@ -28,8 +27,7 @@ test('a person renames an Idea in its detail view', async ({page}) => {
   const run = randomSuffix()
   const title = `${KETTLE_TITLE} ${run}`
   const renamed = `Remembering kettle ${run}`
-  await page.goto('/login')
-  await logInThroughFake(page)
+  await logInAndOpenIdeas(page)
   await captureIdea(page, title, `${KETTLE_STATEMENT} ${run}`)
   await page.getByRole('link', {name: title, exact: true}).click()
 
@@ -52,8 +50,7 @@ test('a person is told when another Idea already has the Title', async ({
 }) => {
   const run = randomSuffix()
   const title = `${KETTLE_TITLE} ${run}`
-  await page.goto('/login')
-  await logInThroughFake(page)
+  await logInAndOpenIdeas(page)
   await captureIdea(page, title, `${KETTLE_STATEMENT} ${run}`)
 
   await page.getByLabel('Title', {exact: true}).fill(title.toUpperCase())
@@ -74,8 +71,7 @@ test('a person is told when another Idea already has the Title', async ({
 test('a person sees how much of the Title they used and is told when it is blank or too long', async ({
   page
 }) => {
-  await page.goto('/login')
-  await logInThroughFake(page)
+  await logInAndOpenIdeas(page)
 
   await page.getByLabel('Title', {exact: true}).fill(KETTLE_TITLE)
   await expect(
