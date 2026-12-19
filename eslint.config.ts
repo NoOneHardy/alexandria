@@ -10,6 +10,7 @@ import {contributionKindSchema} from './common/src/contribution-kind-schema.ts'
 import {ideaStageSchema} from './common/src/idea-stage-schema.ts'
 import {ideaTypeSchema} from './common/src/idea-type-schema.ts'
 import {braceWrappedBody} from './eslint/brace-wrapped-body.ts'
+import {listFeatureFolders} from './eslint/list-feature-folders.ts'
 import {oneExportPerFile} from './eslint/one-export-per-file.ts'
 import {roleFolders} from './eslint/role-folders.ts'
 
@@ -67,8 +68,14 @@ const noBackend: RestrictedPattern = {
 
 const tsAndJsFiles = ['**/*.ts', '**/*.js', '**/*.mjs', '**/*.cjs']
 
+const BACKEND_SRC = 'backend/src'
 // Backend folders with an `index.ts` as their public interface.
-const backendFeatures = ['accounts', 'auth', 'ideas', 'mcp', 'problems']
+const backendFeatures = listFeatureFolders(BACKEND_SRC, [
+  'app',
+  'config',
+  'db',
+  'shared'
+])
 const intoFeature = `(^|/)(${backendFeatures.join('|')})/`
 const DEEP_FEATURE_IMPORT_MESSAGE =
   "Import a feature only through its public interface (its 'index.ts')."
@@ -100,7 +107,6 @@ const noDatabaseLayer: RestrictedPattern[] = [
   }
 ]
 
-const BACKEND_SRC = 'backend/src'
 const testFiles = [
   `${BACKEND_SRC}/**/*.spec.ts`,
   `${BACKEND_SRC}/**/testing/**`
@@ -113,7 +119,7 @@ const CONFIG_MODULE = `${BACKEND_SRC}/config/load-config.ts`
 
 const FRONTEND_APP = 'frontend/src/app'
 // Frontend feature folders, each entered only through its `<feature>.routes.ts`.
-const frontendFeatures = ['auth', 'ideas', 'problems']
+const frontendFeatures = listFeatureFolders(FRONTEND_APP, ['shared'])
 const FRONTEND_APP_CONFIG = `${FRONTEND_APP}/app.config.ts`
 const frontendTestFiles = ['**/*.spec.ts', '**/testing/**']
 
