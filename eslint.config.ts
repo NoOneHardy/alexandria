@@ -420,6 +420,15 @@ export default defineConfig(
     }
   },
   restrictFrontendSyntax(`${FRONTEND_APP}/**/*.ts`),
+  restrictFrontendSyntax(`${FRONTEND_APP}/**/models/**/*.ts`, [
+    {
+      // Reports `export const IDEA_LABELS = {…}`.
+      selector:
+        "ExportNamedDeclaration[exportKind='value'][declaration.type!='TSEnumDeclaration']",
+      message:
+        'models/ holds types, interfaces and enums. Move a value into the file that uses it, or into the role folder it belongs to.'
+    }
+  ]),
   ...Object.entries(classSuffixes).map(([fileType, classSuffix]) =>
     restrictFrontendSyntax(`${FRONTEND_APP}/**/*.${fileType}.ts`, [
       {
