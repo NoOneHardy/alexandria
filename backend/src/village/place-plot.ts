@@ -5,10 +5,11 @@ import type {VillageCell} from './models/village-cell.ts'
 import {NEIGHBOURHOOD_COLUMNS} from './neighbourhood-columns.ts'
 import {placeCell} from './place-cell.ts'
 import {PLOT_SPACING} from './plot-spacing.ts'
+import {PLOTS_PER_CELL} from './plots-per-cell.ts'
 
 // The grids are centred on their path, so it runs between the plots. A
-// Neighbourhood grows away from the Brickyard, and the Brickyard away from the
-// Village.
+// Neighbourhood's cell fills away from the Brickyard, and the Brickyard grows away
+// from the Village. A slot past the cell's last plot counts on in the next cell.
 export function placePlot(
   home: VillageCell | null,
   slot: number
@@ -29,7 +30,7 @@ export function placePlot(
     z:
       centre.z +
       offsetFromCentre(
-        Math.floor(slot / NEIGHBOURHOOD_COLUMNS),
+        Math.floor((slot % PLOTS_PER_CELL) / NEIGHBOURHOOD_COLUMNS),
         NEIGHBOURHOOD_COLUMNS
       )
   }

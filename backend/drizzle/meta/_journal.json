@@ -120,6 +120,13 @@
       "when": 1797435848744,
       "tag": "0016_village_neighbourhoods",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1797719091670,
+      "tag": "0017_neighbourhood_cells",
+      "breakpoints": true
     }
   ]
 }
