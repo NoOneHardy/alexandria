@@ -13,3 +13,8 @@ pre-commit:
       glob: '*.scss'
       run: pnpm exec stylelint --fix {staged_files}
       stage_fixed: true
+
+commit-msg:
+  commands:
+    subject:
+      run: node scripts/check-commit-subject.ts {1}
