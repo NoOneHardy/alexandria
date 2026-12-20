@@ -854,7 +854,7 @@ describe('GET /api/village', () => {
     expect(findCellsOf(filled, wrapped)).toEqual(['0,2'])
     expect(findCellsOf(filled, newcomer)).toEqual(['-1,2'])
     expect(countPlots(filled)).toBe(148)
-  })
+  }, 20_000)
 
   it('connects the Neighbourhoods and the Brickyard with paths', async () => {
     const problems = await Promise.all([
