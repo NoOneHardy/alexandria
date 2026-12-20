@@ -4,7 +4,10 @@ import {e2eOrigin} from '../e2e/e2e-origin.ts'
 import {KETTLE_PROBLEM_TITLE} from '../e2e/kettle-problem-title.ts'
 import {KETTLE_STATEMENT} from '../e2e/kettle-statement.ts'
 import {KETTLE_TITLE} from '../e2e/kettle-title.ts'
+import {KETTLE_PROPOSAL_REASON} from '../e2e/kettle-proposal-reason.ts'
+import {KETTLE_PROPOSED_STATEMENT} from '../e2e/kettle-proposed-statement.ts'
 import {logInAndCaptureRichIdea} from '../e2e/log-in-and-capture-rich-idea.ts'
+import {proposeCoreStatement} from '../e2e/propose-core-statement.ts'
 import {startFreshStack} from './start-fresh-stack.ts'
 
 const [directory] = process.argv.slice(2)
@@ -47,8 +50,13 @@ await logInAndCaptureRichIdea(page, {
   idea: KETTLE_STATEMENT,
   problem: KETTLE_PROBLEM_TITLE
 })
+await proposeCoreStatement(page, {
+  coreStatement: KETTLE_PROPOSED_STATEMENT,
+  reason: KETTLE_PROPOSAL_REASON
+})
 await save('idea-detail', page.url())
 await save('ideas', '/ideas')
+await save('proposals', '/proposals')
 await save('problems', '/problems')
 
 await page
