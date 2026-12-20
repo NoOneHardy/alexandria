@@ -67,9 +67,9 @@
       {{ matchingIdeas.length }} of {{ ideaList().length }} Ideas match.
     }
   </p>
-  @for (group of matchingIdeas | groupIdeasByStage; track group.stage) {
-    <section [attr.aria-labelledby]="group.stage + '-heading'">
-      <h2 [id]="group.stage + '-heading'">
+  @for (group of matchingIdeas | groupIdeasByStage; track group.key) {
+    <section [attr.aria-labelledby]="group.key + '-heading'">
+      <h2 [id]="group.key + '-heading'">
         {{ group.label }}
         <span class="alx-meta">· {{ group.ideas.length }}</span>
       </h2>

@@ -20,6 +20,9 @@
 } @else {
   <alx-lifecycle-progress [stage]="stage" />
 }
+@if (idea().mergedIntoTitle; as mergedIntoTitle) {
+  <p class="alx-meta">Merged into {{ mergedIntoTitle }}</p>
+}
 @if (idea() | hasRefutedAssumption) {
   <p class="alx-warning">
     <svg
