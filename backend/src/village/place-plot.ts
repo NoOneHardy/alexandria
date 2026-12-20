@@ -16,7 +16,7 @@ export function placePlot(
 ): VillagePosition {
   if (home === null) {
     return {
-      x: offsetFromCentre(slot % BRICKYARD_COLUMNS, BRICKYARD_COLUMNS),
+      x: measureOffsetFromCentre(slot % BRICKYARD_COLUMNS, BRICKYARD_COLUMNS),
       z:
         BRICKYARD_ENTRANCE.z -
         (Math.floor(slot / BRICKYARD_COLUMNS) + 0.5) * PLOT_SPACING
@@ -26,16 +26,19 @@ export function placePlot(
   return {
     x:
       centre.x +
-      offsetFromCentre(slot % NEIGHBOURHOOD_COLUMNS, NEIGHBOURHOOD_COLUMNS),
+      measureOffsetFromCentre(
+        slot % NEIGHBOURHOOD_COLUMNS,
+        NEIGHBOURHOOD_COLUMNS
+      ),
     z:
       centre.z +
-      offsetFromCentre(
+      measureOffsetFromCentre(
         Math.floor((slot % PLOTS_PER_CELL) / NEIGHBOURHOOD_COLUMNS),
         NEIGHBOURHOOD_COLUMNS
       )
   }
 }
 
-function offsetFromCentre(index: number, count: number): number {
+function measureOffsetFromCentre(index: number, count: number): number {
   return (index - (count - 1) / 2) * PLOT_SPACING
 }

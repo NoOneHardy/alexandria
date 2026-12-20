@@ -38,7 +38,10 @@ export class ProblemsService {
       )
       return {status: 'created'}
     } catch (error) {
-      return this.titleTaken.toOutcome(error, readProblemTitleHolder)
+      return this.titleTaken.parseTitleTakenOutcome(
+        error,
+        readProblemTitleHolder
+      )
     }
   }
 
@@ -69,7 +72,10 @@ export class ProblemsService {
         (saved) => problemSchema.parse(saved)
       )
     } catch (error) {
-      return this.titleTaken.toOutcome(error, readProblemTitleHolder)
+      return this.titleTaken.parseTitleTakenOutcome(
+        error,
+        readProblemTitleHolder
+      )
     }
   }
 

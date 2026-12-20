@@ -20,7 +20,7 @@ import {mergeIdeasSchema} from '@alexandria/common/merge-ideas-schema'
 import {TitleFieldComponent} from '../../../shared/components/title-field/title-field.component'
 import type {MergeIdeasDraft} from '../../models/merge-ideas-draft'
 import {IdeasService} from '../../services/ideas.service'
-import {ideaTitleTakenError} from '../../validation/idea-title-taken-error'
+import {buildIdeaTitleTakenError} from '../../validation/build-idea-title-taken-error'
 import {requireIdeaType} from '../../validation/require-idea-type'
 import {requireOriginals} from '../../validation/require-originals'
 import {validateCoreStatement} from '../../../shared/validation/validate-core-statement'
@@ -78,7 +78,7 @@ export class MergeIdeasComponent {
             })
             if (this.closed) return
             if (outcome.status === 'title-taken') {
-              return ideaTitleTakenError(draft.title)
+              return buildIdeaTitleTakenError(draft.title)
             }
             if (outcome.status === 'saved') {
               await this.router.navigate(['/ideas', outcome.value.id])

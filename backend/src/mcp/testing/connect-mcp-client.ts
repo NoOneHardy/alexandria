@@ -27,7 +27,7 @@ export async function connectMcpClient(
             ? {}
             : {payload: Buffer.from(await request.arrayBuffer())})
         })
-        return toWebResponse(response)
+        return convertToWebResponse(response)
       }
     }
   )
@@ -39,7 +39,7 @@ export async function connectMcpClient(
   return client
 }
 
-function toWebResponse(response: LightMyRequestResponse): Response {
+function convertToWebResponse(response: LightMyRequestResponse): Response {
   const headers = new Headers()
   for (const [name, value] of Object.entries(response.headers)) {
     if (value !== undefined) {

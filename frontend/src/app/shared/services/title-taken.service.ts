@@ -4,7 +4,7 @@ import type {TitleTakenOutcome} from '../models/title-taken-outcome'
 
 @Injectable({providedIn: 'root'})
 export class TitleTakenService {
-  toOutcome(
+  parseTitleTakenOutcome(
     error: unknown,
     readHolderId: (body: unknown) => string | undefined
   ): TitleTakenOutcome {

@@ -138,13 +138,15 @@ export class IdeaAssumptionsComponent {
     afterNextRender(
       () =>
         this.document
-          .getElementById(this.buttonId(editing.assumptionId, editing.part))
+          .getElementById(
+            this.buildButtonId(editing.assumptionId, editing.part)
+          )
           ?.focus(),
       {injector: this.injector}
     )
   }
 
-  protected buttonId(assumptionId: string, part: AssumptionPart): string {
+  protected buildButtonId(assumptionId: string, part: AssumptionPart): string {
     return `assumption-${assumptionId}-${part}`
   }
 
