@@ -23,7 +23,10 @@ import type {SetScale} from '@alexandria/common/set-scale-schema'
 import type {ShelveIdea} from '@alexandria/common/shelve-idea-schema'
 import type {SetQuestionBlocking} from '@alexandria/common/set-question-blocking-schema'
 import type {Actor} from '../../shared/models/actor.ts'
+import type {ApprovedRewrite} from './approved-rewrite.ts'
+import type {IdeaListeners} from './idea-listeners.ts'
 import type {ProblemLink} from './problem-link.ts'
+import type {RejectedRewrite} from './rejected-rewrite.ts'
 
 export interface Ideas {
   /** @throws UnknownProblemIdsError, IdeaTitleTakenError */
@@ -37,6 +40,12 @@ export interface Ideas {
   rename(actor: Actor, change: RenameIdea): Idea
   /** @throws IdeaNotFoundError, IdeaVersionConflictError */
   rewriteCoreStatement(actor: Actor, change: RewriteCoreStatement): Idea
+  /** Rewrites the Core Statement whatever the Idea's version: the caller makes sure the Proposal is still open. Records the approval even when the Core Statement already says it. @throws IdeaNotFoundError */
+  applyApprovedRewrite(actor: Actor, rewrite: ApprovedRewrite): Idea
+  /** @throws IdeaNotFoundError */
+  recordRejectedRewrite(actor: Actor, rejection: RejectedRewrite): Idea
+  /** Calls the listeners inside the transaction of the change, so one that throws undoes it. */
+  subscribe(listeners: IdeaListeners): void
   /** @throws IdeaNotFoundError, IdeaVersionConflictError, ProblemNotFoundError */
   linkProblem(actor: Actor, change: IdeaAndProblem): Idea
   /** @throws IdeaNotFoundError, IdeaVersionConflictError */

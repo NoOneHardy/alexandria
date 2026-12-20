@@ -41,6 +41,7 @@ const SAVED_IDEA = {
       assumptionId: null,
       note: null,
       previousBody: null,
+      decidedProposal: null,
       accountId: 'account-1',
       accountName: 'Ada Lovelace',
       agentClientId: null,

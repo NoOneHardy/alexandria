@@ -4,6 +4,8 @@ export const contributionKindSchema = z.enum([
   'captured',
   'title-changed',
   'core-statement-rewritten',
+  'core-statement-proposal-approved',
+  'core-statement-proposal-rejected',
   'type-changed',
   'question-added',
   'question-edited',

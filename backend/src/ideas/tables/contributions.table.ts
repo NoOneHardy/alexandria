@@ -1,4 +1,5 @@
 import type {ContributionKind} from '@alexandria/common/contribution-kind-schema'
+import type {DecidedProposal} from '@alexandria/common/decided-proposal-schema'
 import {integer, sqliteTable, text} from 'drizzle-orm/sqlite-core'
 import {accounts} from '../../accounts/index.ts'
 import {assumptions} from './assumptions.table.ts'
@@ -16,6 +17,10 @@ export const contributions = sqliteTable('contributions', {
   assumptionId: text('assumption_id').references(() => assumptions.id),
   note: text('note'),
   previousBody: text('previous_body'),
+  // Copied rather than joined: Proposals belong to a feature built on this one.
+  decidedProposal: text('decided_proposal', {
+    mode: 'json'
+  }).$type<DecidedProposal>(),
   accountId: text('account_id')
     .notNull()
     .references(() => accounts.id),

@@ -7,6 +7,7 @@ import type {RegisteredClient} from '../../auth/authorization-server/testing/reg
 import {connectMcpClient} from './connect-mcp-client.ts'
 
 interface AgentOverMcp {
+  readonly app: FastifyInstance
   readonly client: RegisteredClient
   readonly mcp: Client
 }
@@ -25,7 +26,7 @@ export function connectAgentOverMcpInHooks(
   before(async () => {
     app = buildTestApp()
     const {client, accessToken} = await connectAgent(app)
-    connection = {client, mcp: await connectMcpClient(app, accessToken)}
+    connection = {app, client, mcp: await connectMcpClient(app, accessToken)}
   })
   after(async () => {
     await connection?.mcp.close()
@@ -41,6 +42,9 @@ export function connectAgentOverMcpInHooks(
     return connection
   }
   return {
+    get app() {
+      return readConnection().app
+    },
     get client() {
       return readConnection().client
     },

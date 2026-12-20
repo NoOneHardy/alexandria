@@ -4,7 +4,7 @@ import {connectAgentOverMcpInHooks} from './testing/connect-agent-over-mcp-in-ho
 const agent = connectAgentOverMcpInHooks('per-file')
 
 describe('the tools an Agent gets', () => {
-  it('include no way to delete a Problem or an Idea, or to rewrite a Problem or a Core Statement', async () => {
+  it('include no way to delete a Problem or an Idea, to rewrite a Problem or a Core Statement, or to approve or reject a Proposal', async () => {
     const {mcp} = agent
 
     const {tools} = await mcp.listTools()
@@ -22,7 +22,9 @@ describe('the tools an Agent gets', () => {
       'link_problem',
       'list_ideas',
       'list_problems',
+      'list_proposals',
       'move_stage',
+      'propose_core_statement',
       'rename_idea',
       'rename_problem',
       'reopen_question',

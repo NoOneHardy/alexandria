@@ -1,0 +1,1 @@
+export const PROPOSAL_REASON_MAX_LENGTH = 5000

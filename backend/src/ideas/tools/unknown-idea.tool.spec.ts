@@ -1,11 +1,13 @@
 import {describe, expect, it} from 'vitest'
 import {connectAgentOverMcpInHooks} from '../../mcp/testing/connect-agent-over-mcp-in-hooks.ts'
+import {KETTLE_PROPOSAL_REASON} from '../../proposals/testing/kettle-proposal-reason.ts'
 import {KETTLE_ASSUMPTION} from '../testing/kettle-assumption.ts'
 import {KETTLE_FIRST_STEP} from '../testing/kettle-first-step.ts'
 import {KETTLE_NOTE} from '../testing/kettle-note.ts'
 import {KETTLE_QUESTION} from '../testing/kettle-question.ts'
 import {KETTLE_REPOSITORY_LINK} from '../testing/kettle-repository-link.ts'
 import {KETTLE_TITLE} from '../testing/kettle-title.ts'
+import {REWRITTEN_KETTLE_STATEMENT} from '../testing/rewritten-kettle-statement.ts'
 import {UNKNOWN_IDEA} from '../testing/unknown-idea.ts'
 
 const ARGUMENTS_BESIDE_THE_IDEA: Record<string, Record<string, unknown>> = {
@@ -31,7 +33,14 @@ const ARGUMENTS_BESIDE_THE_IDEA: Record<string, Record<string, unknown>> = {
     assumptionId: 'no-such-assumption',
     text: KETTLE_ASSUMPTION
   },
-  set_assumption_state: {assumptionId: 'no-such-assumption', state: 'confirmed'}
+  set_assumption_state: {
+    assumptionId: 'no-such-assumption',
+    state: 'confirmed'
+  },
+  propose_core_statement: {
+    coreStatement: REWRITTEN_KETTLE_STATEMENT,
+    reason: KETTLE_PROPOSAL_REASON
+  }
 }
 
 const agent = connectAgentOverMcpInHooks('per-file')

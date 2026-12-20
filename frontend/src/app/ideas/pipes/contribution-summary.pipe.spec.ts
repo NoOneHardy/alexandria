@@ -1,4 +1,5 @@
 import type {Contribution} from '@alexandria/common/contribution-schema'
+import type {DecidedProposal} from '@alexandria/common/decided-proposal-schema'
 import {describe, expect, it} from 'vitest'
 import {buildContribution} from '../testing/build-contribution'
 import {ContributionSummaryPipe} from './contribution-summary.pipe'
@@ -11,6 +12,13 @@ const KETTLE_REFUTING_NOTE = 'Nobody wanted to tell a kettle anything'
 const KETTLE_PROBLEM = 'Tea is never made the way I like it'
 const KETTLE_FIRST_STEP = 'Ask five tea drinkers how they take their tea'
 const KETTLE_REPOSITORY_LINK = 'https://github.com/example/kettle'
+
+const KETTLE_PROPOSAL: DecidedProposal = {
+  id: 'proposal-1',
+  coreStatement: 'A kettle that learns how you take tea',
+  reason: 'Learning is more than remembering',
+  agentName: 'Claude'
+}
 
 const CASES: {contribution: Contribution; summary: string}[] = [
   {
@@ -37,6 +45,45 @@ const CASES: {contribution: Contribution; summary: string}[] = [
     }),
     summary:
       'Rewrote the Core Statement from "A kettle that remembers how each person takes tea" to "A kettle that brews tea the way each person likes it"'
+  },
+  {
+    contribution: buildContribution({
+      kind: 'core-statement-proposal-approved',
+      body: KETTLE_PROPOSAL.coreStatement,
+      previousBody: KETTLE_STATEMENT,
+      decidedProposal: KETTLE_PROPOSAL
+    }),
+    summary:
+      'Approved the Proposal by Claude to rewrite the Core Statement from "A kettle that remembers how each person takes tea" to "A kettle that learns how you take tea"'
+  },
+  {
+    contribution: buildContribution({
+      kind: 'core-statement-proposal-approved',
+      body: 'A kettle that learns each person’s tea',
+      previousBody: KETTLE_STATEMENT,
+      decidedProposal: KETTLE_PROPOSAL
+    }),
+    summary:
+      'Approved the Proposal by Claude to rewrite the Core Statement from "A kettle that remembers how each person takes tea" to "A kettle that learns how you take tea", edited to "A kettle that learns each person’s tea"'
+  },
+  {
+    contribution: buildContribution({
+      kind: 'core-statement-proposal-rejected',
+      body: KETTLE_PROPOSAL.coreStatement,
+      decidedProposal: KETTLE_PROPOSAL
+    }),
+    summary:
+      'Rejected the Proposal by Claude to rewrite the Core Statement to "A kettle that learns how you take tea"'
+  },
+  {
+    contribution: buildContribution({
+      kind: 'core-statement-proposal-rejected',
+      body: KETTLE_PROPOSAL.coreStatement,
+      note: 'Remembering is the point of it',
+      decidedProposal: KETTLE_PROPOSAL
+    }),
+    summary:
+      'Rejected the Proposal by Claude to rewrite the Core Statement to "A kettle that learns how you take tea", because: Remembering is the point of it'
   },
   {
     contribution: buildContribution({

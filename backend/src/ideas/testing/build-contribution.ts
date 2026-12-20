@@ -10,6 +10,7 @@ export function buildContribution(
     assumptionId: null,
     note: null,
     previousBody: null,
+    decidedProposal: null,
     accountName: expect.any(String) as string,
     agentClientId: null,
     agentName:
