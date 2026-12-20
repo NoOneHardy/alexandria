@@ -6,6 +6,7 @@ import {ideaMatchesSearch} from '@alexandria/common/idea-matches-search'
 import {isMovableStage} from '@alexandria/common/is-movable-stage'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {isMergeableIdea} from '@alexandria/common/is-mergeable-idea'
+import {isMergedOriginal} from '@alexandria/common/is-merged-original'
 import {ideaStageSchema} from '@alexandria/common/idea-stage-schema'
 import {ideaTypeSchema} from '@alexandria/common/idea-type-schema'
 import {
@@ -237,7 +238,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     return {
       ...row,
       missingRequirements:
-        row.mergedIntoTitle === null && isMovableStage(row.stage)
+        !isMergedOriginal(row) && isMovableStage(row.stage)
           ? listMissingRequirements(
               findGateStage(row.stage),
               collectGateFacts(row, linkedProblems, questions)
@@ -1109,7 +1110,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
           beforeDeletion({id: ideaId, title})
         }
         for (const link of findLinks(ideaId)) {
-          if (findIdeaRow(link.linkedIdea.id).mergedIntoTitle !== null) continue
+          if (isMergedOriginal(findIdeaRow(link.linkedIdea.id))) continue
           recordOnLinkedIdea(
             actor,
             title,

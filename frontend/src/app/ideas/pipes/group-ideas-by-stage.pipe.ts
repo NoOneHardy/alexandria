@@ -2,6 +2,7 @@ import {Pipe, type PipeTransform} from '@angular/core'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {ideaStageSchema} from '@alexandria/common/idea-stage-schema'
 import {ideaTypeSchema} from '@alexandria/common/idea-type-schema'
+import {isMergedOriginal} from '@alexandria/common/is-merged-original'
 import {lifecycleStageSchema} from '@alexandria/common/lifecycle-stage-schema'
 import type {IdeaGroup} from '../models/idea-group'
 import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
@@ -21,11 +22,10 @@ const GROUP_ORDER: IdeaGroup['key'][] = [
   'merged-originals'
 ]
 
-function findGroupKey({
-  stage,
-  mergedIntoTitle
-}: Pick<Idea, 'stage' | 'mergedIntoTitle'>): IdeaGroup['key'] {
-  return mergedIntoTitle === null ? (stage ?? other) : 'merged-originals'
+function findGroupKey(
+  idea: Pick<Idea, 'stage' | 'mergedIntoTitle'>
+): IdeaGroup['key'] {
+  return isMergedOriginal(idea) ? 'merged-originals' : (idea.stage ?? other)
 }
 
 @Pipe({name: 'groupIdeasByStage'})
