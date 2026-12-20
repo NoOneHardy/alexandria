@@ -40,6 +40,7 @@ export class ProblemDetailComponent {
   protected readonly saveFailed = signal(false)
   protected readonly changedElsewhere = signal(false)
   protected readonly linkedElsewhere = signal(false)
+  private latestLoadNumber = 0
   private readonly savedTitle = computed(() => this.problem()?.title ?? '')
 
   protected readonly titleForm = form(
@@ -71,15 +72,18 @@ export class ProblemDetailComponent {
     })
   }
 
+  // Loads can answer out of order, so only the newest one may set the Problem.
   protected async reload(problemId = this.problemId()): Promise<void> {
+    const loadNumber = ++this.latestLoadNumber
     this.changedElsewhere.set(false)
     this.linkedElsewhere.set(false)
     try {
       const problem = await this.problemsService.get(problemId)
+      if (loadNumber !== this.latestLoadNumber) return
       this.problem.set(problem)
       this.loadFailed.set(false)
     } catch {
-      this.loadFailed.set(true)
+      if (loadNumber === this.latestLoadNumber) this.loadFailed.set(true)
     }
   }
 
