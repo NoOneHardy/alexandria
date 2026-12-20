@@ -29,7 +29,7 @@
         <a routerLink="/problems">Add a Problem</a>
       </p>
     } @else {
-      <form [formRoot]="linkProblemForm">
+      <form [formRoot]="linkProblemForm" class="alx-inline-form">
         <mat-form-field>
           <mat-label>Problem to link</mat-label>
           <mat-select [formField]="linkProblemForm.problemId">

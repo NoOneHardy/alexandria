@@ -25,7 +25,7 @@
         }
       </ul>
     } @else if (nextStage() === graduatedStage) {
-      <form [formRoot]="graduateForm">
+      <form [formRoot]="graduateForm" class="alx-inline-form">
         <mat-form-field>
           <mat-label>Link to where the work continues</mat-label>
           <input matInput type="url" [formField]="graduateForm.link" />

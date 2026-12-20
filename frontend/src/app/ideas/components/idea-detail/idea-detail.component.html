@@ -64,7 +64,7 @@
     @if (!isMergedOriginal()) {
       <section aria-labelledby="title-heading" class="alx-surface">
         <h2 id="title-heading">Title</h2>
-        <form [formRoot]="titleForm" class="inline">
+        <form [formRoot]="titleForm" class="alx-inline-form">
           <alx-title-field [field]="titleForm.title" />
           <button
             matButton="filled"
@@ -104,7 +104,7 @@
         @if (idea.stage === graduated) {
           <p>A Graduated Idea keeps its Idea Type.</p>
         } @else {
-          <form [formRoot]="ideaTypeForm" class="inline">
+          <form [formRoot]="ideaTypeForm" class="alx-inline-form">
             <mat-form-field>
               <mat-label>Idea Type</mat-label>
               <mat-select [formField]="ideaTypeForm.ideaType">
@@ -185,7 +185,7 @@
             Scale: {{ scaleLabels[idea.scale] }}
           }
         </p>
-        <form [formRoot]="scaleForm" class="inline">
+        <form [formRoot]="scaleForm" class="alx-inline-form">
           <mat-form-field>
             <mat-label>Scale</mat-label>
             <mat-select [formField]="scaleForm.scale">

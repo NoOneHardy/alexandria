@@ -22,17 +22,6 @@
   line-height: 1.5;
 }
 
-.inline {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 12px;
-
-  alx-title-field {
-    flex: 1 1 220px;
-  }
-}
-
 .conflict {
   flex-wrap: wrap;
   justify-content: space-between;
