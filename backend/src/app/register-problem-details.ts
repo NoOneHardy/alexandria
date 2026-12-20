@@ -9,6 +9,7 @@ import {ZodError} from 'zod'
 import {
   AssumptionNotFoundError,
   IdeaGraduatedError,
+  IdeaNotGraduatedError,
   IdeaLinkedToItselfError,
   IdeaMergedError,
   IdeaNotFoundError,
@@ -99,6 +100,9 @@ function mapErrorToProblem(
   }
   if (error instanceof IdeaGraduatedError) {
     return createProblem(409, 'Idea graduated', error.message)
+  }
+  if (error instanceof IdeaNotGraduatedError) {
+    return createProblem(409, 'Idea not graduated', error.message)
   }
   if (error instanceof IdeaMergedError) {
     return createProblem(409, 'Idea merged', error.message)

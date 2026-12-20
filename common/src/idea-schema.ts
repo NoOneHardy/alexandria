@@ -1,4 +1,5 @@
 import * as z from 'zod'
+import {agentHandOffBriefSchema} from './agent-hand-off-brief-schema.ts'
 import {assumptionSchema} from './assumption-schema.ts'
 import {contributionSchema} from './contribution-schema.ts'
 import {coreStatementSchema} from './core-statement-schema.ts'
@@ -25,6 +26,7 @@ export const ideaSchema = z.object({
   firstStep: firstStepSchema.nullable(),
   graduationLink: graduationLinkSchema.nullable(),
   handOffBrief: z.string().nullable(),
+  agentHandOffBrief: agentHandOffBriefSchema.nullable(),
   mergedIntoTitle: titleSchema.nullable(),
   missingRequirements: z.array(stageRequirementSchema),
   version: z.number().int(),

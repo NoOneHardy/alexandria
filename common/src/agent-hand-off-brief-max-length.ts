@@ -1,0 +1,1 @@
+export const AGENT_HAND_OFF_BRIEF_MAX_LENGTH = 50_000

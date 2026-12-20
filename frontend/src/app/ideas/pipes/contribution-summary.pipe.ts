@@ -102,6 +102,10 @@ export class ContributionSummaryPipe implements PipeTransform {
         return `Cleared the First Step: ${body}`
       case contributionKindSchema.enum.graduated:
         return `Graduated the Idea; the work continues at ${body}`
+      case contributionKindSchema.enum['hand-off-brief-attached']:
+        return previousBody === null
+          ? 'Attached a Hand-off Brief'
+          : 'Replaced the Hand-off Brief'
     }
   }
 }

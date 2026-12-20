@@ -1,6 +1,7 @@
 import {KETTLE_PROPOSAL_REASON} from '../../proposals/testing/kettle-proposal-reason.ts'
 import {KETTLE_ASSUMPTION} from './kettle-assumption.ts'
 import {KETTLE_FIRST_STEP} from './kettle-first-step.ts'
+import {KETTLE_HAND_OFF_BRIEF} from './kettle-hand-off-brief.ts'
 import {KETTLE_NOTE} from './kettle-note.ts'
 import {KETTLE_QUESTION} from './kettle-question.ts'
 import {KETTLE_REPOSITORY_LINK} from './kettle-repository-link.ts'
@@ -21,6 +22,7 @@ export const ARGUMENTS_BESIDE_THE_IDEA: Record<
   shelve_idea: {},
   revive_idea: {},
   graduate_idea: {link: KETTLE_REPOSITORY_LINK},
+  attach_hand_off_brief: {handOffBrief: KETTLE_HAND_OFF_BRIEF},
   set_idea_type: {ideaType: 'other'},
   set_scale: {scale: 'small'},
   set_first_step: {firstStep: KETTLE_FIRST_STEP},

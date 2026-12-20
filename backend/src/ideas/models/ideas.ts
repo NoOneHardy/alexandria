@@ -3,6 +3,7 @@ import type {AddLink} from '@alexandria/common/add-link-schema'
 import type {AddQuestion} from '@alexandria/common/add-question-schema'
 import type {AddNote} from '@alexandria/common/add-note-schema'
 import type {AnswerQuestion} from '@alexandria/common/answer-question-schema'
+import type {AttachHandOffBrief} from '@alexandria/common/attach-hand-off-brief-schema'
 import type {CaptureIdea} from '@alexandria/common/capture-idea-schema'
 import type {ClearFirstStep} from '@alexandria/common/clear-first-step-schema'
 import type {DeleteIdea} from '@alexandria/common/delete-idea-schema'
@@ -26,6 +27,7 @@ import type {SetScale} from '@alexandria/common/set-scale-schema'
 import type {ShelveIdea} from '@alexandria/common/shelve-idea-schema'
 import type {SetQuestionBlocking} from '@alexandria/common/set-question-blocking-schema'
 import type {Actor} from '../../shared/models/actor.ts'
+import type {AgentActor} from '../../shared/models/agent-actor.ts'
 import type {ApprovedRewrite} from './approved-rewrite.ts'
 import type {IdeaListeners} from './idea-listeners.ts'
 import type {ProblemLink} from './problem-link.ts'
@@ -61,6 +63,8 @@ export interface Ideas {
   moveStage(actor: Actor, move: MoveStage): Idea
   /** Moves a Ready Idea to Graduated, which is final. @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError, IdeaOutsideLifecycleError, IdeaShelvedError, IdeaGraduatedError, StageSkippedError, StageRequirementsMissingError */
   graduate(actor: Actor, change: GraduateIdea): Idea
+  /** Attaches the Agent's own Hand-off Brief beside the generated one, replacing the one any Agent attached before. @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError, IdeaNotGraduatedError */
+  attachHandOffBrief(actor: AgentActor, change: AttachHandOffBrief): Idea
   /** @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError, IdeaOutsideLifecycleError, IdeaGraduatedError */
   shelve(actor: Actor, change: ShelveIdea): Idea
   /** Returns the Idea to the stage it was Shelved from, without checking that stage's requirements. @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError, IdeaOutsideLifecycleError */

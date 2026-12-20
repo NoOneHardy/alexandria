@@ -5,11 +5,13 @@ import {logInThroughFake} from '../../auth/testing/log-in-through-fake.ts'
 import {readSessionCookie} from '../../auth/testing/read-session-cookie.ts'
 import {connectAgentOverMcpInHooks} from '../../mcp/testing/connect-agent-over-mcp-in-hooks.ts'
 import {saveIdeaAndProblemOverMcp} from '../testing/save-idea-and-problem-over-mcp.ts'
+import {KETTLE_HAND_OFF_BRIEF} from '../testing/kettle-hand-off-brief.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
 import {KETTLE_PROBLEM} from '../../problems/testing/kettle-problem.ts'
 import {proposeCoreStatementOverMcp} from '../../proposals/testing/propose-core-statement-over-mcp.ts'
 import {rejectProposalOverHttp} from '../../proposals/testing/reject-proposal-over-http.ts'
 import {REWRITTEN_KETTLE_STATEMENT} from '../testing/rewritten-kettle-statement.ts'
+import {saveGraduatedIdeaOverMcp} from '../testing/save-graduated-idea-over-mcp.ts'
 import {saveIdeaOverMcp} from '../testing/save-idea-over-mcp.ts'
 
 const agent = connectAgentOverMcpInHooks('per-file')
@@ -70,5 +72,28 @@ describe('get_idea', () => {
     expect(
       ideaWithOpenProposalsSchema.parse(result.structuredContent).openProposals
     ).toEqual([open])
+  })
+
+  it("includes both the generated Hand-off Brief and the Agent's", async () => {
+    const {mcp} = agent
+    const graduated = await saveGraduatedIdeaOverMcp(mcp)
+    await mcp.callTool({
+      name: 'attach_hand_off_brief',
+      arguments: {
+        ideaId: graduated.id,
+        handOffBrief: KETTLE_HAND_OFF_BRIEF,
+        version: graduated.version
+      }
+    })
+
+    const result = await mcp.callTool({
+      name: 'get_idea',
+      arguments: {ideaId: graduated.id}
+    })
+
+    expect(ideaSchema.parse(result.structuredContent)).toMatchObject({
+      handOffBrief: graduated.handOffBrief,
+      agentHandOffBrief: {text: KETTLE_HAND_OFF_BRIEF}
+    })
   })
 })

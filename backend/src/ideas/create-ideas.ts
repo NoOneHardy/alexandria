@@ -33,6 +33,7 @@ import {findTitleHolder} from '../shared/find-title-holder.ts'
 import type {Actor} from '../shared/models/actor.ts'
 import {AssumptionNotFoundError} from './errors/assumption-not-found.error.ts'
 import {IdeaGraduatedError} from './errors/idea-graduated.error.ts'
+import {IdeaNotGraduatedError} from './errors/idea-not-graduated.error.ts'
 import {IdeaLinkedToItselfError} from './errors/idea-linked-to-itself.error.ts'
 import {IdeaMergedError} from './errors/idea-merged.error.ts'
 import {IdeaNotFoundError} from './errors/idea-not-found.error.ts'
@@ -146,6 +147,8 @@ function buildIdeaRow({
     firstStep: null,
     graduationLink: null,
     handOffBrief: null,
+    agentHandOffBrief: null,
+    agentHandOffBriefAgentName: null,
     mergedIntoTitle: null,
     version: 1
   }
@@ -233,10 +236,15 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
   }
 
   function assembleIdea(row: IdeaRow): Idea {
+    const {agentHandOffBrief, agentHandOffBriefAgentName, ...ideaColumns} = row
     const linkedProblems = findLinkedProblems(row.id)
     const questions = findQuestions(row.id)
     return {
-      ...row,
+      ...ideaColumns,
+      agentHandOffBrief:
+        agentHandOffBrief === null || agentHandOffBriefAgentName === null
+          ? null
+          : {text: agentHandOffBrief, agentName: agentHandOffBriefAgentName},
       missingRequirements:
         !isMergedOriginal(row) && isMovableStage(row.stage)
           ? listMissingRequirements(
@@ -874,6 +882,28 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
           .where(eq(ideasTable.id, ideaId))
           .run()
         return [{kind: contributionKindSchema.enum.graduated, body: link}]
+      })
+    },
+    attachHandOffBrief(actor, {ideaId, handOffBrief, version}) {
+      return changeIdea(actor, ideaId, version, (current) => {
+        if (current.stage !== graduated) throw new IdeaNotGraduatedError(ideaId)
+        if (current.agentHandOffBrief === handOffBrief) return []
+        db.update(ideasTable)
+          .set({
+            agentHandOffBrief: handOffBrief,
+            agentHandOffBriefAgentName: actor.agent.name
+          })
+          .where(eq(ideasTable.id, ideaId))
+          .run()
+        return [
+          {
+            kind: contributionKindSchema.enum['hand-off-brief-attached'],
+            body: handOffBrief,
+            ...(current.agentHandOffBrief === null
+              ? {}
+              : {previousBody: current.agentHandOffBrief})
+          }
+        ]
       })
     },
     shelve(actor, {ideaId, version}) {

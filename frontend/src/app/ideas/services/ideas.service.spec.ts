@@ -28,6 +28,7 @@ const SAVED_IDEA = {
   firstStep: null,
   graduationLink: null,
   handOffBrief: null,
+  agentHandOffBrief: null,
   mergedIntoTitle: null,
   missingRequirements: ['problem'],
   version: 1,
