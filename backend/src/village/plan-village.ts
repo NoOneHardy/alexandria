@@ -1,5 +1,6 @@
 import type {Building} from '@alexandria/common/building-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
+import {isMergedOriginal} from '@alexandria/common/is-merged-original'
 import type {Neighbourhood} from '@alexandria/common/neighbourhood-schema'
 import type {VillagePlan} from '@alexandria/common/village-plan-schema'
 import type {ProblemLink} from '../ideas/index.ts'
@@ -25,7 +26,13 @@ type Home = string | null
 interface VillageRecords {
   collection: Pick<
     Idea,
-    'id' | 'coreStatement' | 'ideaType' | 'stage' | 'shelvedFrom' | 'scale'
+    | 'id'
+    | 'coreStatement'
+    | 'ideaType'
+    | 'stage'
+    | 'shelvedFrom'
+    | 'scale'
+    | 'mergedIntoTitle'
   >[]
   problemLinks: ProblemLink[]
   problems: DatedProblem[]
@@ -46,14 +53,17 @@ export function planVillage({
   changedCells: VillageNeighbourhoodCell[]
 } {
   const problemsById = new Map(problems.map((problem) => [problem.id, problem]))
-  const ideaIds = new Set(collection.map(({id}) => id))
+  // A merged original counts once, through the Idea it was merged into, so
+  // it has no Building.
+  const residents = collection.filter((idea) => !isMergedOriginal(idea))
+  const ideaIds = new Set(residents.map(({id}) => id))
   const homes = chooseHomes(
     problemLinks.filter(({ideaId}) => ideaIds.has(ideaId)),
     problemsById
   )
   const findHome = (ideaId: string): Home => homes.get(ideaId) ?? null
   const {slotsByIdea, departedIdeaIds, newcomerPlots} = assignPlots(
-    collection.map(({id}) => ({ideaId: id, home: findHome(id)})),
+    residents.map(({id}) => ({ideaId: id, home: findHome(id)})),
     plots
   )
 
@@ -63,7 +73,7 @@ export function planVillage({
   )
   const findLocation = (problemId: string, slot: number): number =>
     locationsByProblem.get(problemId)?.[findCellNumber(slot)] ?? 0
-  const buildings = collection.map((idea): Building => {
+  const buildings = residents.map((idea): Building => {
     const home = findHome(idea.id)
     const slot = slotsByIdea.get(idea.id) ?? 0
     return {
@@ -134,9 +144,10 @@ function chooseHomes(
   )
 }
 
-// An Idea keeps its plot while its home stays the same. An Idea that arrives
-// in a home, new or moved, takes the first plot free there, so a plot freed by
-// one leaving goes only to an arrival.
+// An Idea keeps its plot while its home stays the same. An Idea that leaves
+// its home, for another or for no Building at all, frees its plot. An Idea
+// that arrives in a home, new or moved, takes the first plot free there, so a
+// freed plot goes only to an arrival.
 function assignPlots(
   residents: {ideaId: string; home: Home}[],
   plots: VillagePlot[]
@@ -156,7 +167,7 @@ function assignPlots(
   }
   for (const {ideaId, problemId, slot} of plots) {
     const home = homesByIdea.get(ideaId)
-    if (home !== undefined && home !== problemId) {
+    if (home !== problemId) {
       departedIdeaIds.push(ideaId)
       continue
     }
