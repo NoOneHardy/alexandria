@@ -34,6 +34,25 @@ test('a person sees no error on an untouched form, and every error once they sub
   for (const error of errors) await expect(error).toBeVisible()
 })
 
+test('a person sees outlined fields on the Ideas and the Problems pages', async ({
+  page
+}) => {
+  const outlined = /mat-form-field-appearance-outline/
+  await logInAndOpenIdeas(page)
+  await expect(
+    page.locator('mat-form-field', {
+      has: page.getByLabel('Title', {exact: true})
+    })
+  ).toHaveClass(outlined)
+
+  await page.getByRole('link', {name: 'Problems', exact: true}).click()
+  await expect(
+    page.locator('mat-form-field', {
+      has: page.getByLabel('Search Problems', {exact: true})
+    })
+  ).toHaveClass(outlined)
+})
+
 test('a person has the spaces around a Title left out of its count and limit', async ({
   page
 }) => {
