@@ -1,5 +1,6 @@
 import {expect, test} from '@playwright/test'
 import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
+import {openNewIdea} from './open-new-idea.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {SECOND_KETTLE_STATEMENT} from './second-kettle-statement.ts'
@@ -50,4 +51,20 @@ test('a person shelves an Explored Idea, finds it among the Shelved and revives 
   await expect(
     page.getByRole('button', {name: 'Shelve', exact: true})
   ).toBeVisible()
+})
+
+test('the focus moves to the new stage when an Idea is shelved and revived', async ({
+  page
+}) => {
+  await openNewIdea(page, randomSuffix())
+
+  await page.getByRole('button', {name: 'Shelve', exact: true}).click()
+  await expect(
+    page.getByText('Current stage: Shelved', {exact: true})
+  ).toBeFocused()
+
+  await page.getByRole('button', {name: 'Revive to Spark', exact: true}).click()
+  await expect(
+    page.getByText('Current stage: Spark', {exact: true})
+  ).toBeFocused()
 })

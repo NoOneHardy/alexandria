@@ -2,6 +2,7 @@ import {expect, type Locator, type Page, test} from '@playwright/test'
 import {addLink} from './add-link.ts'
 import {captureIdea} from './capture-idea.ts'
 import {chooseFromKeyboard} from './choose-from-keyboard.ts'
+import {KETTLE_FIRST_STEP} from './kettle-first-step.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
@@ -87,6 +88,20 @@ test('a person links two Ideas, moves between them and removes the Link', async 
       exact: true
     })
   ).toBeVisible()
+})
+
+test('a First Step that was not saved stays behind when following a Link', async ({
+  page
+}) => {
+  const {teapot} = await logInAndOpenFirstOfTwoIdeas(page)
+  const firstStep = page.getByRole('textbox', {name: 'First Step', exact: true})
+  await addLink(page, 'Builds On', teapot)
+  await firstStep.fill(KETTLE_FIRST_STEP)
+
+  await getLink(page, 'Builds On', teapot).click()
+
+  await expectIdeaOpen(page, teapot)
+  await expect(firstStep).toHaveValue('')
 })
 
 test('adding a Link needs an Idea, and a Link the Idea has already is refused', async ({
