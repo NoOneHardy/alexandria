@@ -97,6 +97,7 @@ export function createProposals(db: Database, ideas: Ideas): Proposals {
 
   ideas.subscribe({
     afterCoreStatementChange: turnStale,
+    afterMerge: turnStale,
     beforeDeletion({id, title}) {
       turnStale(id)
       db.update(proposalsTable)
@@ -108,7 +109,7 @@ export function createProposals(db: Database, ideas: Ideas): Proposals {
 
   return {
     proposeCoreStatement(actor, {ideaId, coreStatement, reason}) {
-      ideas.get(ideaId)
+      ideas.refuseUnchangeable(ideaId)
       const id = randomUUID()
       db.insert(proposalsTable)
         .values({

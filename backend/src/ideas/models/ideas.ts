@@ -13,6 +13,7 @@ import type {IdeaAndProblem} from '@alexandria/common/idea-and-problem-schema'
 import type {IdeaAndQuestion} from '@alexandria/common/idea-and-question-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import type {ListIdeasQuery} from '@alexandria/common/list-ideas-query-schema'
+import type {MergeIdeas} from '@alexandria/common/merge-ideas-schema'
 import type {MoveStage} from '@alexandria/common/move-stage-schema'
 import type {RemoveLink} from '@alexandria/common/remove-link-schema'
 import type {RenameIdea} from '@alexandria/common/rename-idea-schema'
@@ -33,63 +34,67 @@ import type {RejectedRewrite} from './rejected-rewrite.ts'
 export interface Ideas {
   /** @throws UnknownProblemIdsError, IdeaTitleTakenError */
   capture(actor: Actor, input: CaptureIdea): Idea
+  /** Creates a Spark with copies of the originals' unanswered Questions and Assumptions and links to their Problems, and freezes the originals: from then on they can only be deleted. @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError, IdeaNotMergeableError, IdeaTitleTakenError */
+  merge(actor: Actor, merge: MergeIdeas): Idea
   list(query?: ListIdeasQuery): Idea[]
   /** Every link between an Idea and a Problem, with when it was made: null for a link made before times were recorded. */
   listProblemLinks(): ProblemLink[]
   /** @throws IdeaNotFoundError */
   get(ideaId: string): Idea
-  /** @throws IdeaNotFoundError, IdeaVersionConflictError, IdeaTitleTakenError */
+  /** For a feature that records something to change the Idea later. @throws IdeaNotFoundError, IdeaMergedError */
+  refuseUnchangeable(ideaId: string): void
+  /** @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError, IdeaTitleTakenError */
   rename(actor: Actor, change: RenameIdea): Idea
-  /** @throws IdeaNotFoundError, IdeaVersionConflictError */
+  /** @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError */
   rewriteCoreStatement(actor: Actor, change: RewriteCoreStatement): Idea
-  /** Rewrites the Core Statement whatever the Idea's version: the caller makes sure the Proposal is still open. Records the approval even when the Core Statement already says it. @throws IdeaNotFoundError */
+  /** Rewrites the Core Statement whatever the Idea's version: the caller makes sure the Proposal is still open. Records the approval even when the Core Statement already says it. @throws IdeaNotFoundError, IdeaMergedError */
   applyApprovedRewrite(actor: Actor, rewrite: ApprovedRewrite): Idea
-  /** @throws IdeaNotFoundError */
+  /** @throws IdeaNotFoundError, IdeaMergedError */
   recordRejectedRewrite(actor: Actor, rejection: RejectedRewrite): Idea
   /** Calls the listeners inside the transaction of the change, so one that throws undoes it. */
   subscribe(listeners: IdeaListeners): void
-  /** @throws IdeaNotFoundError, IdeaVersionConflictError, ProblemNotFoundError */
+  /** @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError, ProblemNotFoundError */
   linkProblem(actor: Actor, change: IdeaAndProblem): Idea
-  /** @throws IdeaNotFoundError, IdeaVersionConflictError */
+  /** @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError */
   unlinkProblem(actor: Actor, change: IdeaAndProblem): Idea
-  /** @throws IdeaNotFoundError, IdeaVersionConflictError, IdeaOutsideLifecycleError, IdeaShelvedError, IdeaGraduatedError, StageSkippedError, StageRequirementsMissingError */
+  /** @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError, IdeaOutsideLifecycleError, IdeaShelvedError, IdeaGraduatedError, StageSkippedError, StageRequirementsMissingError */
   moveStage(actor: Actor, move: MoveStage): Idea
-  /** Moves a Ready Idea to Graduated, which is final. @throws IdeaNotFoundError, IdeaVersionConflictError, IdeaOutsideLifecycleError, IdeaShelvedError, IdeaGraduatedError, StageSkippedError, StageRequirementsMissingError */
+  /** Moves a Ready Idea to Graduated, which is final. @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError, IdeaOutsideLifecycleError, IdeaShelvedError, IdeaGraduatedError, StageSkippedError, StageRequirementsMissingError */
   graduate(actor: Actor, change: GraduateIdea): Idea
-  /** @throws IdeaNotFoundError, IdeaVersionConflictError, IdeaOutsideLifecycleError, IdeaGraduatedError */
+  /** @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError, IdeaOutsideLifecycleError, IdeaGraduatedError */
   shelve(actor: Actor, change: ShelveIdea): Idea
-  /** Returns the Idea to the stage it was Shelved from, without checking that stage's requirements. @throws IdeaNotFoundError, IdeaVersionConflictError, IdeaOutsideLifecycleError */
+  /** Returns the Idea to the stage it was Shelved from, without checking that stage's requirements. @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError, IdeaOutsideLifecycleError */
   revive(actor: Actor, change: ReviveIdea): Idea
-  /** Other enters the Lifecycle as a Spark; leaving it for Other drops the stage and the Shelved memory and keeps everything else. @throws IdeaNotFoundError, IdeaVersionConflictError, IdeaGraduatedError */
+  /** Other enters the Lifecycle as a Spark; leaving it for Other drops the stage and the Shelved memory and keeps everything else. @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError, IdeaGraduatedError */
   setIdeaType(actor: Actor, change: SetIdeaType): Idea
-  /** @throws IdeaNotFoundError, IdeaVersionConflictError */
+  /** @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError */
   setScale(actor: Actor, change: SetScale): Idea
-  /** @throws IdeaNotFoundError, IdeaVersionConflictError */
+  /** @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError */
   setFirstStep(actor: Actor, change: SetFirstStep): Idea
-  /** @throws IdeaNotFoundError, IdeaVersionConflictError */
+  /** @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError */
   clearFirstStep(actor: Actor, change: ClearFirstStep): Idea
-  /** @throws IdeaNotFoundError, IdeaVersionConflictError */
+  /** @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError */
   addQuestion(actor: Actor, question: AddQuestion): Idea
-  /** @throws IdeaNotFoundError, IdeaVersionConflictError, QuestionNotFoundError */
+  /** @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError, QuestionNotFoundError */
   answerQuestion(actor: Actor, answer: AnswerQuestion): Idea
-  /** @throws IdeaNotFoundError, IdeaVersionConflictError, QuestionNotFoundError */
+  /** @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError, QuestionNotFoundError */
   reopenQuestion(actor: Actor, reopen: IdeaAndQuestion): Idea
-  /** @throws IdeaNotFoundError, IdeaVersionConflictError, QuestionNotFoundError */
+  /** @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError, QuestionNotFoundError */
   setQuestionBlocking(actor: Actor, change: SetQuestionBlocking): Idea
-  /** @throws IdeaNotFoundError, IdeaVersionConflictError, QuestionNotFoundError */
+  /** @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError, QuestionNotFoundError */
   editQuestion(actor: Actor, edit: EditQuestion): Idea
-  /** @throws IdeaNotFoundError, IdeaVersionConflictError */
+  /** @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError */
   addNote(actor: Actor, note: AddNote): Idea
-  /** @throws IdeaNotFoundError, IdeaVersionConflictError */
+  /** @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError */
   addAssumption(actor: Actor, assumption: AddAssumption): Idea
-  /** @throws IdeaNotFoundError, IdeaVersionConflictError, AssumptionNotFoundError */
+  /** @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError, AssumptionNotFoundError */
   editAssumption(actor: Actor, edit: EditAssumption): Idea
-  /** @throws IdeaNotFoundError, IdeaVersionConflictError, AssumptionNotFoundError */
+  /** @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError, AssumptionNotFoundError */
   setAssumptionState(actor: Actor, change: SetAssumptionState): Idea
-  /** Records the Link on both Ideas and raises both versions. @throws IdeaNotFoundError, IdeaVersionConflictError, IdeaLinkedToItselfError, LinkAlreadyExistsError */
+  /** Records the Link on both Ideas and raises both versions. @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError, IdeaLinkedToItselfError, LinkAlreadyExistsError */
   addLink(actor: Actor, link: AddLink): Idea
-  /** Takes either Idea of the Link, records the removal on both and raises both versions. @throws IdeaNotFoundError, IdeaVersionConflictError, LinkNotFoundError */
+  /** Takes either Idea of the Link, records the removal on both and raises both versions. @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError, LinkNotFoundError */
   removeLink(actor: Actor, removal: RemoveLink): Idea
-  /** Takes the Idea's Contributions, Questions and Assumptions with it and unlinks its Problems, which stay. Its Links go too, recorded on each Idea at the other end. @throws IdeaNotFoundError, IdeaVersionConflictError */
+  /** Takes the Idea's Contributions, Questions and Assumptions with it and unlinks its Problems, which stay. Its Links go too, recorded on each Idea at the other end that is not a merged original. @throws IdeaNotFoundError, IdeaVersionConflictError */
   delete(actor: Actor, change: DeleteIdea): void
 }

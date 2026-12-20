@@ -4,7 +4,7 @@ export class ProposalStaleError extends Error {
 
   constructor(proposalId: string) {
     super(
-      `The Proposal ${proposalId} is stale: its Idea was deleted, or its Core Statement changed since`
+      `The Proposal ${proposalId} is stale: its Idea was deleted or merged, or its Core Statement changed since`
     )
   }
 }

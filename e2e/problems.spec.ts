@@ -60,9 +60,12 @@ test('a person links an Idea to a Problem, unlinks it and then deletes the Probl
       .getByRole('link')
   ).toHaveText([title])
   await expect(
-    page.getByText('Unlink every Idea before deleting this Problem.', {
-      exact: true
-    })
+    page.getByText(
+      'Unlink every Idea before deleting this Problem. Merged Ideas can only be deleted.',
+      {
+        exact: true
+      }
+    )
   ).toBeVisible()
 
   await page.getByRole('link', {name: title, exact: true}).click()

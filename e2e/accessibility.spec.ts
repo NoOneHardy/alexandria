@@ -259,6 +259,60 @@ for (const scheme of ['dark', 'light'] as const) {
       await expectNoAxeViolations(page)
     })
 
+    test('the Merge form and an Idea made by a Merge pass the accessibility scan', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      const titles = [`${KETTLE_TITLE} ${run}`, `Self-warming teapot ${run}`]
+      const merged = `Warm tea set ${run}`
+      await logInAndOpenIdeas(page)
+      for (const title of titles) {
+        await captureIdea(page, title, `${KETTLE_STATEMENT} ${run}`)
+      }
+      const form = page.getByRole('region', {name: 'Merge Ideas', exact: true})
+      const submit = form.getByRole('button', {
+        name: 'Merge into a new Spark',
+        exact: true
+      })
+      await page.getByRole('button', {name: 'Merge Ideas', exact: true}).click()
+      await submit.click()
+      await expect(
+        form.getByText('Select at least two Ideas to merge.', {exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      for (const title of titles) {
+        await page
+          .getByRole('checkbox', {
+            name: `Select to merge: ${title}`,
+            exact: true
+          })
+          .check()
+      }
+      await form.getByLabel('Title', {exact: true}).fill(merged)
+      await form
+        .getByLabel('Core Statement', {exact: true})
+        .fill(`Tea things that stay warm ${run}`)
+      await form.getByRole('combobox', {name: 'Idea Type', exact: true}).click()
+      await page.getByRole('option', {name: 'Software', exact: true}).click()
+      await page.route('**/api/merges', (route) => route.abort())
+      await submit.click()
+      await expect(
+        form.getByText(
+          'The Ideas were not merged. Check the selected Ideas and try again.',
+          {exact: true}
+        )
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page.unroute('**/api/merges')
+      await submit.click()
+      await expect(
+        page.getByRole('heading', {level: 1, name: merged, exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
     test('the delete dialog over an Idea passes the accessibility scan', async ({
       page
     }) => {

@@ -7,7 +7,7 @@ import type {Actor} from '../../shared/models/actor.ts'
 import type {AgentActor} from '../../shared/models/agent-actor.ts'
 
 export interface Proposals {
-  /** @throws IdeaNotFoundError */
+  /** @throws IdeaNotFoundError, IdeaMergedError */
   proposeCoreStatement(
     actor: AgentActor,
     proposed: ProposeCoreStatement

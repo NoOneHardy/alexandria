@@ -38,6 +38,7 @@ import {shelveIdeaOverHttp} from './testing/shelve-idea-over-http.ts'
 import {UNKNOWN_IDEA} from './testing/unknown-idea.ts'
 import {REWORDED_KETTLE_ASSUMPTION} from './testing/reworded-kettle-assumption.ts'
 import {SECOND_KETTLE_QUESTION} from './testing/second-kettle-question.ts'
+import {setAssumptionStateOverHttp} from './testing/set-assumption-state-over-http.ts'
 
 let app: FastifyInstance
 let cookies: Record<string, string>
@@ -107,11 +108,10 @@ async function addTestedAssumption(
   )
   return sendIdeaWrite(
     (current) =>
-      app.inject({
-        method: 'PUT',
-        url: `/api/ideas/${current.id}/assumptions/${current.assumptions.at(-1)?.id ?? ''}/state`,
-        cookies,
-        payload: {state, note, version: current.version}
+      setAssumptionStateOverHttp(app, cookies, current, {
+        assumptionId: current.assumptions.at(-1)?.id ?? '',
+        state,
+        note
       }),
     added
   )

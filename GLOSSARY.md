@@ -51,7 +51,7 @@ The kind of thing an Idea would become: Software, Physical Product, Business, Cr
 _Avoid_: Category, tag
 
 **Merge**:
-Combining two or more Ideas into a new Spark that inherits their Problems, unanswered Questions and Assumptions; the originals stay, frozen at their stage and linked to the new one. Other-type Ideas cannot be merged.
+Combining two or more Ideas into a new Spark that inherits their Problems, unanswered Questions and Assumptions; the originals stay, frozen at their stage and linked to the new one. Other-type Ideas, Graduated Ideas and originals that were already merged cannot be merged.
 _Avoid_: Synthesis, combine, fusion
 
 **Link**:
@@ -59,7 +59,7 @@ A typed connection between two Ideas: Builds On, Alternative To, Conflicts With,
 _Avoid_: Relation, reference, connection
 
 **Relationship**:
-What a Link says about one of its two Ideas towards the other: Builds On, Built On By, Alternative To or Conflicts With. Builds On has a direction, so the other Idea has the Relationship Built On By; with Alternative To and Conflicts With both Ideas have the same one.
+What a Link says about one of its two Ideas towards the other: Builds On, Built On By, Alternative To, Conflicts With, Merged Into or Merged From. Builds On has a direction, so the other Idea has the Relationship Built On By; a Merge gives each original the Relationship Merged Into and the new Idea Merged From; with Alternative To and Conflicts With both Ideas have the same one.
 _Avoid_: Reading
 
 ## Maturing

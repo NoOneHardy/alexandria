@@ -12,7 +12,7 @@ export function listProposalsTool(
     {
       title: 'List Proposals',
       description:
-        "List the Proposals agents made, in the order they were made, each with its state: open while it waits for a person, then approved or rejected, or stale once its Idea's Core Statement changed or the Idea was deleted. An approved one has the approvedCoreStatement, which the person may have edited; a rejected one has the rejectionReason if the person gave one. A Proposal for a deleted Idea has no ideaId but keeps its ideaTitle. Pass state to keep only the Proposals in that state.",
+        "List the Proposals agents made, in the order they were made, each with its state: open while it waits for a person, then approved or rejected, or stale once its Idea's Core Statement changed or the Idea was merged or deleted. An approved one has the approvedCoreStatement, which the person may have edited; a rejected one has the rejectionReason if the person gave one. A Proposal for a deleted Idea has no ideaId but keeps its ideaTitle. Pass state to keep only the Proposals in that state.",
       inputSchema: listProposalsQuerySchema,
       outputSchema: listProposalsOutputSchema
     },

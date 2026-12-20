@@ -20,7 +20,7 @@ export function validateLink(
     if (!readLinkableIdeas()?.some(({id}) => id === linkedIdeaId)) {
       return {
         kind: 'gone',
-        message: 'This Idea no longer exists. Choose another.'
+        message: 'This Idea can no longer be linked. Choose another.'
       }
     }
     return readLinks().some(

@@ -10,6 +10,10 @@ section {
   gap: 16px;
 }
 
+.merge {
+  align-self: flex-start;
+}
+
 .filters {
   display: flex;
   flex-wrap: wrap;

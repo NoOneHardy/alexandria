@@ -37,6 +37,8 @@ export class ContributionSummaryPipe implements PipeTransform {
         return body
       case contributionKindSchema.enum.captured:
         return `Captured the Idea: ${body}`
+      case contributionKindSchema.enum.merged:
+        return `${findLabel(linkRelationshipSchema, LINK_RELATIONSHIP_LABELS, linkRelationship)} "${body}" in a Merge`
       case contributionKindSchema.enum['title-changed']:
         return `Renamed from "${String(previousBody)}" to "${body}"`
       case contributionKindSchema.enum['core-statement-rewritten']:

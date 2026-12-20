@@ -1,0 +1,1 @@
+export const MERGE_ORIGINALS_MIN_COUNT = 2

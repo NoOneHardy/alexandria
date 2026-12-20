@@ -16,16 +16,21 @@
             <a [routerLink]="['/ideas', link.linkedIdea.id]">{{
               link.linkedIdea.title
             }}</a>
-            <button
-              matButton
-              type="button"
-              [attr.aria-label]="
-                'Remove Link: ' + group.label + ' ' + link.linkedIdea.title
-              "
-              (click)="removed.emit(link.id)"
-            >
-              Remove
-            </button>
+            @if (
+              !mergeRelationships.has(group.relationship) &&
+              !mergedOriginalIds().has(link.linkedIdea.id)
+            ) {
+              <button
+                matButton
+                type="button"
+                [attr.aria-label]="
+                  'Remove Link: ' + group.label + ' ' + link.linkedIdea.title
+                "
+                (click)="removed.emit(link.id)"
+              >
+                Remove
+              </button>
+            }
           </li>
         }
       </ul>

@@ -27,7 +27,7 @@ A **part** is something an Idea holds a list of, with its own id and Contributio
 - [ ] `src/ideas/models/ideas.ts`: the operations, with `@throws` for each domain error.
 - [ ] `src/ideas/errors/<part>-not-found.error.ts`, exported from `src/ideas/index.ts` and mapped to a 404 in `src/app/register-problem-details.ts`.
 - [ ] `src/ideas/routes/ideas.routes.ts`: one route per write.
-- [ ] `src/ideas/tools/<verb>-<part>.tool.ts` per write, each with a spec, exported from `src/ideas/index.ts`, registered in `src/mcp/build-mcp-server.ts`, its name added to the tool list in `src/mcp/build-mcp-server.spec.ts`, and its other arguments to `ARGUMENTS_BESIDE_THE_IDEA` in `src/ideas/tools/unknown-idea.tool.spec.ts`.
+- [ ] `src/ideas/tools/<verb>-<part>.tool.ts` per write, each with a spec, exported from `src/ideas/index.ts`, registered in `src/mcp/build-mcp-server.ts`, its name added to the tool list in `src/mcp/build-mcp-server.spec.ts`, and its other arguments to `ARGUMENTS_BESIDE_THE_IDEA` in `src/ideas/testing/arguments-beside-the-idea.ts`.
 - [ ] `src/ideas/testing/`: an `<verb>-<part>-over-http.ts` helper, a `save-idea-…-over-mcp.ts` helper if capture takes the part, and the test values, named after their role.
 - [ ] `src/ideas/<part>s.spec.ts`: the flow over HTTP, including the length limits, a stale write, an unknown part and a part of another Idea.
 - [ ] `src/ideas/testing/build-contribution.ts`: a default for the new `<part>Id`, or the field that replaces it, so the specs that compare whole Contributions keep passing.
@@ -111,6 +111,6 @@ Its files are:
 
 - `common/src`: the record (`proposal-schema.ts`), its kind and state, and the body and query schemas of each route and tool.
 - `backend/src/proposals`: `create-proposals.ts`, `models/`, `errors/`, `routes/`, `tables/`, `tools/` and `testing/`, with the public interface in `index.ts` and the flow in `proposals.spec.ts`.
-- Wiring: `backend/src/app/build-app.ts`, `register-problem-details.ts` beside it, and `build-mcp-server.ts`, its spec and `routes/mcp.routes.ts` in `backend/src/mcp/`. A tool that takes an `ideaId` goes into `ARGUMENTS_BESIDE_THE_IDEA` in `backend/src/ideas/tools/unknown-idea.tool.spec.ts`.
+- Wiring: `backend/src/app/build-app.ts`, `register-problem-details.ts` beside it, and `build-mcp-server.ts`, its spec and `routes/mcp.routes.ts` in `backend/src/mcp/`. A tool that takes an `ideaId` goes into `ARGUMENTS_BESIDE_THE_IDEA` in `backend/src/ideas/testing/arguments-beside-the-idea.ts`.
 - `frontend/src/app/ideas`: `services/proposals.service.ts`, the panel in `components/idea-proposals/`, and the load in `components/idea-detail/`. A page of its own outside `ideas` can't import from there, so what both need moves to `shared/` first.
 - `e2e`: `proposals.spec.ts`. Records that only an agent can create are seeded over MCP with `connect-agent.ts`, as `propose-core-statement.ts` does.

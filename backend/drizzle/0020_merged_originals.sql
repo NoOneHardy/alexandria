@@ -1,0 +1,1 @@
+ALTER TABLE `ideas` ADD `merged_into_title` text;

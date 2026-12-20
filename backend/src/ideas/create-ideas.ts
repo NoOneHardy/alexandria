@@ -5,13 +5,17 @@ import type {DecidedProposal} from '@alexandria/common/decided-proposal-schema'
 import {ideaMatchesSearch} from '@alexandria/common/idea-matches-search'
 import {isMovableStage} from '@alexandria/common/is-movable-stage'
 import type {Idea} from '@alexandria/common/idea-schema'
+import {isMergeableIdea} from '@alexandria/common/is-mergeable-idea'
 import {ideaStageSchema} from '@alexandria/common/idea-stage-schema'
 import {ideaTypeSchema} from '@alexandria/common/idea-type-schema'
 import {
   type LifecycleStage,
   lifecycleStageSchema
 } from '@alexandria/common/lifecycle-stage-schema'
-import type {LinkRelationship} from '@alexandria/common/link-relationship-schema'
+import {
+  type LinkRelationship,
+  linkRelationshipSchema
+} from '@alexandria/common/link-relationship-schema'
 import type {Link} from '@alexandria/common/link-schema'
 import {
   type LinkType,
@@ -29,7 +33,9 @@ import type {Actor} from '../shared/models/actor.ts'
 import {AssumptionNotFoundError} from './errors/assumption-not-found.error.ts'
 import {IdeaGraduatedError} from './errors/idea-graduated.error.ts'
 import {IdeaLinkedToItselfError} from './errors/idea-linked-to-itself.error.ts'
+import {IdeaMergedError} from './errors/idea-merged.error.ts'
 import {IdeaNotFoundError} from './errors/idea-not-found.error.ts'
+import {IdeaNotMergeableError} from './errors/idea-not-mergeable.error.ts'
 import {IdeaVersionConflictError} from './errors/idea-version-conflict.error.ts'
 import {IdeaOutsideLifecycleError} from './errors/idea-outside-lifecycle.error.ts'
 import {IdeaShelvedError} from './errors/idea-shelved.error.ts'
@@ -67,6 +73,7 @@ const {spark, graduated} = lifecycleStageSchema.enum
 const {shelved} = ideaStageSchema.enum
 const {other} = ideaTypeSchema.enum
 
+const mergedInto = linkRelationshipSchema.enum['merged-into']
 const buildsOn = linkTypeSchema.enum['builds-on']
 
 const RELATIONSHIP_FROM_OTHER_END: Record<LinkRelationship, LinkRelationship> =
@@ -74,7 +81,9 @@ const RELATIONSHIP_FROM_OTHER_END: Record<LinkRelationship, LinkRelationship> =
     'builds-on': 'built-on-by',
     'built-on-by': 'builds-on',
     'alternative-to': 'alternative-to',
-    'conflicts-with': 'conflicts-with'
+    'conflicts-with': 'conflicts-with',
+    'merged-into': 'merged-from',
+    'merged-from': 'merged-into'
   }
 
 const questionColumns = {
@@ -107,6 +116,46 @@ function orderLinkEnds(
   return type === buildsOn || ideaId < linkedIdeaId
     ? {fromIdeaId: ideaId, toIdeaId: linkedIdeaId}
     : {fromIdeaId: linkedIdeaId, toIdeaId: ideaId}
+}
+
+function buildUntestedAssumption(
+  text: string
+): Pick<Assumption, 'text' | 'state' | 'note'> {
+  return {text, state: 'untested', note: null}
+}
+
+function buildIdeaRow({
+  title,
+  coreStatement,
+  ideaType,
+  stage,
+  scale
+}: Pick<
+  IdeaRow,
+  'title' | 'coreStatement' | 'ideaType' | 'stage' | 'scale'
+>): IdeaRow {
+  return {
+    id: randomUUID(),
+    title,
+    coreStatement,
+    ideaType,
+    stage,
+    shelvedFrom: null,
+    scale,
+    firstStep: null,
+    graduationLink: null,
+    handOffBrief: null,
+    mergedIntoTitle: null,
+    version: 1
+  }
+}
+
+function refuseStale(row: IdeaRow, version: number): void {
+  if (row.version !== version) throw new IdeaVersionConflictError()
+}
+
+function refuseMerged({id, mergedIntoTitle}: IdeaRow): void {
+  if (mergedIntoTitle !== null) throw new IdeaMergedError(id, mergedIntoTitle)
 }
 
 export function createIdeas(db: Database, problems: Problems): Ideas {
@@ -187,12 +236,13 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     const questions = findQuestions(row.id)
     return {
       ...row,
-      missingRequirements: isMovableStage(row.stage)
-        ? listMissingRequirements(
-            findGateStage(row.stage),
-            collectGateFacts(row, linkedProblems, questions)
-          )
-        : [],
+      missingRequirements:
+        row.mergedIntoTitle === null && isMovableStage(row.stage)
+          ? listMissingRequirements(
+              findGateStage(row.stage),
+              collectGateFacts(row, linkedProblems, questions)
+            )
+          : [],
       problems: linkedProblems,
       questions,
       assumptions: findAssumptions(row.id),
@@ -271,15 +321,15 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
 
   function insertAssumptions(
     ideaId: string,
-    texts: string[]
+    assumed: Pick<Assumption, 'text' | 'state' | 'note'>[]
   ): ContributionDraft[] {
-    if (texts.length === 0) return []
-    const rows = texts.map((text) => ({
+    if (assumed.length === 0) return []
+    const rows = assumed.map(({text, state, note}) => ({
       id: randomUUID(),
       ideaId,
       text,
-      state: 'untested' as const,
-      note: null
+      state,
+      note
     }))
     db.insert(assumptionsTable).values(rows).run()
     return rows.map(({id, text}) => ({
@@ -445,8 +495,93 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
 
   function findCurrentIdeaRow(ideaId: string, version: number): IdeaRow {
     const row = findIdeaRow(ideaId)
-    if (row.version !== version) throw new IdeaVersionConflictError()
+    refuseStale(row, version)
     return row
+  }
+
+  // A merged original says so even to a caller with an old version, who would
+  // otherwise read it again only to be refused once more.
+  function findWritableIdeaRow(ideaId: string, version: number): IdeaRow {
+    const row = findIdeaRow(ideaId)
+    refuseMerged(row)
+    refuseStale(row, version)
+    return row
+  }
+
+  function findMergeableIdeaRow(ideaId: string, version: number): IdeaRow {
+    const row = findWritableIdeaRow(ideaId, version)
+    if (!isMergeableIdea(row)) throw new IdeaNotMergeableError(ideaId)
+    return row
+  }
+
+  function insertIdeaWithProblems(
+    row: IdeaRow,
+    linkedProblems: Pick<Problem, 'id' | 'statement'>[]
+  ): ContributionDraft[] {
+    db.insert(ideasTable).values(row).run()
+    if (linkedProblems.length > 0) {
+      const linkedAt = new Date()
+      db.insert(ideaProblemsTable)
+        .values(
+          linkedProblems.map(({id}) => ({
+            ideaId: row.id,
+            problemId: id,
+            linkedAt
+          }))
+        )
+        .run()
+    }
+    return linkedProblems.map(({statement}) => ({
+      kind: contributionKindSchema.enum['problem-linked'],
+      body: statement
+    }))
+  }
+
+  function freezeOriginal(
+    actor: Actor,
+    original: IdeaRow,
+    newIdea: Pick<IdeaRow, 'id' | 'title'>
+  ): void {
+    db.update(ideasTable)
+      .set({mergedIntoTitle: newIdea.title, version: original.version + 1})
+      .where(eq(ideasTable.id, original.id))
+      .run()
+    db.insert(linksTable)
+      .values({
+        id: randomUUID(),
+        type: mergedInto,
+        fromIdeaId: original.id,
+        toIdeaId: newIdea.id
+      })
+      .run()
+    recordContributions(actor, original.id, [
+      {
+        kind: contributionKindSchema.enum.merged,
+        body: newIdea.title,
+        linkRelationship: mergedInto
+      }
+    ])
+    for (const {afterMerge} of subscribers) afterMerge(original.id)
+  }
+
+  function renameOnOriginals(ideaId: string, title: string): void {
+    db.update(ideasTable)
+      .set({mergedIntoTitle: title})
+      .where(
+        inArray(
+          ideasTable.id,
+          db
+            .select({originalId: linksTable.fromIdeaId})
+            .from(linksTable)
+            .where(
+              and(
+                eq(linksTable.type, mergedInto),
+                eq(linksTable.toIdeaId, ideaId)
+              )
+            )
+        )
+      )
+      .run()
   }
 
   // Runs the change in one transaction against the version the caller read,
@@ -458,7 +593,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     applyChange: (current: IdeaRow) => ContributionDraft[]
   ): Idea {
     return db.transaction(() => {
-      const current = findCurrentIdeaRow(ideaId, version)
+      const current = findWritableIdeaRow(ideaId, version)
       const drafts = applyChange(current)
       if (drafts.length > 0) {
         db.update(ideasTable)
@@ -492,35 +627,15 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
 
   return {
     capture(actor, input) {
-      const row: IdeaRow = {
-        id: randomUUID(),
-        title: input.title,
-        coreStatement: input.coreStatement,
-        ideaType: input.ideaType,
+      const row = buildIdeaRow({
+        ...input,
         stage: input.ideaType === other ? null : spark,
-        shelvedFrom: null,
-        scale: input.scale ?? null,
-        firstStep: null,
-        graduationLink: null,
-        handOffBrief: null,
-        version: 1
-      }
+        scale: input.scale ?? null
+      })
       return db.transaction(() => {
         refuseTakenTitle(row.title, row.id)
         const linkedProblems = findCapturedProblems(input.problemIds)
-        db.insert(ideasTable).values(row).run()
-        if (linkedProblems.length > 0) {
-          const linkedAt = new Date()
-          db.insert(ideaProblemsTable)
-            .values(
-              linkedProblems.map(({id}) => ({
-                ideaId: row.id,
-                problemId: id,
-                linkedAt
-              }))
-            )
-            .run()
-        }
+        const problemDrafts = insertIdeaWithProblems(row, linkedProblems)
         recordContributions(actor, row.id, [
           {
             kind: contributionKindSchema.enum.captured,
@@ -534,16 +649,63 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
                   body: row.scale
                 }
               ]),
-          ...linkedProblems.map(({statement}): ContributionDraft => ({
-            kind: contributionKindSchema.enum['problem-linked'],
-            body: statement
-          })),
+          ...problemDrafts,
           ...insertQuestions(
             row.id,
             input.questions.map((text) => ({text, blocking: false}))
           ),
-          ...insertAssumptions(row.id, input.assumptions)
+          ...insertAssumptions(
+            row.id,
+            input.assumptions.map(buildUntestedAssumption)
+          )
         ])
+        return assembleIdea(row)
+      })
+    },
+    merge(
+      actor,
+      {originals: originalVersions, title, coreStatement, ideaType}
+    ) {
+      return db.transaction(() => {
+        const originals = originalVersions.map(({ideaId, version}) =>
+          findMergeableIdeaRow(ideaId, version)
+        )
+        const row = buildIdeaRow({
+          title,
+          coreStatement,
+          ideaType,
+          stage: spark,
+          scale: null
+        })
+        refuseTakenTitle(title, row.id)
+        const problemsById = new Map(
+          originals
+            .flatMap(({id}) => findLinkedProblems(id))
+            .map((problem) => [problem.id, problem])
+        )
+        const problemDrafts = insertIdeaWithProblems(row, [
+          ...problemsById.values()
+        ])
+        recordContributions(actor, row.id, [
+          {kind: contributionKindSchema.enum.captured, body: coreStatement},
+          ...originals.map((original): ContributionDraft => ({
+            kind: contributionKindSchema.enum.merged,
+            body: original.title,
+            linkRelationship: RELATIONSHIP_FROM_OTHER_END[mergedInto]
+          })),
+          ...problemDrafts,
+          ...insertQuestions(
+            row.id,
+            originals
+              .flatMap(({id}) => findQuestions(id))
+              .filter(({answer}) => answer === null)
+          ),
+          ...insertAssumptions(
+            row.id,
+            originals.flatMap(({id}) => findAssumptions(id))
+          )
+        ])
+        for (const original of originals) freezeOriginal(actor, original, row)
         return assembleIdea(row)
       })
     },
@@ -555,6 +717,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
           .set({title})
           .where(eq(ideasTable.id, ideaId))
           .run()
+        renameOnOriginals(ideaId, title)
         return [
           {
             kind: contributionKindSchema.enum['title-changed'],
@@ -645,6 +808,9 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     },
     get(ideaId) {
       return assembleIdea(findIdeaRow(ideaId))
+    },
+    refuseUnchangeable(ideaId) {
+      refuseMerged(findIdeaRow(ideaId))
     },
     linkProblem(actor, {ideaId, problemId, version}) {
       return changeIdea(actor, ideaId, version, () => {
@@ -862,7 +1028,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     },
     addAssumption(actor, {ideaId, text, version}) {
       return changeIdea(actor, ideaId, version, () =>
-        insertAssumptions(ideaId, [text])
+        insertAssumptions(ideaId, [buildUntestedAssumption(text)])
       )
     },
     editAssumption(actor, {ideaId, assumptionId, text, version}) {
@@ -901,6 +1067,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
       return changeIdea(actor, ideaId, version, ({title}) => {
         if (linkedIdeaId === ideaId) throw new IdeaLinkedToItselfError(ideaId)
         const linkedIdea = findIdeaRow(linkedIdeaId)
+        refuseMerged(linkedIdea)
         const {changes} = db
           .insert(linksTable)
           .values({
@@ -922,6 +1089,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
       return changeIdea(actor, ideaId, version, ({title}) => {
         const link = findLinks(ideaId).find(({id}) => id === linkId)
         if (link === undefined) throw new LinkNotFoundError(ideaId, linkId)
+        refuseMerged(findIdeaRow(link.linkedIdea.id))
         db.delete(linksTable).where(eq(linksTable.id, linkId)).run()
         const kind = contributionKindSchema.enum['link-removed']
         recordOnLinkedIdea(actor, title, kind, link)
@@ -941,6 +1109,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
           beforeDeletion({id: ideaId, title})
         }
         for (const link of findLinks(ideaId)) {
+          if (findIdeaRow(link.linkedIdea.id).mergedIntoTitle !== null) continue
           recordOnLinkedIdea(
             actor,
             title,

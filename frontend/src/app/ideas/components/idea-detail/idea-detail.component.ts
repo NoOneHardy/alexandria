@@ -161,9 +161,21 @@ export class IdeaDetailComponent {
     this.otherIdeasLoaded()
       ? this.ideas
           .ideas()
-          .filter(({id}) => id !== this.ideaId())
+          .filter(
+            ({id, mergedIntoTitle}) =>
+              id !== this.ideaId() && mergedIntoTitle === null
+          )
           .sort((one, other) => one.title.localeCompare(other.title))
       : null
+  )
+  protected readonly mergedOriginalIds = computed(
+    () =>
+      new Set(
+        this.ideas
+          .ideas()
+          .filter(({mergedIntoTitle}) => mergedIntoTitle !== null)
+          .map(({id}) => id)
+      )
   )
   protected readonly requirementLabels = STAGE_REQUIREMENT_LABELS
   private readonly stageIndex = computed(() => {

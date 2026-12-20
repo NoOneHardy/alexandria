@@ -28,6 +28,7 @@ const SAVED_IDEA = {
   firstStep: null,
   graduationLink: null,
   handOffBrief: null,
+  mergedIntoTitle: null,
   missingRequirements: ['problem'],
   version: 1,
   problems: [],
@@ -179,6 +180,63 @@ describe('IdeasService', () => {
     expect(await capturing).toEqual({status: 'captured'})
 
     expect(ideas.ideas().map((idea) => idea.id)).toEqual(['idea-1', 'idea-2'])
+  })
+
+  describe('merge', () => {
+    const MERGED_IDEA = {...SAVED_IDEA, id: 'idea-3', title: 'Warm tea set'}
+    const NEW_IDEA = {
+      title: 'Warm tea set',
+      coreStatement: KETTLE_STATEMENT,
+      ideaType: 'software'
+    } as const
+
+    function merge() {
+      const merging = TestBed.inject(IdeasService).merge(
+        [
+          {id: 'idea-1', version: 1},
+          {id: 'idea-2', version: 4}
+        ],
+        NEW_IDEA
+      )
+      const request = TestBed.inject(HttpTestingController).expectOne({
+        method: 'POST',
+        url: '/api/merges'
+      })
+      return {merging, request}
+    }
+
+    it('sends the version of every original and returns the new Idea', async () => {
+      const {merging, request} = merge()
+
+      expect(request.request.body).toEqual({
+        ...NEW_IDEA,
+        originals: [
+          {ideaId: 'idea-1', version: 1},
+          {ideaId: 'idea-2', version: 4}
+        ]
+      })
+      flushResponse(request, MERGED_IDEA)
+      expect(await merging).toEqual({status: 'saved', value: MERGED_IDEA})
+    })
+
+    it('tells a taken Title from a stale version', async () => {
+      const taken = merge()
+      taken.request.flush(IDEA_TITLE_TAKEN, {
+        status: 409,
+        statusText: 'Conflict'
+      })
+      expect(await taken.merging).toEqual({
+        status: 'title-taken',
+        holderId: 'idea-1'
+      })
+
+      const stale = merge()
+      stale.request.flush(
+        {type: 'about:blank', title: 'Version conflict', status: 409},
+        {status: 409, statusText: 'Conflict'}
+      )
+      expect(await stale.merging).toEqual({status: 'conflict'})
+    })
   })
 
   it('keeps a captured Idea when an older load answers after it', async () => {
