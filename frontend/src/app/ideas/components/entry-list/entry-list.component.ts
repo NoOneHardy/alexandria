@@ -12,7 +12,7 @@ import {
 import {CdkTextareaAutosize} from '@angular/cdk/text-field'
 import {type FieldTree, FormField} from '@angular/forms/signals'
 import {MatButton, MatIconButton} from '@angular/material/button'
-import {AutofocusDirective} from '../../directives/autofocus.directive'
+import {AutofocusDirective} from '../../../shared/directives/autofocus.directive'
 import type {EntryDraft} from '../../models/entry-draft'
 
 // One field per Question or Assumption on Capture an Idea, so long text wraps

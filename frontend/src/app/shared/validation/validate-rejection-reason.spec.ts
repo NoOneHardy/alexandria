@@ -1,6 +1,6 @@
 import {REJECTION_REASON_MAX_LENGTH} from '@alexandria/common/rejection-reason-max-length'
 import {describe, expect, it} from 'vitest'
-import {listErrorMessages} from '../../shared/testing/list-error-messages'
+import {listErrorMessages} from '../testing/list-error-messages'
 import {validateRejectionReason} from './validate-rejection-reason'
 
 function validate(text: string): (string | undefined)[] {

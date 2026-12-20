@@ -1,7 +1,7 @@
 import type {SchemaPath} from '@angular/forms/signals'
 import {REJECTION_REASON_MAX_LENGTH} from '@alexandria/common/rejection-reason-max-length'
 import {rejectionReasonSchema} from '@alexandria/common/rejection-reason-schema'
-import {validateText} from '../../shared/validation/validate-text'
+import {validateText} from './validate-text'
 
 export function validateRejectionReason(path: SchemaPath<string>): void {
   validateText(path, rejectionReasonSchema, {

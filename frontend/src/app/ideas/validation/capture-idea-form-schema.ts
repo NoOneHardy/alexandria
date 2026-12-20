@@ -6,7 +6,7 @@ import {questionTextSchema} from '@alexandria/common/question-text-schema'
 import {validateText} from '../../shared/validation/validate-text'
 import type {CaptureIdeaDraft} from '../models/capture-idea-draft'
 import {requireIdeaType} from './require-idea-type'
-import {validateCoreStatement} from './validate-core-statement'
+import {validateCoreStatement} from '../../shared/validation/validate-core-statement'
 import {validateTitle} from './validate-title'
 
 // A blank entry is dropped when the Idea is captured, so entries may be empty.

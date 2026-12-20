@@ -5,7 +5,7 @@ import {
 } from '@angular/common/http/testing'
 import {TestBed} from '@angular/core/testing'
 import {beforeEach, describe, expect, it} from 'vitest'
-import {flushResponse} from '../../shared/testing/flush-response'
+import {flushResponse} from '../testing/flush-response'
 import {buildProposal} from '../testing/build-proposal'
 import {ProposalsService} from './proposals.service'
 

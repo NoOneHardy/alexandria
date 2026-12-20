@@ -25,7 +25,7 @@ import {
 } from '@alexandria/common/assumption-state-schema'
 import {ASSUMPTION_TEXT_MAX_LENGTH} from '@alexandria/common/assumption-text-max-length'
 import type {SetAssumptionState} from '@alexandria/common/set-assumption-state-schema'
-import {AutofocusDirective} from '../../directives/autofocus.directive'
+import {AutofocusDirective} from '../../../shared/directives/autofocus.directive'
 import {ASSUMPTION_STATE_LABELS} from '@alexandria/common/assumption-state-labels'
 import {validateAssumptionNote} from '../../validation/validate-assumption-note'
 import {validateAssumptionText} from '../../validation/validate-assumption-text'
