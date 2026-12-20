@@ -44,7 +44,7 @@ Report, quoting the spec line for each finding:
 (c) requirements that look met but behave wrongly.
 Check every field the parent spec lists for a contract the change creates or touches. Name every GLOSSARY.md definition the change makes untrue.
 
-Backend behaviour or frontend class logic: break each main rule of the spec in your copy, one at a time, and run the specs that cover it under `timeout 60`. A run that hits the limit is inconclusive. Restore the copy between breaks. List every rule you broke with the test that failed; a rule that no test caught is a finding.
+Backend behaviour or frontend class logic, refactors included: break each main rule of the spec in your copy, or in a refactor each condition it rewrites, one at a time, and run the specs that cover it under `timeout 60`. A run that hits the limit is inconclusive. Restore the copy between breaks. List every rule you broke with the test that failed; a rule that no test caught is a finding.
 
 Number the findings P1, P2, … and grade each: major (a requirement is missing or behaves wrongly) or minor (partly met, untested or unrequested behaviour).
 
