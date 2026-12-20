@@ -1,6 +1,6 @@
 import fastifyCookie from '@fastify/cookie'
 import Fastify, {type FastifyInstance} from 'fastify'
-import {createAccounts, meRoutes} from '../accounts/index.ts'
+import {createAccounts} from '../accounts/index.ts'
 import {createIdeas, ideasRoutes} from '../ideas/index.ts'
 import {createProblems, problemsRoutes} from '../problems/index.ts'
 import {createProposals, proposalsRoutes} from '../proposals/index.ts'
@@ -13,6 +13,7 @@ import {
   createFakeUpstreamProvider,
   createGitHubUpstreamProvider,
   fakeLoginPageRoutes,
+  meRoutes,
   oauthRoutes,
   registerOidcProvider,
   registerWebSessionAuthentication,

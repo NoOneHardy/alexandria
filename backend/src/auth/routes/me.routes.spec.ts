@@ -3,9 +3,9 @@ import {problemDetailsSchema} from '@alexandria/common/problem-details-schema'
 import {afterEach, describe, expect, it} from 'vitest'
 import type {FastifyInstance} from 'fastify'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'
-import {SESSION_COOKIE_NAME} from '../../auth/index.ts'
-import {logInThroughFake} from '../../auth/testing/log-in-through-fake.ts'
-import {readSessionCookie} from '../../auth/testing/read-session-cookie.ts'
+import {SESSION_COOKIE_NAME} from '../index.ts'
+import {logInThroughFake} from '../testing/log-in-through-fake.ts'
+import {readSessionCookie} from '../testing/read-session-cookie.ts'
 
 describe('GET /api/me', () => {
   let app: FastifyInstance
