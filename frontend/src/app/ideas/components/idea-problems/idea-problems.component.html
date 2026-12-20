@@ -1,0 +1,59 @@
+<section aria-labelledby="problems-heading" class="alx-surface">
+  <h2 id="problems-heading">Problems</h2>
+  @if (problems().length === 0) {
+    <p>No Problem is linked yet.</p>
+  } @else {
+    <ul aria-labelledby="problems-heading">
+      @for (problem of problems(); track problem.id) {
+        <li class="alx-row">
+          <a [routerLink]="['/problems', problem.id]">{{ problem.title }}</a>
+          @if (!readOnly()) {
+            <button
+              matButton
+              type="button"
+              [attr.aria-label]="'Unlink ' + problem.title"
+              (click)="unlinked.emit(problem.id)"
+            >
+              Unlink
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  @if (!readOnly()) {
+    @if (unlinkedProblems().length === 0) {
+      <p>
+        Every Problem is linked already.
+        <a routerLink="/problems">Add a Problem</a>
+      </p>
+    } @else {
+      <form [formRoot]="linkProblemForm">
+        <mat-form-field>
+          <mat-label>Problem to link</mat-label>
+          <mat-select [formField]="linkProblemForm.problemId">
+            @for (problem of unlinkedProblems(); track problem.id) {
+              <mat-option [value]="problem.id">{{ problem.title }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <button
+          matButton="filled"
+          type="submit"
+          disabledInteractive
+          [disabled]="linkProblemForm().submitting()"
+        >
+          Link Problem
+        </button>
+        @let problemId = linkProblemForm.problemId();
+        @if (problemId.touched()) {
+          @for (error of problemId.errors(); track error.kind) {
+            <p role="alert" class="alx-error">{{ error.message }}</p>
+          }
+        }
+      </form>
+      <p>Missing one? <a routerLink="/problems">Add a Problem</a> first.</p>
+    }
+  }
+</section>

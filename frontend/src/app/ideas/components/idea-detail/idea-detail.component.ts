@@ -55,7 +55,6 @@ import {PageFocusDirective} from '../../../shared/directives/page-focus.directiv
 import type {TitleTakenOutcome} from '../../../shared/models/title-taken-outcome'
 import {IdeasService} from '../../services/ideas.service'
 import {ProposalsService} from '../../services/proposals.service'
-import {requireProblem} from '../../validation/require-problem'
 import {requireScale} from '../../validation/require-scale'
 import {ideaTitleTakenError} from '../../validation/idea-title-taken-error'
 import {validateCoreStatement} from '../../validation/validate-core-statement'
@@ -66,6 +65,7 @@ import {IdeaAssumptionsComponent} from '../idea-assumptions/idea-assumptions.com
 import {IdeaContributionsComponent} from '../idea-contributions/idea-contributions.component'
 import {IdeaFirstStepComponent} from '../idea-first-step/idea-first-step.component'
 import {IdeaLinksComponent} from '../idea-links/idea-links.component'
+import {IdeaProblemsComponent} from '../idea-problems/idea-problems.component'
 import {IdeaProposalsComponent} from '../idea-proposals/idea-proposals.component'
 import {IdeaQuestionsComponent} from '../idea-questions/idea-questions.component'
 import {LifecycleProgressComponent} from '../lifecycle-progress/lifecycle-progress.component'
@@ -94,6 +94,7 @@ type SaveResult = 'saved' | 'title-taken' | 'not-saved'
     IdeaContributionsComponent,
     IdeaFirstStepComponent,
     IdeaLinksComponent,
+    IdeaProblemsComponent,
     IdeaProposalsComponent,
     IdeaQuestionsComponent,
     LifecycleProgressComponent,
@@ -137,16 +138,12 @@ export class IdeaDetailComponent {
   protected readonly briefCopyOutcome = signal<'copied' | 'failed' | null>(null)
   private readonly otherIdeasLoaded = signal(false)
   private latestLoadNumber = 0
-  private readonly allProblems = signal<Problem[]>([])
+  protected readonly allProblems = signal<Problem[]>([])
   private readonly questionsPanel = viewChild(IdeaQuestionsComponent)
   private readonly linksPanel = viewChild(IdeaLinksComponent)
   private readonly firstStepPanel = viewChild(IdeaFirstStepComponent)
   private readonly currentStage =
     viewChild<ElementRef<HTMLParagraphElement>>('currentStage')
-  protected readonly unlinkedProblems = computed(() => {
-    const linkedIds = new Set(this.idea()?.problems.map(({id}) => id))
-    return this.allProblems().filter(({id}) => !linkedIds.has(id))
-  })
   protected readonly linkableIdeas = computed(() =>
     this.otherIdeasLoaded()
       ? this.ideas
@@ -191,26 +188,6 @@ export class IdeaDetailComponent {
   protected readonly earlierStages = computed(() =>
     stages.slice(0, this.stageIndex() ?? 0)
   )
-  protected readonly linkProblemForm = form(
-    signal<{problemId: string | null}>({problemId: null}),
-    (link) => {
-      requireProblem(link.problemId)
-    },
-    {
-      submission: {
-        action: async (link) => {
-          const {problemId} = link().value()
-          if (problemId === null) return
-          if (
-            await this.save((idea) => this.ideas.linkProblem(idea, problemId))
-          ) {
-            link().reset({problemId: null})
-          }
-        }
-      }
-    }
-  )
-
   protected readonly graduateForm = form(
     signal({link: ''}),
     (graduation) => {
@@ -334,7 +311,6 @@ export class IdeaDetailComponent {
     this.idea.set(null)
     this.proposals.set([])
     this.loadFailed.set(false)
-    this.linkProblemForm().reset({problemId: null})
     this.graduateForm().reset({link: ''})
   }
 
@@ -374,6 +350,9 @@ export class IdeaDetailComponent {
   private refreshAfterSave(): Promise<void> {
     return this.reload(this.ideaId(), this.refreshFailed)
   }
+
+  protected readonly linkProblem = (problemId: string): Promise<boolean> =>
+    this.save((idea) => this.ideas.linkProblem(idea, problemId))
 
   protected async unlinkProblem(idea: Idea, problemId: string): Promise<void> {
     await this.save(() => this.ideas.unlinkProblem(idea, problemId))

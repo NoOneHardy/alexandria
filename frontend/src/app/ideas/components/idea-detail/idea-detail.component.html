@@ -282,71 +282,13 @@
     }
 
     @if (!isMergedOriginal() || idea.problems.length > 0) {
-      <section aria-labelledby="problems-heading" class="alx-surface">
-        <h2 id="problems-heading">Problems</h2>
-        @if (idea.problems.length === 0) {
-          <p>No Problem is linked yet.</p>
-        } @else {
-          <ul aria-labelledby="problems-heading">
-            @for (problem of idea.problems; track problem.id) {
-              <li class="alx-row">
-                <a [routerLink]="['/problems', problem.id]">{{
-                  problem.title
-                }}</a>
-                @if (!isMergedOriginal()) {
-                  <button
-                    matButton
-                    type="button"
-                    [attr.aria-label]="'Unlink ' + problem.title"
-                    (click)="unlinkProblem(idea, problem.id)"
-                  >
-                    Unlink
-                  </button>
-                }
-              </li>
-            }
-          </ul>
-        }
-
-        @if (!isMergedOriginal()) {
-          @if (unlinkedProblems().length === 0) {
-            <p>
-              Every Problem is linked already.
-              <a routerLink="/problems">Add a Problem</a>
-            </p>
-          } @else {
-            <form [formRoot]="linkProblemForm" class="inline">
-              <mat-form-field>
-                <mat-label>Problem to link</mat-label>
-                <mat-select [formField]="linkProblemForm.problemId">
-                  @for (problem of unlinkedProblems(); track problem.id) {
-                    <mat-option [value]="problem.id">{{
-                      problem.title
-                    }}</mat-option>
-                  }
-                </mat-select>
-              </mat-form-field>
-              <button
-                matButton="filled"
-                type="submit"
-                disabledInteractive
-                [disabled]="linkProblemForm().submitting()"
-              >
-                Link Problem
-              </button>
-              @let problemId = linkProblemForm.problemId();
-              @if (problemId.touched()) {
-                @for (error of problemId.errors(); track error.kind) {
-                  <p role="alert" class="alx-error">{{ error.message }}</p>
-                }
-              }
-            </form>
-            <p>
-              Missing one? <a routerLink="/problems">Add a Problem</a> first.
-            </p>
-          }
-        }
-      </section>
+      <alx-idea-problems
+        [readOnly]="isMergedOriginal()"
+        [problems]="idea.problems"
+        [allProblems]="allProblems()"
+        [linkProblem]="linkProblem"
+        (unlinked)="unlinkProblem(idea, $event)"
+      />
     }
 
     @if (!isMergedOriginal() || idea.links.length > 0) {
