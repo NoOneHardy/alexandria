@@ -5,6 +5,7 @@ import {MatInput} from '@angular/material/input'
 import {MatOption, MatSelect} from '@angular/material/select'
 import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
 import {ideaTypeSchema} from '@alexandria/common/idea-type-schema'
+import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
 import {VillageFallbackService} from '../../../shared/services/village-fallback.service'
 import type {IdeaListFilter} from '../../models/idea-list-filter'
 import {FilterIdeasPipe} from '../../pipes/filter-ideas.pipe'
@@ -28,6 +29,7 @@ import {IdeaCardComponent} from '../idea-card/idea-card.component'
     MatLabel,
     MatOption,
     MatSelect,
+    PageFocusDirective,
     ProblemFilterOptionsPipe
   ],
   templateUrl: './idea-list.component.html',

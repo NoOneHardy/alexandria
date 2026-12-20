@@ -1,0 +1,135 @@
+import {expect, type Page, test} from '@playwright/test'
+import {captureIdea} from './capture-idea.ts'
+import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
+import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
+import {randomSuffix} from './random-suffix.ts'
+import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
+import {SECOND_KETTLE_STATEMENT} from './second-kettle-statement.ts'
+import {KETTLE_TITLE} from './kettle-title.ts'
+
+const getPageHeading = (page: Page, name: string) =>
+  page.getByRole('main').getByRole('heading', {level: 1, name, exact: true})
+
+test('the focus moves to the heading of each page a person opens from inside a page', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const title = `${KETTLE_TITLE} ${run}`
+  const problem = `${KETTLE_PROBLEM_TITLE} ${run}`
+  await logInAndCaptureExploredIdea(page, {
+    title,
+    idea: `${SECOND_KETTLE_STATEMENT} ${run}`,
+    problem
+  })
+
+  await page.getByRole('link', {name: problem, exact: true}).press('Enter')
+  await expect(getPageHeading(page, problem)).toBeFocused()
+
+  await page
+    .getByRole('link', {name: 'All Problems', exact: true})
+    .press('Enter')
+  await expect(getPageHeading(page, 'Problems')).toBeFocused()
+
+  await page.getByRole('link', {name: problem, exact: true}).press('Enter')
+  await expect(getPageHeading(page, problem)).toBeFocused()
+
+  await page.getByRole('link', {name: title, exact: true}).press('Enter')
+  await expect(getPageHeading(page, title)).toBeFocused()
+
+  await page.getByRole('link', {name: 'All Ideas', exact: true}).press('Enter')
+  await expect(getPageHeading(page, 'Ideas')).toBeFocused()
+
+  await page.getByRole('link', {name: title, exact: true}).press('Enter')
+  await expect(getPageHeading(page, title)).toBeFocused()
+
+  await page
+    .getByRole('button', {name: 'Delete Idea', exact: true})
+    .press('Enter')
+  await page
+    .getByRole('dialog', {name: 'Delete this Idea?', exact: true})
+    .getByRole('button', {name: 'Delete', exact: true})
+    .press('Enter')
+  await expect(getPageHeading(page, 'Ideas')).toBeFocused()
+})
+
+test('the focus moves to the error when the opened page cannot be loaded', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const title = `${KETTLE_TITLE} ${run}`
+  await logInAndOpenIdeas(page)
+  await captureIdea(page, title, `${SECOND_KETTLE_STATEMENT} ${run}`)
+  await page.route('**/api/ideas/*', (route) => route.abort())
+
+  await page.getByRole('link', {name: title, exact: true}).press('Enter')
+
+  await expect(
+    page.getByText('The Idea could not be loaded. It may have been deleted.', {
+      exact: true
+    })
+  ).toBeFocused()
+})
+
+test('a person who tabs on while a page loads keeps the focus', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const title = `${KETTLE_TITLE} ${run}`
+  await logInAndOpenIdeas(page)
+  await captureIdea(page, title, `${SECOND_KETTLE_STATEMENT} ${run}`)
+  const answerAllowed = Promise.withResolvers<undefined>()
+  await page.route('**/api/ideas/*', async (route) => {
+    await answerAllowed.promise
+    await route.continue()
+  })
+
+  await page.getByRole('link', {name: title, exact: true}).press('Enter')
+  await expect(page.getByRole('main')).toBeFocused()
+  await page.keyboard.press('Tab')
+  const backLink = page.getByRole('link', {name: 'All Ideas', exact: true})
+  await expect(backLink).toBeFocused()
+  answerAllowed.resolve(undefined)
+
+  await expect(getPageHeading(page, title)).toBeVisible()
+  await expect(backLink).toBeFocused()
+})
+
+test('Back leaves the focus alone, so that the browser can return to the old scroll position', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const title = `${KETTLE_TITLE} ${run}`
+  await logInAndOpenIdeas(page)
+  await captureIdea(page, title, `${SECOND_KETTLE_STATEMENT} ${run}`)
+  const ideaLink = page.getByRole('link', {name: title, exact: true})
+  await ideaLink.press('Enter')
+  await expect(getPageHeading(page, title)).toBeFocused()
+
+  await page.goBack()
+
+  await expect(ideaLink).toBeVisible()
+  await expect(page.locator('body')).toBeFocused()
+})
+
+test('the focus moves to the heading of the login page after logging out', async ({
+  page
+}) => {
+  await logInAndOpenIdeas(page)
+  await page.getByRole('button', {name: 'Log out', exact: true}).press('Enter')
+  await expect(getPageHeading(page, 'Log in to Alexandria')).toBeFocused()
+})
+
+test('the first page load and the main navigation leave the focus where it is', async ({
+  page
+}) => {
+  await logInAndOpenIdeas(page)
+  await expect(getPageHeading(page, 'Ideas')).toBeVisible()
+  await expect(page.locator('body')).toBeFocused()
+
+  const problemsLink = page
+    .getByRole('navigation', {name: 'Main', exact: true})
+    .getByRole('link', {name: 'Problems', exact: true})
+  await problemsLink.press('Enter')
+  await expect(getPageHeading(page, 'Problems')).toBeVisible()
+  await expect(problemsLink).toBeFocused()
+})

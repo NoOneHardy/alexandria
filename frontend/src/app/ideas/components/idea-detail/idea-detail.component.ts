@@ -57,6 +57,7 @@ import type {StageRequirement} from '@alexandria/common/stage-requirement-schema
 import {HasRefutedAssumptionPipe} from '../../pipes/has-refuted-assumption.pipe'
 import {StageLabelPipe} from '../../pipes/stage-label.pipe'
 import type {QuestionAnswer} from '../../models/question-answer'
+import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
 import type {TitleTakenOutcome} from '../../../shared/models/title-taken-outcome'
 import {IdeasService} from '../../services/ideas.service'
 import {ProposalsService} from '../../services/proposals.service'
@@ -111,6 +112,7 @@ type SaveResult = 'saved' | 'title-taken' | 'not-saved'
     MatOption,
     MatSelect,
     MatSuffix,
+    PageFocusDirective,
     RouterLink,
     StageLabelPipe,
     TitleFieldComponent
@@ -149,8 +151,6 @@ export class IdeaDetailComponent {
   private readonly linksPanel = viewChild(IdeaLinksComponent)
   private readonly firstStepField =
     viewChild<ElementRef<HTMLTextAreaElement>>('firstStepField')
-  private readonly ideaHeading =
-    viewChild<ElementRef<HTMLHeadingElement>>('ideaHeading')
   private readonly currentStage =
     viewChild<ElementRef<HTMLParagraphElement>>('currentStage')
   protected readonly unlinkedProblems = computed(() => {
@@ -315,9 +315,7 @@ export class IdeaDetailComponent {
       untracked(() => {
         this.clearPreviousIdea()
       })
-      void (this.latestLoadNumber === 0
-        ? this.reload(ideaId)
-        : this.loadNextIdea(ideaId))
+      void this.reload(ideaId)
     })
     effect(() => {
       this.titleForm().reset({title: this.savedTitle()})
@@ -347,15 +345,6 @@ export class IdeaDetailComponent {
     this.linkProblemForm().reset({problemId: null})
     this.graduateForm().reset({link: ''})
     this.firstStepForm().reset({firstStep: ''})
-  }
-
-  // The link that was followed left with the previous Idea, so focus moves to
-  // the new one, which a screen reader then reads out.
-  private async loadNextIdea(ideaId: string): Promise<void> {
-    await this.reload(ideaId)
-    afterNextRender(() => this.ideaHeading()?.nativeElement.focus(), {
-      injector: this.injector
-    })
   }
 
   // Loads can answer out of order, so only the newest one is shown, and one

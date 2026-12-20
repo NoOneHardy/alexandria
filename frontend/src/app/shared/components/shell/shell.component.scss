@@ -96,7 +96,8 @@ main {
   margin: 0 auto;
   padding: 40px 24px 64px;
 
-  // It takes the focus only from the skip link and is no target itself.
+  // It takes the focus only from the skip link and from a page change, and is
+  // no target itself.
   &:focus {
     outline: none;
   }
