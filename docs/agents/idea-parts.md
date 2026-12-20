@@ -4,7 +4,7 @@ A **part** is something an Idea holds a list of, with its own id and Contributio
 
 ## Before you start
 
-- [ ] How a person removes or undoes the part, and whether agents may. If the spec doesn't say, ask before building. A removal is a DELETE route that takes the version as `?version=` (`versionQuerySchema`), like `unlinkProblem` and `reopenQuestion`. Agents get no delete tools, so a removal gets a route and no MCP tool, like clearing the First Step.
+- [ ] How a person removes or undoes the part, and whether agents may. If the spec doesn't say, ask before building. A removal is a DELETE route that takes the version as `?version=` (`versionQuerySchema`), like `unlinkProblem` and `reopenQuestion`. Agents get no delete tools, so a removal gets a route and no MCP tool, like clearing the First Step, unless the spec asks for one, as it did for `remove_link`.
 
 ## `common/src`
 
@@ -15,12 +15,12 @@ A **part** is something an Idea holds a list of, with its own id and Contributio
 - [ ] `idea-schema.ts`: the Idea carries the array.
 - [ ] `capture-idea-schema.ts`, if the part can be given while capturing.
 - [ ] `contribution-kind-schema.ts`: one kind per change (`<part>-added`, `<part>-edited`, …). A change that alters nothing records nothing.
-- [ ] `contribution-schema.ts`: a nullable `<part>Id`.
+- [ ] `contribution-schema.ts`: a nullable `<part>Id`. A part whose row is deleted on removal, like a Link, leaves no id to point at: its Contributions keep what a reader needs instead, such as `linkRelationship`.
 
 ## `backend`
 
 - [ ] `src/ideas/tables/<part>s.table.ts`, with `idea_id` cascading on delete.
-- [ ] `src/ideas/tables/contributions.table.ts`: a `<part>_id` column referencing the new table.
+- [ ] `src/ideas/tables/contributions.table.ts`: a `<part>_id` column referencing the new table, or the column that replaces it for a part whose row is deleted.
 - [ ] Generate the migration with `pnpm --filter @alexandria/backend db:generate --name <part>s`. If existing Contributions already hold the part (as captured Assumptions did), append a data migration to the generated file that moves them into the new table and rewrites their kind. A migration over existing rows follows `docs/agents/migrations.md`.
 - [ ] `src/ideas/create-ideas.ts`: find, insert and update helpers; the part in `assembleIdea`; the id in `recordContributions`; each write through `changeIdea`.
 - [ ] `src/ideas/models/ideas.ts`: the operations, with `@throws` for each domain error.
@@ -29,7 +29,7 @@ A **part** is something an Idea holds a list of, with its own id and Contributio
 - [ ] `src/ideas/tools/<verb>-<part>.tool.ts` per write, each with a spec, exported from `src/ideas/index.ts`, registered in `src/mcp/build-mcp-server.ts`, its name added to the tool list in `src/mcp/build-mcp-server.spec.ts`, and its other arguments to `ARGUMENTS_BESIDE_THE_IDEA` in `src/ideas/tools/unknown-idea.tool.spec.ts`.
 - [ ] `src/ideas/testing/`: an `<verb>-<part>-over-http.ts` helper, a `save-idea-…-over-mcp.ts` helper if capture takes the part, and the test values, named after their role.
 - [ ] `src/ideas/<part>s.spec.ts`: the flow over HTTP, including the length limits, a stale write, an unknown part and a part of another Idea.
-- [ ] `src/ideas/testing/build-contribution.ts`: a default for the new `<part>Id`, so the specs that compare whole Contributions keep passing.
+- [ ] `src/ideas/testing/build-contribution.ts`: a default for the new `<part>Id`, or the field that replaces it, so the specs that compare whole Contributions keep passing.
 
 ## `frontend/src/app/ideas`
 

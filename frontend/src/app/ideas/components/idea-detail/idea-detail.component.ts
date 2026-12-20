@@ -8,6 +8,7 @@ import {
   Injector,
   input,
   signal,
+  untracked,
   viewChild
 } from '@angular/core'
 import {form, FormField, FormRoot} from '@angular/forms/signals'
@@ -24,6 +25,7 @@ import {MatDialog, MatDialogConfig} from '@angular/material/dialog'
 import {MatInput} from '@angular/material/input'
 import {MatOption, MatSelect} from '@angular/material/select'
 import {Router, RouterLink} from '@angular/router'
+import type {AddLink} from '@alexandria/common/add-link-schema'
 import {FIRST_STEP_MAX_LENGTH} from '@alexandria/common/first-step-max-length'
 import type {ApproveProposal} from '@alexandria/common/approve-proposal-schema'
 import type {Assumption} from '@alexandria/common/assumption-schema'
@@ -68,6 +70,7 @@ import {validateTitle} from '../../validation/validate-title'
 import {CoreStatementFieldComponent} from '../core-statement-field/core-statement-field.component'
 import {IdeaAssumptionsComponent} from '../idea-assumptions/idea-assumptions.component'
 import {IdeaContributionsComponent} from '../idea-contributions/idea-contributions.component'
+import {IdeaLinksComponent} from '../idea-links/idea-links.component'
 import {IdeaProposalsComponent} from '../idea-proposals/idea-proposals.component'
 import {IdeaQuestionsComponent} from '../idea-questions/idea-questions.component'
 import {LifecycleProgressComponent} from '../lifecycle-progress/lifecycle-progress.component'
@@ -94,6 +97,7 @@ type SaveResult = 'saved' | 'title-taken' | 'not-saved'
     HasRefutedAssumptionPipe,
     IdeaAssumptionsComponent,
     IdeaContributionsComponent,
+    IdeaLinksComponent,
     IdeaProposalsComponent,
     IdeaQuestionsComponent,
     LifecycleProgressComponent,
@@ -138,17 +142,29 @@ export class IdeaDetailComponent {
   protected readonly changedElsewhere = signal(false)
   protected readonly deleteRefusal = signal<'conflict' | 'failed' | null>(null)
   protected readonly briefCopyOutcome = signal<'copied' | 'failed' | null>(null)
+  private readonly otherIdeasLoaded = signal(false)
   private latestLoadNumber = 0
   private readonly allProblems = signal<Problem[]>([])
   private readonly questionsPanel = viewChild(IdeaQuestionsComponent)
+  private readonly linksPanel = viewChild(IdeaLinksComponent)
   private readonly firstStepField =
     viewChild<ElementRef<HTMLTextAreaElement>>('firstStepField')
+  private readonly ideaHeading =
+    viewChild<ElementRef<HTMLHeadingElement>>('ideaHeading')
   private readonly currentStage =
     viewChild<ElementRef<HTMLParagraphElement>>('currentStage')
   protected readonly unlinkedProblems = computed(() => {
     const linkedIds = new Set(this.idea()?.problems.map(({id}) => id))
     return this.allProblems().filter(({id}) => !linkedIds.has(id))
   })
+  protected readonly linkableIdeas = computed(() =>
+    this.otherIdeasLoaded()
+      ? this.ideas
+          .ideas()
+          .filter(({id}) => id !== this.ideaId())
+          .sort((one, other) => one.title.localeCompare(other.title))
+      : null
+  )
   protected readonly requirementLabels = STAGE_REQUIREMENT_LABELS
   private readonly stageIndex = computed(() => {
     const stage = this.idea()?.stage ?? null
@@ -161,7 +177,7 @@ export class IdeaDetailComponent {
   protected readonly earlierStages = computed(() =>
     stages.slice(0, this.stageIndex() ?? 0)
   )
-  protected readonly linkForm = form(
+  protected readonly linkProblemForm = form(
     signal<{problemId: string | null}>({problemId: null}),
     (link) => {
       requireProblem(link.problemId)
@@ -295,7 +311,13 @@ export class IdeaDetailComponent {
 
   constructor() {
     effect(() => {
-      void this.reload(this.ideaId())
+      const ideaId = this.ideaId()
+      untracked(() => {
+        this.clearPreviousIdea()
+      })
+      void (this.latestLoadNumber === 0
+        ? this.reload(ideaId)
+        : this.loadNextIdea(ideaId))
     })
     effect(() => {
       this.titleForm().reset({title: this.savedTitle()})
@@ -316,6 +338,26 @@ export class IdeaDetailComponent {
     })
   }
 
+  // A link to another Idea keeps this component, so nothing of the previous
+  // Idea may stay: a draft would otherwise be saved to the wrong one.
+  private clearPreviousIdea(): void {
+    this.idea.set(null)
+    this.proposals.set([])
+    this.loadFailed.set(false)
+    this.linkProblemForm().reset({problemId: null})
+    this.graduateForm().reset({link: ''})
+    this.firstStepForm().reset({firstStep: ''})
+  }
+
+  // The link that was followed left with the previous Idea, so focus moves to
+  // the new one, which a screen reader then reads out.
+  private async loadNextIdea(ideaId: string): Promise<void> {
+    await this.reload(ideaId)
+    afterNextRender(() => this.ideaHeading()?.nativeElement.focus(), {
+      injector: this.injector
+    })
+  }
+
   // Loads can answer out of order, so only the newest one is shown, and one
   // that was read before the latest save leaves the saved Idea alone.
   protected async reload(
@@ -329,10 +371,11 @@ export class IdeaDetailComponent {
     this.saveFailed.set(false)
     this.refreshFailed.set(false)
     try {
-      const [idea, problems, proposals] = await Promise.all([
+      const [idea, problems, proposals, otherIdeasLoaded] = await Promise.all([
         this.ideas.get(ideaId),
         this.problemsService.list(),
-        this.proposalsService.listOpen(ideaId)
+        this.proposalsService.listOpen(ideaId),
+        this.loadOtherIdeas()
       ])
       if (loadNumber !== this.latestLoadNumber) return
       this.idea.update((saved) =>
@@ -340,6 +383,7 @@ export class IdeaDetailComponent {
       )
       this.allProblems.set(problems)
       this.proposals.set(proposals)
+      this.otherIdeasLoaded.set(otherIdeasLoaded)
       this.loadFailed.set(false)
     } catch {
       if (loadNumber === this.latestLoadNumber) failed.set(true)
@@ -351,8 +395,33 @@ export class IdeaDetailComponent {
     return this.reload(this.ideaId(), this.refreshFailed)
   }
 
-  protected async unlink(idea: Idea, problemId: string): Promise<void> {
+  protected async unlinkProblem(idea: Idea, problemId: string): Promise<void> {
     await this.save(() => this.ideas.unlinkProblem(idea, problemId))
+  }
+
+  // Deleting an Idea leaves the version of an unlinked one alone, so a refused
+  // Link may name an Idea that is gone: the reload takes it off the offer.
+  protected readonly addLink = async (
+    link: Pick<AddLink, 'type' | 'linkedIdeaId'>
+  ): Promise<boolean> => {
+    const added = await this.save((idea) => this.ideas.addLink(idea, link))
+    if (!added) await this.loadOtherIdeas()
+    return added
+  }
+
+  private async loadOtherIdeas(): Promise<boolean> {
+    try {
+      await this.ideas.load()
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  protected async removeLink(idea: Idea, linkId: string): Promise<void> {
+    if (await this.save(() => this.ideas.removeLink(idea, linkId))) {
+      this.linksPanel()?.focusHeading()
+    }
   }
 
   protected async clearFirstStep(idea: Idea): Promise<void> {
@@ -392,13 +461,15 @@ export class IdeaDetailComponent {
     if (confirmed !== true) return
     this.deleteRefusal.set(null)
     try {
-      if ((await this.ideas.delete(idea)).status === 'conflict') {
+      const {status} = await this.ideas.delete(idea)
+      if (idea.id !== this.ideaId()) return
+      if (status === 'conflict') {
         this.deleteRefusal.set('conflict')
         return
       }
       await this.router.navigateByUrl('/ideas')
     } catch {
-      this.deleteRefusal.set('failed')
+      if (idea.id === this.ideaId()) this.deleteRefusal.set('failed')
     }
   }
 
@@ -517,16 +588,20 @@ export class IdeaDetailComponent {
     return 'saved'
   }
 
-  // Null when nothing was saved, which the page then says in an alert.
+  // Null when nothing was saved, which the page then says in an alert, or when
+  // the person has gone to another Idea, which the answer must not touch.
   private async attemptWrite<T>(
     write: () => Promise<WriteOutcome<T> | TitleTakenOutcome>
   ): Promise<{status: 'saved'; value: T} | TitleTakenOutcome | null> {
+    const ideaId = this.idea()?.id
     this.saveFailed.set(false)
     try {
       const outcome = await write()
+      if (ideaId !== this.ideaId()) return null
       if (outcome.status !== 'conflict') return outcome
       this.changedElsewhere.set(true)
     } catch {
+      if (ideaId !== this.ideaId()) return null
       this.saveFailed.set(true)
     }
     return null

@@ -2,6 +2,7 @@ import {McpServer} from '@modelcontextprotocol/server'
 import {whoamiTool} from '../accounts/index.ts'
 import {
   addAssumptionTool,
+  addLinkTool,
   addNoteTool,
   addQuestionTool,
   answerQuestionTool,
@@ -13,6 +14,7 @@ import {
   linkProblemTool,
   listIdeasTool,
   moveStageTool,
+  removeLinkTool,
   renameIdeaTool,
   reopenQuestionTool,
   reviveTool,
@@ -54,6 +56,8 @@ export function buildMcpServer(
   renameIdeaTool(server, actor, ideas)
   linkProblemTool(server, actor, ideas)
   unlinkProblemTool(server, actor, ideas)
+  addLinkTool(server, actor, ideas)
+  removeLinkTool(server, actor, ideas)
   moveStageTool(server, actor, ideas)
   shelveTool(server, actor, ideas)
   reviveTool(server, actor, ideas)

@@ -1,4 +1,5 @@
 import {addNoteBodySchema} from '@alexandria/common/add-note-body-schema'
+import {addLinkBodySchema} from '@alexandria/common/add-link-body-schema'
 import {addAssumptionBodySchema} from '@alexandria/common/add-assumption-body-schema'
 import {addQuestionBodySchema} from '@alexandria/common/add-question-body-schema'
 import {answerQuestionBodySchema} from '@alexandria/common/answer-question-body-schema'
@@ -7,6 +8,7 @@ import {editAssumptionBodySchema} from '@alexandria/common/edit-assumption-body-
 import {editQuestionBodySchema} from '@alexandria/common/edit-question-body-schema'
 import {graduateIdeaBodySchema} from '@alexandria/common/graduate-idea-body-schema'
 import {ideaAndAssumptionPathSchema} from '@alexandria/common/idea-and-assumption-path-schema'
+import {ideaAndLinkPathSchema} from '@alexandria/common/idea-and-link-path-schema'
 import {ideaAndProblemPathSchema} from '@alexandria/common/idea-and-problem-path-schema'
 import {ideaAndQuestionPathSchema} from '@alexandria/common/idea-and-question-path-schema'
 import {ideaIdSchema} from '@alexandria/common/idea-id-schema'
@@ -44,7 +46,7 @@ export const ideasRoutes: FastifyPluginCallback<{ideas: Ideas}> = (
   })
 
   app.delete('/api/ideas/:ideaId', (request, reply) => {
-    ideas.delete({
+    ideas.delete(requireActor(request), {
       ...ideaIdSchema.parse(request.params),
       ...versionQuerySchema.parse(request.query)
     })
@@ -248,5 +250,22 @@ export const ideasRoutes: FastifyPluginCallback<{ideas: Ideas}> = (
       return ideaSchema.parse(ideas.editAssumption(requireActor(request), edit))
     }
   )
+
+  app.post('/api/ideas/:ideaId/links', (request, reply): Idea => {
+    const link = {
+      ...ideaIdSchema.parse(request.params),
+      ...addLinkBodySchema.parse(request.body)
+    }
+    reply.code(201)
+    return ideaSchema.parse(ideas.addLink(requireActor(request), link))
+  })
+
+  app.delete('/api/ideas/:ideaId/links/:linkId', (request): Idea => {
+    const removal = {
+      ...ideaAndLinkPathSchema.parse(request.params),
+      ...versionQuerySchema.parse(request.query)
+    }
+    return ideaSchema.parse(ideas.removeLink(requireActor(request), removal))
+  })
   done()
 }

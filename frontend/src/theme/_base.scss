@@ -170,6 +170,16 @@
     gap: 8px 12px;
   }
 
+  // An entry with its action at the end, such as a linked Problem.
+  .alx-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 48px;
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+  }
+
   .alx-error {
     color: var(--mat-sys-error);
     font-weight: 500;

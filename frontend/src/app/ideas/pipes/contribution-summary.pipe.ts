@@ -6,6 +6,8 @@ import type {Contribution} from '@alexandria/common/contribution-schema'
 import {ideaStageSchema} from '@alexandria/common/idea-stage-schema'
 import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
 import {ideaTypeSchema} from '@alexandria/common/idea-type-schema'
+import {LINK_RELATIONSHIP_LABELS} from '@alexandria/common/link-relationship-labels'
+import {linkRelationshipSchema} from '@alexandria/common/link-relationship-schema'
 import {SCALE_LABELS} from '@alexandria/common/scale-labels'
 import {scaleSchema} from '@alexandria/common/scale-schema'
 import {STAGE_LABELS} from '@alexandria/common/stage-labels'
@@ -25,6 +27,7 @@ export class ContributionSummaryPipe implements PipeTransform {
   transform({
     kind,
     body,
+    linkRelationship,
     note,
     previousBody,
     decidedProposal
@@ -77,6 +80,10 @@ export class ContributionSummaryPipe implements PipeTransform {
         return `Linked the Problem: ${body}`
       case contributionKindSchema.enum['problem-unlinked']:
         return `Unlinked the Problem: ${body}`
+      case contributionKindSchema.enum['link-added']:
+        return `Added a Link: ${findLabel(linkRelationshipSchema, LINK_RELATIONSHIP_LABELS, linkRelationship)} "${body}"`
+      case contributionKindSchema.enum['link-removed']:
+        return `Removed a Link: ${findLabel(linkRelationshipSchema, LINK_RELATIONSHIP_LABELS, linkRelationship)} "${body}"`
       case contributionKindSchema.enum['stage-changed']:
         return body === ideaStageSchema.enum.shelved
           ? 'Shelved the Idea'

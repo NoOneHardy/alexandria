@@ -58,6 +58,10 @@ _Avoid_: Synthesis, combine, fusion
 A typed connection between two Ideas: Builds On, Alternative To, Conflicts With, or Merged Into, which only a Merge creates.
 _Avoid_: Relation, reference, connection
 
+**Relationship**:
+What a Link says about one of its two Ideas towards the other: Builds On, Built On By, Alternative To or Conflicts With. Builds On has a direction, so the other Idea has the Relationship Built On By; with Alternative To and Conflicts With both Ideas have the same one.
+_Avoid_: Reading
+
 ## Maturing
 
 **Lifecycle**:

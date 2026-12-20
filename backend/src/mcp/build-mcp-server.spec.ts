@@ -11,6 +11,7 @@ describe('the tools an Agent gets', () => {
 
     expect(tools.map(({name}) => name).sort()).toEqual([
       'add_assumption',
+      'add_link',
       'add_note',
       'add_question',
       'answer_question',
@@ -25,6 +26,7 @@ describe('the tools an Agent gets', () => {
       'list_proposals',
       'move_stage',
       'propose_core_statement',
+      'remove_link',
       'rename_idea',
       'rename_problem',
       'reopen_question',

@@ -6,6 +6,7 @@ export function buildContribution(
   return {
     questionId: null,
     assumptionId: null,
+    linkRelationship: null,
     note: null,
     previousBody: null,
     decidedProposal: null,

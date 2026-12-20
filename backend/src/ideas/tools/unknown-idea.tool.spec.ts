@@ -15,6 +15,8 @@ const ARGUMENTS_BESIDE_THE_IDEA: Record<string, Record<string, unknown>> = {
   rename_idea: {title: KETTLE_TITLE},
   link_problem: {problemId: 'no-such-problem'},
   unlink_problem: {problemId: 'no-such-problem'},
+  add_link: {type: 'builds-on', linkedIdeaId: 'no-such-linked-idea'},
+  remove_link: {linkId: 'no-such-link'},
   move_stage: {stage: 'explored'},
   shelve_idea: {},
   revive_idea: {},
