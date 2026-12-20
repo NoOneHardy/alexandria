@@ -6,17 +6,16 @@ import {TooManyRegistrationsError} from './errors/too-many-registrations.error.t
 import type {AuthorizationServer} from './models/authorization-server.ts'
 import {REGISTRATION_PATH} from './registration-path.ts'
 
-const REGISTRATIONS_PER_HOUR = 30
-
 export function registerOidcProvider(
   app: FastifyInstance,
-  authorizationServer: AuthorizationServer
+  authorizationServer: AuthorizationServer,
+  registrationsPerHour: number
 ): void {
   // oidc-provider answers in middie's onRequest hook, before any route, so the
   // limit must be a hook that runs before it.
   void app.register(rateLimit, {global: false}).after(() => {
     const registrationLimit = app.createRateLimit({
-      max: REGISTRATIONS_PER_HOUR,
+      max: registrationsPerHour,
       timeWindow: '1 hour'
     })
     app.addHook('onRequest', async (request, reply) => {

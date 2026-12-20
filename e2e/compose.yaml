@@ -2,3 +2,6 @@ services:
   backend:
     environment:
       PUBLIC_BASE_URL: http://localhost:${HTTP_PORT:-8080}
+      # Every e2e run against a running stack registers agents again, and the
+      # limit counts in memory until the backend restarts.
+      OIDC_REGISTRATIONS_PER_HOUR: 10000

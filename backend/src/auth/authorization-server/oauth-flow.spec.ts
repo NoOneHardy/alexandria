@@ -223,6 +223,20 @@ describe('dynamic client registration', () => {
 
       expect(withQuery.statusCode).toBe(429)
     })
+
+    it('takes the hourly limit from OIDC_REGISTRATIONS_PER_HOUR', async () => {
+      app = buildTestApp({OIDC_REGISTRATIONS_PER_HOUR: '2'})
+
+      const responses = [
+        await registerFrom('203.0.113.1'),
+        await registerFrom('203.0.113.1'),
+        await registerFrom('203.0.113.1')
+      ]
+
+      expect(responses.map(({statusCode}) => statusCode)).toEqual([
+        201, 201, 429
+      ])
+    })
   })
 })
 
