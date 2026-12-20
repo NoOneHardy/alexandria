@@ -19,6 +19,7 @@ import type {AddLink} from '@alexandria/common/add-link-schema'
 import type {ApproveProposal} from '@alexandria/common/approve-proposal-schema'
 import type {Assumption} from '@alexandria/common/assumption-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
+import {isMergedOriginal as isIdeaMergedOriginal} from '@alexandria/common/is-merged-original'
 import {linkRelationshipSchema} from '@alexandria/common/link-relationship-schema'
 import {
   type IdeaType,
@@ -128,8 +129,7 @@ export class IdeaDetailComponent {
       ? this.ideas
           .ideas()
           .filter(
-            ({id, mergedIntoTitle}) =>
-              id !== this.ideaId() && mergedIntoTitle === null
+            (idea) => idea.id !== this.ideaId() && !isIdeaMergedOriginal(idea)
           )
           .sort((one, other) => one.title.localeCompare(other.title))
       : null
@@ -139,13 +139,14 @@ export class IdeaDetailComponent {
       new Set(
         this.ideas
           .ideas()
-          .filter(({mergedIntoTitle}) => mergedIntoTitle !== null)
+          .filter(isIdeaMergedOriginal)
           .map(({id}) => id)
       )
   )
-  protected readonly isMergedOriginal = computed(
-    () => (this.idea()?.mergedIntoTitle ?? null) !== null
-  )
+  protected readonly isMergedOriginal = computed(() => {
+    const idea = this.idea()
+    return idea !== null && isIdeaMergedOriginal(idea)
+  })
   protected readonly mergedInto = computed(
     () =>
       this.idea()?.links.find(

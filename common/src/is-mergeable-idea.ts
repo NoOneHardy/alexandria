@@ -1,8 +1,10 @@
 import type {Idea} from './idea-schema.ts'
+import {isMergedOriginal} from './is-merged-original.ts'
 
-export function isMergeableIdea({
-  stage,
-  mergedIntoTitle
-}: Pick<Idea, 'stage' | 'mergedIntoTitle'>): boolean {
-  return stage !== null && stage !== 'graduated' && mergedIntoTitle === null
+export function isMergeableIdea(
+  idea: Pick<Idea, 'stage' | 'mergedIntoTitle'>
+): boolean {
+  return (
+    idea.stage !== null && idea.stage !== 'graduated' && !isMergedOriginal(idea)
+  )
 }
