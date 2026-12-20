@@ -17,5 +17,5 @@ Do this whether you merged the pull request or notice the user did, once `gh pr 
 
 1. Close the linked issues the merge did not close: a `Refs #<n>` reference does not.
 2. Stop the Compose stack you started for the work: `docker compose --project-name <E2E_PROJECT> down --volumes` for a worktree's e2e stack, `docker compose down` without `--volumes` for the default one.
-3. From the main checkout, remove only this change's worktree with `git worktree remove <path>` and run `git pull --prune` on `develop`.
+3. In a Claude Code session working in the worktree, first leave it with `ExitWorktree` and `keep`: git refuses the main checkout from inside the worktree, and `remove` is refused for a worktree the session did not create. Then, from the main checkout, remove only this change's worktree with `git worktree remove <path>` and run `git pull --prune` on `develop`.
 4. Delete the merged local branch with `git branch -D`: after the script updated the branch, the local one still holds the pre-rebase commits, and `-d` refuses it.
