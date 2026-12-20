@@ -25,6 +25,7 @@ import {MatDialog, MatDialogConfig} from '@angular/material/dialog'
 import {MatInput} from '@angular/material/input'
 import {MatOption, MatSelect} from '@angular/material/select'
 import {Router, RouterLink} from '@angular/router'
+import type {AddLink} from '@alexandria/common/add-link-schema'
 import {FIRST_STEP_MAX_LENGTH} from '@alexandria/common/first-step-max-length'
 import type {ApproveProposal} from '@alexandria/common/approve-proposal-schema'
 import type {Assumption} from '@alexandria/common/assumption-schema'
@@ -69,6 +70,7 @@ import {validateTitle} from '../../validation/validate-title'
 import {CoreStatementFieldComponent} from '../core-statement-field/core-statement-field.component'
 import {IdeaAssumptionsComponent} from '../idea-assumptions/idea-assumptions.component'
 import {IdeaContributionsComponent} from '../idea-contributions/idea-contributions.component'
+import {IdeaLinksComponent} from '../idea-links/idea-links.component'
 import {IdeaProposalsComponent} from '../idea-proposals/idea-proposals.component'
 import {IdeaQuestionsComponent} from '../idea-questions/idea-questions.component'
 import {LifecycleProgressComponent} from '../lifecycle-progress/lifecycle-progress.component'
@@ -95,6 +97,7 @@ type SaveResult = 'saved' | 'title-taken' | 'not-saved'
     HasRefutedAssumptionPipe,
     IdeaAssumptionsComponent,
     IdeaContributionsComponent,
+    IdeaLinksComponent,
     IdeaProposalsComponent,
     IdeaQuestionsComponent,
     LifecycleProgressComponent,
@@ -139,9 +142,11 @@ export class IdeaDetailComponent {
   protected readonly changedElsewhere = signal(false)
   protected readonly deleteRefusal = signal<'conflict' | 'failed' | null>(null)
   protected readonly briefCopyOutcome = signal<'copied' | 'failed' | null>(null)
+  private readonly otherIdeasLoaded = signal(false)
   private latestLoadNumber = 0
   private readonly allProblems = signal<Problem[]>([])
   private readonly questionsPanel = viewChild(IdeaQuestionsComponent)
+  private readonly linksPanel = viewChild(IdeaLinksComponent)
   private readonly firstStepField =
     viewChild<ElementRef<HTMLTextAreaElement>>('firstStepField')
   private readonly ideaHeading =
@@ -152,6 +157,14 @@ export class IdeaDetailComponent {
     const linkedIds = new Set(this.idea()?.problems.map(({id}) => id))
     return this.allProblems().filter(({id}) => !linkedIds.has(id))
   })
+  protected readonly linkableIdeas = computed(() =>
+    this.otherIdeasLoaded()
+      ? this.ideas
+          .ideas()
+          .filter(({id}) => id !== this.ideaId())
+          .sort((one, other) => one.title.localeCompare(other.title))
+      : null
+  )
   protected readonly requirementLabels = STAGE_REQUIREMENT_LABELS
   private readonly stageIndex = computed(() => {
     const stage = this.idea()?.stage ?? null
@@ -164,7 +177,7 @@ export class IdeaDetailComponent {
   protected readonly earlierStages = computed(() =>
     stages.slice(0, this.stageIndex() ?? 0)
   )
-  protected readonly linkForm = form(
+  protected readonly linkProblemForm = form(
     signal<{problemId: string | null}>({problemId: null}),
     (link) => {
       requireProblem(link.problemId)
@@ -331,7 +344,7 @@ export class IdeaDetailComponent {
     this.idea.set(null)
     this.proposals.set([])
     this.loadFailed.set(false)
-    this.linkForm().reset({problemId: null})
+    this.linkProblemForm().reset({problemId: null})
     this.graduateForm().reset({link: ''})
     this.firstStepForm().reset({firstStep: ''})
   }
@@ -358,10 +371,11 @@ export class IdeaDetailComponent {
     this.saveFailed.set(false)
     this.refreshFailed.set(false)
     try {
-      const [idea, problems, proposals] = await Promise.all([
+      const [idea, problems, proposals, otherIdeasLoaded] = await Promise.all([
         this.ideas.get(ideaId),
         this.problemsService.list(),
-        this.proposalsService.listOpen(ideaId)
+        this.proposalsService.listOpen(ideaId),
+        this.loadOtherIdeas()
       ])
       if (loadNumber !== this.latestLoadNumber) return
       this.idea.update((saved) =>
@@ -369,6 +383,7 @@ export class IdeaDetailComponent {
       )
       this.allProblems.set(problems)
       this.proposals.set(proposals)
+      this.otherIdeasLoaded.set(otherIdeasLoaded)
       this.loadFailed.set(false)
     } catch {
       if (loadNumber === this.latestLoadNumber) failed.set(true)
@@ -380,8 +395,33 @@ export class IdeaDetailComponent {
     return this.reload(this.ideaId(), this.refreshFailed)
   }
 
-  protected async unlink(idea: Idea, problemId: string): Promise<void> {
+  protected async unlinkProblem(idea: Idea, problemId: string): Promise<void> {
     await this.save(() => this.ideas.unlinkProblem(idea, problemId))
+  }
+
+  // Deleting an Idea leaves the version of an unlinked one alone, so a refused
+  // Link may name an Idea that is gone: the reload takes it off the offer.
+  protected readonly addLink = async (
+    link: Pick<AddLink, 'type' | 'linkedIdeaId'>
+  ): Promise<boolean> => {
+    const added = await this.save((idea) => this.ideas.addLink(idea, link))
+    if (!added) await this.loadOtherIdeas()
+    return added
+  }
+
+  private async loadOtherIdeas(): Promise<boolean> {
+    try {
+      await this.ideas.load()
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  protected async removeLink(idea: Idea, linkId: string): Promise<void> {
+    if (await this.save(() => this.ideas.removeLink(idea, linkId))) {
+      this.linksPanel()?.focusHeading()
+    }
   }
 
   protected async clearFirstStep(idea: Idea): Promise<void> {

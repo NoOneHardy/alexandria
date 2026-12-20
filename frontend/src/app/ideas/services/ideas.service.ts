@@ -1,6 +1,7 @@
 import {HttpClient} from '@angular/common/http'
 import {Injectable, inject, signal} from '@angular/core'
 import type {AddAssumptionBody} from '@alexandria/common/add-assumption-body-schema'
+import type {AddLinkBody} from '@alexandria/common/add-link-body-schema'
 import type {AddNoteBody} from '@alexandria/common/add-note-body-schema'
 import type {AddQuestionBody} from '@alexandria/common/add-question-body-schema'
 import type {EditAssumptionBody} from '@alexandria/common/edit-assumption-body-schema'
@@ -131,6 +132,29 @@ export class IdeasService {
   ): Promise<WriteOutcome<Idea>> {
     return this.versionedWrite.send(
       this.http.delete(`/api/ideas/${id}/problems/${problemId}`, {
+        params: {version}
+      }),
+      (body) => ideaSchema.parse(body)
+    )
+  }
+
+  addLink(
+    {id, version}: IdeaVersion,
+    link: Pick<AddLinkBody, 'type' | 'linkedIdeaId'>
+  ): Promise<WriteOutcome<Idea>> {
+    const body: AddLinkBody = {...link, version}
+    return this.versionedWrite.send(
+      this.http.post(`/api/ideas/${id}/links`, body),
+      (saved) => ideaSchema.parse(saved)
+    )
+  }
+
+  removeLink(
+    {id, version}: IdeaVersion,
+    linkId: string
+  ): Promise<WriteOutcome<Idea>> {
+    return this.versionedWrite.send(
+      this.http.delete(`/api/ideas/${id}/links/${linkId}`, {
         params: {version}
       }),
       (body) => ideaSchema.parse(body)

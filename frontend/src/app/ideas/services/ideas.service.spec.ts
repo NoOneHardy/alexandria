@@ -104,6 +104,18 @@ const ASSUMING_IDEA = {
   ]
 }
 
+const LINKED_IDEA = {
+  ...SAVED_IDEA,
+  version: 2,
+  links: [
+    {
+      id: 'link-1',
+      reading: 'builds-on',
+      linkedIdea: {id: 'idea-2', title: 'Self-warming teapot'}
+    }
+  ]
+}
+
 const RAIN_CAPTURE: CaptureIdea = {
   title: 'Rain',
   coreStatement: 'A stray thought about rain',
@@ -634,6 +646,35 @@ describe('IdeasService', () => {
 
     expect(await capturing).toEqual({status: 'title-taken', holderId: 'idea-1'})
     expect(ideas.ideas()).toEqual([])
+  })
+
+  it('adds a Link to the version of the Idea it read', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const link = {type: 'builds-on', linkedIdeaId: 'idea-2'} as const
+    const adding = ideas.addLink({id: 'idea-1', version: 1}, link)
+    const request = TestBed.inject(HttpTestingController).expectOne({
+      method: 'POST',
+      url: '/api/ideas/idea-1/links'
+    })
+    expect(request.request.body).toEqual({...link, version: 1})
+    flushResponse(request, LINKED_IDEA, 201)
+
+    expect(await adding).toEqual({status: 'saved', value: LINKED_IDEA})
+  })
+
+  it('removes a Link from the version of the Idea it read', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const removing = ideas.removeLink({id: 'idea-1', version: 2}, 'link-1')
+    const unlinked = {...SAVED_IDEA, version: 3}
+    flushResponse(
+      TestBed.inject(HttpTestingController).expectOne({
+        method: 'DELETE',
+        url: '/api/ideas/idea-1/links/link-1?version=2'
+      }),
+      unlinked
+    )
+
+    expect(await removing).toEqual({status: 'saved', value: unlinked})
   })
 
   it('renames the version of the Idea it read', async () => {

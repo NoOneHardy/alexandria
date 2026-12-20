@@ -1,4 +1,5 @@
 import {expect, test} from '@playwright/test'
+import {addLink} from './add-link.ts'
 import {addProblem} from './add-problem.ts'
 import {createAuthorizationRequest} from './create-authorization-request.ts'
 import {disableWebGl} from './disable-web-gl.ts'
@@ -218,6 +219,42 @@ for (const scheme of ['dark', 'light'] as const) {
       await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
       await expect(
         page.getByRole('list', {name: 'Shelved', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('an Idea with Links of every type passes the accessibility scan', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      const title = `${KETTLE_TITLE} ${run}`
+      const linkedTitle = `Self-warming teapot ${run}`
+      await logInAndOpenIdeas(page)
+      await captureIdea(page, title, `${KETTLE_STATEMENT} ${run}`)
+      await captureIdea(page, linkedTitle, `A teapot that stays warm ${run}`)
+      await page.getByRole('link', {name: title, exact: true}).click()
+      await page.getByRole('button', {name: 'Add Link', exact: true}).click()
+      await expect(
+        page.getByText('Choose an Idea to link.', {exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      for (const type of ['Builds On', 'Alternative To', 'Conflicts With']) {
+        await addLink(page, type, linkedTitle)
+        await expect(
+          page
+            .getByRole('list', {name: type, exact: true})
+            .getByRole('link', {name: linkedTitle, exact: true})
+        ).toBeVisible()
+      }
+      await expectNoAxeViolations(page)
+
+      await page
+        .getByRole('link', {name: linkedTitle, exact: true})
+        .first()
+        .click()
+      await expect(
+        page.getByRole('list', {name: 'Built On By', exact: true})
       ).toBeVisible()
       await expectNoAxeViolations(page)
     })

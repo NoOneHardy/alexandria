@@ -59,15 +59,6 @@
   }
 }
 
-.row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 48px;
-  border-bottom: 1px solid var(--mat-sys-outline-variant);
-}
-
 .brief {
   grid-column: 1 / -1;
 

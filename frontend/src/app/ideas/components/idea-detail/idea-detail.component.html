@@ -301,7 +301,7 @@
       } @else {
         <ul aria-labelledby="problems-heading">
           @for (problem of idea.problems; track problem.id) {
-            <li class="row">
+            <li class="alx-row">
               <a [routerLink]="['/problems', problem.id]">{{
                 problem.title
               }}</a>
@@ -309,7 +309,7 @@
                 matButton
                 type="button"
                 [attr.aria-label]="'Unlink ' + problem.title"
-                (click)="unlink(idea, problem.id)"
+                (click)="unlinkProblem(idea, problem.id)"
               >
                 Unlink
               </button>
@@ -324,10 +324,10 @@
           <a routerLink="/problems">Add a Problem</a>
         </p>
       } @else {
-        <form [formRoot]="linkForm" class="inline">
+        <form [formRoot]="linkProblemForm" class="inline">
           <mat-form-field>
             <mat-label>Problem to link</mat-label>
-            <mat-select [formField]="linkForm.problemId">
+            <mat-select [formField]="linkProblemForm.problemId">
               @for (problem of unlinkedProblems(); track problem.id) {
                 <mat-option [value]="problem.id">{{
                   problem.title
@@ -339,11 +339,11 @@
             matButton="filled"
             type="submit"
             disabledInteractive
-            [disabled]="linkForm().submitting()"
+            [disabled]="linkProblemForm().submitting()"
           >
             Link Problem
           </button>
-          @let problemId = linkForm.problemId();
+          @let problemId = linkProblemForm.problemId();
           @if (problemId.touched()) {
             @for (error of problemId.errors(); track error.kind) {
               <p role="alert" class="alx-error">{{ error.message }}</p>
@@ -353,6 +353,13 @@
         <p>Missing one? <a routerLink="/problems">Add a Problem</a> first.</p>
       }
     </section>
+
+    <alx-idea-links
+      [links]="idea.links"
+      [linkableIdeas]="linkableIdeas()"
+      [addLink]="addLink"
+      (removed)="removeLink(idea, $event)"
+    />
 
     <alx-idea-questions
       [questions]="idea.questions"

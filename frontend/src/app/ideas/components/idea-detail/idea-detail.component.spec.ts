@@ -20,12 +20,14 @@ import {IdeaDetailComponent} from './idea-detail.component'
 
 const KETTLE = buildIdea({id: 'kettle'})
 const TEAPOT = buildIdea({id: 'teapot'})
+const CUP = buildIdea({id: 'cup'})
 const PROPOSAL = buildProposal({id: 'proposal-1', ideaId: KETTLE.id})
 const TEAPOT_PROPOSAL = buildProposal({id: 'proposal-2', ideaId: TEAPOT.id})
 
 interface IdeaDetail {
   idea: Signal<Idea | null>
   proposals: Signal<Proposal[]>
+  linkableIdeas: Signal<Idea[] | null>
   loadFailed: Signal<boolean>
   saveFailed: Signal<boolean>
   refreshFailed: Signal<boolean>
@@ -35,6 +37,7 @@ interface IdeaDetail {
   firstStepForm: FieldTree<{firstStep: string}>
   approveProposal: (approval: ApproveProposal) => Promise<boolean>
   delete: (idea: Idea) => Promise<void>
+  addLink: (link: {type: 'builds-on'; linkedIdeaId: string}) => Promise<boolean>
   addNote: (text: string) => Promise<boolean>
   reload: () => Promise<void>
 }
@@ -72,6 +75,9 @@ describe('IdeaDetailComponent', () => {
     for (const request of http.match('/api/problems')) {
       flushResponse(request, [])
     }
+    for (const request of http.match('/api/ideas')) {
+      flushResponse(request, [TEAPOT, KETTLE, CUP])
+    }
     await settle()
     TestBed.tick()
   }
@@ -95,6 +101,12 @@ describe('IdeaDetailComponent', () => {
     expect(detail.idea()).toEqual(TEAPOT)
     expect(detail.firstStepForm.firstStep().value()).toBe('')
     expect(detail.changedElsewhere()).toBe(false)
+  })
+
+  it('offers every other Idea to link, by Title', async () => {
+    await answerLoad(KETTLE)
+
+    expect(detail.linkableIdeas()).toEqual([CUP, TEAPOT])
   })
 
   it('leaves a failed load behind when going to another Idea', async () => {
@@ -135,6 +147,26 @@ describe('IdeaDetailComponent', () => {
       expect(navigating).not.toHaveBeenCalled()
     }
   )
+
+  it('shows the Idea without others to link when only their list fails', async () => {
+    flushResponse(http.expectOne('/api/ideas'), null, 500)
+    await answerLoad(KETTLE)
+
+    expect(detail.idea()).toEqual(KETTLE)
+    expect(detail.loadFailed()).toBe(false)
+    expect(detail.linkableIdeas()).toBeNull()
+  })
+
+  it('stops offering an Idea that turned out to be deleted', async () => {
+    await answerLoad(KETTLE)
+    const adding = detail.addLink({type: 'builds-on', linkedIdeaId: TEAPOT.id})
+    flushResponse(http.expectOne('/api/ideas/kettle/links'), null, 404)
+    await settle()
+    flushResponse(http.expectOne('/api/ideas'), [KETTLE, CUP])
+
+    expect(await adding).toBe(false)
+    expect(detail.linkableIdeas()).toEqual([CUP])
+  })
 
   it('keeps the newest Idea when an older load answers last', async () => {
     const kettleLoad = http.expectOne('/api/ideas/kettle')
