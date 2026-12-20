@@ -278,7 +278,7 @@ export class IdeaDetailComponent {
       const [idea, problems, proposals, otherIdeasLoaded] = await Promise.all([
         this.ideas.get(ideaId),
         this.problemsService.list(),
-        this.proposalsService.listOpen(ideaId),
+        this.proposalsService.listOpenForIdea(ideaId),
         this.loadOtherIdeas()
       ])
       if (loadNumber !== this.latestLoadNumber) return

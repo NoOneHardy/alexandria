@@ -2,15 +2,25 @@
   display: block;
 }
 
-ul {
+:host > ul {
   display: flex;
   flex-direction: column;
   gap: 10px;
+
+  > li {
+    gap: 8px;
+    padding: 16px;
+  }
 }
 
-li {
-  gap: 8px;
-  padding: 16px;
+.ideas ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-family: var(--alx-font-display);
+  font-size: 17px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
 .core-statement {

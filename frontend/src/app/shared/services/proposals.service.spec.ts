@@ -28,8 +28,17 @@ describe('ProposalsService', () => {
     http = TestBed.inject(HttpTestingController)
   })
 
+  it('lists the open Proposals of every Idea', async () => {
+    const listing = service.listOpen()
+    const request = http.expectOne('/api/proposals?state=open')
+    flushResponse(request, [PROPOSAL])
+
+    expect(request.request.method).toBe('GET')
+    expect(await listing).toEqual([PROPOSAL])
+  })
+
   it('lists the open Proposals of an Idea', async () => {
-    const listing = service.listOpen('idea-1')
+    const listing = service.listOpenForIdea('idea-1')
     flushResponse(http.expectOne('/api/ideas/idea-1/proposals'), [PROPOSAL])
 
     expect(await listing).toEqual([PROPOSAL])

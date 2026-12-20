@@ -4,6 +4,26 @@
   <ul [attr.aria-labelledby]="labelledBy()">
     @for (proposal of proposals(); track proposal.id) {
       <li class="alx-card">
+        @if (showsIdeas()) {
+          @let ideas = proposal | proposalIdeas;
+          @let ideasId = 'proposal-' + proposal.id + '-ideas';
+          <div class="ideas">
+            <p class="alx-eyebrow" [id]="ideasId">
+              {{ ideas.length === 1 ? 'Idea' : 'Ideas' }}
+            </p>
+            <ul [attr.aria-labelledby]="ideasId">
+              @for (idea of ideas; track $index) {
+                <li>
+                  @if (idea.id === null) {
+                    {{ idea.title }}
+                  } @else {
+                    <a [routerLink]="['/ideas', idea.id]">{{ idea.title }}</a>
+                  }
+                </li>
+              }
+            </ul>
+          </div>
+        }
         <p class="alx-eyebrow">Proposed Core Statement</p>
         <p class="core-statement">{{ proposal.coreStatement }}</p>
         <p class="reason">Reason: {{ proposal.reason }}</p>

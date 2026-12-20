@@ -17,12 +17,14 @@ import {
   MatLabel
 } from '@angular/material/form-field'
 import {MatInput} from '@angular/material/input'
+import {RouterLink} from '@angular/router'
 import type {ApproveProposal} from '@alexandria/common/approve-proposal-schema'
 import {CORE_STATEMENT_MAX_LENGTH} from '@alexandria/common/core-statement-max-length'
 import type {Proposal} from '@alexandria/common/proposal-schema'
 import type {RejectProposal} from '@alexandria/common/reject-proposal-schema'
 import {REJECTION_REASON_MAX_LENGTH} from '@alexandria/common/rejection-reason-max-length'
 import {AutofocusDirective} from '../../directives/autofocus.directive'
+import {ProposalIdeasPipe} from '../../pipes/proposal-ideas.pipe'
 import {validateCoreStatement} from '../../validation/validate-core-statement'
 import {validateRejectionReason} from '../../validation/validate-rejection-reason'
 
@@ -40,7 +42,9 @@ type ProposalForm = 'edit' | 'reject'
     MatFormField,
     MatHint,
     MatInput,
-    MatLabel
+    MatLabel,
+    ProposalIdeasPipe,
+    RouterLink
   ],
   templateUrl: './proposal-list.component.html',
   styleUrl: './proposal-list.component.scss'
@@ -49,6 +53,7 @@ export class ProposalListComponent {
   readonly proposals = input.required<Proposal[]>()
   readonly labelledBy = input.required<string>()
   readonly emptyMessage = input.required<string>()
+  readonly showsIdeas = input(false)
   readonly approveProposal =
     input.required<(approval: ApproveProposal) => Promise<boolean>>()
   readonly rejectProposal =
