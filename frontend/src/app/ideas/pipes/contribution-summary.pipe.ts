@@ -22,7 +22,13 @@ function findLabel<Value extends string>(
 
 @Pipe({name: 'contributionSummary'})
 export class ContributionSummaryPipe implements PipeTransform {
-  transform({kind, body, note, previousBody}: Contribution): string {
+  transform({
+    kind,
+    body,
+    note,
+    previousBody,
+    decidedProposal
+  }: Contribution): string {
     switch (kind) {
       case contributionKindSchema.enum.note:
         return body
@@ -32,6 +38,15 @@ export class ContributionSummaryPipe implements PipeTransform {
         return `Renamed from "${String(previousBody)}" to "${body}"`
       case contributionKindSchema.enum['core-statement-rewritten']:
         return `Rewrote the Core Statement from "${String(previousBody)}" to "${body}"`
+      case contributionKindSchema.enum['core-statement-proposal-approved']: {
+        const proposed = String(decidedProposal?.coreStatement)
+        const approval = `Approved the Proposal by ${String(decidedProposal?.agentName)} to rewrite the Core Statement from "${String(previousBody)}" to "${proposed}"`
+        return proposed === body ? approval : `${approval}, edited to "${body}"`
+      }
+      case contributionKindSchema.enum['core-statement-proposal-rejected']: {
+        const rejection = `Rejected the Proposal by ${String(decidedProposal?.agentName)} to rewrite the Core Statement to "${body}"`
+        return note === null ? rejection : `${rejection}, because: ${note}`
+      }
       case contributionKindSchema.enum['type-changed']:
         return `Changed the Idea Type from ${findLabel(ideaTypeSchema, IDEA_TYPE_LABELS, previousBody)} to ${findLabel(ideaTypeSchema, IDEA_TYPE_LABELS, body)}`
       case contributionKindSchema.enum['question-added']:

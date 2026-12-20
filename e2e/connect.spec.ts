@@ -1,12 +1,12 @@
 import {expect, test} from '@playwright/test'
 import {e2eOrigin} from './e2e-origin.ts'
-import {createAuthorizationUrl} from './create-authorization-url.ts'
+import {createAuthorizationRequest} from './create-authorization-request.ts'
 
 test('a person logs in and allows an Agent to connect', async ({
   page,
   request
 }) => {
-  await page.goto(await createAuthorizationUrl(request))
+  await page.goto((await createAuthorizationRequest(request)).url)
 
   await page.getByLabel('GitHub user ID', {exact: true}).fill('1')
   await page.getByLabel('Display name', {exact: true}).fill('Ada Lovelace')
@@ -27,7 +27,7 @@ test('a person denies an Agent and it gets an error', async ({
   page,
   request
 }) => {
-  await page.goto(await createAuthorizationUrl(request))
+  await page.goto((await createAuthorizationRequest(request)).url)
   await page.getByLabel('GitHub user ID', {exact: true}).fill('1')
   await page.getByRole('button', {name: 'Log in', exact: true}).click()
 

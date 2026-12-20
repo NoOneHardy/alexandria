@@ -21,6 +21,7 @@ import {
 } from '../../auth/index.ts'
 import type {Ideas} from '../../ideas/index.ts'
 import type {Problems} from '../../problems/index.ts'
+import type {Proposals} from '../../proposals/index.ts'
 import type {AgentActor} from '../../shared/models/agent-actor.ts'
 import {buildMcpServer} from '../build-mcp-server.ts'
 
@@ -34,7 +35,8 @@ export const mcpRoutes: FastifyPluginCallback<{
   authorizationServer: AuthorizationServer
   ideas: Ideas
   problems: Problems
-}> = (app, {authorizationServer, ideas, problems}, done) => {
+  proposals: Proposals
+}> = (app, {authorizationServer, ideas, problems, proposals}, done) => {
   const resourceMetadataUrl = getOAuthProtectedResourceMetadataUrl(
     new URL(authorizationServer.protectedResourceMetadata.resource)
   )
@@ -60,7 +62,7 @@ export const mcpRoutes: FastifyPluginCallback<{
   }
 
   const handler = createMcpHandler(({authInfo}) =>
-    buildMcpServer(readAgentActor(authInfo), {ideas, problems})
+    buildMcpServer(readAgentActor(authInfo), {ideas, problems, proposals})
   )
   const serveMcpRequest = toNodeHandler(handler)
   app.addHook('onClose', async () => {

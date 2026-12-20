@@ -25,6 +25,7 @@ import {MatInput} from '@angular/material/input'
 import {MatOption, MatSelect} from '@angular/material/select'
 import {Router, RouterLink} from '@angular/router'
 import {FIRST_STEP_MAX_LENGTH} from '@alexandria/common/first-step-max-length'
+import type {ApproveProposal} from '@alexandria/common/approve-proposal-schema'
 import type {Assumption} from '@alexandria/common/assumption-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {ideaStageSchema} from '@alexandria/common/idea-stage-schema'
@@ -38,7 +39,9 @@ import {
   lifecycleStageSchema
 } from '@alexandria/common/lifecycle-stage-schema'
 import type {Problem} from '@alexandria/common/problem-schema'
+import type {Proposal} from '@alexandria/common/proposal-schema'
 import type {Question} from '@alexandria/common/question-schema'
+import type {RejectProposal} from '@alexandria/common/reject-proposal-schema'
 import {type Scale, scaleSchema} from '@alexandria/common/scale-schema'
 import type {SetAssumptionState} from '@alexandria/common/set-assumption-state-schema'
 import {firstValueFrom} from 'rxjs'
@@ -54,6 +57,7 @@ import {StageLabelPipe} from '../../pipes/stage-label.pipe'
 import type {QuestionAnswer} from '../../models/question-answer'
 import type {TitleTakenOutcome} from '../../../shared/models/title-taken-outcome'
 import {IdeasService} from '../../services/ideas.service'
+import {ProposalsService} from '../../services/proposals.service'
 import {requireProblem} from '../../validation/require-problem'
 import {requireScale} from '../../validation/require-scale'
 import {ideaTitleTakenError} from '../../validation/idea-title-taken-error'
@@ -64,6 +68,7 @@ import {validateTitle} from '../../validation/validate-title'
 import {CoreStatementFieldComponent} from '../core-statement-field/core-statement-field.component'
 import {IdeaAssumptionsComponent} from '../idea-assumptions/idea-assumptions.component'
 import {IdeaContributionsComponent} from '../idea-contributions/idea-contributions.component'
+import {IdeaProposalsComponent} from '../idea-proposals/idea-proposals.component'
 import {IdeaQuestionsComponent} from '../idea-questions/idea-questions.component'
 import {LifecycleProgressComponent} from '../lifecycle-progress/lifecycle-progress.component'
 import {TitleFieldComponent} from '../../../shared/components/title-field/title-field.component'
@@ -89,6 +94,7 @@ type SaveResult = 'saved' | 'title-taken' | 'not-saved'
     HasRefutedAssumptionPipe,
     IdeaAssumptionsComponent,
     IdeaContributionsComponent,
+    IdeaProposalsComponent,
     IdeaQuestionsComponent,
     LifecycleProgressComponent,
     MatButton,
@@ -111,6 +117,7 @@ type SaveResult = 'saved' | 'title-taken' | 'not-saved'
 export class IdeaDetailComponent {
   private readonly ideas = inject(IdeasService)
   private readonly problemsService = inject(ProblemsService)
+  private readonly proposalsService = inject(ProposalsService)
   private readonly clipboard = inject(Clipboard)
   private readonly dialog = inject(MatDialog)
   private readonly router = inject(Router)
@@ -124,11 +131,14 @@ export class IdeaDetailComponent {
   protected readonly scales = scaleSchema.options
   protected readonly firstStepLimit = FIRST_STEP_MAX_LENGTH
   protected readonly idea = signal<Idea | null>(null)
+  protected readonly proposals = signal<Proposal[]>([])
   protected readonly loadFailed = signal(false)
   protected readonly saveFailed = signal(false)
+  protected readonly refreshFailed = signal(false)
   protected readonly changedElsewhere = signal(false)
   protected readonly deleteRefusal = signal<'conflict' | 'failed' | null>(null)
   protected readonly briefCopyOutcome = signal<'copied' | 'failed' | null>(null)
+  private latestLoadNumber = 0
   private readonly allProblems = signal<Problem[]>([])
   private readonly questionsPanel = viewChild(IdeaQuestionsComponent)
   private readonly firstStepField =
@@ -219,9 +229,11 @@ export class IdeaDetailComponent {
       submission: {
         action: async (rewrite) => {
           const coreStatement = rewrite.coreStatement().value().trim()
-          await this.save((idea) =>
+          const rewritten = await this.save((idea) =>
             this.ideas.rewriteCoreStatement(idea, coreStatement)
           )
+          // The rewrite turned the open Proposals stale.
+          if (rewritten) await this.refreshAfterSave()
         }
       }
     }
@@ -304,22 +316,39 @@ export class IdeaDetailComponent {
     })
   }
 
-  protected async reload(ideaId = this.ideaId()): Promise<void> {
+  // Loads can answer out of order, so only the newest one is shown, and one
+  // that was read before the latest save leaves the saved Idea alone.
+  protected async reload(
+    ideaId = this.ideaId(),
+    failed = this.loadFailed
+  ): Promise<void> {
+    const loadNumber = ++this.latestLoadNumber
     this.changedElsewhere.set(false)
     this.deleteRefusal.set(null)
     this.briefCopyOutcome.set(null)
     this.saveFailed.set(false)
+    this.refreshFailed.set(false)
     try {
-      const [idea, problems] = await Promise.all([
+      const [idea, problems, proposals] = await Promise.all([
         this.ideas.get(ideaId),
-        this.problemsService.list()
+        this.problemsService.list(),
+        this.proposalsService.listOpen(ideaId)
       ])
-      this.idea.set(idea)
+      if (loadNumber !== this.latestLoadNumber) return
+      this.idea.update((saved) =>
+        saved?.id === idea.id && saved.version > idea.version ? saved : idea
+      )
       this.allProblems.set(problems)
+      this.proposals.set(proposals)
       this.loadFailed.set(false)
     } catch {
-      this.loadFailed.set(true)
+      if (loadNumber === this.latestLoadNumber) failed.set(true)
     }
+  }
+
+  // The change is saved, so a failed read must not hide the Idea.
+  private refreshAfterSave(): Promise<void> {
+    return this.reload(this.ideaId(), this.refreshFailed)
   }
 
   protected async unlink(idea: Idea, problemId: string): Promise<void> {
@@ -354,7 +383,7 @@ export class IdeaDetailComponent {
     const config = new MatDialogConfig<ConfirmDialogData>()
     config.data = {
       title: 'Delete this Idea?',
-      message: `“${idea.title}” and its whole history will be removed from the collection for good.`,
+      message: `“${idea.title}” and its whole history will be removed from the collection for good. Any Proposals for it are kept.`,
       confirmLabel: 'Delete'
     }
     const confirmed: unknown = await firstValueFrom(
@@ -430,6 +459,32 @@ export class IdeaDetailComponent {
       this.ideas.setAssumptionState(idea, assumptionId, change)
     )
 
+  protected readonly approveProposal = ({
+    proposalId,
+    ...approval
+  }: ApproveProposal): Promise<boolean> =>
+    this.decide(proposalId, () =>
+      this.proposalsService.approve(proposalId, approval)
+    )
+
+  protected readonly rejectProposal = ({
+    proposalId,
+    ...rejection
+  }: RejectProposal): Promise<boolean> =>
+    this.decide(proposalId, () =>
+      this.proposalsService.reject(proposalId, rejection)
+    )
+
+  private async decide(
+    proposalId: string,
+    write: () => Promise<WriteOutcome<Proposal>>
+  ): Promise<boolean> {
+    if ((await this.attemptWrite(write)) === null) return false
+    this.proposals.update((open) => open.filter(({id}) => id !== proposalId))
+    await this.refreshAfterSave()
+    return true
+  }
+
   // The button that changed the stage may leave with the old stage, so focus
   // moves to the new stage, which a screen reader then reads out.
   private async changeStage(
@@ -455,19 +510,25 @@ export class IdeaDetailComponent {
   ): Promise<SaveResult> {
     const idea = this.idea()
     if (idea === null) return 'not-saved'
+    const outcome = await this.attemptWrite(() => write(idea))
+    if (outcome === null) return 'not-saved'
+    if (outcome.status === 'title-taken') return 'title-taken'
+    this.idea.set(outcome.value)
+    return 'saved'
+  }
+
+  // Null when nothing was saved, which the page then says in an alert.
+  private async attemptWrite<T>(
+    write: () => Promise<WriteOutcome<T> | TitleTakenOutcome>
+  ): Promise<{status: 'saved'; value: T} | TitleTakenOutcome | null> {
     this.saveFailed.set(false)
     try {
-      const outcome = await write(idea)
-      if (outcome.status === 'title-taken') return 'title-taken'
-      if (outcome.status === 'conflict') {
-        this.changedElsewhere.set(true)
-        return 'not-saved'
-      }
-      this.idea.set(outcome.value)
-      return 'saved'
+      const outcome = await write()
+      if (outcome.status !== 'conflict') return outcome
+      this.changedElsewhere.set(true)
     } catch {
       this.saveFailed.set(true)
-      return 'not-saved'
     }
+    return null
   }
 }

@@ -43,7 +43,7 @@ A Contribution of free text, such as a thought, a piece of research or a critiqu
 _Avoid_: Comment, memo, annotation
 
 **Proposal**:
-A rewrite of an Idea's Core Statement or a Merge suggested by an agent, which takes effect only once a person approves it; a rejected Proposal stays among the Idea's Contributions.
+A rewrite of an Idea's Core Statement or a Merge suggested by an agent, which takes effect only once a person approves it, perhaps after editing the Core Statement. Approved and rejected Proposals are recorded among the Idea's Contributions. An open Proposal never expires, but turns stale, and can no longer be decided, when a conflicting change overtakes it, such as another rewrite of the Core Statement or the Idea's deletion.
 _Avoid_: Suggestion, draft
 
 **Idea Type**:

@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto'
 import {contributionKindSchema} from '@alexandria/common/contribution-kind-schema'
 import type {Contribution} from '@alexandria/common/contribution-schema'
+import type {DecidedProposal} from '@alexandria/common/decided-proposal-schema'
 import {ideaMatchesSearch} from '@alexandria/common/idea-matches-search'
 import {isMovableStage} from '@alexandria/common/is-movable-stage'
 import type {Idea} from '@alexandria/common/idea-schema'
@@ -33,6 +34,7 @@ import {UnknownProblemIdsError} from './errors/unknown-problem-ids.error.ts'
 import {listMissingRequirements} from './list-missing-requirements.ts'
 import {writeHandOffBrief} from './write-hand-off-brief.ts'
 import type {GateFacts} from './models/gate-facts.ts'
+import type {IdeaListeners} from './models/idea-listeners.ts'
 import type {Ideas} from './models/ideas.ts'
 import {assumptions as assumptionsTable} from './tables/assumptions.table.ts'
 import {contributions as contributionsTable} from './tables/contributions.table.ts'
@@ -46,6 +48,7 @@ type ContributionDraft = Pick<Contribution, 'kind' | 'body'> & {
   assumptionId?: string
   note?: string | null
   previousBody?: string
+  decidedProposal?: DecidedProposal
 }
 
 const stages = lifecycleStageSchema.options
@@ -74,6 +77,8 @@ function findGateStage(stage: LifecycleStage): LifecycleStage {
 }
 
 export function createIdeas(db: Database, problems: Problems): Ideas {
+  const subscribers: IdeaListeners[] = []
+
   function findContributions(ideaId: string): Contribution[] {
     const rows = db
       .select({
@@ -83,6 +88,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         assumptionId: contributionsTable.assumptionId,
         note: contributionsTable.note,
         previousBody: contributionsTable.previousBody,
+        decidedProposal: contributionsTable.decidedProposal,
         accountId: contributionsTable.accountId,
         accountName: accountsTable.displayName,
         agentClientId: contributionsTable.agentClientId,
@@ -315,7 +321,8 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
           questionId: draft.questionId ?? null,
           assumptionId: draft.assumptionId ?? null,
           note: draft.note ?? null,
-          previousBody: draft.previousBody ?? null
+          previousBody: draft.previousBody ?? null,
+          decidedProposal: draft.decidedProposal ?? null
         }))
       )
       .run()
@@ -374,6 +381,25 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
       }
       return assembleIdea(findIdeaRow(ideaId))
     })
+  }
+
+  // For a change its caller guards some other way than by the Idea's version.
+  function changeCurrentIdea(
+    actor: Actor,
+    ideaId: string,
+    applyChange: (current: IdeaRow) => ContributionDraft[]
+  ): Idea {
+    return changeIdea(actor, ideaId, findIdeaRow(ideaId).version, applyChange)
+  }
+
+  function updateCoreStatement(ideaId: string, coreStatement: string): void {
+    db.update(ideasTable)
+      .set({coreStatement})
+      .where(eq(ideasTable.id, ideaId))
+      .run()
+    for (const {afterCoreStatementChange} of subscribers) {
+      afterCoreStatementChange(ideaId)
+    }
   }
 
   return {
@@ -453,10 +479,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     rewriteCoreStatement(actor, {ideaId, coreStatement, version}) {
       return changeIdea(actor, ideaId, version, (current) => {
         if (current.coreStatement === coreStatement) return []
-        db.update(ideasTable)
-          .set({coreStatement})
-          .where(eq(ideasTable.id, ideaId))
-          .run()
+        updateCoreStatement(ideaId, coreStatement)
         return [
           {
             kind: contributionKindSchema.enum['core-statement-rewritten'],
@@ -465,6 +488,36 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
           }
         ]
       })
+    },
+    applyApprovedRewrite(actor, {ideaId, coreStatement, proposal}) {
+      return changeCurrentIdea(actor, ideaId, (current) => {
+        if (current.coreStatement !== coreStatement) {
+          updateCoreStatement(ideaId, coreStatement)
+        }
+        return [
+          {
+            kind: contributionKindSchema.enum[
+              'core-statement-proposal-approved'
+            ],
+            body: coreStatement,
+            previousBody: current.coreStatement,
+            decidedProposal: proposal
+          }
+        ]
+      })
+    },
+    recordRejectedRewrite(actor, {ideaId, proposal, rejectionReason}) {
+      return changeCurrentIdea(actor, ideaId, () => [
+        {
+          kind: contributionKindSchema.enum['core-statement-proposal-rejected'],
+          body: proposal.coreStatement,
+          note: rejectionReason,
+          decidedProposal: proposal
+        }
+      ])
+    },
+    subscribe(listeners) {
+      subscribers.push(listeners)
     },
     list({problemId, stage, ideaType, search} = {}) {
       return db
@@ -758,7 +811,10 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     },
     delete({ideaId, version}) {
       db.transaction(() => {
-        findCurrentIdeaRow(ideaId, version)
+        const {title} = findCurrentIdeaRow(ideaId, version)
+        for (const {beforeDeletion} of subscribers) {
+          beforeDeletion({id: ideaId, title})
+        }
         db.delete(ideasTable).where(eq(ideasTable.id, ideaId)).run()
       })
     }

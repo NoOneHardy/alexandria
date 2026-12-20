@@ -26,6 +26,11 @@ import {
   ProblemVersionConflictError
 } from '../problems/index.ts'
 import {
+  ProposalAlreadyDecidedError,
+  ProposalNotFoundError,
+  ProposalStaleError
+} from '../proposals/index.ts'
+import {
   InteractionNotFoundError,
   LoginStateInvalidError,
   NotLoggedInError,
@@ -104,6 +109,15 @@ function mapErrorToProblem(
   }
   if (error instanceof ProblemNotFoundError) {
     return createProblem(404, 'Problem not found', error.message)
+  }
+  if (error instanceof ProposalNotFoundError) {
+    return createProblem(404, 'Proposal not found', error.message)
+  }
+  if (error instanceof ProposalAlreadyDecidedError) {
+    return createProblem(409, 'Proposal already decided', error.message)
+  }
+  if (error instanceof ProposalStaleError) {
+    return createProblem(409, 'Proposal stale', error.message)
   }
   if (error instanceof UnknownProblemIdsError) {
     return createProblem(400, 'Unknown Problem', error.message)

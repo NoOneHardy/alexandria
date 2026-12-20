@@ -31,16 +31,25 @@ import {
   type Problems,
   renameProblemTool
 } from '../problems/index.ts'
+import {
+  listProposalsTool,
+  type Proposals,
+  proposeCoreStatementTool
+} from '../proposals/index.ts'
 import type {AgentActor} from '../shared/models/agent-actor.ts'
 
 export function buildMcpServer(
   actor: AgentActor,
-  {ideas, problems}: {ideas: Ideas; problems: Problems}
+  {
+    ideas,
+    problems,
+    proposals
+  }: {ideas: Ideas; problems: Problems; proposals: Proposals}
 ): McpServer {
   const server = new McpServer({name: 'alexandria', version: '1.0.0'})
   whoamiTool(server, actor)
   saveIdeaTool(server, actor, ideas)
-  getIdeaTool(server, ideas)
+  getIdeaTool(server, ideas, proposals)
   listIdeasTool(server, ideas)
   renameIdeaTool(server, actor, ideas)
   linkProblemTool(server, actor, ideas)
@@ -64,5 +73,7 @@ export function buildMcpServer(
   createProblemTool(server, problems)
   listProblemsTool(server, problems)
   renameProblemTool(server, problems)
+  proposeCoreStatementTool(server, actor, proposals)
+  listProposalsTool(server, proposals)
   return server
 }

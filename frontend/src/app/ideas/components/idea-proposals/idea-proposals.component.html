@@ -1,0 +1,126 @@
+<section aria-labelledby="proposals-heading" class="alx-surface">
+  <h2 #heading id="proposals-heading" tabindex="-1">Proposals</h2>
+  @if (proposals().length === 0) {
+    <p>No Proposal is open.</p>
+  } @else {
+    <ul aria-labelledby="proposals-heading">
+      @for (proposal of proposals(); track proposal.id) {
+        <li class="alx-card">
+          <p class="alx-eyebrow">Proposed Core Statement</p>
+          <p class="core-statement">{{ proposal.coreStatement }}</p>
+          <p class="reason">Reason: {{ proposal.reason }}</p>
+          <p class="alx-meta">
+            {{ proposal.accountName }} through {{ proposal.agentName }} ·
+            <time [attr.datetime]="proposal.createdAt">{{
+              proposal.createdAt | date: 'medium'
+            }}</time>
+          </p>
+
+          @switch (findShownForm(proposal)) {
+            @case ('edit') {
+              @let coreStatement = editForm.coreStatement();
+              <form [formRoot]="editForm">
+                <mat-form-field>
+                  <mat-label>Edited Core Statement</mat-label>
+                  <textarea
+                    matInput
+                    alxAutofocus
+                    rows="3"
+                    [formField]="editForm.coreStatement"
+                  ></textarea>
+                  <mat-hint align="end">
+                    {{ coreStatement.value().trim().length }} /
+                    {{ coreStatementLimit }}
+                  </mat-hint>
+                  @for (error of coreStatement.errors(); track error.kind) {
+                    <mat-error>{{ error.message }}</mat-error>
+                  }
+                </mat-form-field>
+                <div class="alx-actions">
+                  <button
+                    matButton="filled"
+                    type="submit"
+                    disabledInteractive
+                    [disabled]="editForm().submitting()"
+                  >
+                    Approve as edited
+                  </button>
+                  <button matButton type="button" (click)="cancel()">
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            }
+            @case ('reject') {
+              @let rejectionReason = rejectForm.rejectionReason();
+              <form [formRoot]="rejectForm">
+                <mat-form-field>
+                  <mat-label>Reason for rejecting</mat-label>
+                  <textarea
+                    matInput
+                    alxAutofocus
+                    rows="3"
+                    [formField]="rejectForm.rejectionReason"
+                  ></textarea>
+                  <mat-hint>Optional, agents can read it</mat-hint>
+                  <mat-hint align="end">
+                    {{ rejectionReason.value().trim().length }} /
+                    {{ rejectionReasonLimit }}
+                  </mat-hint>
+                  @for (error of rejectionReason.errors(); track error.kind) {
+                    <mat-error>{{ error.message }}</mat-error>
+                  }
+                </mat-form-field>
+                <div class="alx-actions">
+                  <button
+                    matButton="filled"
+                    type="submit"
+                    disabledInteractive
+                    [disabled]="rejectForm().submitting()"
+                  >
+                    Reject Proposal
+                  </button>
+                  <button matButton type="button" (click)="cancel()">
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            }
+            @default {
+              <div class="alx-actions">
+                <button
+                  matButton="filled"
+                  type="button"
+                  disabledInteractive
+                  [disabled]="approving()"
+                  [attr.aria-label]="'Approve ' + proposal.coreStatement"
+                  (click)="approve(proposal)"
+                >
+                  Approve
+                </button>
+                <button
+                  matButton="outlined"
+                  type="button"
+                  [id]="buttonId(proposal.id, 'edit')"
+                  [attr.aria-label]="'Edit ' + proposal.coreStatement"
+                  (click)="showEditForm(proposal)"
+                >
+                  Edit
+                </button>
+                <button
+                  matButton
+                  type="button"
+                  [id]="buttonId(proposal.id, 'reject')"
+                  [attr.aria-label]="'Reject ' + proposal.coreStatement"
+                  (click)="showRejectForm(proposal)"
+                >
+                  Reject
+                </button>
+              </div>
+            }
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>

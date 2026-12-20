@@ -1,9 +1,16 @@
 import {ideaSchema} from '@alexandria/common/idea-schema'
+import {ideaWithOpenProposalsSchema} from '@alexandria/common/idea-with-open-proposals-schema'
 import {describe, expect, it} from 'vitest'
+import {logInThroughFake} from '../../auth/testing/log-in-through-fake.ts'
+import {readSessionCookie} from '../../auth/testing/read-session-cookie.ts'
 import {connectAgentOverMcpInHooks} from '../../mcp/testing/connect-agent-over-mcp-in-hooks.ts'
 import {saveIdeaAndProblemOverMcp} from '../testing/save-idea-and-problem-over-mcp.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
 import {KETTLE_PROBLEM} from '../../problems/testing/kettle-problem.ts'
+import {proposeCoreStatementOverMcp} from '../../proposals/testing/propose-core-statement-over-mcp.ts'
+import {rejectProposalOverHttp} from '../../proposals/testing/reject-proposal-over-http.ts'
+import {REWRITTEN_KETTLE_STATEMENT} from '../testing/rewritten-kettle-statement.ts'
+import {saveIdeaOverMcp} from '../testing/save-idea-over-mcp.ts'
 
 const agent = connectAgentOverMcpInHooks('per-file')
 
@@ -34,5 +41,34 @@ describe('get_idea', () => {
     expect(read.problems).toEqual([
       {id: problem.id, title: problem.title, statement: KETTLE_PROBLEM}
     ])
+  })
+  it('includes the open Proposals and leaves out the decided ones', async () => {
+    const {app, mcp} = agent
+    const kettle = await saveIdeaOverMcp(mcp, KETTLE_STATEMENT)
+    const rejected = await proposeCoreStatementOverMcp(
+      mcp,
+      kettle.id,
+      REWRITTEN_KETTLE_STATEMENT
+    )
+    const open = await proposeCoreStatementOverMcp(
+      mcp,
+      kettle.id,
+      REWRITTEN_KETTLE_STATEMENT
+    )
+    const rejection = await rejectProposalOverHttp(
+      app,
+      readSessionCookie(await logInThroughFake(app, {id: '1', name: 'Ada'})),
+      rejected.id
+    )
+    expect(rejection.statusCode).toBe(200)
+
+    const result = await mcp.callTool({
+      name: 'get_idea',
+      arguments: {ideaId: kettle.id}
+    })
+
+    expect(
+      ideaWithOpenProposalsSchema.parse(result.structuredContent).openProposals
+    ).toEqual([open])
   })
 })

@@ -127,6 +127,13 @@
       "when": 1797719091670,
       "tag": "0017_neighbourhood_cells",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1797757063844,
+      "tag": "0018_proposals",
+      "breakpoints": true
     }
   ]
 }

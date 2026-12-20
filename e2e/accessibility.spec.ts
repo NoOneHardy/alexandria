@@ -1,15 +1,17 @@
 import {expect, test} from '@playwright/test'
 import {addProblem} from './add-problem.ts'
-import {createAuthorizationUrl} from './create-authorization-url.ts'
+import {createAuthorizationRequest} from './create-authorization-request.ts'
 import {disableWebGl} from './disable-web-gl.ts'
 import {expectNoAxeViolations} from './expect-no-axe-violations.ts'
 import {KETTLE_ASSUMPTION} from './kettle-assumption.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
+import {KETTLE_PROPOSAL_REASON} from './kettle-proposal-reason.ts'
 import {KETTLE_QUESTION} from './kettle-question.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {captureIdea} from './capture-idea.ts'
 import {KETTLE_REPOSITORY_LINK} from './kettle-repository-link.ts'
 import {logInAndCaptureReadyIdea} from './log-in-and-capture-ready-idea.ts'
+import {logInAndOpenProposedIdea} from './log-in-and-open-proposed-idea.ts'
 import {logInThroughFake} from './log-in.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {randomSuffix} from './random-suffix.ts'
@@ -40,7 +42,7 @@ for (const scheme of ['dark', 'light'] as const) {
       page,
       request
     }) => {
-      await page.goto(await createAuthorizationUrl(request))
+      await page.goto((await createAuthorizationRequest(request)).url)
       await page.getByLabel('GitHub user ID', {exact: true}).fill('1')
       await page.getByRole('button', {name: 'Log in', exact: true}).click()
       await expect(
@@ -90,6 +92,40 @@ for (const scheme of ['dark', 'light'] as const) {
           exact: true
         })
         .click()
+      await expectNoAxeViolations(page)
+    })
+
+    test('a Proposal and its edit and reject forms pass the accessibility scan', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      const proposed = `A kettle that learns how you take tea ${run}`
+      await logInAndOpenProposedIdea(
+        page,
+        {coreStatement: proposed, reason: KETTLE_PROPOSAL_REASON},
+        run
+      )
+      await expect(
+        page.getByRole('button', {name: `Approve ${proposed}`, exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page
+        .getByRole('button', {name: `Edit ${proposed}`, exact: true})
+        .click()
+      await expectNoAxeViolations(page)
+      await page.getByRole('button', {name: 'Cancel', exact: true}).click()
+      await page
+        .getByRole('button', {name: `Reject ${proposed}`, exact: true})
+        .click()
+      await expectNoAxeViolations(page)
+
+      await page.getByRole('button', {name: 'Cancel', exact: true}).click()
+      await page.route('**/api/ideas/*/proposals', (route) => route.abort())
+      await page
+        .getByRole('button', {name: `Approve ${proposed}`, exact: true})
+        .click()
+      await expect(page.getByRole('alert')).toBeVisible()
       await expectNoAxeViolations(page)
     })
 

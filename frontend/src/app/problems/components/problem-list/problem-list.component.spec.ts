@@ -10,6 +10,7 @@ import {provideRouter} from '@angular/router'
 import type {Problem} from '@alexandria/common/problem-schema'
 import {beforeEach, describe, expect, it} from 'vitest'
 import {flushResponse} from '../../../shared/testing/flush-response'
+import {settle} from '../../../shared/testing/settle'
 import {ProblemListComponent} from './problem-list.component'
 
 const KETTLE_PROBLEM = {
@@ -30,10 +31,6 @@ interface ProblemList {
   problems: Signal<Problem[]>
   search: FieldTree<string>
   createForm: FieldTree<{title: string; statement: string}>
-}
-
-function settle(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve))
 }
 
 describe('ProblemListComponent', () => {
