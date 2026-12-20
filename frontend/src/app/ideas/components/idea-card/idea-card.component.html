@@ -23,6 +23,22 @@
 @if (idea().mergedIntoTitle; as mergedIntoTitle) {
   <p class="alx-meta">Merged into {{ mergedIntoTitle }}</p>
 }
+@if (hasOpenProposal()) {
+  <p class="alx-chip open-proposal">
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      aria-hidden="true"
+    >
+      <path d="M4 5h16v11H9l-5 4z" />
+    </svg>
+    A Proposal waits for a decision
+  </p>
+}
 @if (idea() | hasRefutedAssumption) {
   <p class="alx-warning">
     <svg

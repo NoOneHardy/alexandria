@@ -26,6 +26,7 @@ import {LifecycleProgressComponent} from '../lifecycle-progress/lifecycle-progre
 })
 export class IdeaCardComponent {
   readonly idea = input.required<Idea>()
+  readonly hasOpenProposal = input.required<boolean>()
   readonly mergeSelection = input<FieldTree<boolean>>()
   protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
   protected readonly scaleLabels = SCALE_LABELS

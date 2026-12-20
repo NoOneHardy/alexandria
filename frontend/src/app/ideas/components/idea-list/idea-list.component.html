@@ -62,6 +62,12 @@
       </mat-form-field>
     }
   </search>
+  @if (openProposalsLoadFailed()) {
+    <p role="alert" class="alx-error">
+      The open Proposals could not be loaded, so the Ideas they concern are not
+      marked. Reload the page to try again.
+    </p>
+  }
   <p class="alx-meta" role="status">
     @if (isFiltered()) {
       {{ matchingIdeas.length }} of {{ ideaList().length }} Ideas match.
@@ -78,6 +84,7 @@
           <li>
             <alx-idea-card
               [idea]="idea"
+              [hasOpenProposal]="ideaIdsWithOpenProposals().has(idea.id)"
               [mergeSelection]="
                 merging() ? mergeSelectionForm[idea.id] : undefined
               "

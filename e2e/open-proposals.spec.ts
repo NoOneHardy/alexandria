@@ -3,6 +3,14 @@ import {logInAndProposeOnTwoIdeas} from './log-in-and-propose-on-two-ideas.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {tabUntilFocused} from './tab-until-focused.ts'
 
+const OPEN_PROPOSAL_MARKER = 'A Proposal waits for a decision'
+
+function locateIdeaCard(page: Page, title: string): Locator {
+  return page
+    .getByRole('listitem')
+    .filter({has: page.getByRole('link', {name: title, exact: true})})
+}
+
 function locateProposalCard(page: Page, proposed: string): Locator {
   return page
     .getByRole('list', {name: 'Proposals', exact: true})
@@ -10,12 +18,20 @@ function locateProposalCard(page: Page, proposed: string): Locator {
     .filter({hasText: proposed})
 }
 
-test('a person finds the open Proposals of two Ideas and decides one with the keyboard alone', async ({
+test('a person finds the open Proposals of two Ideas, marked in the list, and decides one with the keyboard alone', async ({
   page
 }) => {
   const run = randomSuffix()
   const {kettle, teapot} = await logInAndProposeOnTwoIdeas(page, run)
   await page.goto('/ideas')
+  for (const {title} of [kettle, teapot]) {
+    await expect(
+      locateIdeaCard(page, title).getByText(OPEN_PROPOSAL_MARKER, {
+        exact: true
+      })
+    ).toBeVisible()
+  }
+
   await tabUntilFocused(
     page,
     page
@@ -36,7 +52,10 @@ test('a person finds the open Proposals of two Ideas and decides one with the ke
 
   await tabUntilFocused(
     page,
-    page.getByRole('button', {name: `Approve ${kettle.proposed}`, exact: true})
+    page.getByRole('button', {
+      name: `Approve ${kettle.proposed}`,
+      exact: true
+    })
   )
   await page.keyboard.press('Enter')
 
@@ -45,6 +64,21 @@ test('a person finds the open Proposals of two Ideas and decides one with the ke
     page.getByRole('heading', {name: 'Proposals', exact: true, level: 1})
   ).toBeFocused()
   await expect(teapotProposal).toBeVisible()
+
+  await page
+    .getByRole('navigation', {name: 'Main', exact: true})
+    .getByRole('link', {name: 'Ideas', exact: true})
+    .click()
+  await expect(
+    locateIdeaCard(page, teapot.title).getByText(OPEN_PROPOSAL_MARKER, {
+      exact: true
+    })
+  ).toBeVisible()
+  await expect(
+    locateIdeaCard(page, kettle.title).getByText(OPEN_PROPOSAL_MARKER, {
+      exact: true
+    })
+  ).toBeHidden()
 })
 
 test('a person opens the Idea a Proposal concerns, edits and approves that Proposal and rejects another on the page', async ({

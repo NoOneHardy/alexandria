@@ -134,10 +134,16 @@ for (const scheme of ['dark', 'light'] as const) {
       await expectNoAxeViolations(page)
     })
 
-    test('the Proposals page passes the accessibility scan, filled and empty', async ({
+    test('the Proposals page and the marked Ideas pass the accessibility scan, filled and empty', async ({
       page
     }) => {
       const {kettle} = await logInAndProposeOnTwoIdeas(page, randomSuffix())
+      await page.goto('/ideas')
+      await expect(
+        page.getByText('A Proposal waits for a decision', {exact: true})
+      ).not.toHaveCount(0)
+      await expectNoAxeViolations(page)
+
       await page.goto('/proposals')
       await expect(
         page.getByRole('button', {

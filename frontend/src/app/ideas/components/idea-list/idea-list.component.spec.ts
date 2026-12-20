@@ -9,7 +9,9 @@ import type {FieldTree} from '@angular/forms/signals'
 import {provideRouter} from '@angular/router'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {beforeEach, describe, expect, it} from 'vitest'
+import {buildProposal} from '../../../shared/testing/build-proposal'
 import {flushResponse} from '../../../shared/testing/flush-response'
+import {settle} from '../../../shared/testing/settle'
 import {IdeasService} from '../../services/ideas.service'
 import {buildIdea} from '../../testing/build-idea'
 import {IdeaListComponent} from './idea-list.component'
@@ -21,6 +23,8 @@ interface IdeaList {
   mergeSelectionForm: FieldTree<Record<string, boolean>>
   originals: Signal<Idea[]>
   cancelMerge: () => void
+  ideaIdsWithOpenProposals: Signal<ReadonlySet<string>>
+  openProposalsLoadFailed: Signal<boolean>
 }
 
 describe('IdeaListComponent', () => {
@@ -86,5 +90,24 @@ describe('IdeaListComponent', () => {
     list.cancelMerge()
 
     expect(list.originals()).toEqual([])
+  })
+
+  it('marks the Ideas that an open Proposal concerns', async () => {
+    flushResponse(http.expectOne('/api/proposals?state=open'), [
+      buildProposal({id: 'proposal-1', ideaId: KETTLE.id}),
+      buildProposal({id: 'proposal-2', ideaId: KETTLE.id})
+    ])
+    await settle()
+
+    expect([...list.ideaIdsWithOpenProposals()]).toEqual([KETTLE.id])
+    expect(list.openProposalsLoadFailed()).toBe(false)
+  })
+
+  it('says when the open Proposals could not be loaded', async () => {
+    flushResponse(http.expectOne('/api/proposals?state=open'), null, 500)
+    await settle()
+
+    expect([...list.ideaIdsWithOpenProposals()]).toEqual([])
+    expect(list.openProposalsLoadFailed()).toBe(true)
   })
 })
