@@ -103,19 +103,23 @@ describe('placing Neighbourhoods in generated Villages', () => {
     const broken = reads.find(({after}) =>
       [...after].some(([problemId, cells]) => {
         const wall = new Set(cells.map(formatKey))
-        const reach = measureReach(after) + 1
+        // A Neighbourhood can only wrap cells within its own bounds.
+        const left = Math.min(...cells.map(({x}) => x)) - 1
+        const right = Math.max(...cells.map(({x}) => x)) + 1
+        const front = -1
+        const back = Math.max(...cells.map(({z}) => z)) + 1
+        const isWithinBounds = ({x, z}: VillageCell) =>
+          x >= left && x <= right && z >= front && z <= back
         const open = walk(
-          {x: -reach, z: -1},
-          ({x, z}) =>
-            Math.abs(x) <= reach &&
-            z >= -1 &&
-            z <= reach &&
-            !wall.has(formatKey({x, z}))
+          {x: left, z: front},
+          (cell) => isWithinBounds(cell) && !wall.has(formatKey(cell))
         )
         return [...after]
           .filter(([other]) => other !== problemId)
           .some(([, others]) =>
-            others.some((cell) => !open.has(formatKey(cell)))
+            others.some(
+              (cell) => isWithinBounds(cell) && !open.has(formatKey(cell))
+            )
           )
       })
     )
