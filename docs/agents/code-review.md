@@ -4,19 +4,47 @@ How a code review runs in this repo, on top of the `code-review` skill.
 
 1. Review the finished work once all of it is committed, and before the first push. Run `git fetch` and `git rebase origin/develop`, then give the reviewers `git diff origin/develop...HEAD` as the diff command. A review against a stale base misses what `develop` gained meanwhile, such as a new form that breaks the change's rules.
 2. Run the Standards and Spec reviews as fresh subagents in parallel. The agent that wrote the code does not review its own diff, however short: the author leans toward its own code, and a fresh context reads the diff neutrally. Paste the spec into the Spec reviewer's prompt: the issue body and the parent spec's sections it builds on, such as its testing decisions. A reviewer told only an issue number may fetch a partial spec and judge against that. Ask the Spec reviewer to check every field the parent spec lists for a contract the change creates or touches: a ticket's own wording can leave out a field its parent promises, and the gap surfaces only in a later ticket.
-3. Have each reviewer write its full report to the session scratchpad (`review-standards.md`, `review-spec.md`; give it the absolute path) and return that path with its numbered findings. A saved report outlasts a context compaction; one held only in the conversation does not. Have the reviewers run tests and experiment, such as breaking a rule to see its test fail, in a copy of their own, so that the worktree under review stays as it is: `pnpm review:copy <scratchpad>/<name>` makes an installed clone of the last commit, and `rm -rf` on that directory removes it. Give each reviewer the command with its own directory filled in. When the change adds or alters backend behaviour, have the Spec reviewer break each main rule of the spec in its copy, one at a time, and run the specs that cover it. Its report lists every rule it broke with the test that failed, and a rule no test caught is a finding: a diff doesn't show whether the tests were written first or can fail at all.
-4. Settle every finding in both reports. Take each one on its own, even when two look alike:
+3. Have each reviewer write its full report to the session scratchpad (`review-standards.md`, `review-spec.md`; give it the absolute path) and return that path with its numbered findings. A saved report outlasts a context compaction; one held only in the conversation does not. Have each reviewer grade its own findings, since it has no stake in the code: **hard** (breaks a documented standard) or **judgement call** for Standards, **major** (a requirement is missing or behaves wrongly) or **minor** (partly met, untested or unrequested behaviour) for Spec. Have the reviewers run tests and experiment, such as breaking a rule to see its test fail, in a copy of their own, so that the worktree under review stays as it is: `pnpm review:copy <scratchpad>/<name>` makes an installed clone of the last commit, and `rm -rf` on that directory removes it. Give each reviewer the command with its own directory filled in. When the change adds or alters backend behaviour, have the Spec reviewer break each main rule of the spec in its copy, one at a time, and run the specs that cover it. Its report lists every rule it broke with the test that failed, and a rule no test caught is a finding: a diff doesn't show whether the tests were written first or can fail at all.
+4. Settle every finding in both reports. Take each one on its own, even when two look alike, and settle all you can before asking the user about the rest:
    - **fixed**: commit the fix with `git commit --fixup <commit it corrects>`, or with the `commit` skill if it corrects none of them, and say what changed;
    - **refuted**: give the evidence, such as the test name and file that already covers it. A sibling with the same gap is no evidence: fix the gap in this change and defer the siblings to an issue;
    - **deferred**: say where it goes, such as an issue or a sibling ticket;
-   - **asked**: when a Standards finding asks for something the spec's wording rules out, such as a tool name, ask the user which one wins, then update whichever loses, the code or the spec.
-5. Once every finding has an outcome, fold the fixes into their commits with `git rebase --autosquash origin/develop`, so that the maintainer reads commits that already hold them, and run the checks again on the result. This rewrite is safe because nothing is pushed yet; a fix after the push is a commit of its own.
-6. The final report lists every numbered finding, so that the maintainer knows each one without asking. A table of short titles does not do that. Each finding gets:
-   - a heading with its number, a short name and its outcome, such as `### S3 · Comment restates the code · fixed`;
-   - one or two sentences on what the finding is: what the reviewer saw, and where;
-   - the reasoning behind the outcome, with the commit that holds the fix, the evidence, the issue or the user's answer.
+   - **asked**: the decision is the user's, such as when a Standards finding asks for something the spec's wording rules out, like a tool name. Ask with the `AskUserQuestion` form, the recommended option first. The form may hide the text before it, so each question says by itself what the finding is, what the reviewer saw and what each option changes. Apply the answers right away; where the code and the spec disagree, update whichever loses. A question that doesn't fit a form, such as one that needs a free-form answer, goes in the report's Questions section.
+5. Once every finding has an outcome and the form's answers are applied, fold the fixes into their commits with `git rebase --autosquash origin/develop`, so that the maintainer reads commits that already hold them, and run the checks again on the result. This rewrite is safe because nothing is pushed yet; a fix after the push is a commit of its own.
+6. Send the final report in the format below.
 
-The review is done when every finding in the saved reports has an outcome in the final report, and every asked finding has the user's answer.
+The review is done when every finding in the saved reports has an outcome in the final report, and every asked finding has the user's answer. Push only then.
+
+## The final report
+
+This format replaces the aggregate step of the `code-review` skill, including its rule against reranking.
+
+```md
+## Standards
+
+- **S3 · Comment restates the code** · fixed · hard
+  The comment above `saveIdea` in `idea.service.ts` repeats the function's name.
+  Removed it, in abc1234.
+- **S1 · Possible duplicated code** · refuted · judgement call
+  ...
+
+## Spec
+
+- **P2 · Missing empty state** · asked · major
+  ...
+
+## Questions
+
+- **P2 · Missing empty state**
+  ...
+
+Standards: 2 findings, 1 fixed, 1 refuted. Spec: 1 finding, 1 asked.
+```
+
+- **Entry**: one for every numbered finding, so that the maintainer knows each one without asking. It has the finding's number and short name in bold, then its outcome and its grade. On a new line within the same entry follow one or two sentences on what the reviewer saw and where, then the reasoning behind the outcome, with the commit that holds the fix, the evidence, the issue or the user's answer and what came of it. While its question is still open, the reasoning says why the decision is the user's and points to Questions.
+- **Order**: Standards and Spec are separate lists, each sorted by outcome (fixed, asked, deferred, refuted), then by grade (hard before judgement call, major before minor), then by effect on the code, biggest first. Every finding keeps the number and the grade its reviewer gave it, also when it is refuted. A finding the user decided stays `asked`, even when the answer led to a fix.
+- **Questions**: only the asked findings whose question doesn't fit a form, each with the question, the options and a recommended answer. Leave the section out when there are none. Once the user has answered, apply the answers, repeat step 5 and report only those findings again.
+- **Summary**: the last line gives the totals per axis and outcome.
 
 ## Changes after the review
 
