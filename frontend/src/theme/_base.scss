@@ -86,6 +86,16 @@
     text-transform: uppercase;
   }
 
+  // Text shown as written, such as Markdown to copy.
+  .alx-code-block {
+    overflow-x: auto;
+    padding: 12px;
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: var(--mat-sys-corner-small);
+    font-family: var(--alx-font-mono);
+    white-space: pre-wrap;
+  }
+
   .alx-meta {
     color: var(--mat-sys-on-surface-variant);
     font-size: 13px;

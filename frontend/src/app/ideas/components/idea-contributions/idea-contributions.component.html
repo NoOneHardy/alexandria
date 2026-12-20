@@ -11,6 +11,15 @@
           <p class="alx-eyebrow">Note</p>
         }
         <p class="summary">{{ contribution | contributionSummary }}</p>
+        @if (
+          contribution.kind === 'hand-off-brief-attached' &&
+          contribution.previousBody !== null
+        ) {
+          <details>
+            <summary>The replaced Hand-off Brief</summary>
+            <pre class="alx-code-block">{{ contribution.previousBody }}</pre>
+          </details>
+        }
         <p class="alx-meta">
           {{ contribution.accountName }}
           @if (contribution.agentName !== null) {

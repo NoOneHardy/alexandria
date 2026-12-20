@@ -9,7 +9,6 @@ import {
   viewChild
 } from '@angular/core'
 import {form, FormField, FormRoot} from '@angular/forms/signals'
-import {Clipboard} from '@angular/cdk/clipboard'
 import {MatButton} from '@angular/material/button'
 import {MatFormField, MatLabel} from '@angular/material/form-field'
 import {MatDialog, MatDialogConfig} from '@angular/material/dialog'
@@ -57,6 +56,7 @@ import {CoreStatementFieldComponent} from '../core-statement-field/core-statemen
 import {IdeaAssumptionsComponent} from '../idea-assumptions/idea-assumptions.component'
 import {IdeaContributionsComponent} from '../idea-contributions/idea-contributions.component'
 import {IdeaFirstStepComponent} from '../idea-first-step/idea-first-step.component'
+import {IdeaHandOffBriefComponent} from '../idea-hand-off-brief/idea-hand-off-brief.component'
 import {IdeaLinksComponent} from '../idea-links/idea-links.component'
 import {IdeaProblemsComponent} from '../idea-problems/idea-problems.component'
 import {IdeaProposalsComponent} from '../idea-proposals/idea-proposals.component'
@@ -78,6 +78,7 @@ type SaveResult = 'saved' | 'title-taken' | 'not-saved'
     IdeaAssumptionsComponent,
     IdeaContributionsComponent,
     IdeaFirstStepComponent,
+    IdeaHandOffBriefComponent,
     IdeaLinksComponent,
     IdeaProblemsComponent,
     IdeaProposalsComponent,
@@ -100,7 +101,6 @@ export class IdeaDetailComponent {
   private readonly ideas = inject(IdeasService)
   private readonly problemsService = inject(ProblemsService)
   private readonly proposalsService = inject(ProposalsService)
-  private readonly clipboard = inject(Clipboard)
   private readonly dialog = inject(MatDialog)
   private readonly router = inject(Router)
   readonly ideaId = input.required<string>()
@@ -116,7 +116,6 @@ export class IdeaDetailComponent {
   protected readonly refreshFailed = signal(false)
   protected readonly changedElsewhere = signal(false)
   protected readonly deleteRefusal = signal<'conflict' | 'failed' | null>(null)
-  protected readonly briefCopyOutcome = signal<'copied' | 'failed' | null>(null)
   private readonly otherIdeasLoaded = signal(false)
   private latestLoadNumber = 0
   protected readonly allProblems = signal<Problem[]>([])
@@ -271,7 +270,6 @@ export class IdeaDetailComponent {
     const loadNumber = ++this.latestLoadNumber
     this.changedElsewhere.set(false)
     this.deleteRefusal.set(null)
-    this.briefCopyOutcome.set(null)
     this.saveFailed.set(false)
     this.refreshFailed.set(false)
     try {
@@ -345,12 +343,6 @@ export class IdeaDetailComponent {
 
   protected async moveTo(idea: Idea, stage: LifecycleStage): Promise<void> {
     await this.changeStage(() => this.ideas.moveStage(idea, stage))
-  }
-
-  protected copyHandOffBrief(handOffBrief: string): void {
-    this.briefCopyOutcome.set(
-      this.clipboard.copy(handOffBrief) ? 'copied' : 'failed'
-    )
   }
 
   protected async shelve(idea: Idea): Promise<void> {

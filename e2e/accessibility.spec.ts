@@ -1,17 +1,20 @@
 import {expect, test} from '@playwright/test'
 import {addLink} from './add-link.ts'
 import {addProblem} from './add-problem.ts'
+import {attachHandOffBrief} from './attach-hand-off-brief.ts'
 import {createAuthorizationRequest} from './create-authorization-request.ts'
 import {deleteShownIdea} from './delete-shown-idea.ts'
 import {disableWebGl} from './disable-web-gl.ts'
 import {expectNoAxeViolations} from './expect-no-axe-violations.ts'
 import {KETTLE_ASSUMPTION} from './kettle-assumption.ts'
+import {KETTLE_HAND_OFF_BRIEF} from './kettle-hand-off-brief.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {KETTLE_PROPOSAL_REASON} from './kettle-proposal-reason.ts'
 import {KETTLE_QUESTION} from './kettle-question.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {captureIdea} from './capture-idea.ts'
 import {KETTLE_REPOSITORY_LINK} from './kettle-repository-link.ts'
+import {logInAndCaptureIdeaWithAgentBrief} from './log-in-and-capture-idea-with-agent-brief.ts'
 import {logInAndCaptureReadyIdea} from './log-in-and-capture-ready-idea.ts'
 import {logInAndCaptureRichIdea} from './log-in-and-capture-rich-idea.ts'
 import {logInAndOpenProposedIdea} from './log-in-and-open-proposed-idea.ts'
@@ -20,6 +23,7 @@ import {logInThroughFake} from './log-in.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {mergeIdeas} from './merge-ideas.ts'
 import {randomSuffix} from './random-suffix.ts'
+import {REWRITTEN_KETTLE_HAND_OFF_BRIEF} from './rewritten-kettle-hand-off-brief.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
 
 for (const scheme of ['dark', 'light'] as const) {
@@ -439,6 +443,23 @@ for (const scheme of ['dark', 'light'] as const) {
       await page.getByRole('button', {name: 'Graduate', exact: true}).click()
       await expect(
         page.getByRole('region', {name: 'Hand-off Brief', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test("a Graduated Idea with an Agent's replaced Hand-off Brief passes the accessibility scan", async ({
+      page
+    }) => {
+      await logInAndCaptureIdeaWithAgentBrief(page, KETTLE_HAND_OFF_BRIEF)
+      await attachHandOffBrief(page, REWRITTEN_KETTLE_HAND_OFF_BRIEF)
+      await page.getByText('The replaced Hand-off Brief', {exact: true}).click()
+      await expect(
+        page.getByText(KETTLE_HAND_OFF_BRIEF, {exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.getByRole('tab', {name: 'Generated', exact: true}).click()
+      await expect(
+        page.getByLabel('Generated Hand-off Brief', {exact: true})
       ).toBeVisible()
       await expectNoAxeViolations(page)
     })
