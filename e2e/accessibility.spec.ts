@@ -1,6 +1,6 @@
 import {expect, test} from '@playwright/test'
 import {addProblem} from './add-problem.ts'
-import {createAuthorizationUrl} from './create-authorization-url.ts'
+import {createAuthorizationRequest} from './create-authorization-request.ts'
 import {disableWebGl} from './disable-web-gl.ts'
 import {expectNoAxeViolations} from './expect-no-axe-violations.ts'
 import {KETTLE_ASSUMPTION} from './kettle-assumption.ts'
@@ -40,7 +40,7 @@ for (const scheme of ['dark', 'light'] as const) {
       page,
       request
     }) => {
-      await page.goto(await createAuthorizationUrl(request))
+      await page.goto((await createAuthorizationRequest(request)).url)
       await page.getByLabel('GitHub user ID', {exact: true}).fill('1')
       await page.getByRole('button', {name: 'Log in', exact: true}).click()
       await expect(

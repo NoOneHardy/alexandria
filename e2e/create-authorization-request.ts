@@ -4,9 +4,16 @@ import {e2eOrigin} from './e2e-origin.ts'
 
 const redirectUri = `${e2eOrigin}/e2e-agent-callback`
 
-export async function createAuthorizationUrl(
+interface AuthorizationRequest {
+  url: string
+  clientId: string
+  redirectUri: string
+  codeVerifier: string
+}
+
+export async function createAuthorizationRequest(
   request: APIRequestContext
-): Promise<string> {
+): Promise<AuthorizationRequest> {
   const registration = await request.post('/oauth/register', {
     data: {
       client_name: 'E2E Agent',
@@ -16,6 +23,7 @@ export async function createAuthorizationUrl(
   })
   expect(registration.status()).toBe(201)
   const {client_id} = (await registration.json()) as {client_id: string}
+  const codeVerifier = randomBytes(32).toString('base64url')
   const query = new URLSearchParams({
     client_id,
     response_type: 'code',
@@ -23,10 +31,15 @@ export async function createAuthorizationUrl(
     scope: 'mcp',
     state: 'e2e',
     code_challenge: createHash('sha256')
-      .update(randomBytes(32).toString('base64url'))
+      .update(codeVerifier)
       .digest('base64url'),
     code_challenge_method: 'S256',
     resource: `${e2eOrigin}/mcp`
   })
-  return `/oauth/authorize?${query.toString()}`
+  return {
+    url: `/oauth/authorize?${query.toString()}`,
+    clientId: client_id,
+    redirectUri,
+    codeVerifier
+  }
 }
