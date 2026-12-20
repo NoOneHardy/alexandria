@@ -11,6 +11,7 @@ export function buildIdea(idea: Partial<Idea> & Pick<Idea, 'id'>): Idea {
     firstStep: null,
     graduationLink: null,
     handOffBrief: null,
+    agentHandOffBrief: null,
     mergedIntoTitle: null,
     missingRequirements: [],
     version: 1,

@@ -23,6 +23,14 @@ li {
   white-space: pre-wrap;
 }
 
+summary {
+  cursor: pointer;
+}
+
+pre {
+  margin-block: 8px 0;
+}
+
 form {
   display: flex;
   flex-direction: column;

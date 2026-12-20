@@ -1,0 +1,66 @@
+<ng-template #briefText let-text let-label="label" let-brief="brief">
+  <pre class="alx-code-block" tabindex="0" [attr.aria-label]="label">{{
+    text
+  }}</pre>
+  <button matButton="filled" type="button" (click)="copyBrief(brief)">
+    Copy as Markdown
+  </button>
+</ng-template>
+
+<section aria-labelledby="brief-heading" class="alx-surface">
+  <h2 id="brief-heading">Hand-off Brief</h2>
+  @if (agentHandOffBrief(); as agentBrief) {
+    <p>
+      {{ agentBrief.agentName }} attached this Hand-off Brief after the Idea
+      Graduated. The generated one, written at Graduation, is in the next tab.
+    </p>
+    <mat-tab-group mat-stretch-tabs="false" mat-align-tabs="start">
+      <mat-tab [label]="'By ' + agentBrief.agentName">
+        <ng-container
+          [ngTemplateOutlet]="briefText"
+          [ngTemplateOutletContext]="{
+            $implicit: agentBrief.text,
+            label: 'Hand-off Brief by ' + agentBrief.agentName,
+            brief: 'agent'
+          }"
+        />
+      </mat-tab>
+      <mat-tab label="Generated">
+        <p class="generated-note">
+          Later changes to the Idea leave it as it is.
+        </p>
+        <ng-container
+          [ngTemplateOutlet]="briefText"
+          [ngTemplateOutletContext]="{
+            $implicit: handOffBrief(),
+            label: 'Generated Hand-off Brief',
+            brief: 'generated'
+          }"
+        />
+      </mat-tab>
+    </mat-tab-group>
+  } @else {
+    <p>
+      Written when the Idea Graduated. Later changes to the Idea leave it as it
+      is.
+    </p>
+    <ng-container
+      [ngTemplateOutlet]="briefText"
+      [ngTemplateOutletContext]="{
+        $implicit: handOffBrief(),
+        label: 'Hand-off Brief',
+        brief: 'generated'
+      }"
+    />
+  }
+  <p role="status">
+    @if (copyOutcome(); as outcome) {
+      @if (outcome.copied) {
+        The {{ outcome.briefName }} is copied as Markdown.
+      } @else {
+        The {{ outcome.briefName }} could not be copied. Select its text
+        instead.
+      }
+    }
+  </p>
+</section>

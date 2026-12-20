@@ -12,6 +12,8 @@ const KETTLE_REFUTING_NOTE = 'Nobody wanted to tell a kettle anything'
 const KETTLE_PROBLEM = 'Tea is never made the way I like it'
 const KETTLE_FIRST_STEP = 'Ask five tea drinkers how they take their tea'
 const KETTLE_REPOSITORY_LINK = 'https://github.com/example/kettle'
+const KETTLE_HAND_OFF_BRIEF = '# Kettle\n\nBuild the temperature control first.'
+const REWRITTEN_KETTLE_HAND_OFF_BRIEF = '# Kettle\n\nStart with a hot plate.'
 
 const KETTLE_PROPOSAL: DecidedProposal = {
   id: 'proposal-1',
@@ -265,6 +267,21 @@ const CASES: {contribution: Contribution; summary: string}[] = [
       body: KETTLE_REPOSITORY_LINK
     }),
     summary: `Graduated the Idea; the work continues at ${KETTLE_REPOSITORY_LINK}`
+  },
+  {
+    contribution: buildContribution({
+      kind: 'hand-off-brief-attached',
+      body: KETTLE_HAND_OFF_BRIEF
+    }),
+    summary: 'Attached a Hand-off Brief'
+  },
+  {
+    contribution: buildContribution({
+      kind: 'hand-off-brief-attached',
+      body: REWRITTEN_KETTLE_HAND_OFF_BRIEF,
+      previousBody: KETTLE_HAND_OFF_BRIEF
+    }),
+    summary: 'Replaced the Hand-off Brief'
   }
 ]
 

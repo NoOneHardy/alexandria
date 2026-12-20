@@ -18,6 +18,8 @@ export const ideas = sqliteTable(
     firstStep: text('first_step'),
     graduationLink: text('graduation_link'),
     handOffBrief: text('hand_off_brief'),
+    agentHandOffBrief: text('agent_hand_off_brief'),
+    agentHandOffBriefAgentName: text('agent_hand_off_brief_agent_name'),
     // Kept here rather than read from the Merged Into Link, which goes when the
     // new Idea is deleted while this one stays frozen.
     mergedIntoTitle: text('merged_into_title'),

@@ -6,6 +6,7 @@ import {
   addNoteTool,
   addQuestionTool,
   answerQuestionTool,
+  attachHandOffBriefTool,
   editAssumptionTool,
   editQuestionTool,
   getIdeaTool,
@@ -62,6 +63,7 @@ export function buildMcpServer(
   shelveTool(server, actor, ideas)
   reviveTool(server, actor, ideas)
   graduateTool(server, actor, ideas)
+  attachHandOffBriefTool(server, actor, ideas)
   setIdeaTypeTool(server, actor, ideas)
   setScaleTool(server, actor, ideas)
   setFirstStepTool(server, actor, ideas)
