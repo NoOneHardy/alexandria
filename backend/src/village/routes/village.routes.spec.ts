@@ -19,6 +19,7 @@ import {captureIdeaOverHttp} from '../../ideas/testing/capture-idea-over-http.ts
 import {deleteIdeaOverHttp} from '../../ideas/testing/delete-idea-over-http.ts'
 import {KETTLE_STATEMENT} from '../../ideas/testing/kettle-statement.ts'
 import {linkProblemOverHttp} from '../../ideas/testing/link-problem-over-http.ts'
+import {mergeIdeasOverHttp} from '../../ideas/testing/merge-ideas-over-http.ts'
 import {moveStageOverHttp} from '../../ideas/testing/move-stage-over-http.ts'
 import {shelveIdeaOverHttp} from '../../ideas/testing/shelve-idea-over-http.ts'
 import {uniqueTitle} from '../../ideas/testing/unique-title.ts'
@@ -899,6 +900,84 @@ describe('GET /api/village', () => {
     expect((await readNeighbourhoodOf(replacement))?.position).toEqual(
       before?.position
     )
+  })
+
+  it('leaves the originals of a Merge out and shows only the new Spark', async () => {
+    const kettle = await captureIdea()
+    const teapot = await captureIdea()
+    const mug = await captureIdea()
+
+    const merged = await sendIdeaWrite(
+      mergeIdeasOverHttp(app, cookies, [kettle, teapot])
+    )
+    const {buildings} = await readVillagePlan()
+
+    expect(buildings.map(({ideaId}) => ideaId)).toEqual([mug.id, merged.id])
+    expect(buildings.find(({ideaId}) => ideaId === merged.id)?.form).toBe(
+      'brick'
+    )
+  })
+
+  it('leaves the originals of a Merge out after the new Idea is deleted', async () => {
+    const kettle = await captureIdea()
+    const teapot = await captureIdea()
+    const merged = await sendIdeaWrite(
+      mergeIdeasOverHttp(app, cookies, [kettle, teapot])
+    )
+
+    const response = await deleteIdeaOverHttp(app, cookies, merged)
+    const {buildings} = await readVillagePlan()
+
+    expect(response.statusCode).toBe(204)
+    expect(buildings).toEqual([])
+  })
+
+  it('keeps the other Buildings in place on a Merge and gives the freed plots only to new arrivals', async () => {
+    const kettle = await captureIdea()
+    const teapot = await captureIdea()
+    const mug = await captureIdea()
+    const before = await readPositions()
+
+    const merged = await sendIdeaWrite(
+      mergeIdeasOverHttp(app, cookies, [kettle, teapot])
+    )
+    const afterMerge = await readPositions()
+    const cup = await captureIdea()
+    const after = await readPositions()
+
+    expect(afterMerge.get(mug.id)).toEqual(before.get(mug.id))
+    expect(afterMerge.get(merged.id)).toEqual(before.get(kettle.id))
+    expect(after.get(cup.id)).toEqual(before.get(teapot.id))
+    expect(after.get(mug.id)).toEqual(before.get(mug.id))
+  })
+
+  it('keeps every Building and Neighbourhood in place when Ideas in a Neighbourhood are merged', async () => {
+    const problem = await createProblem()
+    const otherProblem = await createProblem()
+    const kettle = await captureIdeaIn(problem)
+    const teapot = await captureIdeaIn(problem)
+    const mug = await captureIdeaIn(otherProblem)
+    const before = await readVillagePlan()
+    const positionsBefore = await readPositions()
+
+    const merged = await sendIdeaWrite(
+      mergeIdeasOverHttp(app, cookies, [kettle, teapot])
+    )
+    const afterMerge = await readVillagePlan()
+    const positionsAfterMerge = await readPositions()
+    await deleteIdeaOverHttp(app, cookies, merged)
+    const afterDelete = await readVillagePlan()
+
+    expect(afterMerge.neighbourhoods).toEqual(before.neighbourhoods)
+    expect(positionsAfterMerge.get(mug.id)).toEqual(positionsBefore.get(mug.id))
+    expect(
+      afterMerge.buildings.find(({ideaId}) => ideaId === merged.id)
+        ?.homeProblemId
+    ).toBe(problem.id)
+    expect(afterDelete.neighbourhoods).toEqual(
+      before.neighbourhoods.filter(({problemId}) => problemId !== problem.id)
+    )
+    expect(afterDelete.buildings.map(({ideaId}) => ideaId)).toEqual([mug.id])
   })
 
   it('refuses a Village Plan without a session', async () => {
