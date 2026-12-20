@@ -52,6 +52,7 @@ type QuestionPart = 'text' | 'answer'
 })
 export class IdeaQuestionsComponent {
   readonly questions = input.required<Question[]>()
+  readonly readOnly = input.required<boolean>()
   readonly addQuestion =
     input.required<
       (question: Pick<Question, 'text' | 'blocking'>) => Promise<boolean>
@@ -119,7 +120,11 @@ export class IdeaQuestionsComponent {
 
   protected isEditing(question: Question, part: QuestionPart): boolean {
     const editing = this.editing()
-    return editing?.questionId === question.id && editing.part === part
+    return (
+      !this.readOnly() &&
+      editing?.questionId === question.id &&
+      editing.part === part
+    )
   }
 
   protected openEditor(question: Question, part: QuestionPart): void {

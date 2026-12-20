@@ -17,6 +17,7 @@
               link.linkedIdea.title
             }}</a>
             @if (
+              !readOnly() &&
               !mergeRelationships.has(group.relationship) &&
               !mergedOriginalIds().has(link.linkedIdea.id)
             ) {
@@ -39,44 +40,46 @@
     <p>No Idea is linked yet.</p>
   }
 
-  @let ideas = linkableIdeas();
-  @if (ideas === null) {
-    <p role="alert" class="alx-error">
-      The other Ideas could not be loaded, so none can be linked now.
-    </p>
-  } @else if (ideas.length === 0) {
-    <p>There is no other Idea to link yet.</p>
-  } @else {
-    <form [formRoot]="linkForm">
-      <mat-form-field>
-        <mat-label>Link type</mat-label>
-        <mat-select [formField]="linkForm.type">
-          @for (type of types; track type) {
-            <mat-option [value]="type">{{
-              relationshipLabels[type]
-            }}</mat-option>
+  @if (!readOnly()) {
+    @let ideas = linkableIdeas();
+    @if (ideas === null) {
+      <p role="alert" class="alx-error">
+        The other Ideas could not be loaded, so none can be linked now.
+      </p>
+    } @else if (ideas.length === 0) {
+      <p>There is no other Idea to link yet.</p>
+    } @else {
+      <form [formRoot]="linkForm">
+        <mat-form-field>
+          <mat-label>Link type</mat-label>
+          <mat-select [formField]="linkForm.type">
+            @for (type of types; track type) {
+              <mat-option [value]="type">{{
+                relationshipLabels[type]
+              }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Idea to link</mat-label>
+          <mat-select [formField]="linkForm.linkedIdeaId">
+            @for (idea of ideas; track idea.id) {
+              <mat-option [value]="idea.id">{{ idea.title }}</mat-option>
+            }
+          </mat-select>
+          @for (error of linkForm.linkedIdeaId().errors(); track error.kind) {
+            <mat-error>{{ error.message }}</mat-error>
           }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>Idea to link</mat-label>
-        <mat-select [formField]="linkForm.linkedIdeaId">
-          @for (idea of ideas; track idea.id) {
-            <mat-option [value]="idea.id">{{ idea.title }}</mat-option>
-          }
-        </mat-select>
-        @for (error of linkForm.linkedIdeaId().errors(); track error.kind) {
-          <mat-error>{{ error.message }}</mat-error>
-        }
-      </mat-form-field>
-      <button
-        matButton="filled"
-        type="submit"
-        disabledInteractive
-        [disabled]="linkForm().submitting()"
-      >
-        Add Link
-      </button>
-    </form>
+        </mat-form-field>
+        <button
+          matButton="filled"
+          type="submit"
+          disabledInteractive
+          [disabled]="linkForm().submitting()"
+        >
+          Add Link
+        </button>
+      </form>
+    }
   }
 </section>

@@ -27,25 +27,27 @@
     }
   </ol>
 
-  <form [formRoot]="noteForm">
-    @let note = noteForm.text();
-    <mat-form-field>
-      <mat-label>New note</mat-label>
-      <textarea matInput rows="4" [formField]="noteForm.text"></textarea>
-      <mat-hint align="end">
-        {{ note.value().trim().length }} / {{ noteLimit }}
-      </mat-hint>
-      @for (error of note.errors(); track error.kind) {
-        <mat-error>{{ error.message }}</mat-error>
-      }
-    </mat-form-field>
-    <button
-      matButton="filled"
-      type="submit"
-      disabledInteractive
-      [disabled]="noteForm().submitting()"
-    >
-      Add note
-    </button>
-  </form>
+  @if (!readOnly()) {
+    <form [formRoot]="noteForm">
+      @let note = noteForm.text();
+      <mat-form-field>
+        <mat-label>New note</mat-label>
+        <textarea matInput rows="4" [formField]="noteForm.text"></textarea>
+        <mat-hint align="end">
+          {{ note.value().trim().length }} / {{ noteLimit }}
+        </mat-hint>
+        @for (error of note.errors(); track error.kind) {
+          <mat-error>{{ error.message }}</mat-error>
+        }
+      </mat-form-field>
+      <button
+        matButton="filled"
+        type="submit"
+        disabledInteractive
+        [disabled]="noteForm().submitting()"
+      >
+        Add note
+      </button>
+    </form>
+  }
 </section>

@@ -31,6 +31,7 @@ import type {ApproveProposal} from '@alexandria/common/approve-proposal-schema'
 import type {Assumption} from '@alexandria/common/assumption-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {ideaStageSchema} from '@alexandria/common/idea-stage-schema'
+import {linkRelationshipSchema} from '@alexandria/common/link-relationship-schema'
 import {isMovableStage} from '@alexandria/common/is-movable-stage'
 import {
   type IdeaType,
@@ -178,9 +179,21 @@ export class IdeaDetailComponent {
       )
   )
   protected readonly requirementLabels = STAGE_REQUIREMENT_LABELS
+  protected readonly isMergedOriginal = computed(
+    () => (this.idea()?.mergedIntoTitle ?? null) !== null
+  )
+  protected readonly mergedInto = computed(
+    () =>
+      this.idea()?.links.find(
+        ({relationship}) =>
+          relationship === linkRelationshipSchema.enum['merged-into']
+      )?.linkedIdea ?? null
+  )
   private readonly stageIndex = computed(() => {
     const stage = this.idea()?.stage ?? null
-    return isMovableStage(stage) ? stages.indexOf(stage) : null
+    return isMovableStage(stage) && !this.isMergedOriginal()
+      ? stages.indexOf(stage)
+      : null
   })
   protected readonly nextStage = computed(() => {
     const index = this.stageIndex()

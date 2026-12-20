@@ -92,7 +92,7 @@
             }
           }
 
-          @if (!isEditing(assumption)) {
+          @if (!readOnly() && !isEditing(assumption)) {
             <button
               matButton
               type="button"
@@ -117,29 +117,31 @@
     </ul>
   }
 
-  @let newText = newAssumptionForm.text();
-  <form [formRoot]="newAssumptionForm">
-    <mat-form-field>
-      <mat-label>New Assumption</mat-label>
-      <textarea
-        matInput
-        rows="2"
-        [formField]="newAssumptionForm.text"
-      ></textarea>
-      <mat-hint align="end">
-        {{ newText.value().trim().length }} / {{ textLimit }}
-      </mat-hint>
-      @for (error of newText.errors(); track error.kind) {
-        <mat-error>{{ error.message }}</mat-error>
-      }
-    </mat-form-field>
-    <button
-      matButton="filled"
-      type="submit"
-      disabledInteractive
-      [disabled]="newAssumptionForm().submitting()"
-    >
-      Add Assumption
-    </button>
-  </form>
+  @if (!readOnly()) {
+    @let newText = newAssumptionForm.text();
+    <form [formRoot]="newAssumptionForm">
+      <mat-form-field>
+        <mat-label>New Assumption</mat-label>
+        <textarea
+          matInput
+          rows="2"
+          [formField]="newAssumptionForm.text"
+        ></textarea>
+        <mat-hint align="end">
+          {{ newText.value().trim().length }} / {{ textLimit }}
+        </mat-hint>
+        @for (error of newText.errors(); track error.kind) {
+          <mat-error>{{ error.message }}</mat-error>
+        }
+      </mat-form-field>
+      <button
+        matButton="filled"
+        type="submit"
+        disabledInteractive
+        [disabled]="newAssumptionForm().submitting()"
+      >
+        Add Assumption
+      </button>
+    </form>
+  }
 </section>
