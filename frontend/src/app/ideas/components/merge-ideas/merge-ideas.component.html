@@ -1,0 +1,76 @@
+<section aria-labelledby="merge-heading" class="alx-surface">
+  <div>
+    <p class="alx-eyebrow">New Spark</p>
+    <h2 #heading id="merge-heading" tabindex="-1">Merge Ideas</h2>
+  </div>
+  <p>
+    Select two or more Ideas in the list below. The new Idea inherits their
+    Problems, unanswered Questions and Assumptions. The selected Ideas stay as a
+    record that can no longer change. Other and Graduated Ideas can’t be merged.
+  </p>
+  <p class="alx-meta" role="status">
+    {{ originals().length }} {{ originals().length === 1 ? 'Idea' : 'Ideas' }}
+    selected
+  </p>
+  @if (originals().length > 0) {
+    <ul aria-label="Selected Ideas">
+      @for (original of originals(); track original.id) {
+        <li>{{ original.title }}</li>
+      }
+    </ul>
+  }
+  <form [formRoot]="form">
+    <alx-title-field [field]="form.title" />
+    <alx-core-statement-field [field]="form.coreStatement" />
+    <mat-form-field>
+      <mat-label>Idea Type</mat-label>
+      <mat-select [formField]="form.ideaType">
+        @for (ideaType of ideaTypes; track ideaType) {
+          <mat-option [value]="ideaType">{{
+            ideaTypeLabels[ideaType]
+          }}</mat-option>
+        }
+      </mat-select>
+      @for (error of form.ideaType().errors(); track error.kind) {
+        <mat-error>{{ error.message }}</mat-error>
+      }
+    </mat-form-field>
+    @if (form().touched()) {
+      @for (error of form().errors(); track error.kind) {
+        <p role="alert" class="alx-error">{{ error.message }}</p>
+      }
+    }
+    <div class="alx-actions">
+      <button
+        matButton="filled"
+        type="submit"
+        disabledInteractive
+        [disabled]="form().submitting()"
+      >
+        Merge into a new Spark
+      </button>
+      <button
+        matButton
+        type="button"
+        disabledInteractive
+        [disabled]="form().submitting()"
+        (click)="cancelled.emit()"
+      >
+        Cancel
+      </button>
+    </div>
+    @switch (refusal()) {
+      @case ('conflict') {
+        <p role="alert" class="alx-error">
+          One of these Ideas changed in the meantime, so nothing was merged.
+          Check the selected Ideas and merge them again.
+        </p>
+      }
+      @case ('failed') {
+        <p role="alert" class="alx-error">
+          The Ideas were not merged. Check the selected Ideas and try again.
+        </p>
+      }
+    }
+  </form>
+</section>

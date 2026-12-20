@@ -26,7 +26,7 @@ describe('validateLink', () => {
   it('refuses an Idea that is no longer there', () => {
     expect(
       listLinkErrors({type: 'builds-on', linkedIdeaId: 'deleted-idea'})
-    ).toEqual(['This Idea no longer exists. Choose another.'])
+    ).toEqual(['This Idea can no longer be linked. Choose another.'])
   })
 
   it.each(['builds-on', 'alternative-to', 'conflicts-with'] as const)(

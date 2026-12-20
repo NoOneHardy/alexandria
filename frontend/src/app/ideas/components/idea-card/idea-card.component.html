@@ -36,3 +36,11 @@
     Warning: an Assumption is Refuted
   </p>
 }
+@if (mergeSelection(); as selection) {
+  <mat-checkbox
+    [aria-label]="'Select to merge: ' + idea().title"
+    [formField]="selection"
+  >
+    Select to merge
+  </mat-checkbox>
+}

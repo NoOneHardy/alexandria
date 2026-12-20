@@ -28,6 +28,7 @@ interface IdeaDetail {
   idea: Signal<Idea | null>
   proposals: Signal<Proposal[]>
   linkableIdeas: Signal<Idea[] | null>
+  mergedOriginalIds: Signal<ReadonlySet<string>>
   loadFailed: Signal<boolean>
   saveFailed: Signal<boolean>
   refreshFailed: Signal<boolean>
@@ -68,7 +69,8 @@ describe('IdeaDetailComponent', () => {
 
   async function answerLoad(
     idea: Idea,
-    proposals: Proposal[] = []
+    proposals: Proposal[] = [],
+    ideas = [TEAPOT, KETTLE, CUP]
   ): Promise<void> {
     flushResponse(http.expectOne(`/api/ideas/${idea.id}`), idea)
     flushResponse(http.expectOne(`/api/ideas/${idea.id}/proposals`), proposals)
@@ -76,7 +78,7 @@ describe('IdeaDetailComponent', () => {
       flushResponse(request, [])
     }
     for (const request of http.match('/api/ideas')) {
-      flushResponse(request, [TEAPOT, KETTLE, CUP])
+      flushResponse(request, ideas)
     }
     await settle()
     TestBed.tick()
@@ -107,6 +109,17 @@ describe('IdeaDetailComponent', () => {
     await answerLoad(KETTLE)
 
     expect(detail.linkableIdeas()).toEqual([CUP, TEAPOT])
+  })
+
+  it('offers no merged original to link and tells which Ideas are merged originals', async () => {
+    await answerLoad(
+      KETTLE,
+      [],
+      [KETTLE, TEAPOT, {...CUP, mergedIntoTitle: 'Warm tea set'}]
+    )
+
+    expect(detail.linkableIdeas()).toEqual([TEAPOT])
+    expect([...detail.mergedOriginalIds()]).toEqual([CUP.id])
   })
 
   it('leaves a failed load behind when going to another Idea', async () => {

@@ -124,7 +124,9 @@ test('an Idea deleted meanwhile is refused as a Link and no longer offered', asy
   await addLink(page, 'Builds On', teapot)
 
   await expect(
-    page.getByText('This Idea no longer exists. Choose another.', {exact: true})
+    page.getByText('This Idea can no longer be linked. Choose another.', {
+      exact: true
+    })
   ).toBeVisible()
   await page.getByRole('combobox', {name: 'Idea to link', exact: true}).click()
   await expect(page.getByRole('listbox')).toBeVisible()

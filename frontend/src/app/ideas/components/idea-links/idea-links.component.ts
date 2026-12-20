@@ -15,12 +15,20 @@ import {RouterLink} from '@angular/router'
 import type {AddLink} from '@alexandria/common/add-link-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {LINK_RELATIONSHIP_LABELS} from '@alexandria/common/link-relationship-labels'
-import {linkRelationshipSchema} from '@alexandria/common/link-relationship-schema'
+import {
+  type LinkRelationship,
+  linkRelationshipSchema
+} from '@alexandria/common/link-relationship-schema'
 import type {Link} from '@alexandria/common/link-schema'
 import {linkTypeSchema} from '@alexandria/common/link-type-schema'
 import type {LinkDraft} from '../../models/link-draft'
 import {GroupLinksByRelationshipPipe} from '../../pipes/group-links-by-relationship.pipe'
 import {validateLink} from '../../validation/validate-link'
+
+const MERGE_RELATIONSHIPS: ReadonlySet<LinkRelationship> = new Set([
+  linkRelationshipSchema.enum['merged-into'],
+  linkRelationshipSchema.enum['merged-from']
+])
 
 const EMPTY_LINK_DRAFT: LinkDraft = {
   type: linkTypeSchema.enum['builds-on'],
@@ -47,11 +55,13 @@ const EMPTY_LINK_DRAFT: LinkDraft = {
 export class IdeaLinksComponent {
   readonly links = input.required<Link[]>()
   readonly linkableIdeas = input.required<Pick<Idea, 'id' | 'title'>[] | null>()
+  readonly mergedOriginalIds = input.required<ReadonlySet<string>>()
   readonly addLink =
     input.required<
       (link: Pick<AddLink, 'type' | 'linkedIdeaId'>) => Promise<boolean>
     >()
   readonly removed = output<string>()
+  protected readonly mergeRelationships = MERGE_RELATIONSHIPS
   protected readonly types = linkTypeSchema.options
   protected readonly relationshipLabels = LINK_RELATIONSHIP_LABELS
   protected readonly hasConflict = computed(() =>

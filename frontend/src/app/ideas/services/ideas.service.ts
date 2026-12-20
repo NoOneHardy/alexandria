@@ -14,6 +14,7 @@ import type {GraduateIdeaBody} from '@alexandria/common/graduate-idea-body-schem
 import {type Idea, ideaSchema} from '@alexandria/common/idea-schema'
 import type {IdeaType} from '@alexandria/common/idea-type-schema'
 import type {LifecycleStage} from '@alexandria/common/lifecycle-stage-schema'
+import type {MergeIdeas} from '@alexandria/common/merge-ideas-schema'
 import type {Question} from '@alexandria/common/question-schema'
 import type {RenameIdeaBody} from '@alexandria/common/rename-idea-body-schema'
 import type {RewriteCoreStatementBody} from '@alexandria/common/rewrite-core-statement-body-schema'
@@ -114,6 +115,24 @@ export class IdeasService {
       this.http.put(`/api/ideas/${id}/core-statement`, body),
       (saved) => ideaSchema.parse(saved)
     )
+  }
+
+  async merge(
+    originals: IdeaVersion[],
+    newIdea: Omit<MergeIdeas, 'originals'>
+  ): Promise<WriteOutcome<Idea> | TitleTakenOutcome> {
+    const body: MergeIdeas = {
+      ...newIdea,
+      originals: originals.map(({id, version}) => ({ideaId: id, version}))
+    }
+    try {
+      return await this.versionedWrite.send(
+        this.http.post('/api/merges', body),
+        (saved) => ideaSchema.parse(saved)
+      )
+    } catch (error) {
+      return this.titleTaken.toOutcome(error, readIdeaTitleHolder)
+    }
   }
 
   linkProblem(
