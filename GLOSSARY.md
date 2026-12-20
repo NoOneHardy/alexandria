@@ -99,7 +99,7 @@ _Avoid_: Archived, abandoned, deleted
 ## Village
 
 **Village**:
-The main view, which shows every Idea as a Building whose form reflects how far the Idea has matured.
+The main view, which shows every Idea as a Building whose form reflects how far the Idea has matured. Merged originals are left out, so their Bricks count only once, in the new Idea.
 _Avoid_: Town, city, map
 
 **Building**:
