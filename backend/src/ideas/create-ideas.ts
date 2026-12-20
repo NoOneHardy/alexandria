@@ -11,7 +11,7 @@ import {
   type LifecycleStage,
   lifecycleStageSchema
 } from '@alexandria/common/lifecycle-stage-schema'
-import type {LinkReading} from '@alexandria/common/link-reading-schema'
+import type {LinkRelationship} from '@alexandria/common/link-relationship-schema'
 import type {Link} from '@alexandria/common/link-schema'
 import {
   type LinkType,
@@ -56,7 +56,7 @@ type IdeaRow = typeof ideasTable.$inferSelect
 type ContributionDraft = Pick<Contribution, 'kind' | 'body'> & {
   questionId?: string
   assumptionId?: string
-  linkReading?: LinkReading
+  linkRelationship?: LinkRelationship
   note?: string | null
   previousBody?: string
   decidedProposal?: DecidedProposal
@@ -69,12 +69,13 @@ const {other} = ideaTypeSchema.enum
 
 const buildsOn = linkTypeSchema.enum['builds-on']
 
-const READING_FROM_OTHER_END: Record<LinkReading, LinkReading> = {
-  'builds-on': 'built-on-by',
-  'built-on-by': 'builds-on',
-  'alternative-to': 'alternative-to',
-  'conflicts-with': 'conflicts-with'
-}
+const RELATIONSHIP_FROM_OTHER_END: Record<LinkRelationship, LinkRelationship> =
+  {
+    'builds-on': 'built-on-by',
+    'built-on-by': 'builds-on',
+    'alternative-to': 'alternative-to',
+    'conflicts-with': 'conflicts-with'
+  }
 
 const questionColumns = {
   id: questionsTable.id,
@@ -118,7 +119,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         body: contributionsTable.body,
         questionId: contributionsTable.questionId,
         assumptionId: contributionsTable.assumptionId,
-        linkReading: contributionsTable.linkReading,
+        linkRelationship: contributionsTable.linkRelationship,
         note: contributionsTable.note,
         previousBody: contributionsTable.previousBody,
         decidedProposal: contributionsTable.decidedProposal,
@@ -226,7 +227,8 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
       .all()
       .map(({id, type, toIdeaId, linkedIdea}) => ({
         id,
-        reading: toIdeaId === ideaId ? READING_FROM_OTHER_END[type] : type,
+        relationship:
+          toIdeaId === ideaId ? RELATIONSHIP_FROM_OTHER_END[type] : type,
         linkedIdea
       }))
   }
@@ -385,7 +387,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
           body: draft.body,
           questionId: draft.questionId ?? null,
           assumptionId: draft.assumptionId ?? null,
-          linkReading: draft.linkReading ?? null,
+          linkRelationship: draft.linkRelationship ?? null,
           note: draft.note ?? null,
           previousBody: draft.previousBody ?? null,
           decidedProposal: draft.decidedProposal ?? null
@@ -399,14 +401,18 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     actor: Actor,
     ideaTitle: string,
     kind: 'link-added' | 'link-removed',
-    {reading, linkedIdea}: Pick<Link, 'reading' | 'linkedIdea'>
+    {relationship, linkedIdea}: Pick<Link, 'relationship' | 'linkedIdea'>
   ): void {
     db.update(ideasTable)
       .set({version: sql`${ideasTable.version} + 1`})
       .where(eq(ideasTable.id, linkedIdea.id))
       .run()
     recordContributions(actor, linkedIdea.id, [
-      {kind, body: ideaTitle, linkReading: READING_FROM_OTHER_END[reading]}
+      {
+        kind,
+        body: ideaTitle,
+        linkRelationship: RELATIONSHIP_FROM_OTHER_END[relationship]
+      }
     ])
   }
 
@@ -908,8 +914,8 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
           throw new LinkAlreadyExistsError(type, ideaId, linkedIdeaId)
         }
         const kind = contributionKindSchema.enum['link-added']
-        recordOnLinkedIdea(actor, title, kind, {reading: type, linkedIdea})
-        return [{kind, body: linkedIdea.title, linkReading: type}]
+        recordOnLinkedIdea(actor, title, kind, {relationship: type, linkedIdea})
+        return [{kind, body: linkedIdea.title, linkRelationship: type}]
       })
     },
     removeLink(actor, {ideaId, linkId, version}) {
@@ -919,7 +925,13 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         db.delete(linksTable).where(eq(linksTable.id, linkId)).run()
         const kind = contributionKindSchema.enum['link-removed']
         recordOnLinkedIdea(actor, title, kind, link)
-        return [{kind, body: link.linkedIdea.title, linkReading: link.reading}]
+        return [
+          {
+            kind,
+            body: link.linkedIdea.title,
+            linkRelationship: link.relationship
+          }
+        ]
       })
     },
     delete(actor, {ideaId, version}) {

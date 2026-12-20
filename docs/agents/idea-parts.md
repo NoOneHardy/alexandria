@@ -15,7 +15,7 @@ A **part** is something an Idea holds a list of, with its own id and Contributio
 - [ ] `idea-schema.ts`: the Idea carries the array.
 - [ ] `capture-idea-schema.ts`, if the part can be given while capturing.
 - [ ] `contribution-kind-schema.ts`: one kind per change (`<part>-added`, `<part>-edited`, …). A change that alters nothing records nothing.
-- [ ] `contribution-schema.ts`: a nullable `<part>Id`. A part whose row is deleted on removal, like a Link, leaves no id to point at: its Contributions keep what a reader needs instead, such as `linkReading`.
+- [ ] `contribution-schema.ts`: a nullable `<part>Id`. A part whose row is deleted on removal, like a Link, leaves no id to point at: its Contributions keep what a reader needs instead, such as `linkRelationship`.
 
 ## `backend`
 

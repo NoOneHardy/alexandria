@@ -197,7 +197,7 @@ const CASES: {contribution: Contribution; summary: string}[] = [
     contribution: buildContribution({
       kind: 'link-added',
       body: 'Self-warming teapot',
-      linkReading: 'built-on-by'
+      linkRelationship: 'built-on-by'
     }),
     summary: 'Added a Link: Built On By "Self-warming teapot"'
   },
@@ -205,7 +205,7 @@ const CASES: {contribution: Contribution; summary: string}[] = [
     contribution: buildContribution({
       kind: 'link-removed',
       body: 'Self-warming teapot',
-      linkReading: 'conflicts-with'
+      linkRelationship: 'conflicts-with'
     }),
     summary: 'Removed a Link: Conflicts With "Self-warming teapot"'
   },

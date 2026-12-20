@@ -24,8 +24,8 @@ export function validateLink(
       }
     }
     return readLinks().some(
-      ({reading, linkedIdea}) =>
-        linkedIdea.id === linkedIdeaId && reading === valueOf(draft.type)
+      ({relationship, linkedIdea}) =>
+        linkedIdea.id === linkedIdeaId && relationship === valueOf(draft.type)
     )
       ? {kind: 'linked', message: 'This Idea already has this Link.'}
       : undefined

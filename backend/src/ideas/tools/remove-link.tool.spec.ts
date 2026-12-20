@@ -47,7 +47,7 @@ describe('remove_link', () => {
       buildContribution({
         kind: 'link-removed',
         body: kettle.title,
-        linkReading: 'built-on-by',
+        linkRelationship: 'built-on-by',
         accountId: account.id,
         agentClientId: client.client_id
       })
@@ -56,7 +56,7 @@ describe('remove_link', () => {
       buildContribution({
         kind: 'link-removed',
         body: teapot.title,
-        linkReading: 'builds-on',
+        linkRelationship: 'builds-on',
         accountId: account.id,
         agentClientId: client.client_id
       })

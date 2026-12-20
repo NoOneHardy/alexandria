@@ -1,6 +1,6 @@
 import type {ContributionKind} from '@alexandria/common/contribution-kind-schema'
 import type {DecidedProposal} from '@alexandria/common/decided-proposal-schema'
-import type {LinkReading} from '@alexandria/common/link-reading-schema'
+import type {LinkRelationship} from '@alexandria/common/link-relationship-schema'
 import {integer, sqliteTable, text} from 'drizzle-orm/sqlite-core'
 import {accounts} from '../../accounts/index.ts'
 import {assumptions} from './assumptions.table.ts'
@@ -16,7 +16,7 @@ export const contributions = sqliteTable('contributions', {
   body: text('body').notNull(),
   questionId: text('question_id').references(() => questions.id),
   assumptionId: text('assumption_id').references(() => assumptions.id),
-  linkReading: text('link_reading').$type<LinkReading>(),
+  linkRelationship: text('link_relationship').$type<LinkRelationship>(),
   note: text('note'),
   previousBody: text('previous_body'),
   // Copied rather than joined: Proposals belong to a feature built on this one.

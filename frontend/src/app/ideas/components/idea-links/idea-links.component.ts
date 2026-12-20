@@ -14,12 +14,12 @@ import {MatOption, MatSelect} from '@angular/material/select'
 import {RouterLink} from '@angular/router'
 import type {AddLink} from '@alexandria/common/add-link-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
-import {LINK_READING_LABELS} from '@alexandria/common/link-reading-labels'
-import {linkReadingSchema} from '@alexandria/common/link-reading-schema'
+import {LINK_RELATIONSHIP_LABELS} from '@alexandria/common/link-relationship-labels'
+import {linkRelationshipSchema} from '@alexandria/common/link-relationship-schema'
 import type {Link} from '@alexandria/common/link-schema'
 import {linkTypeSchema} from '@alexandria/common/link-type-schema'
 import type {LinkDraft} from '../../models/link-draft'
-import {GroupLinksByReadingPipe} from '../../pipes/group-links-by-reading.pipe'
+import {GroupLinksByRelationshipPipe} from '../../pipes/group-links-by-relationship.pipe'
 import {validateLink} from '../../validation/validate-link'
 
 const EMPTY_LINK_DRAFT: LinkDraft = {
@@ -32,7 +32,7 @@ const EMPTY_LINK_DRAFT: LinkDraft = {
   imports: [
     FormField,
     FormRoot,
-    GroupLinksByReadingPipe,
+    GroupLinksByRelationshipPipe,
     MatButton,
     MatError,
     MatFormField,
@@ -53,10 +53,11 @@ export class IdeaLinksComponent {
     >()
   readonly removed = output<string>()
   protected readonly types = linkTypeSchema.options
-  protected readonly readingLabels = LINK_READING_LABELS
+  protected readonly relationshipLabels = LINK_RELATIONSHIP_LABELS
   protected readonly hasConflict = computed(() =>
     this.links().some(
-      ({reading}) => reading === linkReadingSchema.enum['conflicts-with']
+      ({relationship}) =>
+        relationship === linkRelationshipSchema.enum['conflicts-with']
     )
   )
   private readonly heading =

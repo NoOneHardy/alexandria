@@ -40,7 +40,7 @@ const SAVED_IDEA = {
       body: KETTLE_STATEMENT,
       questionId: null,
       assumptionId: null,
-      linkReading: null,
+      linkRelationship: null,
       note: null,
       previousBody: null,
       decidedProposal: null,
@@ -110,7 +110,7 @@ const LINKED_IDEA = {
   links: [
     {
       id: 'link-1',
-      reading: 'builds-on',
+      relationship: 'builds-on',
       linkedIdea: {id: 'idea-2', title: 'Self-warming teapot'}
     }
   ]

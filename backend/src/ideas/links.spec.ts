@@ -54,7 +54,7 @@ async function addLink(idea: Idea, type: LinkType, to: Idea): Promise<Idea> {
 }
 
 function readLinks({links}: Idea) {
-  return links.map(({reading, linkedIdea}) => ({reading, linkedIdea}))
+  return links.map(({relationship, linkedIdea}) => ({relationship, linkedIdea}))
 }
 
 function readOnlyLinkId({links}: Idea): string {
@@ -66,22 +66,28 @@ function readOnlyLinkId({links}: Idea): string {
 }
 
 describe('POST /api/ideas/:ideaId/links', () => {
-  it('reads Builds On as built on by from the other Idea', async () => {
+  it('gives the other Idea the Relationship Built On By for Builds On', async () => {
     const kettle = await captureIdea()
     const teapot = await captureIdea()
 
     const linkedKettle = await addLink(kettle, 'builds-on', teapot)
 
     expect(readLinks(linkedKettle)).toEqual([
-      {reading: 'builds-on', linkedIdea: {id: teapot.id, title: teapot.title}}
+      {
+        relationship: 'builds-on',
+        linkedIdea: {id: teapot.id, title: teapot.title}
+      }
     ])
     expect(readLinks(await readIdea(teapot))).toEqual([
-      {reading: 'built-on-by', linkedIdea: {id: kettle.id, title: kettle.title}}
+      {
+        relationship: 'built-on-by',
+        linkedIdea: {id: kettle.id, title: kettle.title}
+      }
     ])
   })
 
   it.each(['alternative-to', 'conflicts-with'] as const)(
-    'reads %s the same from both Ideas, as one Link',
+    'gives both Ideas the same Relationship for %s, as one Link',
     async (type) => {
       const kettle = await captureIdea()
       const teapot = await captureIdea()
@@ -90,10 +96,10 @@ describe('POST /api/ideas/:ideaId/links', () => {
 
       const linkedTeapot = await readIdea(teapot)
       expect(readLinks(linkedKettle)).toEqual([
-        {reading: type, linkedIdea: {id: teapot.id, title: teapot.title}}
+        {relationship: type, linkedIdea: {id: teapot.id, title: teapot.title}}
       ])
       expect(readLinks(linkedTeapot)).toEqual([
-        {reading: type, linkedIdea: {id: kettle.id, title: kettle.title}}
+        {relationship: type, linkedIdea: {id: kettle.id, title: kettle.title}}
       ])
       expect(readOnlyLinkId(linkedTeapot)).toBe(readOnlyLinkId(linkedKettle))
     }
@@ -115,7 +121,7 @@ describe('POST /api/ideas/:ideaId/links', () => {
       buildContribution({
         kind: 'link-added',
         body: teapot.title,
-        linkReading: 'builds-on',
+        linkRelationship: 'builds-on',
         accountId: me.id
       })
     ])
@@ -123,7 +129,7 @@ describe('POST /api/ideas/:ideaId/links', () => {
       buildContribution({
         kind: 'link-added',
         body: kettle.title,
-        linkReading: 'built-on-by',
+        linkRelationship: 'built-on-by',
         accountId: me.id
       })
     ])
@@ -140,11 +146,9 @@ describe('POST /api/ideas/:ideaId/links', () => {
     )
     await addLink(await readIdea(teapot), 'builds-on', linkedKettle)
 
-    expect((await readIdea(kettle)).links.map(({reading}) => reading)).toEqual([
-      'builds-on',
-      'conflicts-with',
-      'built-on-by'
-    ])
+    expect(
+      (await readIdea(kettle)).links.map(({relationship}) => relationship)
+    ).toEqual(['builds-on', 'conflicts-with', 'built-on-by'])
   })
 
   it('links Other, Shelved and Graduated Ideas', async () => {
@@ -353,12 +357,12 @@ describe('DELETE /api/ideas/:ideaId/links/:linkId', () => {
     expect(unlinkedKettle.contributions.at(-1)).toMatchObject({
       kind: 'link-removed',
       body: teapot.title,
-      linkReading: 'builds-on'
+      linkRelationship: 'builds-on'
     })
     expect(unlinkedTeapot.contributions.at(-1)).toMatchObject({
       kind: 'link-removed',
       body: kettle.title,
-      linkReading: 'built-on-by'
+      linkRelationship: 'built-on-by'
     })
   })
 
@@ -445,7 +449,7 @@ describe('DELETE /api/ideas/:ideaId of a linked Idea', () => {
       buildContribution({
         kind: 'link-removed',
         body: kettle.title,
-        linkReading: 'built-on-by',
+        linkRelationship: 'built-on-by',
         accountId: me.id
       })
     )
@@ -453,7 +457,7 @@ describe('DELETE /api/ideas/:ideaId of a linked Idea', () => {
       buildContribution({
         kind: 'link-removed',
         body: kettle.title,
-        linkReading: 'conflicts-with',
+        linkRelationship: 'conflicts-with',
         accountId: me.id
       })
     )

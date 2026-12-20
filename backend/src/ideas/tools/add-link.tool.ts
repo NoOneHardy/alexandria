@@ -14,7 +14,7 @@ export function addLinkTool(
     {
       title: 'Link an Idea to another Idea',
       description:
-        'Connect two Ideas with a typed Link: builds-on when the Idea extends or depends on the linked Idea, alternative-to when they compete to solve the same thing, conflicts-with when both cannot hold. Builds On has a direction: the linked Idea then reads built-on-by. The other two read the same from both Ideas, so add them from one Idea only. A Link that already exists, or one from an Idea to itself, is refused. Pass the version of the Idea you last read; if the Idea changed since, the Link is refused and you should read it again. The change also raises the version of the linked Idea. Merged Into cannot be added: only a Merge creates it.',
+        'Connect two Ideas with a typed Link: builds-on when the Idea extends or depends on the linked Idea, alternative-to when they compete to solve the same thing, conflicts-with when both cannot hold. Builds On has a direction: the linked Idea then has the relationship built-on-by. With the other two, both Ideas have the same relationship, so add them from one Idea only. A Link that already exists, or one from an Idea to itself, is refused. Pass the version of the Idea you last read; if the Idea changed since, the Link is refused and you should read it again. The change also raises the version of the linked Idea. Merged Into cannot be added: only a Merge creates it.',
       inputSchema: addLinkSchema,
       outputSchema: ideaSchema
     },

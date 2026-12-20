@@ -34,7 +34,7 @@ describe('validateLink', () => {
     (type) => {
       expect(
         listLinkErrors({type, linkedIdeaId: TEAPOT.id}, [
-          buildLink({id: 'link-1', reading: type, linkedIdea: TEAPOT})
+          buildLink({id: 'link-1', relationship: type, linkedIdea: TEAPOT})
         ])
       ).toEqual(['This Idea already has this Link.'])
     }
@@ -45,10 +45,14 @@ describe('validateLink', () => {
       listLinkErrors({type: 'builds-on', linkedIdeaId: TEAPOT.id}, [
         buildLink({
           id: 'link-1',
-          reading: 'conflicts-with',
+          relationship: 'conflicts-with',
           linkedIdea: TEAPOT
         }),
-        buildLink({id: 'link-2', reading: 'built-on-by', linkedIdea: TEAPOT})
+        buildLink({
+          id: 'link-2',
+          relationship: 'built-on-by',
+          linkedIdea: TEAPOT
+        })
       ])
     ).toEqual([])
   })

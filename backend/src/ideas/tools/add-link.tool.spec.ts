@@ -36,7 +36,7 @@ describe('add_link', () => {
       version: 2,
       links: [
         {
-          reading: 'builds-on',
+          relationship: 'builds-on',
           linkedIdea: {id: teapot.id, title: teapot.title}
         }
       ]
@@ -45,7 +45,7 @@ describe('add_link', () => {
       version: 2,
       links: [
         {
-          reading: 'built-on-by',
+          relationship: 'built-on-by',
           linkedIdea: {id: kettle.id, title: kettle.title}
         }
       ]
@@ -54,7 +54,7 @@ describe('add_link', () => {
       buildContribution({
         kind: 'link-added',
         body: teapot.title,
-        linkReading: 'builds-on',
+        linkRelationship: 'builds-on',
         accountId: account.id,
         agentClientId: client.client_id
       })
@@ -63,7 +63,7 @@ describe('add_link', () => {
       buildContribution({
         kind: 'link-added',
         body: kettle.title,
-        linkReading: 'built-on-by',
+        linkRelationship: 'built-on-by',
         accountId: account.id,
         agentClientId: client.client_id
       })
@@ -82,7 +82,7 @@ describe('add_link', () => {
     expect(linkedTeapot.links).toEqual([
       {
         id: linkedKettle.links[0]?.id,
-        reading: 'alternative-to',
+        relationship: 'alternative-to',
         linkedIdea: {id: kettle.id, title: kettle.title}
       }
     ])

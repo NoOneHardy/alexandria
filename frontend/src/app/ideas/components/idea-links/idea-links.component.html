@@ -7,10 +7,10 @@
       </p>
     }
   </div>
-  @for (group of links() | groupLinksByReading; track group.reading) {
+  @for (group of links() | groupLinksByRelationship; track group.relationship) {
     <div>
-      <h3 [id]="'links-' + group.reading">{{ group.label }}</h3>
-      <ul [attr.aria-labelledby]="'links-' + group.reading">
+      <h3 [id]="'links-' + group.relationship">{{ group.label }}</h3>
+      <ul [attr.aria-labelledby]="'links-' + group.relationship">
         @for (link of group.links; track link.id) {
           <li class="alx-row">
             <a [routerLink]="['/ideas', link.linkedIdea.id]">{{
@@ -47,7 +47,9 @@
         <mat-label>Link type</mat-label>
         <mat-select [formField]="linkForm.type">
           @for (type of types; track type) {
-            <mat-option [value]="type">{{ readingLabels[type] }}</mat-option>
+            <mat-option [value]="type">{{
+              relationshipLabels[type]
+            }}</mat-option>
           }
         </mat-select>
       </mat-form-field>

@@ -1,10 +1,10 @@
 import * as z from 'zod'
-import {linkReadingSchema} from './link-reading-schema.ts'
+import {linkRelationshipSchema} from './link-relationship-schema.ts'
 import {titleSchema} from './title-schema.ts'
 
 export const linkSchema = z.object({
   id: z.string(),
-  reading: linkReadingSchema,
+  relationship: linkRelationshipSchema,
   linkedIdea: z.object({id: z.string(), title: titleSchema})
 })
 

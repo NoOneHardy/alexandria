@@ -8,7 +8,7 @@ export function buildContribution(
   return {
     questionId: null,
     assumptionId: null,
-    linkReading: null,
+    linkRelationship: null,
     note: null,
     previousBody: null,
     decidedProposal: null,

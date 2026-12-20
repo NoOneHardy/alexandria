@@ -1,7 +1,7 @@
 import type {Link} from '@alexandria/common/link-schema'
 
 export function buildLink(
-  link: Partial<Link> & Pick<Link, 'id' | 'reading'>
+  link: Partial<Link> & Pick<Link, 'id' | 'relationship'>
 ): Link {
   return {
     linkedIdea: {
