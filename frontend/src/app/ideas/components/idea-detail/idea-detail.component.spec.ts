@@ -31,15 +31,12 @@ interface IdeaDetail {
   linkableIdeas: Signal<Idea[] | null>
   mergedOriginalIds: Signal<ReadonlySet<string>>
   mergedInto: Signal<Pick<Idea, 'id' | 'title'> | null>
-  nextStage: Signal<string | undefined>
-  earlierStages: Signal<string[]>
   loadFailed: Signal<boolean>
   saveFailed: Signal<boolean>
   refreshFailed: Signal<boolean>
   deleteRefusal: Signal<'conflict' | 'failed' | null>
   changedElsewhere: Signal<boolean>
   coreStatementForm: FieldTree<{coreStatement: string}>
-  firstStepForm: FieldTree<{firstStep: string}>
   approveProposal: (approval: ApproveProposal) => Promise<boolean>
   delete: (idea: Idea) => Promise<void>
   addLink: (link: {type: 'builds-on'; linkedIdeaId: string}) => Promise<boolean>
@@ -88,9 +85,8 @@ describe('IdeaDetailComponent', () => {
     TestBed.tick()
   }
 
-  it('leaves the drafts and alerts of one Idea behind when going to another', async () => {
+  it('leaves the alerts of one Idea behind when going to another', async () => {
     await answerLoad(KETTLE)
-    detail.firstStepForm.firstStep().value.set('Ask five tea drinkers')
     const saving = detail.addNote('A kettle that sings')
     flushResponse(
       http.expectOne('/api/ideas/kettle/notes'),
@@ -105,7 +101,6 @@ describe('IdeaDetailComponent', () => {
     expect(detail.idea()).toBeNull()
     await answerLoad(TEAPOT)
     expect(detail.idea()).toEqual(TEAPOT)
-    expect(detail.firstStepForm.firstStep().value()).toBe('')
     expect(detail.changedElsewhere()).toBe(false)
   })
 
@@ -126,10 +121,9 @@ describe('IdeaDetailComponent', () => {
     expect([...detail.mergedOriginalIds()]).toEqual([CUP.id])
   })
 
-  it('offers no stage to move a merged original to and leads to the Idea it was merged into', async () => {
+  it('leads from a merged original to the Idea it was merged into', async () => {
     await answerLoad({
       ...KETTLE,
-      stage: 'shaped',
       mergedIntoTitle: TEAPOT.title,
       links: [
         buildLink({
@@ -145,8 +139,6 @@ describe('IdeaDetailComponent', () => {
       ]
     })
 
-    expect(detail.nextStage()).toBeUndefined()
-    expect(detail.earlierStages()).toEqual([])
     expect(detail.mergedInto()).toEqual({id: TEAPOT.id, title: TEAPOT.title})
   })
 

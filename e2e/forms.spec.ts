@@ -1,4 +1,4 @@
-import {expect, test, type Page, type Route} from '@playwright/test'
+import {expect, test, type Route} from '@playwright/test'
 import {ASSUMPTION_NOTE_MAX_LENGTH} from '@alexandria/common/assumption-note-max-length'
 import {addProblem} from './add-problem.ts'
 import {captureIdea} from './capture-idea.ts'
@@ -7,16 +7,10 @@ import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
+import {openNewIdea} from './open-new-idea.ts'
 import {randomSuffix} from './random-suffix.ts'
 
 const NOTES_ROUTE = '**/api/ideas/*/notes'
-
-async function openNewIdea(page: Page, run: string): Promise<void> {
-  const title = `${KETTLE_TITLE} ${run}`
-  await logInAndOpenIdeas(page)
-  await captureIdea(page, title, `${KETTLE_STATEMENT} ${run}`)
-  await page.getByRole('link', {name: title, exact: true}).click()
-}
 
 test('a person sees no error on an untouched form, and every error once they submit it', async ({
   page

@@ -170,6 +170,19 @@
     gap: 8px 12px;
   }
 
+  // A form on one line, its button after the field.
+  .alx-inline-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 12px;
+
+    mat-form-field,
+    alx-title-field {
+      flex: 1 1 220px;
+    }
+  }
+
   // An entry with its action at the end, such as a linked Problem.
   .alx-row {
     display: flex;

@@ -1,7 +1,9 @@
 import {expect, type Page, test} from '@playwright/test'
 import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
+import {logInAndCaptureReadyIdea} from './log-in-and-capture-ready-idea.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
+import {KETTLE_REPOSITORY_LINK} from './kettle-repository-link.ts'
 import {SECOND_KETTLE_STATEMENT} from './second-kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
 
@@ -50,4 +52,31 @@ test('a person retypes an Explored Idea to Other and back, and it returns as a S
       .getByRole('list', {name: 'Problems', exact: true})
       .getByRole('link', {name: problem, exact: true})
   ).toBeVisible()
+})
+
+test('a Graduation Link typed on a Ready Idea outlives retyping it to Other and back', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  await logInAndCaptureReadyIdea(page, {
+    title: `${KETTLE_TITLE} ${run}`,
+    idea: `${SECOND_KETTLE_STATEMENT} ${run}`,
+    problem: `${KETTLE_PROBLEM_TITLE} ${run}`
+  })
+  const link = page.getByRole('textbox', {
+    name: 'Link to where the work continues',
+    exact: true
+  })
+  await link.fill(KETTLE_REPOSITORY_LINK)
+
+  await retypeTo(page, 'Other')
+  await expect(page.locator('alx-idea-stage')).toBeHidden()
+  await retypeTo(page, 'Software')
+  for (const stage of ['Explored', 'Shaped', 'Ready']) {
+    await page
+      .getByRole('button', {name: `Move to ${stage}`, exact: true})
+      .click()
+  }
+
+  await expect(link).toHaveValue(KETTLE_REPOSITORY_LINK)
 })

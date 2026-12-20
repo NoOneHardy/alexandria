@@ -30,7 +30,7 @@ A **part** is something an Idea holds a list of, with its own id and Contributio
 ## `frontend/src/app/ideas`
 
 - [ ] `services/ideas.service.ts` and its spec: one method per write.
-- [ ] `components/idea-<part>s/`: the panel, wired into `components/idea-detail/`. Its forms follow [Forms](../../../CODING_STANDARDS.md#forms): each write reaches the panel as a save function input, not an output. Its `readOnly` input hides every control on a merged original, where `idea-detail` leaves out an empty panel.
+- [ ] `components/idea-<part>s/`: the panel, wired into `components/idea-detail/`. Its forms follow [Forms](../../../CODING_STANDARDS.md#forms): each write reaches the panel as a save function input, not an output. Its `readOnly` input hides every control on a merged original, where `idea-detail` leaves out an empty panel. For a list of records with a page of their own, which the Idea only links, copy `components/idea-problems/`.
 - [ ] `validation/validate-<part>-text.ts` and its spec: the field's `common/` schema applied with `validateText`, with its messages.
 - [ ] `components/idea-list/`, if the list shows something about the part.
 - [ ] `components/capture-idea/` and `validation/capture-idea-form-schema.ts`, if capture takes the part.

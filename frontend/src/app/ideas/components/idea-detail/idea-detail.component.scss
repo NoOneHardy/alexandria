@@ -33,23 +33,6 @@
   justify-content: space-between;
 }
 
-.missing {
-  padding-inline-start: 20px;
-  list-style: disc;
-}
-
-.inline {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 12px;
-
-  mat-form-field,
-  alx-title-field {
-    flex: 1 1 220px;
-  }
-}
-
 .stacked {
   display: flex;
   flex-direction: column;

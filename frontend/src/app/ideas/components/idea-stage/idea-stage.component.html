@@ -1,0 +1,70 @@
+@let shownStage = stage();
+@if (shownStage !== null) {
+  <section aria-labelledby="stage-heading" class="alx-surface">
+    <h2 id="stage-heading">Stage</h2>
+    <p #currentStage tabindex="-1">
+      Current stage: {{ shownStage | stageLabel }}
+    </p>
+    @if (shownStage === shelvedStage) {
+      <p>Shelved from {{ shelvedFrom() | stageLabel }}.</p>
+      @if (!readOnly()) {
+        <button matButton="filled" type="button" (click)="revived.emit()">
+          Revive to {{ shelvedFrom() | stageLabel }}
+        </button>
+      }
+    } @else {
+      <alx-lifecycle-progress [stage]="shownStage" />
+    }
+    @if (missingRequirements().length > 0) {
+      <p id="missing-heading">
+        Still missing for {{ nextStage() ?? shownStage | stageLabel }}:
+      </p>
+      <ul aria-labelledby="missing-heading" class="missing">
+        @for (requirement of missingRequirements(); track requirement) {
+          <li>{{ requirementLabels[requirement] }}</li>
+        }
+      </ul>
+    } @else if (nextStage() === graduatedStage) {
+      <form [formRoot]="graduateForm" class="alx-inline-form">
+        <mat-form-field>
+          <mat-label>Link to where the work continues</mat-label>
+          <input matInput type="url" [formField]="graduateForm.link" />
+          @for (error of graduateForm.link().errors(); track error.kind) {
+            <mat-error>{{ error.message }}</mat-error>
+          }
+        </mat-form-field>
+        <button
+          matButton="filled"
+          type="submit"
+          disabledInteractive
+          [disabled]="graduateForm().submitting()"
+        >
+          Graduate
+        </button>
+      </form>
+    } @else if (nextStage(); as next) {
+      <button matButton="filled" type="button" (click)="moved.emit(next)">
+        Move to {{ next | stageLabel }}
+      </button>
+    }
+    @for (earlierStage of earlierStages(); track earlierStage) {
+      <button
+        matButton="outlined"
+        type="button"
+        (click)="moved.emit(earlierStage)"
+      >
+        Move back to {{ earlierStage | stageLabel }}
+      </button>
+    }
+    @if (shownStage === graduatedStage) {
+      <p>
+        The work continues at
+        <a [href]="graduationLink()">{{ graduationLink() }}</a>.
+      </p>
+    } @else if (shownStage !== shelvedStage && !readOnly()) {
+      <button matButton="outlined" type="button" (click)="shelved.emit()">
+        Shelve
+      </button>
+    }
+  </section>
+}

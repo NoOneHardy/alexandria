@@ -1,0 +1,12 @@
+:host {
+  display: block;
+}
+
+:host([hidden]) {
+  display: none;
+}
+
+.missing {
+  padding-inline-start: 20px;
+  list-style: disc;
+}
