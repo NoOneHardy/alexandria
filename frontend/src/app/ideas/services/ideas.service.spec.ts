@@ -33,12 +33,14 @@ const SAVED_IDEA = {
   problems: [],
   questions: [],
   assumptions: [],
+  links: [],
   contributions: [
     {
       kind: 'captured',
       body: KETTLE_STATEMENT,
       questionId: null,
       assumptionId: null,
+      linkReading: null,
       note: null,
       previousBody: null,
       decidedProposal: null,

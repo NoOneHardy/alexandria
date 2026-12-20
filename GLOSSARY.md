@@ -55,7 +55,7 @@ Combining two or more Ideas into a new Spark that inherits their Problems, unans
 _Avoid_: Synthesis, combine, fusion
 
 **Link**:
-A typed connection between two Ideas: Builds On, Alternative To, Conflicts With, or Merged Into, which only a Merge creates.
+A typed connection between two Ideas: Builds On, Alternative To, Conflicts With, or Merged Into, which only a Merge creates. Builds On has a direction and reads Built On By from the other Idea; Alternative To and Conflicts With read the same from both.
 _Avoid_: Relation, reference, connection
 
 ## Maturing

@@ -16,6 +16,7 @@ export function buildIdea(idea: Partial<Idea> & Pick<Idea, 'id'>): Idea {
     problems: [],
     questions: [],
     assumptions: [],
+    links: [],
     contributions: [],
     ...idea
   }

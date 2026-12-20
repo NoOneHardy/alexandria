@@ -11,7 +11,13 @@ import {
   type LifecycleStage,
   lifecycleStageSchema
 } from '@alexandria/common/lifecycle-stage-schema'
-import {and, eq, inArray, sql} from 'drizzle-orm'
+import type {LinkReading} from '@alexandria/common/link-reading-schema'
+import type {Link} from '@alexandria/common/link-schema'
+import {
+  type LinkType,
+  linkTypeSchema
+} from '@alexandria/common/link-type-schema'
+import {and, eq, inArray, or, sql} from 'drizzle-orm'
 import {accounts as accountsTable} from '../accounts/index.ts'
 import type {Database} from '../db/models/database.ts'
 import type {Problem} from '@alexandria/common/problem-schema'
@@ -22,10 +28,13 @@ import {findTitleHolder} from '../shared/find-title-holder.ts'
 import type {Actor} from '../shared/models/actor.ts'
 import {AssumptionNotFoundError} from './errors/assumption-not-found.error.ts'
 import {IdeaGraduatedError} from './errors/idea-graduated.error.ts'
+import {IdeaLinkedToItselfError} from './errors/idea-linked-to-itself.error.ts'
 import {IdeaNotFoundError} from './errors/idea-not-found.error.ts'
 import {IdeaVersionConflictError} from './errors/idea-version-conflict.error.ts'
 import {IdeaOutsideLifecycleError} from './errors/idea-outside-lifecycle.error.ts'
 import {IdeaShelvedError} from './errors/idea-shelved.error.ts'
+import {LinkAlreadyExistsError} from './errors/link-already-exists.error.ts'
+import {LinkNotFoundError} from './errors/link-not-found.error.ts'
 import {QuestionNotFoundError} from './errors/question-not-found.error.ts'
 import {StageSkippedError} from './errors/stage-skipped.error.ts'
 import {StageRequirementsMissingError} from './errors/stage-requirements-missing.error.ts'
@@ -40,12 +49,14 @@ import {assumptions as assumptionsTable} from './tables/assumptions.table.ts'
 import {contributions as contributionsTable} from './tables/contributions.table.ts'
 import {ideaProblems as ideaProblemsTable} from './tables/idea-problems.table.ts'
 import {ideas as ideasTable} from './tables/ideas.table.ts'
+import {links as linksTable} from './tables/links.table.ts'
 import {questions as questionsTable} from './tables/questions.table.ts'
 
 type IdeaRow = typeof ideasTable.$inferSelect
 type ContributionDraft = Pick<Contribution, 'kind' | 'body'> & {
   questionId?: string
   assumptionId?: string
+  linkReading?: LinkReading
   note?: string | null
   previousBody?: string
   decidedProposal?: DecidedProposal
@@ -55,6 +66,15 @@ const stages = lifecycleStageSchema.options
 const {spark, graduated} = lifecycleStageSchema.enum
 const {shelved} = ideaStageSchema.enum
 const {other} = ideaTypeSchema.enum
+
+const buildsOn = linkTypeSchema.enum['builds-on']
+
+const READING_FROM_OTHER_END: Record<LinkReading, LinkReading> = {
+  'builds-on': 'built-on-by',
+  'built-on-by': 'builds-on',
+  'alternative-to': 'alternative-to',
+  'conflicts-with': 'conflicts-with'
+}
 
 const questionColumns = {
   id: questionsTable.id,
@@ -76,6 +96,18 @@ function findGateStage(stage: LifecycleStage): LifecycleStage {
   return stages[stages.indexOf(stage) + 1] ?? stage
 }
 
+// A symmetric Link is stored with its Ideas in a fixed order, so that it is the
+// same row whichever Idea it was added from.
+function orderLinkEnds(
+  type: LinkType,
+  ideaId: string,
+  linkedIdeaId: string
+): {fromIdeaId: string; toIdeaId: string} {
+  return type === buildsOn || ideaId < linkedIdeaId
+    ? {fromIdeaId: ideaId, toIdeaId: linkedIdeaId}
+    : {fromIdeaId: linkedIdeaId, toIdeaId: ideaId}
+}
+
 export function createIdeas(db: Database, problems: Problems): Ideas {
   const subscribers: IdeaListeners[] = []
 
@@ -86,6 +118,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         body: contributionsTable.body,
         questionId: contributionsTable.questionId,
         assumptionId: contributionsTable.assumptionId,
+        linkReading: contributionsTable.linkReading,
         note: contributionsTable.note,
         previousBody: contributionsTable.previousBody,
         decidedProposal: contributionsTable.decidedProposal,
@@ -162,8 +195,40 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
       problems: linkedProblems,
       questions,
       assumptions: findAssumptions(row.id),
+      links: findLinks(row.id),
       contributions: findContributions(row.id)
     }
+  }
+
+  function findLinks(ideaId: string): Link[] {
+    return db
+      .select({
+        id: linksTable.id,
+        type: linksTable.type,
+        toIdeaId: linksTable.toIdeaId,
+        linkedIdea: {id: ideasTable.id, title: ideasTable.title}
+      })
+      .from(linksTable)
+      .innerJoin(
+        ideasTable,
+        or(
+          and(
+            eq(linksTable.fromIdeaId, ideaId),
+            eq(ideasTable.id, linksTable.toIdeaId)
+          ),
+          and(
+            eq(linksTable.toIdeaId, ideaId),
+            eq(ideasTable.id, linksTable.fromIdeaId)
+          )
+        )
+      )
+      .orderBy(sql`${linksTable}.rowid`)
+      .all()
+      .map(({id, type, toIdeaId, linkedIdea}) => ({
+        id,
+        reading: toIdeaId === ideaId ? READING_FROM_OTHER_END[type] : type,
+        linkedIdea
+      }))
   }
 
   function findAssumptions(ideaId: string): Assumption[] {
@@ -320,12 +385,29 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
           body: draft.body,
           questionId: draft.questionId ?? null,
           assumptionId: draft.assumptionId ?? null,
+          linkReading: draft.linkReading ?? null,
           note: draft.note ?? null,
           previousBody: draft.previousBody ?? null,
           decidedProposal: draft.decidedProposal ?? null
         }))
       )
       .run()
+  }
+
+  // The caller read only its own Idea, so this one has no version to check.
+  function recordOnLinkedIdea(
+    actor: Actor,
+    ideaTitle: string,
+    kind: 'link-added' | 'link-removed',
+    {reading, linkedIdea}: Pick<Link, 'reading' | 'linkedIdea'>
+  ): void {
+    db.update(ideasTable)
+      .set({version: sql`${ideasTable.version} + 1`})
+      .where(eq(ideasTable.id, linkedIdea.id))
+      .run()
+    recordContributions(actor, linkedIdea.id, [
+      {kind, body: ideaTitle, linkReading: READING_FROM_OTHER_END[reading]}
+    ])
   }
 
   function findMovableStage(current: IdeaRow): LifecycleStage {
@@ -809,11 +891,50 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         ]
       })
     },
-    delete({ideaId, version}) {
+    addLink(actor, {ideaId, type, linkedIdeaId, version}) {
+      return changeIdea(actor, ideaId, version, ({title}) => {
+        if (linkedIdeaId === ideaId) throw new IdeaLinkedToItselfError(ideaId)
+        const linkedIdea = findIdeaRow(linkedIdeaId)
+        const {changes} = db
+          .insert(linksTable)
+          .values({
+            id: randomUUID(),
+            type,
+            ...orderLinkEnds(type, ideaId, linkedIdeaId)
+          })
+          .onConflictDoNothing()
+          .run()
+        if (changes === 0) {
+          throw new LinkAlreadyExistsError(type, ideaId, linkedIdeaId)
+        }
+        const kind = contributionKindSchema.enum['link-added']
+        recordOnLinkedIdea(actor, title, kind, {reading: type, linkedIdea})
+        return [{kind, body: linkedIdea.title, linkReading: type}]
+      })
+    },
+    removeLink(actor, {ideaId, linkId, version}) {
+      return changeIdea(actor, ideaId, version, ({title}) => {
+        const link = findLinks(ideaId).find(({id}) => id === linkId)
+        if (link === undefined) throw new LinkNotFoundError(ideaId, linkId)
+        db.delete(linksTable).where(eq(linksTable.id, linkId)).run()
+        const kind = contributionKindSchema.enum['link-removed']
+        recordOnLinkedIdea(actor, title, kind, link)
+        return [{kind, body: link.linkedIdea.title, linkReading: link.reading}]
+      })
+    },
+    delete(actor, {ideaId, version}) {
       db.transaction(() => {
         const {title} = findCurrentIdeaRow(ideaId, version)
         for (const {beforeDeletion} of subscribers) {
           beforeDeletion({id: ideaId, title})
+        }
+        for (const link of findLinks(ideaId)) {
+          recordOnLinkedIdea(
+            actor,
+            title,
+            contributionKindSchema.enum['link-removed'],
+            link
+          )
         }
         db.delete(ideasTable).where(eq(ideasTable.id, ideaId)).run()
       })

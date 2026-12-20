@@ -9,10 +9,13 @@ import {ZodError} from 'zod'
 import {
   AssumptionNotFoundError,
   IdeaGraduatedError,
+  IdeaLinkedToItselfError,
   IdeaNotFoundError,
   IdeaOutsideLifecycleError,
   IdeaShelvedError,
   IdeaVersionConflictError,
+  LinkAlreadyExistsError,
+  LinkNotFoundError,
   QuestionNotFoundError,
   StageRequirementsMissingError,
   StageSkippedError,
@@ -106,6 +109,15 @@ function mapErrorToProblem(
   }
   if (error instanceof AssumptionNotFoundError) {
     return createProblem(404, 'Assumption not found', error.message)
+  }
+  if (error instanceof LinkNotFoundError) {
+    return createProblem(404, 'Link not found', error.message)
+  }
+  if (error instanceof LinkAlreadyExistsError) {
+    return createProblem(409, 'Link already exists', error.message)
+  }
+  if (error instanceof IdeaLinkedToItselfError) {
+    return createProblem(400, 'Idea linked to itself', error.message)
   }
   if (error instanceof ProblemNotFoundError) {
     return createProblem(404, 'Problem not found', error.message)

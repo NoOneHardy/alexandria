@@ -1,4 +1,5 @@
 import type {AddAssumption} from '@alexandria/common/add-assumption-schema'
+import type {AddLink} from '@alexandria/common/add-link-schema'
 import type {AddQuestion} from '@alexandria/common/add-question-schema'
 import type {AddNote} from '@alexandria/common/add-note-schema'
 import type {AnswerQuestion} from '@alexandria/common/answer-question-schema'
@@ -13,6 +14,7 @@ import type {IdeaAndQuestion} from '@alexandria/common/idea-and-question-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import type {ListIdeasQuery} from '@alexandria/common/list-ideas-query-schema'
 import type {MoveStage} from '@alexandria/common/move-stage-schema'
+import type {RemoveLink} from '@alexandria/common/remove-link-schema'
 import type {RenameIdea} from '@alexandria/common/rename-idea-schema'
 import type {RewriteCoreStatement} from '@alexandria/common/rewrite-core-statement-schema'
 import type {ReviveIdea} from '@alexandria/common/revive-idea-schema'
@@ -84,6 +86,10 @@ export interface Ideas {
   editAssumption(actor: Actor, edit: EditAssumption): Idea
   /** @throws IdeaNotFoundError, IdeaVersionConflictError, AssumptionNotFoundError */
   setAssumptionState(actor: Actor, change: SetAssumptionState): Idea
-  /** Takes the Idea's Contributions, Questions and Assumptions with it and unlinks its Problems, which stay. @throws IdeaNotFoundError, IdeaVersionConflictError */
-  delete(change: DeleteIdea): void
+  /** Records the Link on both Ideas and raises both versions. @throws IdeaNotFoundError, IdeaVersionConflictError, IdeaLinkedToItselfError, LinkAlreadyExistsError */
+  addLink(actor: Actor, link: AddLink): Idea
+  /** Takes either Idea of the Link, records the removal on both and raises both versions. @throws IdeaNotFoundError, IdeaVersionConflictError, LinkNotFoundError */
+  removeLink(actor: Actor, removal: RemoveLink): Idea
+  /** Takes the Idea's Contributions, Questions and Assumptions with it and unlinks its Problems, which stay. Its Links go too, recorded on each Idea at the other end. @throws IdeaNotFoundError, IdeaVersionConflictError */
+  delete(actor: Actor, change: DeleteIdea): void
 }

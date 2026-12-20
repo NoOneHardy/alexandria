@@ -7,6 +7,7 @@ import {graduationLinkSchema} from './graduation-link-schema.ts'
 import {ideaTypeSchema} from './idea-type-schema.ts'
 import {ideaStageSchema} from './idea-stage-schema.ts'
 import {lifecycleStageSchema} from './lifecycle-stage-schema.ts'
+import {linkSchema} from './link-schema.ts'
 import {problemSchema} from './problem-schema.ts'
 import {questionSchema} from './question-schema.ts'
 import {scaleSchema} from './scale-schema.ts'
@@ -31,6 +32,7 @@ export const ideaSchema = z.object({
   ),
   questions: z.array(questionSchema),
   assumptions: z.array(assumptionSchema),
+  links: z.array(linkSchema),
   contributions: z.array(contributionSchema)
 })
 

@@ -18,6 +18,8 @@ export const contributionKindSchema = z.enum([
   'assumption-note-changed',
   'problem-linked',
   'problem-unlinked',
+  'link-added',
+  'link-removed',
   'stage-changed',
   'scale-set',
   'first-step-set',
