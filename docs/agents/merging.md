@@ -9,7 +9,7 @@
 
 ## The merge
 
-Run `pnpm merge:pr <n>`. It makes a merge commit with the subject `<PR title> (#<n>)`, refuses a PR that is not open, up to date and green, and confirms that GitHub reports it as merged.
+Run `pnpm merge:pr <n>`. It makes a merge commit with the subject `<PR title> (#<n>)`, waits up to a minute while GitHub still works out the merge status, refuses a PR that is not open, up to date and green, and confirms that GitHub reports it as merged.
 
 ## After every merge
 
