@@ -112,6 +112,7 @@ Every value a person enters, even a search box that submits nothing, lives in a 
   - As many inputs as it takes to find a violation would be too slow through the public interface.
   - Each rule also has an example tested through the public interface.
   - Each test was seen to fail with its rule broken in the code, and the pull request says so.
+  - Each test takes under half a second when its spec file runs alone, and the pull request gives the time. A slower one can time out under the parallel load of `pnpm check`.
   - The spec imports that one function, and otherwise only what it needs to read the function's arguments and result.
   - The maintainer approved the spec, and it is listed in `specsOfInternals` in `eslint.config.ts`.
 - Every route and MCP tool has a test for its success response, not only for its failures.
