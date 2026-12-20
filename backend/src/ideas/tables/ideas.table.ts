@@ -18,6 +18,9 @@ export const ideas = sqliteTable(
     firstStep: text('first_step'),
     graduationLink: text('graduation_link'),
     handOffBrief: text('hand_off_brief'),
+    // Kept here rather than read from the Merged Into Link, which goes when the
+    // new Idea is deleted while this one stays frozen.
+    mergedIntoTitle: text('merged_into_title'),
     version: integer('version').notNull()
   },
   (table) => [uniqueIndex('ideas_title_unique').on(sql`lower(${table.title})`)]

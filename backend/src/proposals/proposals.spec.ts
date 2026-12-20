@@ -17,6 +17,7 @@ import {captureIdeaOverHttp} from '../ideas/testing/capture-idea-over-http.ts'
 import {deleteIdeaOverHttp} from '../ideas/testing/delete-idea-over-http.ts'
 import {KETTLE_NOTE} from '../ideas/testing/kettle-note.ts'
 import {KETTLE_STATEMENT} from '../ideas/testing/kettle-statement.ts'
+import {mergeIdeasOverHttp} from '../ideas/testing/merge-ideas-over-http.ts'
 import {readIdeaOverHttp} from '../ideas/testing/read-idea-over-http.ts'
 import {renameIdeaOverHttp} from '../ideas/testing/rename-idea-over-http.ts'
 import {RENAMED_KETTLE_TITLE} from '../ideas/testing/renamed-kettle-title.ts'
@@ -488,5 +489,21 @@ describe('turning stale', () => {
 
     expect(deletion.statusCode).toBe(409)
     expect(await listProposalsOverMcp(mcp)).toEqual([proposal])
+  })
+})
+
+describe('a Merge of an Idea with an open Proposal', () => {
+  it('turns the Proposal stale, since the Idea can no longer change', async () => {
+    const proposal = await propose()
+    const teapot = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
+
+    await mergeIdeasOverHttp(app, cookies, [kettle, teapot])
+
+    expect(await listStates()).toEqual([[REWRITTEN_KETTLE_STATEMENT, 'stale']])
+    expectRefusal(
+      await approveProposalOverHttp(app, cookies, proposal.id),
+      409,
+      'Proposal stale'
+    )
   })
 })

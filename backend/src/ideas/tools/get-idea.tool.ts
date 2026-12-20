@@ -14,7 +14,7 @@ export function getIdeaTool(
     {
       title: 'Get an Idea',
       description:
-        "Read one Idea with its linked Problems, its Questions (each Blocking or not, with its answer or null while open), its Links to other Ideas (each with this Idea's relationship to the linked Idea, and the linked Idea's id and Title), its Contributions, its openProposals still waiting for a person to decide, its stage, the missingRequirements it still lacks for the next stage, and its current version. Changes to an Idea need that version.",
+        "Read one Idea with its linked Problems, its Questions (each Blocking or not, with its answer or null while open), its Links to other Ideas (each with this Idea's relationship to the linked Idea, and the linked Idea's id and Title), its mergedIntoTitle (the Title of the Idea it was merged into, or null), its Contributions, its openProposals still waiting for a person to decide, its stage, the missingRequirements it still lacks for the next stage, and its current version. Changes to an Idea need that version. An Idea with a mergedIntoTitle is frozen as a record: every change to it is refused, so work on the Idea it was merged into, its merged-into Link, instead.",
       inputSchema: ideaIdSchema,
       outputSchema: ideaWithOpenProposalsSchema
     },

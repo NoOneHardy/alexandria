@@ -10,7 +10,9 @@ import {
   AssumptionNotFoundError,
   IdeaGraduatedError,
   IdeaLinkedToItselfError,
+  IdeaMergedError,
   IdeaNotFoundError,
+  IdeaNotMergeableError,
   IdeaOutsideLifecycleError,
   IdeaShelvedError,
   IdeaVersionConflictError,
@@ -97,6 +99,12 @@ function mapErrorToProblem(
   }
   if (error instanceof IdeaGraduatedError) {
     return createProblem(409, 'Idea graduated', error.message)
+  }
+  if (error instanceof IdeaMergedError) {
+    return createProblem(409, 'Idea merged', error.message)
+  }
+  if (error instanceof IdeaNotMergeableError) {
+    return createProblem(409, 'Idea not mergeable', error.message)
   }
   if (error instanceof StageSkippedError) {
     return createProblem(409, 'Stage skipped', error.message)

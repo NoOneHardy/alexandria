@@ -210,6 +210,22 @@ const CASES: {contribution: Contribution; summary: string}[] = [
     summary: 'Removed a Link: Conflicts With "Self-warming teapot"'
   },
   {
+    contribution: buildContribution({
+      kind: 'merged',
+      body: 'Self-warming teapot',
+      linkRelationship: 'merged-into'
+    }),
+    summary: 'Merged Into "Self-warming teapot" in a Merge'
+  },
+  {
+    contribution: buildContribution({
+      kind: 'merged',
+      body: 'Self-warming teapot',
+      linkRelationship: 'merged-from'
+    }),
+    summary: 'Merged From "Self-warming teapot" in a Merge'
+  },
+  {
     contribution: buildContribution({kind: 'stage-changed', body: 'explored'}),
     summary: 'Moved the Idea to Explored'
   },

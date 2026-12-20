@@ -25,6 +25,7 @@ export const ideaSchema = z.object({
   firstStep: firstStepSchema.nullable(),
   graduationLink: graduationLinkSchema.nullable(),
   handOffBrief: z.string().nullable(),
+  mergedIntoTitle: titleSchema.nullable(),
   missingRequirements: z.array(stageRequirementSchema),
   version: z.number().int(),
   problems: z.array(

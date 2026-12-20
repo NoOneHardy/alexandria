@@ -13,6 +13,7 @@ import {ideaAndProblemPathSchema} from '@alexandria/common/idea-and-problem-path
 import {ideaAndQuestionPathSchema} from '@alexandria/common/idea-and-question-path-schema'
 import {ideaIdSchema} from '@alexandria/common/idea-id-schema'
 import {type Idea, ideaSchema} from '@alexandria/common/idea-schema'
+import {mergeIdeasSchema} from '@alexandria/common/merge-ideas-schema'
 import {moveStageBodySchema} from '@alexandria/common/move-stage-body-schema'
 import {renameIdeaBodySchema} from '@alexandria/common/rename-idea-body-schema'
 import {rewriteCoreStatementBodySchema} from '@alexandria/common/rewrite-core-statement-body-schema'
@@ -38,6 +39,12 @@ export const ideasRoutes: FastifyPluginCallback<{ideas: Ideas}> = (
     const input = captureIdeaSchema.parse(request.body)
     reply.code(201)
     return ideaSchema.parse(ideas.capture(requireActor(request), input))
+  })
+
+  app.post('/api/merges', (request, reply): Idea => {
+    const merge = mergeIdeasSchema.parse(request.body)
+    reply.code(201)
+    return ideaSchema.parse(ideas.merge(requireActor(request), merge))
   })
 
   app.get('/api/ideas/:ideaId', (request): Idea => {

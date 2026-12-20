@@ -1,12 +1,12 @@
-import type {LinkType} from '@alexandria/common/link-type-schema'
 import {sqliteTable, text, uniqueIndex} from 'drizzle-orm/sqlite-core'
+import type {StoredLinkType} from '../models/stored-link-type.ts'
 import {ideas} from './ideas.table.ts'
 
 export const links = sqliteTable(
   'links',
   {
     id: text('id').primaryKey(),
-    type: text('type').$type<LinkType>().notNull(),
+    type: text('type').$type<StoredLinkType>().notNull(),
     fromIdeaId: text('from_idea_id')
       .notNull()
       .references(() => ideas.id, {onDelete: 'cascade'}),
