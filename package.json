@@ -20,6 +20,7 @@
     "e2e": "playwright install chromium && node --env-file-if-exists=.env node_modules/@playwright/test/cli.js test",
     "e2e:fresh": "node --env-file-if-exists=.env scripts/run-e2e-fresh.ts",
     "worktree:add": "node scripts/add-worktree.ts",
+    "review:copy": "node scripts/copy-for-review.ts",
     "merge:pr": "node scripts/merge-pull-request.ts",
     "check": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run test"
   },
