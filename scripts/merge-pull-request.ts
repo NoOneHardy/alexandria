@@ -1,16 +1,35 @@
 import {execFileSync} from 'node:child_process'
 import {setTimeout as wait} from 'node:timers/promises'
 
+interface Check {
+  // A check run has a name and a conclusion, a commit status a context and a state.
+  name?: string
+  context?: string
+  conclusion?: string
+  state?: string
+  startedAt: string
+}
+
 interface PullRequest {
   state: string
   baseRefName: string
   mergeStateStatus: string
   title: string
   headRefOid: string
+  statusCheckRollup: Check[]
 }
 
-const UNKNOWN_STATUS_RETRIES = 12
-const RETRY_DELAY_MS = 5_000
+const POLL_INTERVAL_MS = 10_000
+// Above the 30 minutes after which CI gives up on a job.
+const DEADLINE_MS = 40 * 60_000
+const FAILED_RESULTS = [
+  'ACTION_REQUIRED',
+  'CANCELLED',
+  'ERROR',
+  'FAILURE',
+  'STARTUP_FAILURE',
+  'TIMED_OUT'
+]
 
 const [number = ''] = process.argv.slice(2)
 if (!/^\d+$/.test(number)) {
@@ -18,6 +37,13 @@ if (!/^\d+$/.test(number)) {
   process.exit(1)
 }
 
+const stopWith = (message: string): never => {
+  process.stderr.write(`${message}\n`)
+  process.exit(1)
+}
+
+// `gh` prints a hint on stderr at every call, so stderr only shows up in the
+// error of a failed one.
 const readPullRequest = (): PullRequest =>
   JSON.parse(
     execFileSync(
@@ -27,40 +53,71 @@ const readPullRequest = (): PullRequest =>
         'view',
         number,
         '--json',
-        'state,baseRefName,mergeStateStatus,title,headRefOid'
+        'state,baseRefName,mergeStateStatus,title,headRefOid,statusCheckRollup'
       ],
-      {encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit']}
+      {encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe']}
     )
   ) as PullRequest
 
-// GitHub works out the merge status in the background and says UNKNOWN until then.
-const readSettledPullRequest = async (): Promise<PullRequest> => {
-  let pullRequest = readPullRequest()
-  for (
-    let retries = 0;
-    pullRequest.mergeStateStatus === 'UNKNOWN' &&
-    retries < UNKNOWN_STATUS_RETRIES;
-    retries++
-  ) {
-    await wait(RETRY_DELAY_MS)
-    pullRequest = readPullRequest()
+// A check that ran again on the same commit is listed once per run.
+const listFailedChecks = (checks: Check[]): string[] => {
+  const latest = new Map<string, Check>()
+  for (const check of checks) {
+    const name = check.name ?? check.context ?? 'unnamed check'
+    const known = latest.get(name)
+    if (known === undefined || check.startedAt > known.startedAt) {
+      latest.set(name, check)
+    }
   }
-  return pullRequest
+  return [...latest]
+    .filter(([, {conclusion, state}]) =>
+      FAILED_RESULTS.includes(conclusion ?? state ?? '')
+    )
+    .map(([name]) => name)
 }
 
-const {state, baseRefName, mergeStateStatus, title, headRefOid} =
-  await readSettledPullRequest()
-if (
-  state !== 'OPEN' ||
-  baseRefName !== 'develop' ||
-  mergeStateStatus !== 'CLEAN'
-) {
-  process.stderr.write(
-    `#${number} is not ready: state ${state}, base ${baseRefName}, merge status ${mergeStateStatus}. It must be OPEN, onto develop and CLEAN.\n`
-  )
-  process.exit(1)
+const waitUntilClean = async (): Promise<PullRequest> => {
+  const deadline = Date.now() + DEADLINE_MS
+  let updatedHead = ''
+  let reported = ''
+  while (Date.now() < deadline) {
+    const pullRequest = readPullRequest()
+    const {state, baseRefName, mergeStateStatus, headRefOid} = pullRequest
+    if (state !== 'OPEN' || baseRefName !== 'develop') {
+      stopWith(
+        `#${number} is not ready: state ${state}, base ${baseRefName}. It must be OPEN and onto develop.`
+      )
+    }
+    if (mergeStateStatus === 'DIRTY' || mergeStateStatus === 'DRAFT') {
+      stopWith(`#${number} is not ready: merge status ${mergeStateStatus}.`)
+    }
+    if (mergeStateStatus === 'CLEAN') return pullRequest
+
+    // GitHub may go on reporting the old head for a moment after the update.
+    if (mergeStateStatus === 'BEHIND' && headRefOid !== updatedHead) {
+      process.stdout.write(`#${number} is behind develop: updating it.\n`)
+      execFileSync('gh', ['pr', 'update-branch', number, '--rebase'], {
+        stdio: 'inherit'
+      })
+      updatedHead = headRefOid
+      continue
+    }
+    const failed =
+      headRefOid === updatedHead
+        ? []
+        : listFailedChecks(pullRequest.statusCheckRollup)
+    if (failed.length > 0) {
+      stopWith(`#${number} failed on ${headRefOid}: ${failed.join(', ')}.`)
+    }
+    const progress = `Waiting for ${headRefOid.slice(0, 7)}: ${mergeStateStatus}\n`
+    if (progress !== reported) process.stdout.write(progress)
+    reported = progress
+    await wait(POLL_INTERVAL_MS)
+  }
+  return stopWith(`#${number} was still not ready after 40 minutes.`)
 }
 
+const {title, headRefOid} = await waitUntilClean()
 const subject = `${title} (#${number})`
 execFileSync(
   'gh',
@@ -81,7 +138,6 @@ execFileSync(
 
 const mergedState = readPullRequest().state
 if (mergedState !== 'MERGED') {
-  process.stderr.write(`GitHub reports #${number} as ${mergedState}.\n`)
-  process.exit(1)
+  stopWith(`GitHub reports #${number} as ${mergedState}.`)
 }
 process.stdout.write(`Merged: ${subject}\n`)
