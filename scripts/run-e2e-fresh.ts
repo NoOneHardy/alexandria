@@ -22,4 +22,6 @@ const compose = (...args: string[]): void => {
 
 compose('down', '--volumes')
 compose('up', '--build', '--detach', '--wait')
-execFileSync('pnpm', ['run', 'e2e'], {stdio: 'inherit'})
+execFileSync('pnpm', ['run', 'e2e', ...process.argv.slice(2)], {
+  stdio: 'inherit'
+})
