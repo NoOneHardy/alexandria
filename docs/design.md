@@ -57,6 +57,7 @@ Use these from `_base.scss` before writing new component styles: `alx-surface` (
 ## Components
 
 - Use an Angular Material or CDK component before building one by hand: `mat-form-field` for fields, `matButton` for buttons, `mat-checkbox` and `mat-radio-button` for choices, `MatDialog` for dialogs. They bring keyboard and screen reader support. The Question and Assumption list builder is the one hand-built control; copy its approach if another is ever needed.
+- A feature with a `mat-form-field` provides `MAT_FORM_FIELD_DEFAULT_OPTIONS` with `FormFieldDefaultsService` in its routes, as `ideas.routes.ts` does, so its fields are outlined. In `app.config.ts` it would pull Angular's forms code into the initial bundle.
 - Restyle a Material component through its override mixin (`mat.<component>-overrides`) or its `--mat-*` tokens. Style Material's internal DOM classes only in the theme module.
 - A variant several screens use, like the Blocking pill (`alx-pill` on a `mat-checkbox`), lives in the theme module. A variant one screen uses lives in that component's styles and calls the override mixin there, as the Assumption state radios do.
 
