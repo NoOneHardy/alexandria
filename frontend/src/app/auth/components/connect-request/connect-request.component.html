@@ -3,7 +3,7 @@
     @case ('consent') {
       @if (consent(); as consent) {
         <p class="alx-eyebrow">Connect Request · MCP</p>
-        <h1>Connect {{ consent.agentName }}?</h1>
+        <h1 alxPageFocus>Connect {{ consent.agentName }}?</h1>
         <p>
           <strong>{{ consent.agentName }}</strong> wants to read and add to
           Alexandria as you. What it does is recorded under your Account and its
@@ -24,14 +24,14 @@
       }
     }
     @case ('failed') {
-      <h1>Connect Request not found</h1>
+      <h1 alxPageFocus>Connect Request not found</h1>
       <p>
         This Connect Request expired or was started in another browser. Start
         connecting again from the Agent.
       </p>
     }
     @default {
-      <h1>Connecting an Agent</h1>
+      <h1 alxPageFocus>Connecting an Agent</h1>
       <p aria-live="polite" class="waiting">Just a moment…</p>
     }
   }
