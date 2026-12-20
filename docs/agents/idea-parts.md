@@ -86,6 +86,17 @@ An action changes the state of an Idea rather than adding to it, like Shelve and
 - A refusal gets a typed error in `backend/src/ideas/errors/`, exported from `src/ideas/index.ts` and mapped in `src/app/register-problem-details.ts`.
 - `frontend/src/app/ideas`: one method per action in `services/ideas.service.ts` and its spec; the button in `components/idea-detail/`; the new state in `components/idea-card/` and `components/idea-list/`, and its label in `pipes/stage-label.pipe.ts` or the matching label map.
 - `e2e`: the flow in `e2e/<verb>-idea.spec.ts`, and a scan in `e2e/accessibility.spec.ts` for every new screen state.
+- Existing texts the action makes untrue: read every text that gives a cause or tells the reader what to do about something the action changes, and correct those that no longer hold. They are in `errors/` and `tools/` of every feature in `backend/src`, and in `validation/` and the component templates of every feature in `frontend/src/app`. After the Merge, "unlink them first" in `problem-still-linked.error.ts` was wrong for a merged Idea, which can only be deleted.
+
+### An action that combines or freezes Ideas
+
+The Merge (#321) creates a new Idea from several and freezes the originals, so that they can only be deleted. On top of the action's files above:
+
+- `common/src`: a schema that takes each Idea with its version (`merge-ideas-schema.ts`), and the rule for which Ideas qualify (`is-mergeable-idea.ts`), which the backend and the Idea list share.
+- `backend/src/ideas/create-ideas.ts`: `findWritableIdeaRow` refuses a frozen Idea for every write through `changeIdea`. A write that reaches the Idea from elsewhere needs the check too: a Link from another Idea (`addLink`, `removeLink`), the deletion of a linked Idea, and a feature that records something to change the Idea later (`refuseUnchangeable`).
+- `backend/src/ideas/models/idea-listeners.ts`: a listener for features that react, as `afterMerge` turns open Proposals stale.
+- `backend/src/ideas/merge.spec.ts` and `tools/merged-idea.tool.spec.ts`: every write over HTTP and every MCP tool is refused and changes nothing.
+- `frontend/src/app/ideas`: the selection in `components/idea-list/` and `components/idea-card/`, the form in `components/merge-ideas/`, and no control that the backend would refuse, also on the Ideas linked to a frozen one (`components/idea-links/`).
 
 ### An action that adds a Lifecycle stage
 
