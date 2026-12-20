@@ -67,6 +67,7 @@ Mechanical rules live only in tool config and are not repeated here: `tsconfig` 
 - Components are named after what they show, with no `Page` or `Screen` suffix, whether they are routed or not (`LoginComponent`).
 - Services are named `<name>.service.ts` even when they only wrap an API; there are no `api` or `client` suffixes.
 - Shared components, and components used in several places, take their data through `input()` and hand it back through `output()` rather than reading services, so they stay free of state. A component may break this when it has a reason.
+- An input that every caller binds is `input.required`, so that a forgotten binding fails to compile. A default is for an input that some callers leave out on purpose.
 - A class member is `private` unless the template uses it, then `protected`. Only what a parent or another class reads is public.
 - Use modern Angular only:
   - standalone components, no NgModules
