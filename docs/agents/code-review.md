@@ -10,7 +10,12 @@ How a code review runs in this repo, on top of the `code-review` skill.
    - **refuted**: give the evidence, such as the test name and file that already covers it. A sibling with the same gap is no evidence: fix the gap in this change and defer the siblings to an issue;
    - **deferred**: say where it goes, such as an issue or a sibling ticket;
    - **asked**: the decision is the user's, such as when a Standards finding asks for something the spec's wording rules out, like a tool name. Ask with the `AskUserQuestion` form, the recommended option first. The form may hide the text before it, so each question says by itself what the finding is, what the reviewer saw and what each option changes. Apply the answers right away; where the code and the spec disagree, update whichever loses. A question that doesn't fit a form, such as one that needs a free-form answer, goes in the report's Questions section.
-5. Once every finding has an outcome and the form's answers are applied, fold the fixes into their commits with `git rebase --autosquash origin/develop`, so that the maintainer reads commits that already hold them, and run the checks again on the result. This rewrite is safe because nothing is pushed yet; a fix after the push is a commit of its own.
+5. Once every finding has an outcome and the form's answers are applied, fold the fixes into their commits, so that the maintainer reads commits that already hold them. Then move the branch onto the latest `develop`. These are two rebases, so that a conflict has one cause and each result can be verified:
+   1. Note the head with `git rev-parse HEAD` and run `git rebase --autosquash $(git merge-base origin/develop HEAD)`. `git diff <noted head> HEAD` is empty afterwards: the folding changed no content.
+   2. Run `git fetch` and `git rebase origin/develop`. Before resolving a conflict, read what `develop` changed in that file (`git log -p ORIG_HEAD..origin/develop -- <file>`) and apply the branch's change to `develop`'s version. `git diff --stat origin/develop...HEAD` then lists only files this change is about.
+
+   Run the checks again on the result. This rewrite is safe because nothing is pushed yet; a fix after the push is a commit of its own.
+
 6. Send the final report in the format below.
 
 The review is done when every finding in the saved reports has an outcome in the final report, and every asked finding has the user's answer. Push only then.
