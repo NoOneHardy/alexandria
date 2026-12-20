@@ -1,11 +1,8 @@
 import {
-  afterNextRender,
   Component,
   computed,
   effect,
-  type ElementRef,
   inject,
-  Injector,
   input,
   signal,
   untracked,
@@ -14,18 +11,15 @@ import {
 import {form, FormField, FormRoot} from '@angular/forms/signals'
 import {Clipboard} from '@angular/cdk/clipboard'
 import {MatButton} from '@angular/material/button'
-import {MatError, MatFormField, MatLabel} from '@angular/material/form-field'
+import {MatFormField, MatLabel} from '@angular/material/form-field'
 import {MatDialog, MatDialogConfig} from '@angular/material/dialog'
-import {MatInput} from '@angular/material/input'
 import {MatOption, MatSelect} from '@angular/material/select'
 import {Router, RouterLink} from '@angular/router'
 import type {AddLink} from '@alexandria/common/add-link-schema'
 import type {ApproveProposal} from '@alexandria/common/approve-proposal-schema'
 import type {Assumption} from '@alexandria/common/assumption-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
-import {ideaStageSchema} from '@alexandria/common/idea-stage-schema'
 import {linkRelationshipSchema} from '@alexandria/common/link-relationship-schema'
-import {isMovableStage} from '@alexandria/common/is-movable-stage'
 import {
   type IdeaType,
   ideaTypeSchema
@@ -47,7 +41,6 @@ import type {WriteOutcome} from '../../../shared/models/write-outcome'
 import {ProblemsService} from '../../../shared/services/problems.service'
 import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
 import {SCALE_LABELS} from '@alexandria/common/scale-labels'
-import type {StageRequirement} from '@alexandria/common/stage-requirement-schema'
 import {HasRefutedAssumptionPipe} from '../../pipes/has-refuted-assumption.pipe'
 import {StageLabelPipe} from '../../pipes/stage-label.pipe'
 import type {QuestionAnswer} from '../../models/question-answer'
@@ -58,7 +51,6 @@ import {ProposalsService} from '../../services/proposals.service'
 import {requireScale} from '../../validation/require-scale'
 import {ideaTitleTakenError} from '../../validation/idea-title-taken-error'
 import {validateCoreStatement} from '../../validation/validate-core-statement'
-import {validateGraduationLink} from '../../validation/validate-graduation-link'
 import {validateTitle} from '../../validation/validate-title'
 import {CoreStatementFieldComponent} from '../core-statement-field/core-statement-field.component'
 import {IdeaAssumptionsComponent} from '../idea-assumptions/idea-assumptions.component'
@@ -68,18 +60,10 @@ import {IdeaLinksComponent} from '../idea-links/idea-links.component'
 import {IdeaProblemsComponent} from '../idea-problems/idea-problems.component'
 import {IdeaProposalsComponent} from '../idea-proposals/idea-proposals.component'
 import {IdeaQuestionsComponent} from '../idea-questions/idea-questions.component'
-import {LifecycleProgressComponent} from '../lifecycle-progress/lifecycle-progress.component'
+import {IdeaStageComponent} from '../idea-stage/idea-stage.component'
 import {TitleFieldComponent} from '../../../shared/components/title-field/title-field.component'
 
-const stages = lifecycleStageSchema.options
-const {shelved} = ideaStageSchema.enum
 const {graduated} = lifecycleStageSchema.enum
-const STAGE_REQUIREMENT_LABELS: Record<StageRequirement, string> = {
-  problem: 'A linked Problem',
-  scale: 'A Scale',
-  'answered-blocking-questions': 'An answer to every Blocking Question',
-  'first-step': 'A First Step'
-}
 
 type SaveResult = 'saved' | 'title-taken' | 'not-saved'
 
@@ -97,11 +81,9 @@ type SaveResult = 'saved' | 'title-taken' | 'not-saved'
     IdeaProblemsComponent,
     IdeaProposalsComponent,
     IdeaQuestionsComponent,
-    LifecycleProgressComponent,
+    IdeaStageComponent,
     MatButton,
-    MatError,
     MatFormField,
-    MatInput,
     MatLabel,
     MatOption,
     MatSelect,
@@ -120,11 +102,9 @@ export class IdeaDetailComponent {
   private readonly clipboard = inject(Clipboard)
   private readonly dialog = inject(MatDialog)
   private readonly router = inject(Router)
-  private readonly injector = inject(Injector)
   readonly ideaId = input.required<string>()
   protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
   protected readonly ideaTypes = ideaTypeSchema.options
-  protected readonly shelved = shelved
   protected readonly graduated = graduated
   protected readonly scaleLabels = SCALE_LABELS
   protected readonly scales = scaleSchema.options
@@ -142,8 +122,7 @@ export class IdeaDetailComponent {
   private readonly questionsPanel = viewChild(IdeaQuestionsComponent)
   private readonly linksPanel = viewChild(IdeaLinksComponent)
   private readonly firstStepPanel = viewChild(IdeaFirstStepComponent)
-  private readonly currentStage =
-    viewChild<ElementRef<HTMLParagraphElement>>('currentStage')
+  private readonly stagePanel = viewChild(IdeaStageComponent)
   protected readonly linkableIdeas = computed(() =>
     this.otherIdeasLoaded()
       ? this.ideas
@@ -164,7 +143,6 @@ export class IdeaDetailComponent {
           .map(({id}) => id)
       )
   )
-  protected readonly requirementLabels = STAGE_REQUIREMENT_LABELS
   protected readonly isMergedOriginal = computed(
     () => (this.idea()?.mergedIntoTitle ?? null) !== null
   )
@@ -174,37 +152,6 @@ export class IdeaDetailComponent {
         ({relationship}) =>
           relationship === linkRelationshipSchema.enum['merged-into']
       )?.linkedIdea ?? null
-  )
-  private readonly stageIndex = computed(() => {
-    const stage = this.idea()?.stage ?? null
-    return isMovableStage(stage) && !this.isMergedOriginal()
-      ? stages.indexOf(stage)
-      : null
-  })
-  protected readonly nextStage = computed(() => {
-    const index = this.stageIndex()
-    return index === null ? undefined : stages[index + 1]
-  })
-  protected readonly earlierStages = computed(() =>
-    stages.slice(0, this.stageIndex() ?? 0)
-  )
-  protected readonly graduateForm = form(
-    signal({link: ''}),
-    (graduation) => {
-      validateGraduationLink(graduation.link)
-    },
-    {
-      submission: {
-        action: async (graduation) => {
-          const link = graduation.link().value().trim()
-          if (
-            await this.changeStage((idea) => this.ideas.graduate(idea, link))
-          ) {
-            graduation().reset({link: ''})
-          }
-        }
-      }
-    }
   )
 
   protected readonly titleForm = form(
@@ -306,12 +253,12 @@ export class IdeaDetailComponent {
   }
 
   // A link to another Idea keeps this component, so nothing of the previous
-  // Idea may stay: a draft would otherwise be saved to the wrong one.
+  // Idea may stay: a draft would otherwise be saved to the wrong one. The panels
+  // leave while no Idea is shown, and their drafts with them.
   private clearPreviousIdea(): void {
     this.idea.set(null)
     this.proposals.set([])
     this.loadFailed.set(false)
-    this.graduateForm().reset({link: ''})
   }
 
   // Loads can answer out of order, so only the newest one is shown, and one
@@ -391,6 +338,9 @@ export class IdeaDetailComponent {
       this.firstStepPanel()?.focusField()
     }
   }
+
+  protected readonly graduate = (link: string): Promise<boolean> =>
+    this.changeStage((idea) => this.ideas.graduate(idea, link))
 
   protected async moveTo(idea: Idea, stage: LifecycleStage): Promise<void> {
     await this.changeStage(() => this.ideas.moveStage(idea, stage))
@@ -518,17 +468,11 @@ export class IdeaDetailComponent {
     return true
   }
 
-  // The button that changed the stage may leave with the old stage, so focus
-  // moves to the new stage, which a screen reader then reads out.
   private async changeStage(
     write: (idea: Idea) => Promise<WriteOutcome<Idea>>
   ): Promise<boolean> {
     const changed = await this.save(write)
-    if (changed) {
-      afterNextRender(() => this.currentStage()?.nativeElement.focus(), {
-        injector: this.injector
-      })
-    }
+    if (changed) this.stagePanel()?.focusCurrentStage()
     return changed
   }
 

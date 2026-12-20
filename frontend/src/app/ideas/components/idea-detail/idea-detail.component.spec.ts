@@ -31,8 +31,6 @@ interface IdeaDetail {
   linkableIdeas: Signal<Idea[] | null>
   mergedOriginalIds: Signal<ReadonlySet<string>>
   mergedInto: Signal<Pick<Idea, 'id' | 'title'> | null>
-  nextStage: Signal<string | undefined>
-  earlierStages: Signal<string[]>
   loadFailed: Signal<boolean>
   saveFailed: Signal<boolean>
   refreshFailed: Signal<boolean>
@@ -123,10 +121,9 @@ describe('IdeaDetailComponent', () => {
     expect([...detail.mergedOriginalIds()]).toEqual([CUP.id])
   })
 
-  it('offers no stage to move a merged original to and leads to the Idea it was merged into', async () => {
+  it('leads from a merged original to the Idea it was merged into', async () => {
     await answerLoad({
       ...KETTLE,
-      stage: 'shaped',
       mergedIntoTitle: TEAPOT.title,
       links: [
         buildLink({
@@ -142,8 +139,6 @@ describe('IdeaDetailComponent', () => {
       ]
     })
 
-    expect(detail.nextStage()).toBeUndefined()
-    expect(detail.earlierStages()).toEqual([])
     expect(detail.mergedInto()).toEqual({id: TEAPOT.id, title: TEAPOT.title})
   })
 

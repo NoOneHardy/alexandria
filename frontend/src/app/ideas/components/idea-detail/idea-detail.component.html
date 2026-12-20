@@ -133,75 +133,17 @@
       </section>
     }
 
-    @if (idea.stage !== null) {
-      <section aria-labelledby="stage-heading" class="alx-surface">
-        <h2 id="stage-heading">Stage</h2>
-        <p #currentStage tabindex="-1">
-          Current stage: {{ idea.stage | stageLabel }}
-        </p>
-        @if (idea.stage === shelved) {
-          <p>Shelved from {{ idea.shelvedFrom | stageLabel }}.</p>
-          @if (!isMergedOriginal()) {
-            <button matButton="filled" type="button" (click)="revive(idea)">
-              Revive to {{ idea.shelvedFrom | stageLabel }}
-            </button>
-          }
-        } @else {
-          <alx-lifecycle-progress [stage]="idea.stage" />
-        }
-        @if (idea.missingRequirements.length > 0) {
-          <p id="missing-heading">
-            Still missing for {{ nextStage() ?? idea.stage | stageLabel }}:
-          </p>
-          <ul aria-labelledby="missing-heading" class="missing">
-            @for (requirement of idea.missingRequirements; track requirement) {
-              <li>{{ requirementLabels[requirement] }}</li>
-            }
-          </ul>
-        } @else if (nextStage() === graduated) {
-          <form [formRoot]="graduateForm" class="inline">
-            <mat-form-field>
-              <mat-label>Link to where the work continues</mat-label>
-              <input matInput type="url" [formField]="graduateForm.link" />
-              @for (error of graduateForm.link().errors(); track error.kind) {
-                <mat-error>{{ error.message }}</mat-error>
-              }
-            </mat-form-field>
-            <button
-              matButton="filled"
-              type="submit"
-              disabledInteractive
-              [disabled]="graduateForm().submitting()"
-            >
-              Graduate
-            </button>
-          </form>
-        } @else if (nextStage(); as next) {
-          <button matButton="filled" type="button" (click)="moveTo(idea, next)">
-            Move to {{ next | stageLabel }}
-          </button>
-        }
-        @for (stage of earlierStages(); track stage) {
-          <button
-            matButton="outlined"
-            type="button"
-            (click)="moveTo(idea, stage)"
-          >
-            Move back to {{ stage | stageLabel }}
-          </button>
-        }
-        @if (idea.stage === graduated) {
-          <p>
-            The work continues at
-            <a [href]="idea.graduationLink">{{ idea.graduationLink }}</a>.
-          </p>
-        } @else if (idea.stage !== shelved && !isMergedOriginal()) {
-          <button matButton="outlined" type="button" (click)="shelve(idea)">
-            Shelve
-          </button>
-        }
-      </section>
-    }
+    <alx-idea-stage
+      [readOnly]="isMergedOriginal()"
+      [stage]="idea.stage"
+      [shelvedFrom]="idea.shelvedFrom"
+      [missingRequirements]="idea.missingRequirements"
+      [graduationLink]="idea.graduationLink"
+      [graduate]="graduate"
+      (moved)="moveTo(idea, $event)"
+      (shelved)="shelve(idea)"
+      (revived)="revive(idea)"
+    />
 
     @if (idea.handOffBrief; as handOffBrief) {
       <section aria-labelledby="brief-heading" class="alx-surface brief">
