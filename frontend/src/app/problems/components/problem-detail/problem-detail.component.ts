@@ -8,6 +8,7 @@ import type {ProblemWithLinkedIdeas} from '@alexandria/common/problem-with-linke
 import {firstValueFrom} from 'rxjs'
 import {ConfirmDialogComponent} from '../../../shared/components/confirm-dialog/confirm-dialog.component'
 import {TitleFieldComponent} from '../../../shared/components/title-field/title-field.component'
+import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
 import type {ConfirmDialogData} from '../../../shared/models/confirm-dialog-data'
 import type {TitleTakenOutcome} from '../../../shared/models/title-taken-outcome'
 import type {WriteOutcome} from '../../../shared/models/write-outcome'
@@ -23,6 +24,7 @@ type SaveResult = 'saved' | 'title-taken' | 'not-saved'
   imports: [
     FormRoot,
     MatButton,
+    PageFocusDirective,
     ProblemStatementFormComponent,
     RouterLink,
     TitleFieldComponent

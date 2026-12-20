@@ -85,5 +85,5 @@
   </mat-toolbar>
 </header>
 <main #main tabindex="-1">
-  <router-outlet />
+  <router-outlet (activate)="moveFocusToMain(main)" />
 </main>

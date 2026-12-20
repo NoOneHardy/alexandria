@@ -8,6 +8,7 @@ import {
   RouterOutlet
 } from '@angular/router'
 import type {IdeaView} from '../../models/idea-view'
+import {PageFocusService} from '../../services/page-focus.service'
 import {SessionService} from '../../services/session.service'
 import {ThemeService} from '../../services/theme.service'
 import {ViewPreferenceService} from '../../services/view-preference.service'
@@ -26,6 +27,7 @@ import {ViewPreferenceService} from '../../services/view-preference.service'
   styleUrl: './shell.component.scss'
 })
 export class ShellComponent {
+  private readonly pageFocus = inject(PageFocusService)
   private readonly session = inject(SessionService)
   private readonly router = inject(Router)
   private readonly theme = inject(ThemeService)
@@ -42,6 +44,12 @@ export class ShellComponent {
   protected skipToList(main: HTMLElement): void {
     this.rememberView('list')
     main.focus()
+  }
+
+  // Holds the focus while the page loads, until its heading or its load error
+  // takes over.
+  protected moveFocusToMain(main: HTMLElement): void {
+    this.pageFocus.moveAfterPageChange(main)
   }
 
   protected toggleMode(): void {

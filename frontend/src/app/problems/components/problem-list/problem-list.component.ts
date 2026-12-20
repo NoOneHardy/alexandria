@@ -6,6 +6,7 @@ import {MatInput} from '@angular/material/input'
 import {RouterLink} from '@angular/router'
 import type {Problem} from '@alexandria/common/problem-schema'
 import {TitleFieldComponent} from '../../../shared/components/title-field/title-field.component'
+import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
 import {ProblemsService} from '../../../shared/services/problems.service'
 import {problemTitleTakenError} from '../../validation/problem-title-taken-error'
 import {validateProblemStatement} from '../../validation/validate-problem-statement'
@@ -23,6 +24,7 @@ const EMPTY_DRAFT = {title: '', statement: ''}
     MatFormField,
     MatInput,
     MatLabel,
+    PageFocusDirective,
     ProblemStatementFieldComponent,
     RouterLink,
     TitleFieldComponent

@@ -80,6 +80,7 @@ Mechanical rules live only in tool config and are not repeated here: `tsconfig` 
 - The answer to a save or delete, a failure included, only applies while its record is still shown. A view that can go on to another record without being rebuilt checks this before it changes state, shows an alert or navigates (`attemptWrite` in `idea-detail.component.ts`).
 - Styles follow [the design document](docs/design.md): colours, fonts and shapes come from the theme module's tokens, and every screen is checked in dark and light mode.
 - Aim for an app that works with a screen reader and with the keyboard alone. Prefer Angular Material and CDK components over hand-built ones so this comes for free. There is no formal accessibility standard to meet; the angular-eslint accessibility rules are the automated floor.
+- A routed component puts `alxPageFocus` on its `h1`, and on the alert that replaces the `h1` when loading fails, so the focus follows a page change and a screen reader reads out the new page.
 
 ### Forms
 

@@ -193,3 +193,21 @@ test('a person adds, follows and removes a Link with the keyboard alone', async 
     page.getByRole('heading', {name: 'Links', exact: true})
   ).toBeFocused()
 })
+
+test('the focus moves to the error when a linked Idea cannot be loaded', async ({
+  page
+}) => {
+  const {teapot} = await logInAndOpenFirstOfTwoIdeas(page)
+  await addLink(page, 'Builds On', teapot)
+  const link = getLink(page, 'Builds On', teapot)
+  await expect(link).toBeVisible()
+  await page.route('**/api/ideas/*', (route) => route.abort())
+
+  await link.press('Enter')
+
+  await expect(
+    page.getByText('The Idea could not be loaded. It may have been deleted.', {
+      exact: true
+    })
+  ).toBeFocused()
+})
