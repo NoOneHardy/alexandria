@@ -22,7 +22,8 @@
     "worktree:add": "node scripts/add-worktree.ts",
     "review:copy": "node scripts/copy-for-review.ts",
     "merge:pr": "node scripts/merge-pull-request.ts",
-    "check": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run test"
+    "check": "node scripts/run-check-in-turn.ts",
+    "check:without-lock": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run test"
   },
   "devDependencies": {
     "@alexandria/common": "workspace:*",

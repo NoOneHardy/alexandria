@@ -7,7 +7,7 @@ A personal idea collector. It's a web app with an accessible UI for adding and r
 Use the Node version in `.nvmrc` and the pnpm version in `package.json` (`packageManager`). Run from the repo root:
 
 - `pnpm install --frozen-lockfile`: install all workspaces (`frontend`, `backend`, `common`)
-- `pnpm check`: all fast checks (format check, lint, typecheck, test); run before pushing
+- `pnpm check`: all fast checks (format check, lint, typecheck, test); run before pushing. Only one runs at a time across the worktrees, and the next waits up to 5 minutes for its turn, so give the command a timeout of 10 minutes
 - `pnpm format:check` / `pnpm format`: check or write Prettier formatting
 - `pnpm lint`: ESLint, Stylelint and the dependency checks over the whole repo; while iterating, lint only the changed files with `npx eslint <files>`
 - `pnpm typecheck`: TypeScript in every workspace
