@@ -46,7 +46,7 @@ How code should be written in this repo. See `CODING_STANDARDS.md`.
 
 ### Idea parts and actions
 
-Adding a part of an Idea, like Questions or Assumptions, or an action on one, like Shelve: walk the checklist in `docs/agents/idea-parts.md`.
+Adding a part of an Idea, like Questions or Assumptions, an action on one, like Shelve, or a feature of its own that concerns Ideas, like Proposals: walk the checklist in `docs/agents/idea-parts.md`.
 
 ## Git workflow
 
