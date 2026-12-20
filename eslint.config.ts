@@ -47,6 +47,8 @@ const RENDERING_BELONGS_IN_E2E =
 
 const STATE_HOW_TEXT_MATCHES =
   'Match the text exactly with `exact: true`; pass `exact: false` only for huge text.'
+const MATCH_WITHOUT_REGEX =
+  'A regular expression matches part of the text. Pass the text as a string with `exact: true`.'
 const TEXT_LOCATOR = '/^getBy(Text|Label|Placeholder|AltText|Title)$/'
 
 const processEnvImports: RestrictedPath[] = ['node:process', 'process'].map(
@@ -572,6 +574,17 @@ export default defineConfig(
         {
           selector: `CallExpression[callee.property.name=${TEXT_LOCATOR}] > ObjectExpression:not(:has(> Property[key.name='exact']))`,
           message: STATE_HOW_TEXT_MATCHES
+        },
+        {
+          // Reports `getByRole('button', {name: /^Move/})`.
+          selector:
+            "CallExpression[callee.property.name='getByRole'] > ObjectExpression > Property[key.name='name'] > Literal[regex]",
+          message: MATCH_WITHOUT_REGEX
+        },
+        {
+          // Reports `getByText(/^Note:/)`.
+          selector: `CallExpression[callee.property.name=${TEXT_LOCATOR}] > Literal.arguments[regex]`,
+          message: MATCH_WITHOUT_REGEX
         }
       ]
     }

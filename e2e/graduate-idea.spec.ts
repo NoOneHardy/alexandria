@@ -43,6 +43,7 @@ test('a person graduates a Ready Idea with a link and copies its Hand-off Brief'
   await expect(
     page.getByRole('button', {name: 'Shelve', exact: true})
   ).toBeHidden()
+  // eslint-disable-next-line no-restricted-syntax -- no stage may be offered, whatever its name
   await expect(page.getByRole('button', {name: /^Move/})).toHaveCount(0)
   await expect(
     page.getByRole('button', {name: 'Change Idea Type', exact: true})
