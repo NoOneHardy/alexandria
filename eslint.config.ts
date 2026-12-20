@@ -5,6 +5,7 @@ import {defineConfig, globalIgnores} from 'eslint/config'
 import tseslint from 'typescript-eslint'
 import angular from 'angular-eslint'
 import checkFile from 'eslint-plugin-check-file'
+import {createNodeResolver, importX} from 'eslint-plugin-import-x'
 import vitest from '@vitest/eslint-plugin'
 import {contributionKindSchema} from './common/src/contribution-kind-schema.ts'
 import {ideaStageSchema} from './common/src/idea-stage-schema.ts'
@@ -13,6 +14,7 @@ import {braceWrappedBody} from './eslint/brace-wrapped-body.ts'
 import {listFeatureFolders} from './eslint/list-feature-folders.ts'
 import {oneExportPerFile} from './eslint/one-export-per-file.ts'
 import {roleFolders} from './eslint/role-folders.ts'
+import {topLevelTypeReExport} from './eslint/top-level-type-re-export.ts'
 
 // typescript-eslint's rule type doesn't match ESLint's; published plugins
 // bridge the two with the same cast.
@@ -20,7 +22,8 @@ const alexandria = {
   rules: {
     'brace-wrapped-body': braceWrappedBody,
     'one-export-per-file': oneExportPerFile,
-    'role-folders': roleFolders
+    'role-folders': roleFolders,
+    'top-level-type-re-export': topLevelTypeReExport
   } as unknown as ESLint.Plugin['rules']
 }
 
@@ -356,6 +359,23 @@ export default defineConfig(
   {
     files: ['**/*.js', '**/*.mjs', '**/*.cjs'],
     extends: [tseslint.configs.disableTypeChecked]
+  },
+  {
+    files: ['**/*.ts'],
+    plugins: {'import-x': importX},
+    settings: {
+      'import-x/extensions': ['.ts'],
+      'import-x/parsers': {'@typescript-eslint/parser': ['.ts']},
+      'import-x/resolver-next': [createNodeResolver({extensions: ['.ts']})]
+    },
+    rules: {
+      'import-x/no-cycle': 'error',
+      // `no-cycle` skips `import {type X}` and `export {type X} from`, which
+      // still load the module at runtime under `verbatimModuleSyntax`. These ask
+      // for `import type` and `export type`.
+      '@typescript-eslint/no-import-type-side-effects': 'error',
+      'alexandria/top-level-type-re-export': 'error'
+    }
   },
   {
     // The rule checks an object literal's keys against every member of its
