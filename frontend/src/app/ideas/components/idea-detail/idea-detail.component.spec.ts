@@ -4,45 +4,47 @@ import {
   provideHttpClientTesting
 } from '@angular/common/http/testing'
 import type {Signal} from '@angular/core'
-import {TestBed} from '@angular/core/testing'
+import {type ComponentFixture, TestBed} from '@angular/core/testing'
 import {type FieldTree, submit} from '@angular/forms/signals'
-import {provideRouter} from '@angular/router'
+import {MatDialog} from '@angular/material/dialog'
+import {provideRouter, Router} from '@angular/router'
 import type {ApproveProposal} from '@alexandria/common/approve-proposal-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import type {Proposal} from '@alexandria/common/proposal-schema'
-import {beforeEach, describe, expect, it} from 'vitest'
+import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushResponse} from '../../../shared/testing/flush-response'
 import {settle} from '../../../shared/testing/settle'
 import {buildIdea} from '../../testing/build-idea'
 import {buildProposal} from '../../testing/build-proposal'
 import {IdeaDetailComponent} from './idea-detail.component'
 
-const KETTLE = buildIdea({id: 'idea-1'})
+const KETTLE = buildIdea({id: 'kettle'})
+const TEAPOT = buildIdea({id: 'teapot'})
 const PROPOSAL = buildProposal({id: 'proposal-1', ideaId: KETTLE.id})
+const TEAPOT_PROPOSAL = buildProposal({id: 'proposal-2', ideaId: TEAPOT.id})
 
 interface IdeaDetail {
   idea: Signal<Idea | null>
   proposals: Signal<Proposal[]>
-  changedElsewhere: Signal<boolean>
   loadFailed: Signal<boolean>
+  saveFailed: Signal<boolean>
   refreshFailed: Signal<boolean>
+  deleteRefusal: Signal<'conflict' | 'failed' | null>
+  changedElsewhere: Signal<boolean>
   coreStatementForm: FieldTree<{coreStatement: string}>
+  firstStepForm: FieldTree<{firstStep: string}>
   approveProposal: (approval: ApproveProposal) => Promise<boolean>
+  delete: (idea: Idea) => Promise<void>
   addNote: (text: string) => Promise<boolean>
   reload: () => Promise<void>
 }
 
 describe('IdeaDetailComponent', () => {
+  let fixture: ComponentFixture<IdeaDetailComponent>
   let detail: IdeaDetail
   let http: HttpTestingController
 
-  function answerLoad(idea: Idea, proposals: Proposal[]): void {
-    flushResponse(http.expectOne(`/api/ideas/${idea.id}`), idea)
-    flushResponse(http.expectOne('/api/problems'), [])
-    flushResponse(http.expectOne(`/api/ideas/${idea.id}/proposals`), proposals)
-  }
-
-  beforeEach(async () => {
+  beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -50,16 +52,152 @@ describe('IdeaDetailComponent', () => {
         provideRouter([])
       ]
     })
-    const fixture = TestBed.createComponent(IdeaDetailComponent)
-    fixture.componentRef.setInput('ideaId', KETTLE.id)
+    fixture = TestBed.createComponent(IdeaDetailComponent)
     detail = fixture.componentInstance as unknown as IdeaDetail
     http = TestBed.inject(HttpTestingController)
-    TestBed.tick()
-    answerLoad(KETTLE, [PROPOSAL])
-    await settle()
+    goTo(KETTLE)
   })
 
+  function goTo({id}: Idea): void {
+    fixture.componentRef.setInput('ideaId', id)
+    TestBed.tick()
+  }
+
+  async function answerLoad(
+    idea: Idea,
+    proposals: Proposal[] = []
+  ): Promise<void> {
+    flushResponse(http.expectOne(`/api/ideas/${idea.id}`), idea)
+    flushResponse(http.expectOne(`/api/ideas/${idea.id}/proposals`), proposals)
+    for (const request of http.match('/api/problems')) {
+      flushResponse(request, [])
+    }
+    await settle()
+    TestBed.tick()
+  }
+
+  it('leaves the drafts and alerts of one Idea behind when going to another', async () => {
+    await answerLoad(KETTLE)
+    detail.firstStepForm.firstStep().value.set('Ask five tea drinkers')
+    const saving = detail.addNote('A kettle that sings')
+    flushResponse(
+      http.expectOne('/api/ideas/kettle/notes'),
+      {type: 'about:blank', title: 'Version conflict', status: 409},
+      409
+    )
+    await saving
+    expect(detail.changedElsewhere()).toBe(true)
+
+    goTo(TEAPOT)
+
+    expect(detail.idea()).toBeNull()
+    await answerLoad(TEAPOT)
+    expect(detail.idea()).toEqual(TEAPOT)
+    expect(detail.firstStepForm.firstStep().value()).toBe('')
+    expect(detail.changedElsewhere()).toBe(false)
+  })
+
+  it('leaves a failed load behind when going to another Idea', async () => {
+    flushResponse(http.expectOne('/api/ideas/kettle'), null, 404)
+    await settle()
+    expect(detail.loadFailed()).toBe(true)
+
+    goTo(TEAPOT)
+
+    expect(detail.loadFailed()).toBe(false)
+  })
+
+  it.each([
+    {answer: 'deleted', status: 204, body: null},
+    {
+      answer: 'refused as stale',
+      status: 409,
+      body: {type: 'about:blank', title: 'Version conflict', status: 409}
+    },
+    {answer: 'failed', status: 500, body: null}
+  ])(
+    'stays on the next Idea when the one left meanwhile is $answer',
+    async ({status, body}) => {
+      const navigating = vi.spyOn(TestBed.inject(Router), 'navigateByUrl')
+      await answerLoad(KETTLE)
+      const deleting = detail.delete(KETTLE)
+      TestBed.inject(MatDialog).openDialogs[0]?.close(true)
+      const request = await vi.waitFor(() =>
+        http.expectOne('/api/ideas/kettle?version=1')
+      )
+      goTo(TEAPOT)
+      await answerLoad(TEAPOT)
+
+      flushResponse(request, body, status)
+      await deleting
+
+      expect(detail.deleteRefusal()).toBeNull()
+      expect(navigating).not.toHaveBeenCalled()
+    }
+  )
+
+  it('keeps the newest Idea when an older load answers last', async () => {
+    const kettleLoad = http.expectOne('/api/ideas/kettle')
+    const kettleProposals = http.expectOne('/api/ideas/kettle/proposals')
+    goTo(TEAPOT)
+    await answerLoad(TEAPOT)
+
+    flushResponse(kettleLoad, KETTLE)
+    flushResponse(kettleProposals, [PROPOSAL])
+    await settle()
+
+    expect(detail.idea()).toEqual(TEAPOT)
+  })
+
+  it.each([
+    {answer: 'saved', status: 201},
+    {answer: 'failed', status: 500}
+  ])(
+    'ignores a save of an Idea left meanwhile that $answer',
+    async ({status}) => {
+      await answerLoad(KETTLE)
+      const saving = detail.addNote('A kettle that sings')
+      const request = http.expectOne('/api/ideas/kettle/notes')
+      goTo(TEAPOT)
+      await answerLoad(TEAPOT)
+
+      flushResponse(request, {...KETTLE, version: 2}, status)
+
+      expect(await saving).toBe(false)
+      expect(detail.idea()).toEqual(TEAPOT)
+      expect(detail.saveFailed()).toBe(false)
+    }
+  )
+
+  it.each([
+    {answer: 'approved', status: 200, body: PROPOSAL},
+    {
+      answer: 'refused as stale',
+      status: 409,
+      body: {type: 'about:blank', title: 'Proposal stale', status: 409}
+    },
+    {answer: 'failed', status: 500, body: null}
+  ])(
+    'leaves the next Idea alone when a Proposal of the one left meanwhile is $answer',
+    async ({status, body}) => {
+      await answerLoad(KETTLE, [PROPOSAL])
+      const approving = detail.approveProposal({proposalId: PROPOSAL.id})
+      const request = http.expectOne(`/api/proposals/${PROPOSAL.id}/approve`)
+      goTo(TEAPOT)
+      await answerLoad(TEAPOT, [TEAPOT_PROPOSAL])
+
+      flushResponse(request, body, status)
+
+      expect(await approving).toBe(false)
+      expect(detail.idea()).toEqual(TEAPOT)
+      expect(detail.proposals()).toEqual([TEAPOT_PROPOSAL])
+      expect(detail.changedElsewhere()).toBe(false)
+      expect(detail.saveFailed()).toBe(false)
+    }
+  )
+
   it('reads the rewritten Idea and the Proposals left open after an approval', async () => {
+    await answerLoad(KETTLE, [PROPOSAL])
     const rewritten = {
       ...KETTLE,
       coreStatement: PROPOSAL.coreStatement,
@@ -72,7 +210,7 @@ describe('IdeaDetailComponent', () => {
       PROPOSAL
     )
     await settle()
-    answerLoad(rewritten, [])
+    await answerLoad(rewritten, [])
 
     expect(await approving).toBe(true)
     expect(detail.idea()).toEqual(rewritten)
@@ -80,6 +218,7 @@ describe('IdeaDetailComponent', () => {
   })
 
   it('keeps showing the Idea, without the decided Proposal, when it cannot be read again after an approval', async () => {
+    await answerLoad(KETTLE, [PROPOSAL])
     const approving = detail.approveProposal({proposalId: PROPOSAL.id})
     flushResponse(
       http.expectOne(`/api/proposals/${PROPOSAL.id}/approve`),
@@ -96,6 +235,7 @@ describe('IdeaDetailComponent', () => {
   })
 
   it('keeps the Proposal and says the Idea changed when it can no longer be decided', async () => {
+    await answerLoad(KETTLE, [PROPOSAL])
     const approving = detail.approveProposal({proposalId: PROPOSAL.id})
     flushResponse(
       http.expectOne(`/api/proposals/${PROPOSAL.id}/approve`),
@@ -109,6 +249,7 @@ describe('IdeaDetailComponent', () => {
   })
 
   it('reads the Proposals again after a direct rewrite, which turns them stale', async () => {
+    await answerLoad(KETTLE, [PROPOSAL])
     const rewritten = {...KETTLE, coreStatement: 'A kettle', version: 2}
     detail.coreStatementForm.coreStatement().value.set('A kettle')
 
@@ -118,32 +259,34 @@ describe('IdeaDetailComponent', () => {
       rewritten
     )
     await settle()
-    answerLoad(rewritten, [])
+    await answerLoad(rewritten, [])
     await submitting
 
     expect(detail.proposals()).toEqual([])
   })
 
   it('keeps a change saved while an older read of the Idea was on its way', async () => {
+    await answerLoad(KETTLE, [PROPOSAL])
     const noted = {...KETTLE, version: 2}
     const reloading = detail.reload()
     const adding = detail.addNote('A friend’s kettle sings')
     flushResponse(http.expectOne(`/api/ideas/${KETTLE.id}/notes`), noted)
     await adding
 
-    answerLoad(KETTLE, [PROPOSAL])
+    await answerLoad(KETTLE, [PROPOSAL])
     await reloading
 
     expect(detail.idea()).toEqual(noted)
   })
 
   it('keeps the newest Proposals when an older reload answers last', async () => {
+    await answerLoad(KETTLE, [PROPOSAL])
     const olderReload = detail.reload()
     const olderIdea = http.expectOne(`/api/ideas/${KETTLE.id}`)
     const olderProblems = http.expectOne('/api/problems')
     const olderProposals = http.expectOne(`/api/ideas/${KETTLE.id}/proposals`)
     const newerReload = detail.reload()
-    answerLoad(KETTLE, [])
+    await answerLoad(KETTLE, [])
     await newerReload
 
     flushResponse(olderIdea, KETTLE)

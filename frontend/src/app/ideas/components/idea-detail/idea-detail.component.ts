@@ -8,6 +8,7 @@ import {
   Injector,
   input,
   signal,
+  untracked,
   viewChild
 } from '@angular/core'
 import {form, FormField, FormRoot} from '@angular/forms/signals'
@@ -143,6 +144,8 @@ export class IdeaDetailComponent {
   private readonly questionsPanel = viewChild(IdeaQuestionsComponent)
   private readonly firstStepField =
     viewChild<ElementRef<HTMLTextAreaElement>>('firstStepField')
+  private readonly ideaHeading =
+    viewChild<ElementRef<HTMLHeadingElement>>('ideaHeading')
   private readonly currentStage =
     viewChild<ElementRef<HTMLParagraphElement>>('currentStage')
   protected readonly unlinkedProblems = computed(() => {
@@ -295,7 +298,13 @@ export class IdeaDetailComponent {
 
   constructor() {
     effect(() => {
-      void this.reload(this.ideaId())
+      const ideaId = this.ideaId()
+      untracked(() => {
+        this.clearPreviousIdea()
+      })
+      void (this.latestLoadNumber === 0
+        ? this.reload(ideaId)
+        : this.loadNextIdea(ideaId))
     })
     effect(() => {
       this.titleForm().reset({title: this.savedTitle()})
@@ -313,6 +322,26 @@ export class IdeaDetailComponent {
     })
     effect(() => {
       this.firstStepForm().reset({firstStep: this.savedFirstStep()})
+    })
+  }
+
+  // A link to another Idea keeps this component, so nothing of the previous
+  // Idea may stay: a draft would otherwise be saved to the wrong one.
+  private clearPreviousIdea(): void {
+    this.idea.set(null)
+    this.proposals.set([])
+    this.loadFailed.set(false)
+    this.linkForm().reset({problemId: null})
+    this.graduateForm().reset({link: ''})
+    this.firstStepForm().reset({firstStep: ''})
+  }
+
+  // The link that was followed left with the previous Idea, so focus moves to
+  // the new one, which a screen reader then reads out.
+  private async loadNextIdea(ideaId: string): Promise<void> {
+    await this.reload(ideaId)
+    afterNextRender(() => this.ideaHeading()?.nativeElement.focus(), {
+      injector: this.injector
     })
   }
 
@@ -392,13 +421,15 @@ export class IdeaDetailComponent {
     if (confirmed !== true) return
     this.deleteRefusal.set(null)
     try {
-      if ((await this.ideas.delete(idea)).status === 'conflict') {
+      const {status} = await this.ideas.delete(idea)
+      if (idea.id !== this.ideaId()) return
+      if (status === 'conflict') {
         this.deleteRefusal.set('conflict')
         return
       }
       await this.router.navigateByUrl('/ideas')
     } catch {
-      this.deleteRefusal.set('failed')
+      if (idea.id === this.ideaId()) this.deleteRefusal.set('failed')
     }
   }
 
@@ -517,16 +548,20 @@ export class IdeaDetailComponent {
     return 'saved'
   }
 
-  // Null when nothing was saved, which the page then says in an alert.
+  // Null when nothing was saved, which the page then says in an alert, or when
+  // the person has gone to another Idea, which the answer must not touch.
   private async attemptWrite<T>(
     write: () => Promise<WriteOutcome<T> | TitleTakenOutcome>
   ): Promise<{status: 'saved'; value: T} | TitleTakenOutcome | null> {
+    const ideaId = this.idea()?.id
     this.saveFailed.set(false)
     try {
       const outcome = await write()
+      if (ideaId !== this.ideaId()) return null
       if (outcome.status !== 'conflict') return outcome
       this.changedElsewhere.set(true)
     } catch {
+      if (ideaId !== this.ideaId()) return null
       this.saveFailed.set(true)
     }
     return null
