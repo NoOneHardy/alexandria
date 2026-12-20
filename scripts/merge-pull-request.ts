@@ -1,4 +1,5 @@
 import {execFileSync} from 'node:child_process'
+import {setTimeout as wait} from 'node:timers/promises'
 
 interface PullRequest {
   state: string
@@ -7,6 +8,9 @@ interface PullRequest {
   title: string
   headRefOid: string
 }
+
+const UNKNOWN_STATUS_RETRIES = 12
+const RETRY_DELAY_MS = 5_000
 
 const [number = ''] = process.argv.slice(2)
 if (!/^\d+$/.test(number)) {
@@ -29,8 +33,23 @@ const readPullRequest = (): PullRequest =>
     )
   ) as PullRequest
 
+// GitHub works out the merge status in the background and says UNKNOWN until then.
+const readSettledPullRequest = async (): Promise<PullRequest> => {
+  let pullRequest = readPullRequest()
+  for (
+    let retries = 0;
+    pullRequest.mergeStateStatus === 'UNKNOWN' &&
+    retries < UNKNOWN_STATUS_RETRIES;
+    retries++
+  ) {
+    await wait(RETRY_DELAY_MS)
+    pullRequest = readPullRequest()
+  }
+  return pullRequest
+}
+
 const {state, baseRefName, mergeStateStatus, title, headRefOid} =
-  readPullRequest()
+  await readSettledPullRequest()
 if (
   state !== 'OPEN' ||
   baseRefName !== 'develop' ||
