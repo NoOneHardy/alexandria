@@ -11,6 +11,9 @@ export async function logInAndCaptureReadyIdea(
   await page.getByRole('option', {name: 'Small', exact: true}).click()
   await page.getByRole('button', {name: 'Set Scale', exact: true}).click()
   await page.getByRole('button', {name: 'Move to Shaped', exact: true}).click()
+  await expect(
+    page.getByText('Current stage: Shaped', {exact: true})
+  ).toBeVisible()
   await page
     .getByRole('textbox', {name: 'First Step', exact: true})
     .fill(KETTLE_FIRST_STEP)
