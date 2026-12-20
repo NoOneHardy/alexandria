@@ -4,6 +4,7 @@ A **part** is something an Idea holds a list of, with its own id and Contributio
 
 ## Before you start
 
+- [ ] Every domain term the spec and your design use is in `GLOSSARY.md`, also one that only code or agents see, such as a contract field. Propose a missing term to the maintainer and add the agreed one before writing the contracts: from there it spreads to the database, the MCP tools and the UI.
 - [ ] How a person removes or undoes the part, and whether agents may. If the spec doesn't say, ask before building. A removal is a DELETE route that takes the version as `?version=` (`versionQuerySchema`), like `unlinkProblem` and `reopenQuestion`. Agents get no delete tools, so a removal gets a route and no MCP tool, like clearing the First Step, unless the spec asks for one, as it did for `remove_link`.
 
 ## `common/src`
@@ -47,7 +48,7 @@ A **part** is something an Idea holds a list of, with its own id and Contributio
 
 ## Docs
 
-- [ ] `GLOSSARY.md` for any new term, and the spec issue if a Contribution kind or limit was decided along the way.
+- [ ] The spec issue, if a Contribution kind or limit was decided along the way.
 
 ## A single field instead of a list
 
