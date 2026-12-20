@@ -20,6 +20,7 @@ interface PullRequest {
 }
 
 const POLL_INTERVAL_MS = 10_000
+const READ_ATTEMPTS = 5
 // Above the 30 minutes after which CI gives up on a job.
 const DEADLINE_MS = 40 * 60_000
 const FAILED_RESULTS = [
@@ -44,7 +45,7 @@ const stopWith = (message: string): never => {
 
 // `gh` prints a hint on stderr at every call, so stderr only shows up in the
 // error of a failed one.
-const readPullRequest = (): PullRequest =>
+const viewPullRequest = (): PullRequest =>
   JSON.parse(
     execFileSync(
       'gh',
@@ -58,6 +59,22 @@ const readPullRequest = (): PullRequest =>
       {encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe']}
     )
   ) as PullRequest
+
+// GitHub answers a request now and then with a 5xx that the next one doesn't
+// get, which must not end a wait that may last 40 minutes.
+const readPullRequest = async (): Promise<PullRequest> => {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return viewPullRequest()
+    } catch (error) {
+      // With encoding utf8, a failed call carries its stderr as a string.
+      const stderr = (error as {stderr?: string}).stderr ?? ''
+      if (attempt === READ_ATTEMPTS || !/HTTP 5\d\d/.test(stderr)) throw error
+      process.stderr.write(`GitHub failed, trying again: ${stderr.trim()}\n`)
+      await wait(POLL_INTERVAL_MS)
+    }
+  }
+}
 
 // A check that ran again on the same commit is listed once per run.
 const listFailedChecks = (checks: Check[]): string[] => {
@@ -81,7 +98,7 @@ const waitUntilClean = async (): Promise<PullRequest> => {
   let updatedHead = ''
   let reported = ''
   while (Date.now() < deadline) {
-    const pullRequest = readPullRequest()
+    const pullRequest = await readPullRequest()
     const {state, baseRefName, mergeStateStatus, headRefOid} = pullRequest
     if (state !== 'OPEN' || baseRefName !== 'develop') {
       stopWith(
@@ -136,7 +153,7 @@ execFileSync(
   {stdio: 'inherit'}
 )
 
-const mergedState = readPullRequest().state
+const mergedState = (await readPullRequest()).state
 if (mergedState !== 'MERGED') {
   stopWith(`GitHub reports #${number} as ${mergedState}.`)
 }
