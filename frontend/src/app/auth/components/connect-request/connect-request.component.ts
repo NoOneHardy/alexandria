@@ -1,11 +1,12 @@
 import {Component, computed, effect, inject, input} from '@angular/core'
 import {MatButton} from '@angular/material/button'
 import type {ConsentChoice} from '@alexandria/common/consent-choice-schema'
+import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
 import {ConnectRequestService} from '../../services/connect-request.service'
 
 @Component({
   selector: 'alx-connect-request',
-  imports: [MatButton],
+  imports: [MatButton, PageFocusDirective],
   templateUrl: './connect-request.component.html',
   styleUrl: './connect-request.component.scss'
 })

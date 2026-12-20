@@ -244,6 +244,14 @@ const signalFormsTemplateRestrictions: SyntaxRestriction[] = [
   }
 ]
 
+const pageFocusTemplateRestriction: SyntaxRestriction = {
+  // Reports `<h1>Ideas</h1>`.
+  selector:
+    "Element[name='h1']:not(:has(> TextAttribute[name='alxPageFocus']))",
+  message:
+    "Put alxPageFocus on the page's h1 and PageFocusDirective in the component's imports, so the focus moves to the h1 on a page change."
+}
+
 // Components and directives get their class suffix from angular-eslint.
 const classSuffixes = {service: 'Service', pipe: 'Pipe'}
 
@@ -581,6 +589,17 @@ export default defineConfig(
       '@angular-eslint/template/button-has-type': 'error',
       '@angular-eslint/template/prefer-ngsrc': 'error',
       '@angular-eslint/template/no-any': 'error',
+      'no-restricted-syntax': [
+        'error',
+        ...signalFormsTemplateRestrictions,
+        pageFocusTemplateRestriction
+      ]
+    }
+  },
+  {
+    // Its h1 names the app, not a page.
+    files: [`${FRONTEND_APP}/shared/components/shell/shell.component.html`],
+    rules: {
       'no-restricted-syntax': ['error', ...signalFormsTemplateRestrictions]
     }
   },
