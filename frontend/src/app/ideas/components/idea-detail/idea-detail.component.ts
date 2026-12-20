@@ -13,20 +13,13 @@ import {
 } from '@angular/core'
 import {form, FormField, FormRoot} from '@angular/forms/signals'
 import {Clipboard} from '@angular/cdk/clipboard'
-import {MatButton, MatIconButton} from '@angular/material/button'
-import {
-  MatError,
-  MatFormField,
-  MatHint,
-  MatLabel,
-  MatSuffix
-} from '@angular/material/form-field'
+import {MatButton} from '@angular/material/button'
+import {MatError, MatFormField, MatLabel} from '@angular/material/form-field'
 import {MatDialog, MatDialogConfig} from '@angular/material/dialog'
 import {MatInput} from '@angular/material/input'
 import {MatOption, MatSelect} from '@angular/material/select'
 import {Router, RouterLink} from '@angular/router'
 import type {AddLink} from '@alexandria/common/add-link-schema'
-import {FIRST_STEP_MAX_LENGTH} from '@alexandria/common/first-step-max-length'
 import type {ApproveProposal} from '@alexandria/common/approve-proposal-schema'
 import type {Assumption} from '@alexandria/common/assumption-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
@@ -66,12 +59,12 @@ import {requireProblem} from '../../validation/require-problem'
 import {requireScale} from '../../validation/require-scale'
 import {ideaTitleTakenError} from '../../validation/idea-title-taken-error'
 import {validateCoreStatement} from '../../validation/validate-core-statement'
-import {validateFirstStep} from '../../validation/validate-first-step'
 import {validateGraduationLink} from '../../validation/validate-graduation-link'
 import {validateTitle} from '../../validation/validate-title'
 import {CoreStatementFieldComponent} from '../core-statement-field/core-statement-field.component'
 import {IdeaAssumptionsComponent} from '../idea-assumptions/idea-assumptions.component'
 import {IdeaContributionsComponent} from '../idea-contributions/idea-contributions.component'
+import {IdeaFirstStepComponent} from '../idea-first-step/idea-first-step.component'
 import {IdeaLinksComponent} from '../idea-links/idea-links.component'
 import {IdeaProposalsComponent} from '../idea-proposals/idea-proposals.component'
 import {IdeaQuestionsComponent} from '../idea-questions/idea-questions.component'
@@ -99,6 +92,7 @@ type SaveResult = 'saved' | 'title-taken' | 'not-saved'
     HasRefutedAssumptionPipe,
     IdeaAssumptionsComponent,
     IdeaContributionsComponent,
+    IdeaFirstStepComponent,
     IdeaLinksComponent,
     IdeaProposalsComponent,
     IdeaQuestionsComponent,
@@ -106,13 +100,10 @@ type SaveResult = 'saved' | 'title-taken' | 'not-saved'
     MatButton,
     MatError,
     MatFormField,
-    MatHint,
-    MatIconButton,
     MatInput,
     MatLabel,
     MatOption,
     MatSelect,
-    MatSuffix,
     PageFocusDirective,
     RouterLink,
     StageLabelPipe,
@@ -136,7 +127,6 @@ export class IdeaDetailComponent {
   protected readonly graduated = graduated
   protected readonly scaleLabels = SCALE_LABELS
   protected readonly scales = scaleSchema.options
-  protected readonly firstStepLimit = FIRST_STEP_MAX_LENGTH
   protected readonly idea = signal<Idea | null>(null)
   protected readonly proposals = signal<Proposal[]>([])
   protected readonly loadFailed = signal(false)
@@ -150,8 +140,7 @@ export class IdeaDetailComponent {
   private readonly allProblems = signal<Problem[]>([])
   private readonly questionsPanel = viewChild(IdeaQuestionsComponent)
   private readonly linksPanel = viewChild(IdeaLinksComponent)
-  private readonly firstStepField =
-    viewChild<ElementRef<HTMLTextAreaElement>>('firstStepField')
+  private readonly firstStepPanel = viewChild(IdeaFirstStepComponent)
   private readonly currentStage =
     viewChild<ElementRef<HTMLParagraphElement>>('currentStage')
   protected readonly unlinkedProblems = computed(() => {
@@ -309,30 +298,11 @@ export class IdeaDetailComponent {
     }
   )
 
-  protected readonly firstStepForm = form(
-    signal({firstStep: ''}),
-    (step) => {
-      validateFirstStep(step.firstStep)
-    },
-    {
-      submission: {
-        action: async (step) => {
-          const firstStep = step.firstStep().value().trim()
-          await this.save((idea) => this.ideas.setFirstStep(idea, firstStep))
-        }
-      }
-    }
-  )
-
   private readonly savedTitle = computed(() => this.idea()?.title ?? '')
 
   private readonly savedCoreStatement = computed(
     () => this.idea()?.coreStatement ?? ''
   )
-
-  // Only a change to the saved First Step refills the field, so another
-  // change to the Idea leaves an unsaved draft alone.
-  private readonly savedFirstStep = computed(() => this.idea()?.firstStep ?? '')
 
   constructor() {
     effect(() => {
@@ -356,9 +326,6 @@ export class IdeaDetailComponent {
     effect(() => {
       this.scaleForm().reset({scale: this.idea()?.scale ?? null})
     })
-    effect(() => {
-      this.firstStepForm().reset({firstStep: this.savedFirstStep()})
-    })
   }
 
   // A link to another Idea keeps this component, so nothing of the previous
@@ -369,7 +336,6 @@ export class IdeaDetailComponent {
     this.loadFailed.set(false)
     this.linkProblemForm().reset({problemId: null})
     this.graduateForm().reset({link: ''})
-    this.firstStepForm().reset({firstStep: ''})
   }
 
   // Loads can answer out of order, so only the newest one is shown, and one
@@ -438,9 +404,12 @@ export class IdeaDetailComponent {
     }
   }
 
+  protected readonly saveFirstStep = (firstStep: string): Promise<boolean> =>
+    this.save((idea) => this.ideas.setFirstStep(idea, firstStep))
+
   protected async clearFirstStep(idea: Idea): Promise<void> {
     if (await this.save(() => this.ideas.clearFirstStep(idea))) {
-      this.firstStepField()?.nativeElement.focus()
+      this.firstStepPanel()?.focusField()
     }
   }
 

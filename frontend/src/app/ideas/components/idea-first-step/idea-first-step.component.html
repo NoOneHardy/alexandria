@@ -1,0 +1,47 @@
+<section aria-labelledby="first-step-heading" class="alx-surface">
+  <h2 id="first-step-heading">First Step</h2>
+  @if (readOnly()) {
+    <p>{{ firstStep() }}</p>
+  } @else {
+    @if (firstStep() === null) {
+      <p>No First Step is set yet.</p>
+    }
+    @let draft = firstStepForm.firstStep();
+    <form [formRoot]="firstStepForm">
+      <mat-form-field>
+        <mat-label>First Step</mat-label>
+        <textarea
+          #field
+          matInput
+          rows="2"
+          [formField]="firstStepForm.firstStep"
+        ></textarea>
+        @if (firstStep() !== null) {
+          <button
+            matIconButton
+            matSuffix
+            type="button"
+            aria-label="Clear First Step"
+            (click)="cleared.emit()"
+          >
+            <span aria-hidden="true">✕</span>
+          </button>
+        }
+        <mat-hint align="end">
+          {{ draft.value().trim().length }} / {{ firstStepLimit }}
+        </mat-hint>
+        @for (error of draft.errors(); track error.kind) {
+          <mat-error>{{ error.message }}</mat-error>
+        }
+      </mat-form-field>
+      <button
+        matButton="filled"
+        type="submit"
+        disabledInteractive
+        [disabled]="firstStepForm().submitting()"
+      >
+        Save First Step
+      </button>
+    </form>
+  }
+</section>

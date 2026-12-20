@@ -39,7 +39,6 @@ interface IdeaDetail {
   deleteRefusal: Signal<'conflict' | 'failed' | null>
   changedElsewhere: Signal<boolean>
   coreStatementForm: FieldTree<{coreStatement: string}>
-  firstStepForm: FieldTree<{firstStep: string}>
   approveProposal: (approval: ApproveProposal) => Promise<boolean>
   delete: (idea: Idea) => Promise<void>
   addLink: (link: {type: 'builds-on'; linkedIdeaId: string}) => Promise<boolean>
@@ -88,9 +87,8 @@ describe('IdeaDetailComponent', () => {
     TestBed.tick()
   }
 
-  it('leaves the drafts and alerts of one Idea behind when going to another', async () => {
+  it('leaves the alerts of one Idea behind when going to another', async () => {
     await answerLoad(KETTLE)
-    detail.firstStepForm.firstStep().value.set('Ask five tea drinkers')
     const saving = detail.addNote('A kettle that sings')
     flushResponse(
       http.expectOne('/api/ideas/kettle/notes'),
@@ -105,7 +103,6 @@ describe('IdeaDetailComponent', () => {
     expect(detail.idea()).toBeNull()
     await answerLoad(TEAPOT)
     expect(detail.idea()).toEqual(TEAPOT)
-    expect(detail.firstStepForm.firstStep().value()).toBe('')
     expect(detail.changedElsewhere()).toBe(false)
   })
 

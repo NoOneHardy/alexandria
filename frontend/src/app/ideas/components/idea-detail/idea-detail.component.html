@@ -273,53 +273,12 @@
     }
 
     @if (!isMergedOriginal() || idea.firstStep !== null) {
-      <section aria-labelledby="first-step-heading" class="alx-surface">
-        <h2 id="first-step-heading">First Step</h2>
-        @if (isMergedOriginal()) {
-          <p>{{ idea.firstStep }}</p>
-        } @else {
-          @if (idea.firstStep === null) {
-            <p>No First Step is set yet.</p>
-          }
-          @let firstStep = firstStepForm.firstStep();
-          <form [formRoot]="firstStepForm" class="stacked">
-            <mat-form-field>
-              <mat-label>First Step</mat-label>
-              <textarea
-                #firstStepField
-                matInput
-                rows="2"
-                [formField]="firstStepForm.firstStep"
-              ></textarea>
-              @if (idea.firstStep !== null) {
-                <button
-                  matIconButton
-                  matSuffix
-                  type="button"
-                  aria-label="Clear First Step"
-                  (click)="clearFirstStep(idea)"
-                >
-                  <span aria-hidden="true">✕</span>
-                </button>
-              }
-              <mat-hint align="end">
-                {{ firstStep.value().trim().length }} / {{ firstStepLimit }}
-              </mat-hint>
-              @for (error of firstStep.errors(); track error.kind) {
-                <mat-error>{{ error.message }}</mat-error>
-              }
-            </mat-form-field>
-            <button
-              matButton="filled"
-              type="submit"
-              disabledInteractive
-              [disabled]="firstStepForm().submitting()"
-            >
-              Save First Step
-            </button>
-          </form>
-        }
-      </section>
+      <alx-idea-first-step
+        [readOnly]="isMergedOriginal()"
+        [firstStep]="idea.firstStep"
+        [saveFirstStep]="saveFirstStep"
+        (cleared)="clearFirstStep(idea)"
+      />
     }
 
     @if (!isMergedOriginal() || idea.problems.length > 0) {
