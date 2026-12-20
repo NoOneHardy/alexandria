@@ -80,6 +80,7 @@ test('a person adds an Assumption, refutes it with a note, sees the warning, rew
   await expect(
     assumptions.getByText('State: Confirmed', {exact: true})
   ).toBeVisible()
+  // eslint-disable-next-line no-restricted-syntax -- no note may be shown, whatever its text
   await expect(assumptions.getByText(/^Note:/)).toBeHidden()
   await expect(page.getByText(DETAIL_WARNING, {exact: true})).toBeHidden()
 })
