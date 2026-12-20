@@ -96,7 +96,7 @@
             <button
               matButton
               type="button"
-              [id]="buttonId(assumption.id, 'state')"
+              [id]="buildButtonId(assumption.id, 'state')"
               [attr.aria-label]="'Mark ' + assumption.text"
               (click)="openEditor(assumption, 'state')"
             >
@@ -105,7 +105,7 @@
             <button
               matButton
               type="button"
-              [id]="buttonId(assumption.id, 'text')"
+              [id]="buildButtonId(assumption.id, 'text')"
               [attr.aria-label]="'Edit ' + assumption.text"
               (click)="openEditor(assumption, 'text')"
             >

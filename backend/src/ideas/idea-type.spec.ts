@@ -52,7 +52,7 @@ function captureIdea(ideaType: IdeaType): Promise<Idea> {
   )
 }
 
-async function ideaFrom(
+async function parseIdeaFrom(
   response: Promise<LightMyRequestResponse>
 ): Promise<Idea> {
   return ideaSchema.parse((await response).json())
@@ -61,22 +61,24 @@ async function ideaFrom(
 async function captureShelvedIdeaWithEveryKeptField(): Promise<Idea> {
   const problem = await createProblemOverHttp(app, cookies, KETTLE_PROBLEM)
   let idea = await captureIdea('software')
-  idea = await ideaFrom(linkProblemOverHttp(app, cookies, idea, problem.id))
-  idea = await ideaFrom(moveStageOverHttp(app, cookies, idea, 'explored'))
-  idea = await ideaFrom(
+  idea = await parseIdeaFrom(
+    linkProblemOverHttp(app, cookies, idea, problem.id)
+  )
+  idea = await parseIdeaFrom(moveStageOverHttp(app, cookies, idea, 'explored'))
+  idea = await parseIdeaFrom(
     addQuestionOverHttp(app, cookies, idea, {
       text: KETTLE_QUESTION,
       blocking: true
     })
   )
-  idea = await ideaFrom(
+  idea = await parseIdeaFrom(
     addAssumptionOverHttp(app, cookies, idea, KETTLE_ASSUMPTION)
   )
-  idea = await ideaFrom(setScaleOverHttp(app, cookies, idea, 'small'))
-  idea = await ideaFrom(
+  idea = await parseIdeaFrom(setScaleOverHttp(app, cookies, idea, 'small'))
+  idea = await parseIdeaFrom(
     setFirstStepOverHttp(app, cookies, idea, KETTLE_FIRST_STEP)
   )
-  return ideaFrom(shelveIdeaOverHttp(app, cookies, idea))
+  return parseIdeaFrom(shelveIdeaOverHttp(app, cookies, idea))
 }
 
 function setIdeaType(
@@ -139,7 +141,7 @@ describe('PUT /api/ideas/:ideaId/type', () => {
 
   it('restores the kept fields when the Idea is retyped back into the Lifecycle as a Spark', async () => {
     const shelvedKettle = await captureShelvedIdeaWithEveryKeptField()
-    const other = await ideaFrom(setIdeaType(shelvedKettle, 'other'))
+    const other = await parseIdeaFrom(setIdeaType(shelvedKettle, 'other'))
 
     const response = await setIdeaType(other, 'business')
 
@@ -159,9 +161,9 @@ describe('PUT /api/ideas/:ideaId/type', () => {
 
   it('leaves no Shelved memory for a revive to return to', async () => {
     const shelvedKettle = await captureShelvedIdeaWithEveryKeptField()
-    const other = await ideaFrom(setIdeaType(shelvedKettle, 'other'))
+    const other = await parseIdeaFrom(setIdeaType(shelvedKettle, 'other'))
     const refusal = await reviveIdeaOverHttp(app, cookies, other)
-    const spark = await ideaFrom(setIdeaType(other, 'software'))
+    const spark = await parseIdeaFrom(setIdeaType(other, 'software'))
 
     const response = await reviveIdeaOverHttp(app, cookies, spark)
 
@@ -175,10 +177,10 @@ describe('PUT /api/ideas/:ideaId/type', () => {
   it('keeps the stage when a Lifecycle Idea gets another Lifecycle type', async () => {
     const problem = await createProblemOverHttp(app, cookies, KETTLE_PROBLEM)
     const spark = await captureIdea('software')
-    const linked = await ideaFrom(
+    const linked = await parseIdeaFrom(
       linkProblemOverHttp(app, cookies, spark, problem.id)
     )
-    const explored = await ideaFrom(
+    const explored = await parseIdeaFrom(
       moveStageOverHttp(app, cookies, linked, 'explored')
     )
 
@@ -209,7 +211,7 @@ describe('PUT /api/ideas/:ideaId/type', () => {
 
   it('refuses a type from a version that is no longer current and changes nothing', async () => {
     const kettle = await captureIdea('software')
-    const other = await ideaFrom(setIdeaType(kettle, 'other'))
+    const other = await parseIdeaFrom(setIdeaType(kettle, 'other'))
 
     const response = await setIdeaType(kettle, 'business')
 

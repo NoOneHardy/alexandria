@@ -4,7 +4,7 @@ import {ThemeService} from './theme.service'
 
 const THEME_STORAGE_KEY = 'alexandria-theme'
 
-function prefersDark(dark: boolean): void {
+function stubPrefersDark(dark: boolean): void {
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: query === '(prefers-color-scheme: dark)' && dark,
     media: query
@@ -22,20 +22,20 @@ describe('ThemeService', () => {
   })
 
   it('starts from the system preference when nothing is saved', () => {
-    prefersDark(true)
+    stubPrefersDark(true)
 
     expect(TestBed.inject(ThemeService).mode()).toBe('dark')
     expect(document.documentElement.style.colorScheme).toBe('dark')
   })
 
   it('starts light when the system prefers light', () => {
-    prefersDark(false)
+    stubPrefersDark(false)
 
     expect(TestBed.inject(ThemeService).mode()).toBe('light')
   })
 
   it('starts from the saved choice over the system preference', () => {
-    prefersDark(true)
+    stubPrefersDark(true)
     localStorage.setItem(THEME_STORAGE_KEY, 'light')
 
     expect(TestBed.inject(ThemeService).mode()).toBe('light')
@@ -43,7 +43,7 @@ describe('ThemeService', () => {
   })
 
   it('switches mode on toggle, applies it and saves it', () => {
-    prefersDark(false)
+    stubPrefersDark(false)
     const theme = TestBed.inject(ThemeService)
 
     theme.toggle()

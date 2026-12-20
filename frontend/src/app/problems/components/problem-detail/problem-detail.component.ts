@@ -13,7 +13,7 @@ import type {ConfirmDialogData} from '../../../shared/models/confirm-dialog-data
 import type {TitleTakenOutcome} from '../../../shared/models/title-taken-outcome'
 import type {WriteOutcome} from '../../../shared/models/write-outcome'
 import {ProblemsService} from '../../../shared/services/problems.service'
-import {problemTitleTakenError} from '../../validation/problem-title-taken-error'
+import {buildProblemTitleTakenError} from '../../validation/build-problem-title-taken-error'
 import {validateProblemTitle} from '../../validation/validate-problem-title'
 import {ProblemStatementFormComponent} from '../problem-statement-form/problem-statement-form.component'
 
@@ -58,7 +58,7 @@ export class ProblemDetailComponent {
             this.problemsService.rename(problem, title)
           )
           return result === 'title-taken'
-            ? problemTitleTakenError(rename.title)
+            ? buildProblemTitleTakenError(rename.title)
             : undefined
         }
       }

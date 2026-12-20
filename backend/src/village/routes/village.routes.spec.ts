@@ -1008,7 +1008,7 @@ function countPlots({buildings}: VillagePlan): number {
   ).size
 }
 
-function samePosition(a: VillagePosition, b: VillagePosition): boolean {
+function isSamePosition(a: VillagePosition, b: VillagePosition): boolean {
   return a.x === b.x && a.z === b.z
 }
 
@@ -1026,8 +1026,8 @@ function findPathEnds(
         [to, from]
       ] as const) {
         if (
-          samePosition(here, current) &&
-          !reached.some((end) => samePosition(end, there))
+          isSamePosition(here, current) &&
+          !reached.some((end) => isSamePosition(end, there))
         ) {
           reached.push(there)
         }

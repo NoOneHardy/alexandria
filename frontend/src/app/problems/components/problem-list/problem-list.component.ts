@@ -8,7 +8,7 @@ import type {Problem} from '@alexandria/common/problem-schema'
 import {TitleFieldComponent} from '../../../shared/components/title-field/title-field.component'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
 import {ProblemsService} from '../../../shared/services/problems.service'
-import {problemTitleTakenError} from '../../validation/problem-title-taken-error'
+import {buildProblemTitleTakenError} from '../../validation/build-problem-title-taken-error'
 import {validateProblemStatement} from '../../validation/validate-problem-statement'
 import {validateProblemTitle} from '../../validation/validate-problem-title'
 import {ProblemStatementFieldComponent} from '../problem-statement-field/problem-statement-field.component'
@@ -58,7 +58,7 @@ export class ProblemListComponent {
               statement: statement.trim()
             })
             if (outcome.status === 'title-taken') {
-              return problemTitleTakenError(draft.title)
+              return buildProblemTitleTakenError(draft.title)
             }
             draft().reset(EMPTY_DRAFT)
           } catch {

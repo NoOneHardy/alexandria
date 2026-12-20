@@ -50,7 +50,7 @@ import type {TitleTakenOutcome} from '../../../shared/models/title-taken-outcome
 import {IdeasService} from '../../services/ideas.service'
 import {ProposalsService} from '../../../shared/services/proposals.service'
 import {requireScale} from '../../validation/require-scale'
-import {ideaTitleTakenError} from '../../validation/idea-title-taken-error'
+import {buildIdeaTitleTakenError} from '../../validation/build-idea-title-taken-error'
 import {validateCoreStatement} from '../../../shared/validation/validate-core-statement'
 import {validateTitle} from '../../validation/validate-title'
 import {CoreStatementFieldComponent} from '../core-statement-field/core-statement-field.component'
@@ -168,7 +168,7 @@ export class IdeaDetailComponent {
             this.ideas.rename(idea, title)
           )
           return result === 'title-taken'
-            ? ideaTitleTakenError(rename.title)
+            ? buildIdeaTitleTakenError(rename.title)
             : undefined
         }
       }

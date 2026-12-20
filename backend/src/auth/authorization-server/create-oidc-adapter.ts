@@ -13,7 +13,7 @@ const tokenModels = new Set([
 
 export function createOidcAdapter(db: Database, model: string): Adapter {
   const isTokenModel = tokenModels.has(model)
-  const toStoredId = (id: string) => (isTokenModel ? hashToken(id) : id)
+  const buildStoredId = (id: string) => (isTokenModel ? hashToken(id) : id)
 
   function findWhere(condition: SQL): AdapterPayload | undefined {
     const row = db
@@ -39,7 +39,7 @@ export function createOidcAdapter(db: Database, model: string): Adapter {
       .select({grantId: oidcModels.grantId})
       .from(oidcModels)
       .where(
-        and(eq(oidcModels.model, model), eq(oidcModels.id, toStoredId(id)))
+        and(eq(oidcModels.model, model), eq(oidcModels.id, buildStoredId(id)))
       )
       .get()?.grantId
     if (grantId == null) return
@@ -67,7 +67,7 @@ export function createOidcAdapter(db: Database, model: string): Adapter {
             : new Date(Date.now() + expiresIn * 1000)
       }
       db.insert(oidcModels)
-        .values({model, id: toStoredId(id), ...row})
+        .values({model, id: buildStoredId(id), ...row})
         .onConflictDoUpdate({
           target: [oidcModels.model, oidcModels.id],
           set: row
@@ -77,7 +77,7 @@ export function createOidcAdapter(db: Database, model: string): Adapter {
     },
 
     find(id) {
-      const payload = findWhere(eq(oidcModels.id, toStoredId(id)))
+      const payload = findWhere(eq(oidcModels.id, buildStoredId(id)))
       return Promise.resolve(
         isTokenModel && payload !== undefined ? {...payload, jti: id} : payload
       )
@@ -98,7 +98,7 @@ export function createOidcAdapter(db: Database, model: string): Adapter {
         .where(
           and(
             eq(oidcModels.model, model),
-            eq(oidcModels.id, toStoredId(id)),
+            eq(oidcModels.id, buildStoredId(id)),
             isNull(oidcModels.consumedAt)
           )
         )
@@ -113,7 +113,7 @@ export function createOidcAdapter(db: Database, model: string): Adapter {
     destroy(id) {
       db.delete(oidcModels)
         .where(
-          and(eq(oidcModels.model, model), eq(oidcModels.id, toStoredId(id)))
+          and(eq(oidcModels.model, model), eq(oidcModels.id, buildStoredId(id)))
         )
         .run()
       return Promise.resolve()

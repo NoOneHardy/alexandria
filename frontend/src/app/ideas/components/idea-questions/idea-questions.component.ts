@@ -114,7 +114,7 @@ export class IdeaQuestionsComponent {
     this.focusAfterRender(editing.questionId, editing.part)
   }
 
-  protected buttonId(questionId: string, part: QuestionPart): string {
+  protected buildButtonId(questionId: string, part: QuestionPart): string {
     return `question-${questionId}-${part}`
   }
 
@@ -144,7 +144,9 @@ export class IdeaQuestionsComponent {
   private focusAfterRender(questionId: string, part: QuestionPart): void {
     afterNextRender(
       () =>
-        this.document.getElementById(this.buttonId(questionId, part))?.focus(),
+        this.document
+          .getElementById(this.buildButtonId(questionId, part))
+          ?.focus(),
       {injector: this.injector}
     )
   }

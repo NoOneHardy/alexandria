@@ -62,7 +62,7 @@ export class IdeasService {
       this.load().catch(() => undefined)
       return {status: 'captured'}
     } catch (error) {
-      return this.titleTaken.toOutcome(error, readIdeaTitleHolder)
+      return this.titleTaken.parseTitleTakenOutcome(error, readIdeaTitleHolder)
     }
   }
 
@@ -102,7 +102,7 @@ export class IdeasService {
         (saved) => ideaSchema.parse(saved)
       )
     } catch (error) {
-      return this.titleTaken.toOutcome(error, readIdeaTitleHolder)
+      return this.titleTaken.parseTitleTakenOutcome(error, readIdeaTitleHolder)
     }
   }
 
@@ -131,7 +131,7 @@ export class IdeasService {
         (saved) => ideaSchema.parse(saved)
       )
     } catch (error) {
-      return this.titleTaken.toOutcome(error, readIdeaTitleHolder)
+      return this.titleTaken.parseTitleTakenOutcome(error, readIdeaTitleHolder)
     }
   }
 

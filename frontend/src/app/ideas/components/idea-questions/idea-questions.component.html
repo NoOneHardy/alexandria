@@ -94,7 +94,7 @@
             <button
               matButton
               type="button"
-              [id]="buttonId(question.id, 'answer')"
+              [id]="buildButtonId(question.id, 'answer')"
               [attr.aria-label]="
                 (question.answer === null
                   ? 'Answer '
@@ -117,7 +117,7 @@
             <button
               matButton
               type="button"
-              [id]="buttonId(question.id, 'text')"
+              [id]="buildButtonId(question.id, 'text')"
               [attr.aria-label]="'Edit ' + question.text"
               (click)="openEditor(question, 'text')"
             >

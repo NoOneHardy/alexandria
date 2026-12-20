@@ -17,7 +17,7 @@ import type {CaptureIdeaDraft} from '../../models/capture-idea-draft'
 import type {EntryDraft} from '../../models/entry-draft'
 import {IdeasService} from '../../services/ideas.service'
 import {captureIdeaFormSchema} from '../../validation/capture-idea-form-schema'
-import {ideaTitleTakenError} from '../../validation/idea-title-taken-error'
+import {buildIdeaTitleTakenError} from '../../validation/build-idea-title-taken-error'
 import {CoreStatementFieldComponent} from '../core-statement-field/core-statement-field.component'
 import {EntryListComponent} from '../entry-list/entry-list.component'
 import {TitleFieldComponent} from '../../../shared/components/title-field/title-field.component'
@@ -99,7 +99,7 @@ export class CaptureIdeaComponent {
               assumptions: dropBlankEntries(assumptions)
             })
             if (outcome.status === 'title-taken') {
-              return ideaTitleTakenError(draft.title)
+              return buildIdeaTitleTakenError(draft.title)
             }
             draft().reset(createEmptyDraft())
           } catch {
