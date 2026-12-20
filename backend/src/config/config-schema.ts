@@ -16,6 +16,7 @@ const commonSettingsSchema = z.object({
     .transform((list) => list.split(',').map((id) => id.trim()))
     .pipe(z.array(z.string().regex(/^\d+$/, 'Expected a numeric GitHub ID'))),
   COOKIE_SECRET: z.string().min(32),
+  OIDC_REGISTRATIONS_PER_HOUR: z.coerce.number().int().min(1).default(30),
   OIDC_SIGNING_KEY: z.string().transform((encoded, context) => {
     const jwk = parseRsaPrivateJwk(encoded)
     if (jwk === undefined) {

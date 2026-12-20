@@ -81,7 +81,11 @@ export function buildApp(
   void app.register(fastifyCookie)
   registerProblemDetails(app)
   registerWebSessionAuthentication(app, auth, cookieOptions)
-  registerOidcProvider(app, authorizationServer)
+  registerOidcProvider(
+    app,
+    authorizationServer,
+    config.OIDC_REGISTRATIONS_PER_HOUR
+  )
   void app.register(healthRoutes)
   void app.register(authRoutes, {auth, cookieOptions})
   void app.register(meRoutes, {accounts})
