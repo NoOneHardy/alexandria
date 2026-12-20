@@ -16,8 +16,22 @@
       <h1 alxPageFocus>{{ idea.title }}</h1>
       <p class="core-statement">{{ idea.coreStatement }}</p>
     </div>
+    @if (isMergedOriginal()) {
+      <div class="alx-surface merged">
+        <p>
+          @if (mergedInto(); as newIdea) {
+            This Idea was merged into
+            <a [routerLink]="['/ideas', newIdea.id]">{{ newIdea.title }}</a>.
+          } @else {
+            This Idea was merged into “{{ idea.mergedIntoTitle }}”, which has
+            since been deleted.
+          }
+          It stays as a record and can only be deleted.
+        </p>
+      </div>
+    }
     <div role="status">
-      @if (idea | hasRefutedAssumption) {
+      @if (!isMergedOriginal() && (idea | hasRefutedAssumption)) {
         <p class="alx-warning">
           Warning: an Assumption is Refuted, so this Idea may need rethinking.
         </p>
@@ -47,75 +61,77 @@
       <p role="alert" class="alx-error">The change was not saved. Try again.</p>
     }
 
-    <section aria-labelledby="title-heading" class="alx-surface">
-      <h2 id="title-heading">Title</h2>
-      <form [formRoot]="titleForm" class="inline">
-        <alx-title-field [field]="titleForm.title" />
-        <button
-          matButton="filled"
-          type="submit"
-          disabledInteractive
-          [disabled]="titleForm().submitting()"
-        >
-          Rename
-        </button>
-      </form>
-    </section>
-
-    <section aria-labelledby="core-statement-heading" class="alx-surface">
-      <h2 id="core-statement-heading">Core Statement</h2>
-      <form [formRoot]="coreStatementForm" class="stacked">
-        <alx-core-statement-field [field]="coreStatementForm.coreStatement" />
-        <button
-          matButton="filled"
-          type="submit"
-          disabledInteractive
-          [disabled]="coreStatementForm().submitting()"
-        >
-          Rewrite
-        </button>
-      </form>
-    </section>
-
-    <alx-idea-proposals
-      [proposals]="proposals()"
-      [approveProposal]="approveProposal"
-      [rejectProposal]="rejectProposal"
-    />
-
-    <section aria-labelledby="idea-type-heading" class="alx-surface">
-      <h2 id="idea-type-heading">Idea Type</h2>
-      <p>Idea Type: {{ ideaTypeLabels[idea.ideaType] }}</p>
-      @if (idea.stage === graduated) {
-        <p>A Graduated Idea keeps its Idea Type.</p>
-      } @else {
-        <form [formRoot]="ideaTypeForm" class="inline">
-          <mat-form-field>
-            <mat-label>Idea Type</mat-label>
-            <mat-select [formField]="ideaTypeForm.ideaType">
-              @for (ideaType of ideaTypes; track ideaType) {
-                <mat-option [value]="ideaType">{{
-                  ideaTypeLabels[ideaType]
-                }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
+    @if (!isMergedOriginal()) {
+      <section aria-labelledby="title-heading" class="alx-surface">
+        <h2 id="title-heading">Title</h2>
+        <form [formRoot]="titleForm" class="inline">
+          <alx-title-field [field]="titleForm.title" />
           <button
             matButton="filled"
             type="submit"
             disabledInteractive
-            [disabled]="ideaTypeForm().submitting()"
+            [disabled]="titleForm().submitting()"
           >
-            Change Idea Type
+            Rename
           </button>
         </form>
-        <p>
-          Retyped to Other, an Idea leaves the Lifecycle and loses its stage;
-          its Scale, First Step, Problems, Questions and Assumptions stay.
-          Retyped from Other, it enters the Lifecycle as a Spark.
-        </p>
-      }
-    </section>
+      </section>
+
+      <section aria-labelledby="core-statement-heading" class="alx-surface">
+        <h2 id="core-statement-heading">Core Statement</h2>
+        <form [formRoot]="coreStatementForm" class="stacked">
+          <alx-core-statement-field [field]="coreStatementForm.coreStatement" />
+          <button
+            matButton="filled"
+            type="submit"
+            disabledInteractive
+            [disabled]="coreStatementForm().submitting()"
+          >
+            Rewrite
+          </button>
+        </form>
+      </section>
+
+      <alx-idea-proposals
+        [proposals]="proposals()"
+        [approveProposal]="approveProposal"
+        [rejectProposal]="rejectProposal"
+      />
+
+      <section aria-labelledby="idea-type-heading" class="alx-surface">
+        <h2 id="idea-type-heading">Idea Type</h2>
+        <p>Idea Type: {{ ideaTypeLabels[idea.ideaType] }}</p>
+        @if (idea.stage === graduated) {
+          <p>A Graduated Idea keeps its Idea Type.</p>
+        } @else {
+          <form [formRoot]="ideaTypeForm" class="inline">
+            <mat-form-field>
+              <mat-label>Idea Type</mat-label>
+              <mat-select [formField]="ideaTypeForm.ideaType">
+                @for (ideaType of ideaTypes; track ideaType) {
+                  <mat-option [value]="ideaType">{{
+                    ideaTypeLabels[ideaType]
+                  }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <button
+              matButton="filled"
+              type="submit"
+              disabledInteractive
+              [disabled]="ideaTypeForm().submitting()"
+            >
+              Change Idea Type
+            </button>
+          </form>
+          <p>
+            Retyped to Other, an Idea leaves the Lifecycle and loses its stage;
+            its Scale, First Step, Problems, Questions and Assumptions stay.
+            Retyped from Other, it enters the Lifecycle as a Spark.
+          </p>
+        }
+      </section>
+    }
 
     @if (idea.stage !== null) {
       <section aria-labelledby="stage-heading" class="alx-surface">
@@ -125,9 +141,11 @@
         </p>
         @if (idea.stage === shelved) {
           <p>Shelved from {{ idea.shelvedFrom | stageLabel }}.</p>
-          <button matButton="filled" type="button" (click)="revive(idea)">
-            Revive to {{ idea.shelvedFrom | stageLabel }}
-          </button>
+          @if (!isMergedOriginal()) {
+            <button matButton="filled" type="button" (click)="revive(idea)">
+              Revive to {{ idea.shelvedFrom | stageLabel }}
+            </button>
+          }
         } @else {
           <alx-lifecycle-progress [stage]="idea.stage" />
         }
@@ -177,7 +195,7 @@
             The work continues at
             <a [href]="idea.graduationLink">{{ idea.graduationLink }}</a>.
           </p>
-        } @else if (idea.stage !== shelved) {
+        } @else if (idea.stage !== shelved && !isMergedOriginal()) {
           <button matButton="outlined" type="button" (click)="shelve(idea)">
             Shelve
           </button>
@@ -215,122 +233,23 @@
       </section>
     }
 
-    <section aria-labelledby="scale-heading" class="alx-surface">
-      <h2 id="scale-heading">Scale</h2>
-      <p>
-        @if (idea.scale === null) {
-          No Scale is set yet.
-        } @else {
-          Scale: {{ scaleLabels[idea.scale] }}
-        }
-      </p>
-      <form [formRoot]="scaleForm" class="inline">
-        <mat-form-field>
-          <mat-label>Scale</mat-label>
-          <mat-select [formField]="scaleForm.scale">
-            @for (scale of scales; track scale) {
-              <mat-option [value]="scale">{{ scaleLabels[scale] }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <button
-          matButton="filled"
-          type="submit"
-          disabledInteractive
-          [disabled]="scaleForm().submitting()"
-        >
-          Set Scale
-        </button>
-        @let scale = scaleForm.scale();
-        @if (scale.touched()) {
-          @for (error of scale.errors(); track error.kind) {
-            <p role="alert" class="alx-error">{{ error.message }}</p>
-          }
-        }
-      </form>
-    </section>
-
-    <section aria-labelledby="first-step-heading" class="alx-surface">
-      <h2 id="first-step-heading">First Step</h2>
-      @if (idea.firstStep === null) {
-        <p>No First Step is set yet.</p>
-      }
-      @let firstStep = firstStepForm.firstStep();
-      <form [formRoot]="firstStepForm" class="stacked">
-        <mat-form-field>
-          <mat-label>First Step</mat-label>
-          <textarea
-            #firstStepField
-            matInput
-            rows="2"
-            [formField]="firstStepForm.firstStep"
-          ></textarea>
-          @if (idea.firstStep !== null) {
-            <button
-              matIconButton
-              matSuffix
-              type="button"
-              aria-label="Clear First Step"
-              (click)="clearFirstStep(idea)"
-            >
-              <span aria-hidden="true">✕</span>
-            </button>
-          }
-          <mat-hint align="end">
-            {{ firstStep.value().trim().length }} / {{ firstStepLimit }}
-          </mat-hint>
-          @for (error of firstStep.errors(); track error.kind) {
-            <mat-error>{{ error.message }}</mat-error>
-          }
-        </mat-form-field>
-        <button
-          matButton="filled"
-          type="submit"
-          disabledInteractive
-          [disabled]="firstStepForm().submitting()"
-        >
-          Save First Step
-        </button>
-      </form>
-    </section>
-
-    <section aria-labelledby="problems-heading" class="alx-surface">
-      <h2 id="problems-heading">Problems</h2>
-      @if (idea.problems.length === 0) {
-        <p>No Problem is linked yet.</p>
-      } @else {
-        <ul aria-labelledby="problems-heading">
-          @for (problem of idea.problems; track problem.id) {
-            <li class="alx-row">
-              <a [routerLink]="['/problems', problem.id]">{{
-                problem.title
-              }}</a>
-              <button
-                matButton
-                type="button"
-                [attr.aria-label]="'Unlink ' + problem.title"
-                (click)="unlinkProblem(idea, problem.id)"
-              >
-                Unlink
-              </button>
-            </li>
-          }
-        </ul>
-      }
-
-      @if (unlinkedProblems().length === 0) {
+    @if (!isMergedOriginal()) {
+      <section aria-labelledby="scale-heading" class="alx-surface">
+        <h2 id="scale-heading">Scale</h2>
         <p>
-          Every Problem is linked already.
-          <a routerLink="/problems">Add a Problem</a>
+          @if (idea.scale === null) {
+            No Scale is set yet.
+          } @else {
+            Scale: {{ scaleLabels[idea.scale] }}
+          }
         </p>
-      } @else {
-        <form [formRoot]="linkProblemForm" class="inline">
+        <form [formRoot]="scaleForm" class="inline">
           <mat-form-field>
-            <mat-label>Problem to link</mat-label>
-            <mat-select [formField]="linkProblemForm.problemId">
-              @for (problem of unlinkedProblems(); track problem.id) {
-                <mat-option [value]="problem.id">{{
-                  problem.title
+            <mat-label>Scale</mat-label>
+            <mat-select [formField]="scaleForm.scale">
+              @for (scale of scales; track scale) {
+                <mat-option [value]="scale">{{
+                  scaleLabels[scale]
                 }}</mat-option>
               }
             </mat-select>
@@ -339,46 +258,173 @@
             matButton="filled"
             type="submit"
             disabledInteractive
-            [disabled]="linkProblemForm().submitting()"
+            [disabled]="scaleForm().submitting()"
           >
-            Link Problem
+            Set Scale
           </button>
-          @let problemId = linkProblemForm.problemId();
-          @if (problemId.touched()) {
-            @for (error of problemId.errors(); track error.kind) {
+          @let scale = scaleForm.scale();
+          @if (scale.touched()) {
+            @for (error of scale.errors(); track error.kind) {
               <p role="alert" class="alx-error">{{ error.message }}</p>
             }
           }
         </form>
-        <p>Missing one? <a routerLink="/problems">Add a Problem</a> first.</p>
-      }
-    </section>
+      </section>
+    }
 
-    <alx-idea-links
-      [links]="idea.links"
-      [linkableIdeas]="linkableIdeas()"
-      [mergedOriginalIds]="mergedOriginalIds()"
-      [addLink]="addLink"
-      (removed)="removeLink(idea, $event)"
-    />
+    @if (!isMergedOriginal() || idea.firstStep !== null) {
+      <section aria-labelledby="first-step-heading" class="alx-surface">
+        <h2 id="first-step-heading">First Step</h2>
+        @if (isMergedOriginal()) {
+          <p>{{ idea.firstStep }}</p>
+        } @else {
+          @if (idea.firstStep === null) {
+            <p>No First Step is set yet.</p>
+          }
+          @let firstStep = firstStepForm.firstStep();
+          <form [formRoot]="firstStepForm" class="stacked">
+            <mat-form-field>
+              <mat-label>First Step</mat-label>
+              <textarea
+                #firstStepField
+                matInput
+                rows="2"
+                [formField]="firstStepForm.firstStep"
+              ></textarea>
+              @if (idea.firstStep !== null) {
+                <button
+                  matIconButton
+                  matSuffix
+                  type="button"
+                  aria-label="Clear First Step"
+                  (click)="clearFirstStep(idea)"
+                >
+                  <span aria-hidden="true">✕</span>
+                </button>
+              }
+              <mat-hint align="end">
+                {{ firstStep.value().trim().length }} / {{ firstStepLimit }}
+              </mat-hint>
+              @for (error of firstStep.errors(); track error.kind) {
+                <mat-error>{{ error.message }}</mat-error>
+              }
+            </mat-form-field>
+            <button
+              matButton="filled"
+              type="submit"
+              disabledInteractive
+              [disabled]="firstStepForm().submitting()"
+            >
+              Save First Step
+            </button>
+          </form>
+        }
+      </section>
+    }
 
-    <alx-idea-questions
-      [questions]="idea.questions"
-      [addQuestion]="addQuestion"
-      [editQuestion]="editQuestion"
-      [answerQuestion]="answerQuestion"
-      (reopened)="reopenQuestion(idea, $event)"
-      (blockingChanged)="setQuestionBlocking(idea, $event)"
-    />
+    @if (!isMergedOriginal() || idea.problems.length > 0) {
+      <section aria-labelledby="problems-heading" class="alx-surface">
+        <h2 id="problems-heading">Problems</h2>
+        @if (idea.problems.length === 0) {
+          <p>No Problem is linked yet.</p>
+        } @else {
+          <ul aria-labelledby="problems-heading">
+            @for (problem of idea.problems; track problem.id) {
+              <li class="alx-row">
+                <a [routerLink]="['/problems', problem.id]">{{
+                  problem.title
+                }}</a>
+                @if (!isMergedOriginal()) {
+                  <button
+                    matButton
+                    type="button"
+                    [attr.aria-label]="'Unlink ' + problem.title"
+                    (click)="unlinkProblem(idea, problem.id)"
+                  >
+                    Unlink
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+        }
 
-    <alx-idea-assumptions
-      [assumptions]="idea.assumptions"
-      [addAssumption]="addAssumption"
-      [editAssumption]="editAssumption"
-      [setAssumptionState]="setAssumptionState"
-    />
+        @if (!isMergedOriginal()) {
+          @if (unlinkedProblems().length === 0) {
+            <p>
+              Every Problem is linked already.
+              <a routerLink="/problems">Add a Problem</a>
+            </p>
+          } @else {
+            <form [formRoot]="linkProblemForm" class="inline">
+              <mat-form-field>
+                <mat-label>Problem to link</mat-label>
+                <mat-select [formField]="linkProblemForm.problemId">
+                  @for (problem of unlinkedProblems(); track problem.id) {
+                    <mat-option [value]="problem.id">{{
+                      problem.title
+                    }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <button
+                matButton="filled"
+                type="submit"
+                disabledInteractive
+                [disabled]="linkProblemForm().submitting()"
+              >
+                Link Problem
+              </button>
+              @let problemId = linkProblemForm.problemId();
+              @if (problemId.touched()) {
+                @for (error of problemId.errors(); track error.kind) {
+                  <p role="alert" class="alx-error">{{ error.message }}</p>
+                }
+              }
+            </form>
+            <p>
+              Missing one? <a routerLink="/problems">Add a Problem</a> first.
+            </p>
+          }
+        }
+      </section>
+    }
+
+    @if (!isMergedOriginal() || idea.links.length > 0) {
+      <alx-idea-links
+        [readOnly]="isMergedOriginal()"
+        [links]="idea.links"
+        [linkableIdeas]="linkableIdeas()"
+        [mergedOriginalIds]="mergedOriginalIds()"
+        [addLink]="addLink"
+        (removed)="removeLink(idea, $event)"
+      />
+    }
+
+    @if (!isMergedOriginal() || idea.questions.length > 0) {
+      <alx-idea-questions
+        [readOnly]="isMergedOriginal()"
+        [questions]="idea.questions"
+        [addQuestion]="addQuestion"
+        [editQuestion]="editQuestion"
+        [answerQuestion]="answerQuestion"
+        (reopened)="reopenQuestion(idea, $event)"
+        (blockingChanged)="setQuestionBlocking(idea, $event)"
+      />
+    }
+
+    @if (!isMergedOriginal() || idea.assumptions.length > 0) {
+      <alx-idea-assumptions
+        [readOnly]="isMergedOriginal()"
+        [assumptions]="idea.assumptions"
+        [addAssumption]="addAssumption"
+        [editAssumption]="editAssumption"
+        [setAssumptionState]="setAssumptionState"
+      />
+    }
 
     <alx-idea-contributions
+      [readOnly]="isMergedOriginal()"
       [contributions]="idea.contributions"
       [addNote]="addNote"
     />

@@ -52,6 +52,7 @@ type AssumptionPart = 'text' | 'state'
 })
 export class IdeaAssumptionsComponent {
   readonly assumptions = input.required<Assumption[]>()
+  readonly readOnly = input.required<boolean>()
   readonly addAssumption = input.required<(text: string) => Promise<boolean>>()
   readonly editAssumption =
     input.required<
@@ -150,6 +151,7 @@ export class IdeaAssumptionsComponent {
   protected isEditing(assumption: Assumption, part?: AssumptionPart): boolean {
     const editing = this.editing()
     return (
+      !this.readOnly() &&
       editing?.assumptionId === assumption.id &&
       (part === undefined || editing.part === part)
     )

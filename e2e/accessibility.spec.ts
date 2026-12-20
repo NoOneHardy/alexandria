@@ -2,6 +2,7 @@ import {expect, test} from '@playwright/test'
 import {addLink} from './add-link.ts'
 import {addProblem} from './add-problem.ts'
 import {createAuthorizationRequest} from './create-authorization-request.ts'
+import {deleteShownIdea} from './delete-shown-idea.ts'
 import {disableWebGl} from './disable-web-gl.ts'
 import {expectNoAxeViolations} from './expect-no-axe-violations.ts'
 import {KETTLE_ASSUMPTION} from './kettle-assumption.ts'
@@ -12,9 +13,11 @@ import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {captureIdea} from './capture-idea.ts'
 import {KETTLE_REPOSITORY_LINK} from './kettle-repository-link.ts'
 import {logInAndCaptureReadyIdea} from './log-in-and-capture-ready-idea.ts'
+import {logInAndCaptureRichIdea} from './log-in-and-capture-rich-idea.ts'
 import {logInAndOpenProposedIdea} from './log-in-and-open-proposed-idea.ts'
 import {logInThroughFake} from './log-in.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
+import {mergeIdeas} from './merge-ideas.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
 
@@ -309,6 +312,57 @@ for (const scheme of ['dark', 'light'] as const) {
       await submit.click()
       await expect(
         page.getByRole('heading', {level: 1, name: merged, exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('merged originals in the list and in their read-only view pass the accessibility scan', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      const kettle = `${KETTLE_TITLE} ${run}`
+      const teapot = `Self-warming teapot ${run}`
+      const merged = `Warm tea set ${run}`
+      await logInAndCaptureRichIdea(page, {
+        title: kettle,
+        idea: `${KETTLE_STATEMENT} ${run}`,
+        problem: `${KETTLE_PROBLEM_TITLE} ${run}`
+      })
+      await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
+      await captureIdea(page, teapot, `A teapot that stays warm ${run}`)
+      await mergeIdeas(page, {
+        titles: [kettle, teapot],
+        merged,
+        coreStatement: `Tea things that stay warm ${run}`
+      })
+      await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
+      await expect(
+        page
+          .getByRole('list', {name: 'Merged', exact: true})
+          .getByRole('link', {name: kettle, exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page.getByRole('link', {name: kettle, exact: true}).click()
+      await expect(
+        page.getByRole('heading', {level: 1, name: kettle, exact: true})
+      ).toBeVisible()
+      await expect(
+        page.getByRole('button', {name: 'Rename', exact: true})
+      ).toHaveCount(0)
+      await expectNoAxeViolations(page)
+
+      await page
+        .getByRole('list', {name: 'Merged Into', exact: true})
+        .getByRole('link', {name: merged, exact: true})
+        .click()
+      await deleteShownIdea(page)
+      await page.getByRole('link', {name: kettle, exact: true}).click()
+      await expect(
+        page.getByText(
+          `This Idea was merged into “${merged}”, which has since been deleted. It stays as a record and can only be deleted.`,
+          {exact: true}
+        )
       ).toBeVisible()
       await expectNoAxeViolations(page)
     })

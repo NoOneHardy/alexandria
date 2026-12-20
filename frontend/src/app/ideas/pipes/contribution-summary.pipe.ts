@@ -85,6 +85,10 @@ export class ContributionSummaryPipe implements PipeTransform {
       case contributionKindSchema.enum['link-added']:
         return `Added a Link: ${findLabel(linkRelationshipSchema, LINK_RELATIONSHIP_LABELS, linkRelationship)} "${body}"`
       case contributionKindSchema.enum['link-removed']:
+        // A Merged From Link goes only when its original is deleted.
+        if (linkRelationship === linkRelationshipSchema.enum['merged-from']) {
+          return `Deleted the merged original "${body}"`
+        }
         return `Removed a Link: ${findLabel(linkRelationshipSchema, LINK_RELATIONSHIP_LABELS, linkRelationship)} "${body}"`
       case contributionKindSchema.enum['stage-changed']:
         return body === ideaStageSchema.enum.shelved

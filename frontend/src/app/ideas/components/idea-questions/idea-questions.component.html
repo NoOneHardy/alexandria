@@ -76,7 +76,13 @@
             <p>Answer: {{ question.answer }}</p>
           }
 
-          @if (!isEditing(question, 'text') && !isEditing(question, 'answer')) {
+          @if (readOnly()) {
+            @if (question.blocking) {
+              <p class="alx-meta">Blocking</p>
+            }
+          } @else if (
+            !isEditing(question, 'text') && !isEditing(question, 'answer')
+          ) {
             <mat-checkbox
               class="alx-pill"
               [checked]="question.blocking"
@@ -123,36 +129,42 @@
     </ul>
   }
 
-  @let newText = newQuestionForm.text();
-  <form [formRoot]="newQuestionForm">
-    <mat-form-field>
-      <mat-label>New Question</mat-label>
-      <textarea matInput rows="2" [formField]="newQuestionForm.text"></textarea>
-      <mat-hint align="end">
-        {{ newText.value().trim().length }} / {{ textLimit }}
-      </mat-hint>
-      @for (error of newText.errors(); track error.kind) {
-        <mat-error>{{ error.message }}</mat-error>
-      }
-    </mat-form-field>
-    <mat-checkbox
-      aria-label="Blocking: it must be answered before the Idea can be Shaped"
-      [formField]="newQuestionForm.blocking"
-    >
-      <span class="two-line">
-        <span class="label">Blocking</span>
-        <span class="hint"
-          >It must be answered before the Idea can be Shaped</span
-        >
-      </span>
-    </mat-checkbox>
-    <button
-      matButton="filled"
-      type="submit"
-      disabledInteractive
-      [disabled]="newQuestionForm().submitting()"
-    >
-      Add Question
-    </button>
-  </form>
+  @if (!readOnly()) {
+    @let newText = newQuestionForm.text();
+    <form [formRoot]="newQuestionForm">
+      <mat-form-field>
+        <mat-label>New Question</mat-label>
+        <textarea
+          matInput
+          rows="2"
+          [formField]="newQuestionForm.text"
+        ></textarea>
+        <mat-hint align="end">
+          {{ newText.value().trim().length }} / {{ textLimit }}
+        </mat-hint>
+        @for (error of newText.errors(); track error.kind) {
+          <mat-error>{{ error.message }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-checkbox
+        aria-label="Blocking: it must be answered before the Idea can be Shaped"
+        [formField]="newQuestionForm.blocking"
+      >
+        <span class="two-line">
+          <span class="label">Blocking</span>
+          <span class="hint"
+            >It must be answered before the Idea can be Shaped</span
+          >
+        </span>
+      </mat-checkbox>
+      <button
+        matButton="filled"
+        type="submit"
+        disabledInteractive
+        [disabled]="newQuestionForm().submitting()"
+      >
+        Add Question
+      </button>
+    </form>
+  }
 </section>

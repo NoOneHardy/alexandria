@@ -15,6 +15,7 @@ import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushResponse} from '../../../shared/testing/flush-response'
 import {settle} from '../../../shared/testing/settle'
 import {buildIdea} from '../../testing/build-idea'
+import {buildLink} from '../../testing/build-link'
 import {buildProposal} from '../../testing/build-proposal'
 import {IdeaDetailComponent} from './idea-detail.component'
 
@@ -29,6 +30,9 @@ interface IdeaDetail {
   proposals: Signal<Proposal[]>
   linkableIdeas: Signal<Idea[] | null>
   mergedOriginalIds: Signal<ReadonlySet<string>>
+  mergedInto: Signal<Pick<Idea, 'id' | 'title'> | null>
+  nextStage: Signal<string | undefined>
+  earlierStages: Signal<string[]>
   loadFailed: Signal<boolean>
   saveFailed: Signal<boolean>
   refreshFailed: Signal<boolean>
@@ -120,6 +124,36 @@ describe('IdeaDetailComponent', () => {
 
     expect(detail.linkableIdeas()).toEqual([TEAPOT])
     expect([...detail.mergedOriginalIds()]).toEqual([CUP.id])
+  })
+
+  it('offers no stage to move a merged original to and leads to the Idea it was merged into', async () => {
+    await answerLoad({
+      ...KETTLE,
+      stage: 'shaped',
+      mergedIntoTitle: TEAPOT.title,
+      links: [
+        buildLink({
+          id: 'builds-on-cup',
+          relationship: 'builds-on',
+          linkedIdea: {id: CUP.id, title: CUP.title}
+        }),
+        buildLink({
+          id: 'merged-into-teapot',
+          relationship: 'merged-into',
+          linkedIdea: {id: TEAPOT.id, title: TEAPOT.title}
+        })
+      ]
+    })
+
+    expect(detail.nextStage()).toBeUndefined()
+    expect(detail.earlierStages()).toEqual([])
+    expect(detail.mergedInto()).toEqual({id: TEAPOT.id, title: TEAPOT.title})
+  })
+
+  it('leads nowhere from a merged original once the new Idea is deleted', async () => {
+    await answerLoad({...KETTLE, mergedIntoTitle: 'Warm tea set'})
+
+    expect(detail.mergedInto()).toBeNull()
   })
 
   it('leaves a failed load behind when going to another Idea', async () => {

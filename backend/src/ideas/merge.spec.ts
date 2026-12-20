@@ -593,4 +593,23 @@ describe('a merged original', () => {
       linkRelationship: 'merged-from'
     })
   })
+
+  it('records nothing on the new Idea when deleted after that Idea was merged itself', async () => {
+    const kettle = await captureIdea()
+    const merged = await expectSaved(merge([kettle, await captureIdea()]))
+    await merge([merged, await captureIdea()])
+    const frozen = await readIdea(merged)
+
+    const deletion = await deleteIdeaOverHttp(
+      app,
+      cookies,
+      await readIdea(kettle)
+    )
+
+    expect(deletion.statusCode).toBe(204)
+    expect(await readIdea(merged)).toEqual({
+      ...frozen,
+      links: frozen.links.filter(({linkedIdea}) => linkedIdea.id !== kettle.id)
+    })
+  })
 })

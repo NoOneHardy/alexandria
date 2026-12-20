@@ -50,6 +50,20 @@ describe('FilterIdeasPipe', () => {
     ])
   })
 
+  it('applies the search and filters to merged originals too', () => {
+    const mergedIntoTitle = 'Warm tea set'
+    const original = {...KETTLE_IN_FIRST_STEP, mergedIntoTitle}
+    const originals = [original, buildIdea({id: 'lamp', mergedIntoTitle})]
+
+    for (const filter of [
+      {...NO_FILTER, search: 'kettle'},
+      {...NO_FILTER, ideaType: original.ideaType},
+      {...NO_FILTER, problemId: TEA_PROBLEM.id}
+    ]) {
+      expect(pipe.transform(originals, filter)).toEqual([original])
+    }
+  })
+
   it('keeps only the Ideas of the chosen Idea Type', () => {
     expect(pipe.transform(IDEAS, {...NO_FILTER, ideaType: 'business'})).toEqual(
       [KETTLE_IN_FIRST_STEP]

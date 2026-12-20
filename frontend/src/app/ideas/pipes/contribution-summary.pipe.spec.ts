@@ -211,6 +211,14 @@ const CASES: {contribution: Contribution; summary: string}[] = [
   },
   {
     contribution: buildContribution({
+      kind: 'link-removed',
+      body: 'Self-warming teapot',
+      linkRelationship: 'merged-from'
+    }),
+    summary: 'Deleted the merged original "Self-warming teapot"'
+  },
+  {
+    contribution: buildContribution({
       kind: 'merged',
       body: 'Self-warming teapot',
       linkRelationship: 'merged-into'

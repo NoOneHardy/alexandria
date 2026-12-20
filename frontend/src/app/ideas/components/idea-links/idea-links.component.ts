@@ -56,6 +56,7 @@ export class IdeaLinksComponent {
   readonly links = input.required<Link[]>()
   readonly linkableIdeas = input.required<Pick<Idea, 'id' | 'title'>[] | null>()
   readonly mergedOriginalIds = input.required<ReadonlySet<string>>()
+  readonly readOnly = input.required<boolean>()
   readonly addLink =
     input.required<
       (link: Pick<AddLink, 'type' | 'linkedIdeaId'>) => Promise<boolean>

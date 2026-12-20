@@ -33,6 +33,7 @@ import {validateNoteText} from '../../validation/validate-note-text'
 })
 export class IdeaContributionsComponent {
   readonly contributions = input.required<Contribution[]>()
+  readonly readOnly = input.required<boolean>()
   readonly addNote = input.required<(text: string) => Promise<boolean>>()
   protected readonly noteLimit = NOTE_TEXT_MAX_LENGTH
   protected readonly noteForm = form(

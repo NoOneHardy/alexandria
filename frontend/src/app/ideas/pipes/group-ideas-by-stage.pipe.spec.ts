@@ -20,11 +20,37 @@ describe('GroupIdeasByStagePipe', () => {
     expect(
       pipe.transform([shelved, other, ready, firstSpark, explored, secondSpark])
     ).toEqual([
-      {stage: 'spark', label: 'Spark', ideas: [firstSpark, secondSpark]},
-      {stage: 'explored', label: 'Explored', ideas: [explored]},
-      {stage: 'ready', label: 'Ready', ideas: [ready]},
-      {stage: 'other', label: 'Other', ideas: [other]},
-      {stage: 'shelved', label: 'Shelved', ideas: [shelved]}
+      {key: 'spark', label: 'Spark', ideas: [firstSpark, secondSpark]},
+      {key: 'explored', label: 'Explored', ideas: [explored]},
+      {key: 'ready', label: 'Ready', ideas: [ready]},
+      {key: 'other', label: 'Other', ideas: [other]},
+      {key: 'shelved', label: 'Shelved', ideas: [shelved]}
+    ])
+  })
+
+  it('keeps merged originals in a group of their own after the others, whatever their stage', () => {
+    const spark = buildIdea({id: 'spark'})
+    const shelved = buildIdea({id: 'shelved', stage: 'shelved'})
+    const mergedSpark = buildIdea({
+      id: 'merged-spark',
+      mergedIntoTitle: spark.title
+    })
+    const mergedShelved = buildIdea({
+      id: 'merged-shelved',
+      stage: 'shelved',
+      mergedIntoTitle: spark.title
+    })
+
+    expect(
+      pipe.transform([mergedSpark, mergedShelved, shelved, spark])
+    ).toEqual([
+      {key: 'spark', label: 'Spark', ideas: [spark]},
+      {key: 'shelved', label: 'Shelved', ideas: [shelved]},
+      {
+        key: 'merged-originals',
+        label: 'Merged',
+        ideas: [mergedSpark, mergedShelved]
+      }
     ])
   })
 
