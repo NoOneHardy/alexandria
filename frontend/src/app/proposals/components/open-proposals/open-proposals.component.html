@@ -1,0 +1,30 @@
+<div>
+  <p class="alx-eyebrow">Waiting for a decision</p>
+  <h1 #heading id="open-proposals-heading" alxPageFocus>Proposals</h1>
+</div>
+@switch (decisionRefusal()) {
+  @case ('overtaken') {
+    <p role="alert" class="alx-warning">
+      That Proposal was decided elsewhere or turned stale. Nothing was saved,
+      and the list now shows the Proposals still open.
+    </p>
+  }
+  @case ('failed') {
+    <p role="alert" class="alx-error">The decision was not saved. Try again.</p>
+  }
+}
+@if (loadFailed()) {
+  <p role="alert" class="alx-error">
+    The Proposals could not be loaded. Reload the page to try again.
+  </p>
+} @else if (proposals(); as proposals) {
+  <alx-proposal-list
+    labelledBy="open-proposals-heading"
+    emptyMessage="No Proposal is waiting for a decision."
+    [showsIdeas]="true"
+    [proposals]="proposals"
+    [approveProposal]="approveProposal"
+    [rejectProposal]="rejectProposal"
+    (decidedProposalLeft)="focusHeading()"
+  />
+}

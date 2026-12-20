@@ -1,5 +1,6 @@
 import {approveProposalBodySchema} from '@alexandria/common/approve-proposal-body-schema'
 import {ideaIdSchema} from '@alexandria/common/idea-id-schema'
+import {listProposalsQuerySchema} from '@alexandria/common/list-proposals-query-schema'
 import {proposalIdSchema} from '@alexandria/common/proposal-id-schema'
 import {type Proposal, proposalSchema} from '@alexandria/common/proposal-schema'
 import {rejectProposalBodySchema} from '@alexandria/common/reject-proposal-body-schema'
@@ -12,6 +13,12 @@ export const proposalsRoutes: FastifyPluginCallback<{proposals: Proposals}> = (
   {proposals},
   done
 ) => {
+  app.get('/api/proposals', (request): Proposal[] =>
+    proposalSchema
+      .array()
+      .parse(proposals.list(listProposalsQuerySchema.parse(request.query)))
+  )
+
   app.get('/api/ideas/:ideaId/proposals', (request): Proposal[] => {
     const {ideaId} = ideaIdSchema.parse(request.params)
     return proposalSchema.array().parse(proposals.listOpenForIdea(ideaId))

@@ -31,6 +31,13 @@ export const routes: Routes = [
           )
       },
       {
+        path: 'proposals',
+        loadChildren: () =>
+          import('./proposals/proposals.routes').then(
+            ({proposalsRoutes}) => proposalsRoutes
+          )
+      },
+      {
         path: 'ideas',
         loadChildren: () =>
           import('./ideas/ideas.routes').then(({ideasRoutes}) => ideasRoutes)

@@ -125,6 +125,54 @@ describe('GET /api/ideas/:ideaId/proposals', () => {
   })
 })
 
+describe('GET /api/proposals', () => {
+  function listProposals(query = ''): Promise<LightMyRequestResponse> {
+    return app.inject({method: 'GET', url: `/api/proposals${query}`, cookies})
+  }
+
+  it('lists the open Proposals of every Idea in the order they were made', async () => {
+    const other = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
+    const first = await propose()
+    const rejected = await propose(SECOND_PROPOSED_STATEMENT)
+    await rejectProposalOverHttp(app, cookies, rejected.id)
+    const second = await proposeCoreStatementOverMcp(
+      mcp,
+      other.id,
+      REWRITTEN_KETTLE_STATEMENT
+    )
+
+    const response = await listProposals('?state=open')
+
+    expect(response.statusCode).toBe(200)
+    expect(proposalSchema.array().parse(response.json())).toEqual([
+      first,
+      second
+    ])
+  })
+
+  it('lists every Proposal without a state', async () => {
+    const open = await propose()
+    const rejected = await propose(SECOND_PROPOSED_STATEMENT)
+    await rejectProposalOverHttp(app, cookies, rejected.id)
+
+    const response = await listProposals()
+
+    expect(
+      proposalSchema
+        .array()
+        .parse(response.json())
+        .map(({id, state}) => [id, state])
+    ).toEqual([
+      [open.id, 'open'],
+      [rejected.id, 'rejected']
+    ])
+  })
+
+  it('refuses an unknown state', async () => {
+    expect((await listProposals('?state=pending')).statusCode).toBe(400)
+  })
+})
+
 describe('POST /api/proposals/:proposalId/approve', () => {
   it('rewrites the Core Statement as proposed, attributed to the approving Account with the Agent named', async () => {
     const proposal = await propose()

@@ -1,5 +1,6 @@
 import {expect, type Page} from '@playwright/test'
 import {connectAgent} from './connect-agent.ts'
+import {proposeCoreStatementOverMcp} from './propose-core-statement-over-mcp.ts'
 
 // Needs the detail view of the Idea to be open, and comes back to it.
 export async function proposeCoreStatement(
@@ -9,23 +10,12 @@ export async function proposeCoreStatement(
   await expect(page).toHaveURL(/\/ideas\/[^/]+$/)
   const ideaUrl = page.url()
   const ideaId = new URL(ideaUrl).pathname.split('/').at(-1)
-  const accessToken = await connectAgent(page)
-  const response = await page.request.post('/mcp', {
-    headers: {
-      accept: 'application/json, text/event-stream',
-      authorization: `Bearer ${accessToken}`
-    },
-    data: {
-      jsonrpc: '2.0',
-      id: 1,
-      method: 'tools/call',
-      params: {
-        name: 'propose_core_statement',
-        arguments: {ideaId, ...proposed}
-      }
-    }
-  })
-  expect(response.status()).toBe(200)
-  expect(await response.text()).toContain('"state":"open"')
+  if (ideaId === undefined) throw new Error(`No Idea in ${ideaUrl}`)
+  await proposeCoreStatementOverMcp(
+    page,
+    await connectAgent(page),
+    ideaId,
+    proposed
+  )
   await page.goto(ideaUrl)
 }

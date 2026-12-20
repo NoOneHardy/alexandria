@@ -1,6 +1,6 @@
 import {CORE_STATEMENT_MAX_LENGTH} from '@alexandria/common/core-statement-max-length'
 import {describe, expect, it} from 'vitest'
-import {listErrorMessages} from '../../shared/testing/list-error-messages'
+import {listErrorMessages} from '../testing/list-error-messages'
 import {validateCoreStatement} from './validate-core-statement'
 
 function validate(text: string): (string | undefined)[] {

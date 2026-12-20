@@ -16,7 +16,7 @@ import {flushResponse} from '../../../shared/testing/flush-response'
 import {settle} from '../../../shared/testing/settle'
 import {buildIdea} from '../../testing/build-idea'
 import {buildLink} from '../../testing/build-link'
-import {buildProposal} from '../../testing/build-proposal'
+import {buildProposal} from '../../../shared/testing/build-proposal'
 import {IdeaDetailComponent} from './idea-detail.component'
 
 const KETTLE = buildIdea({id: 'kettle'})

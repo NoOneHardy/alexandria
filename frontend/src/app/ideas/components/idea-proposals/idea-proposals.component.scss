@@ -1,33 +1,3 @@
 :host {
   display: block;
 }
-
-ul {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-li {
-  gap: 8px;
-  padding: 16px;
-}
-
-.core-statement {
-  font-family: var(--alx-font-display);
-}
-
-.core-statement,
-.reason {
-  overflow-wrap: anywhere;
-}
-
-.reason {
-  white-space: pre-wrap;
-}
-
-form {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}

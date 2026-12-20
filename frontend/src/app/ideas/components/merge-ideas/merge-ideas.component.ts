@@ -23,7 +23,7 @@ import {IdeasService} from '../../services/ideas.service'
 import {ideaTitleTakenError} from '../../validation/idea-title-taken-error'
 import {requireIdeaType} from '../../validation/require-idea-type'
 import {requireOriginals} from '../../validation/require-originals'
-import {validateCoreStatement} from '../../validation/validate-core-statement'
+import {validateCoreStatement} from '../../../shared/validation/validate-core-statement'
 import {validateTitle} from '../../validation/validate-title'
 import {CoreStatementFieldComponent} from '../core-statement-field/core-statement-field.component'
 

@@ -1,7 +1,7 @@
 import type {SchemaPath} from '@angular/forms/signals'
 import {CORE_STATEMENT_MAX_LENGTH} from '@alexandria/common/core-statement-max-length'
 import {coreStatementSchema} from '@alexandria/common/core-statement-schema'
-import {validateText} from '../../shared/validation/validate-text'
+import {validateText} from './validate-text'
 
 export function validateCoreStatement(path: SchemaPath<string>): void {
   validateText(path, coreStatementSchema, {

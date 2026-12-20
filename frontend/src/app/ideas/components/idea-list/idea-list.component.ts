@@ -18,7 +18,10 @@ import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {ideaTypeSchema} from '@alexandria/common/idea-type-schema'
 import {isMergeableIdea} from '@alexandria/common/is-mergeable-idea'
+import type {Proposal} from '@alexandria/common/proposal-schema'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
+import {ProposalIdeasPipe} from '../../../shared/pipes/proposal-ideas.pipe'
+import {ProposalsService} from '../../../shared/services/proposals.service'
 import {VillageFallbackService} from '../../../shared/services/village-fallback.service'
 import type {IdeaListFilter} from '../../models/idea-list-filter'
 import {FilterIdeasPipe} from '../../pipes/filter-ideas.pipe'
@@ -48,12 +51,15 @@ import {MergeIdeasComponent} from '../merge-ideas/merge-ideas.component'
     PageFocusDirective,
     ProblemFilterOptionsPipe
   ],
+  providers: [ProposalIdeasPipe],
   templateUrl: './idea-list.component.html',
   styleUrl: './idea-list.component.scss'
 })
 export class IdeaListComponent {
   private readonly ideas = inject(IdeasService)
   private readonly villageFallback = inject(VillageFallbackService)
+  private readonly proposals = inject(ProposalsService)
+  private readonly proposalIdeas = inject(ProposalIdeasPipe)
   protected readonly villageUnavailable =
     this.villageFallback.villageUnavailable
   protected readonly ideaList = this.ideas.ideas
@@ -87,11 +93,29 @@ export class IdeaListComponent {
   })
   private readonly injector = inject(Injector)
   protected readonly loadFailed = signal(false)
+  private readonly openProposals = signal<Proposal[]>([])
+  protected readonly openProposalsLoadFailed = signal(false)
+  protected readonly ideaIdsWithOpenProposals = computed(
+    (): ReadonlySet<string> =>
+      new Set(
+        this.openProposals()
+          .flatMap((proposal) => this.proposalIdeas.transform(proposal))
+          .flatMap(({id}) => (id === null ? [] : [id]))
+      )
+  )
 
   constructor() {
     this.ideas.load().catch(() => {
       this.loadFailed.set(true)
     })
+    this.proposals.listOpen().then(
+      (openProposals) => {
+        this.openProposals.set(openProposals)
+      },
+      () => {
+        this.openProposalsLoadFailed.set(true)
+      }
+    )
     inject(DestroyRef).onDestroy(() => {
       this.villageFallback.dismissNotice()
     })

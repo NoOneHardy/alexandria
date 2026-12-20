@@ -5,13 +5,13 @@ import type {Proposal} from '@alexandria/common/proposal-schema'
 import type {RejectProposal} from '@alexandria/common/reject-proposal-schema'
 import {beforeEach, describe, expect, it} from 'vitest'
 import {buildProposal} from '../../testing/build-proposal'
-import {IdeaProposalsComponent} from './idea-proposals.component'
+import {ProposalListComponent} from './proposal-list.component'
 
 const PROPOSAL = buildProposal({id: 'proposal-1'})
 const SECOND_PROPOSAL = buildProposal({id: 'proposal-2'})
 const REJECTION_REASON = 'Remembering is the point of it'
 
-interface IdeaProposals {
+interface ProposalList {
   approving: Signal<boolean>
   rejectForm: FieldTree<{rejectionReason: string}>
   approve: (proposal: Proposal) => Promise<void>
@@ -21,19 +21,23 @@ interface IdeaProposals {
   findShownForm: (proposal: Proposal) => 'edit' | 'reject' | null
 }
 
-describe('IdeaProposalsComponent', () => {
-  let panel: IdeaProposals
+describe('ProposalListComponent', () => {
+  let list: ProposalList
   let rejections: RejectProposal[]
   let answerDecision: (decided: boolean) => void
+  let leftCount: number
 
   beforeEach(() => {
     rejections = []
-    const fixture = TestBed.createComponent(IdeaProposalsComponent)
+    leftCount = 0
+    const fixture = TestBed.createComponent(ProposalListComponent)
     const decide = () =>
       new Promise<boolean>((resolve) => {
         answerDecision = resolve
       })
     fixture.componentRef.setInput('proposals', [PROPOSAL, SECOND_PROPOSAL])
+    fixture.componentRef.setInput('labelledBy', 'proposals-heading')
+    fixture.componentRef.setInput('emptyMessage', 'No Proposal is open.')
     fixture.componentRef.setInput('approveProposal', decide)
     fixture.componentRef.setInput(
       'rejectProposal',
@@ -42,7 +46,10 @@ describe('IdeaProposalsComponent', () => {
         return decide()
       }
     )
-    panel = fixture.componentInstance as unknown as IdeaProposals
+    fixture.componentInstance.decidedProposalLeft.subscribe(() => {
+      leftCount++
+    })
+    list = fixture.componentInstance as unknown as ProposalList
     TestBed.tick()
   })
 
@@ -53,47 +60,53 @@ describe('IdeaProposalsComponent', () => {
       ` ${REJECTION_REASON} `,
       {proposalId: PROPOSAL.id, rejectionReason: REJECTION_REASON}
     ]
-  ])('rejects %s and closes the form', async (_, typed, rejection) => {
-    panel.showRejectForm(PROPOSAL)
-    panel.rejectForm.rejectionReason().value.set(typed)
+  ])(
+    'rejects %s, closes the form and lets the Proposal leave',
+    async (_, typed, rejection) => {
+      list.showRejectForm(PROPOSAL)
+      list.rejectForm.rejectionReason().value.set(typed)
 
-    const submitting = submit(panel.rejectForm)
-    answerDecision(true)
-    await submitting
+      const submitting = submit(list.rejectForm)
+      answerDecision(true)
+      await submitting
 
-    expect(rejections).toEqual([rejection])
-    expect(panel.findShownForm(PROPOSAL)).toBeNull()
-  })
+      expect(rejections).toEqual([rejection])
+      expect(list.findShownForm(PROPOSAL)).toBeNull()
+      expect(leftCount).toBe(1)
+    }
+  )
 
   it('keeps the form open when the rejection was not saved', async () => {
-    panel.showRejectForm(PROPOSAL)
+    list.showRejectForm(PROPOSAL)
 
-    const submitting = submit(panel.rejectForm)
+    const submitting = submit(list.rejectForm)
     answerDecision(false)
     await submitting
 
-    expect(panel.findShownForm(PROPOSAL)).toBe('reject')
+    expect(list.findShownForm(PROPOSAL)).toBe('reject')
+    expect(leftCount).toBe(0)
   })
 
   it('keeps the form of another Proposal opened before the decision was saved', async () => {
-    panel.showRejectForm(PROPOSAL)
-    const submitting = submit(panel.rejectForm)
-    panel.cancel()
-    panel.showEditForm(SECOND_PROPOSAL)
+    list.showRejectForm(PROPOSAL)
+    const submitting = submit(list.rejectForm)
+    list.cancel()
+    list.showEditForm(SECOND_PROPOSAL)
 
     answerDecision(true)
     await submitting
 
-    expect(panel.findShownForm(SECOND_PROPOSAL)).toBe('edit')
+    expect(list.findShownForm(SECOND_PROPOSAL)).toBe('edit')
+    expect(leftCount).toBe(0)
   })
 
   it('takes one approval at a time', async () => {
-    const approving = panel.approve(PROPOSAL)
-    expect(panel.approving()).toBe(true)
+    const approving = list.approve(PROPOSAL)
+    expect(list.approving()).toBe(true)
 
     answerDecision(true)
     await approving
 
-    expect(panel.approving()).toBe(false)
+    expect(list.approving()).toBe(false)
   })
 })

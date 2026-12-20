@@ -48,10 +48,10 @@ import type {QuestionAnswer} from '../../models/question-answer'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
 import type {TitleTakenOutcome} from '../../../shared/models/title-taken-outcome'
 import {IdeasService} from '../../services/ideas.service'
-import {ProposalsService} from '../../services/proposals.service'
+import {ProposalsService} from '../../../shared/services/proposals.service'
 import {requireScale} from '../../validation/require-scale'
 import {ideaTitleTakenError} from '../../validation/idea-title-taken-error'
-import {validateCoreStatement} from '../../validation/validate-core-statement'
+import {validateCoreStatement} from '../../../shared/validation/validate-core-statement'
 import {validateTitle} from '../../validation/validate-title'
 import {CoreStatementFieldComponent} from '../core-statement-field/core-statement-field.component'
 import {IdeaAssumptionsComponent} from '../idea-assumptions/idea-assumptions.component'
@@ -278,7 +278,7 @@ export class IdeaDetailComponent {
       const [idea, problems, proposals, otherIdeasLoaded] = await Promise.all([
         this.ideas.get(ideaId),
         this.problemsService.list(),
-        this.proposalsService.listOpen(ideaId),
+        this.proposalsService.listOpenForIdea(ideaId),
         this.loadOtherIdeas()
       ])
       if (loadNumber !== this.latestLoadNumber) return

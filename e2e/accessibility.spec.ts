@@ -15,6 +15,7 @@ import {KETTLE_REPOSITORY_LINK} from './kettle-repository-link.ts'
 import {logInAndCaptureReadyIdea} from './log-in-and-capture-ready-idea.ts'
 import {logInAndCaptureRichIdea} from './log-in-and-capture-rich-idea.ts'
 import {logInAndOpenProposedIdea} from './log-in-and-open-proposed-idea.ts'
+import {logInAndProposeOnTwoIdeas} from './log-in-and-propose-on-two-ideas.ts'
 import {logInThroughFake} from './log-in.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {mergeIdeas} from './merge-ideas.ts'
@@ -130,6 +131,39 @@ for (const scheme of ['dark', 'light'] as const) {
         .getByRole('button', {name: `Approve ${proposed}`, exact: true})
         .click()
       await expect(page.getByRole('alert')).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('the Proposals page and the marked Ideas pass the accessibility scan, filled and empty', async ({
+      page
+    }) => {
+      const {kettle} = await logInAndProposeOnTwoIdeas(page, randomSuffix())
+      await page.goto('/ideas')
+      await expect(
+        page.getByText('A Proposal waits for a decision', {exact: true})
+      ).not.toHaveCount(0)
+      await expectNoAxeViolations(page)
+
+      await page.goto('/proposals')
+      await expect(
+        page.getByRole('button', {
+          name: `Approve ${kettle.proposed}`,
+          exact: true
+        })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page
+        .getByRole('button', {name: `Reject ${kettle.proposed}`, exact: true})
+        .click()
+      await expectNoAxeViolations(page)
+
+      await page.route('**/api/proposals?state=open', (route) =>
+        route.fulfill({json: []})
+      )
+      await page.reload()
+      await expect(
+        page.getByText('No Proposal is waiting for a decision.', {exact: true})
+      ).toBeVisible()
       await expectNoAxeViolations(page)
     })
 

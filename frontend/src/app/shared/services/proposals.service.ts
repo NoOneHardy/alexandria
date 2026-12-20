@@ -2,17 +2,28 @@ import {HttpClient} from '@angular/common/http'
 import {Injectable, inject} from '@angular/core'
 import type {ApproveProposalBody} from '@alexandria/common/approve-proposal-body-schema'
 import {type Proposal, proposalSchema} from '@alexandria/common/proposal-schema'
+import {proposalStateSchema} from '@alexandria/common/proposal-state-schema'
 import type {RejectProposalBody} from '@alexandria/common/reject-proposal-body-schema'
 import {firstValueFrom} from 'rxjs'
-import type {WriteOutcome} from '../../shared/models/write-outcome'
-import {VersionedWriteService} from '../../shared/services/versioned-write.service'
+import type {WriteOutcome} from '../models/write-outcome'
+import {VersionedWriteService} from './versioned-write.service'
 
 @Injectable({providedIn: 'root'})
 export class ProposalsService {
   private readonly http = inject(HttpClient)
   private readonly versionedWrite = inject(VersionedWriteService)
 
-  async listOpen(ideaId: string): Promise<Proposal[]> {
+  async listOpen(): Promise<Proposal[]> {
+    return proposalSchema.array().parse(
+      await firstValueFrom(
+        this.http.get('/api/proposals', {
+          params: {state: proposalStateSchema.enum.open}
+        })
+      )
+    )
+  }
+
+  async listOpenForIdea(ideaId: string): Promise<Proposal[]> {
     return proposalSchema
       .array()
       .parse(
