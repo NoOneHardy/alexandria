@@ -1,7 +1,7 @@
 import {type Account, accountSchema} from '@alexandria/common/account-schema'
 import type {FastifyPluginCallback} from 'fastify'
-import {requireActor} from '../../auth/index.ts'
-import type {Accounts} from '../models/accounts.ts'
+import type {Accounts} from '../../accounts/index.ts'
+import {requireActor} from '../require-actor.ts'
 
 export const meRoutes: FastifyPluginCallback<{accounts: Accounts}> = (
   app,
