@@ -13,5 +13,6 @@ Its files are:
 - `common/src`: the record (`proposal-schema.ts`), its kind and state, and the body and query schemas of each route and tool.
 - `backend/src/proposals`: `create-proposals.ts`, `models/`, `errors/`, `routes/`, `tables/`, `tools/` and `testing/`, with the public interface in `index.ts` and the flow in `proposals.spec.ts`.
 - Wiring: `backend/src/app/build-app.ts`, `register-problem-details.ts` beside it, and `build-mcp-server.ts`, its spec and `routes/mcp.routes.ts` in `backend/src/mcp/`. A tool that takes an `ideaId` goes into `ARGUMENTS_BESIDE_THE_IDEA` in `backend/src/ideas/testing/arguments-beside-the-idea.ts`.
-- `frontend/src/app/ideas`: `services/proposals.service.ts`, the panel in `components/idea-proposals/`, and the load in `components/idea-detail/`. A page of its own outside `ideas` can't import from there, so what both need moves to `shared/` first.
+- `frontend/src/app/ideas`: the panel in `components/idea-proposals/` and the load in `components/idea-detail/`. What a page of its own outside `ideas` needs too lives in `frontend/src/app/shared`, such as `services/proposals.service.ts` and the cards in `components/proposal-list/`.
+- `frontend/src/app/proposals`: the page of every open Proposal, a feature of its own in the main navigation. The Idea list marks the Ideas with an open Proposal on their card.
 - `e2e`: `proposals.spec.ts`. Records that only an agent can create are seeded over MCP with `connect-agent.ts`, as `propose-core-statement.ts` does.
