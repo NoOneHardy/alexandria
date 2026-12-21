@@ -1,4 +1,4 @@
-import type {Page} from '@playwright/test'
+import {expect, type Page} from '@playwright/test'
 import {captureIdea} from './capture-idea.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
@@ -9,4 +9,5 @@ export async function openNewIdea(page: Page, run: string): Promise<void> {
   await logInAndOpenIdeas(page)
   await captureIdea(page, title, `${KETTLE_STATEMENT} ${run}`)
   await page.getByRole('link', {name: title, exact: true}).click()
+  await expect(page).toHaveURL(/\/ideas\/[^/]+$/)
 }
