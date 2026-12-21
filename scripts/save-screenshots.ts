@@ -1,13 +1,17 @@
 import {resolve} from 'node:path'
 import {chromium, devices} from '@playwright/test'
+import {attachHandOffBrief} from '../e2e/attach-hand-off-brief.ts'
 import {e2eOrigin} from '../e2e/e2e-origin.ts'
+import {KETTLE_HAND_OFF_BRIEF} from '../e2e/kettle-hand-off-brief.ts'
 import {KETTLE_PROBLEM_TITLE} from '../e2e/kettle-problem-title.ts'
 import {KETTLE_STATEMENT} from '../e2e/kettle-statement.ts'
 import {KETTLE_TITLE} from '../e2e/kettle-title.ts'
 import {KETTLE_PROPOSAL_REASON} from '../e2e/kettle-proposal-reason.ts'
 import {KETTLE_PROPOSED_STATEMENT} from '../e2e/kettle-proposed-statement.ts'
+import {logInAndCaptureGraduatedIdea} from '../e2e/log-in-and-capture-graduated-idea.ts'
 import {logInAndCaptureRichIdea} from '../e2e/log-in-and-capture-rich-idea.ts'
 import {proposeCoreStatement} from '../e2e/propose-core-statement.ts'
+import {REWRITTEN_KETTLE_HAND_OFF_BRIEF} from '../e2e/rewritten-kettle-hand-off-brief.ts'
 import {startFreshStack} from './start-fresh-stack.ts'
 
 const [directory] = process.argv.slice(2)
@@ -30,11 +34,17 @@ const page = await browser.newPage({
 })
 
 // The app reads the color scheme when it loads, so each mode loads the page anew.
-const save = async (screen: string, path: string): Promise<void> => {
+// `open` brings the screen into the state to save, such as an open tab.
+const save = async (
+  screen: string,
+  path: string,
+  open?: () => Promise<void>
+): Promise<void> => {
   for (const colorScheme of ['dark', 'light'] as const) {
     await page.emulateMedia({colorScheme})
     await page.goto(path)
     await page.waitForLoadState('networkidle')
+    await open?.()
     await page.screenshot({
       path: resolve(directory, `${screen}-${colorScheme}.png`),
       fullPage: true,
@@ -66,6 +76,22 @@ await page
 await page.waitForURL('**/problems/*')
 await save('problem-detail', page.url())
 await save('village', '/village')
+
+// Last, so the Idea and its Problem leave the screens above as they were.
+await logInAndCaptureGraduatedIdea(page, {
+  title: `${KETTLE_TITLE} graduated`,
+  idea: `${KETTLE_STATEMENT} graduated`,
+  problem: `${KETTLE_PROBLEM_TITLE} graduated`
+})
+await attachHandOffBrief(page, KETTLE_HAND_OFF_BRIEF)
+await attachHandOffBrief(page, REWRITTEN_KETTLE_HAND_OFF_BRIEF)
+await save('graduated-idea', page.url(), async () => {
+  await page.getByText('The replaced Hand-off Brief', {exact: true}).click()
+})
+await save('graduated-idea-generated', page.url(), async () => {
+  await page.getByRole('tab', {name: 'Generated', exact: true}).click()
+  await page.getByLabel('Generated Hand-off Brief', {exact: true}).waitFor()
+})
 
 await browser.close()
 process.stdout.write(`Saved the screenshots in ${resolve(directory)}\n`)
