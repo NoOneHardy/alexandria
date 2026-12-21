@@ -55,6 +55,7 @@ for (const scheme of ['dark', 'light'] as const) {
     }) => {
       await page.goto((await createAuthorizationRequest(request)).url)
       await page.getByLabel('GitHub user ID', {exact: true}).fill('1')
+      await page.getByLabel('Display name', {exact: true}).fill('Ada Lovelace')
       await page.getByRole('button', {name: 'Log in', exact: true}).click()
       await expect(
         page.getByRole('heading', {name: 'Connect E2E Agent?', exact: true})
