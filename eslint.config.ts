@@ -13,6 +13,7 @@ import {ideaTypeSchema} from './common/src/idea-type-schema.ts'
 import {braceWrappedBody} from './eslint/brace-wrapped-body.ts'
 import {listFeatureFolders} from './eslint/list-feature-folders.ts'
 import {oneExportPerFile} from './eslint/one-export-per-file.ts'
+import {oneLineIfBody} from './eslint/one-line-if-body.ts'
 import {roleFolders} from './eslint/role-folders.ts'
 import {topLevelTypeReExport} from './eslint/top-level-type-re-export.ts'
 
@@ -22,6 +23,7 @@ const alexandria = {
   rules: {
     'brace-wrapped-body': braceWrappedBody,
     'one-export-per-file': oneExportPerFile,
+    'one-line-if-body': oneLineIfBody,
     'role-folders': roleFolders,
     'top-level-type-re-export': topLevelTypeReExport
   } as unknown as ESLint.Plugin['rules']
@@ -345,6 +347,7 @@ export default defineConfig(
     rules: {
       curly: ['error', 'multi-line'],
       'alexandria/brace-wrapped-body': 'error',
+      'alexandria/one-line-if-body': 'error',
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/no-non-null-assertion': 'error',
       '@typescript-eslint/ban-ts-comment': [
