@@ -1,4 +1,6 @@
+import {closeGaps} from './close-gaps.ts'
 import {countCellsNeeded} from './count-cells-needed.ts'
+import {findClosestRoom} from './find-closest-room.ts'
 import {findFreeNumber} from './find-free-number.ts'
 import {findSpiralCell} from './find-spiral-cell.ts'
 import {findSpiralLocation} from './find-spiral-location.ts'
@@ -14,7 +16,8 @@ type CellLocations = Map<string, number[]>
 
 // Spare ground is given up first, so that it can be taken again. Crowded
 // Neighbourhoods grow before new ones arrive, so an arrival doesn't take a cell
-// that one of them needs. New ones arrive in the order they are listed in.
+// that one of them needs. New ones arrive in the order they are listed in, and
+// the gaps left after that close last.
 export function locateNeighbourhoods(
   neighbourhoods: NeighbourhoodPlots[],
   cells: VillageNeighbourhoodCell[]
@@ -51,7 +54,7 @@ export function locateNeighbourhoods(
     }
   }
   return {
-    locationsByProblem,
+    locationsByProblem: closeGaps(locationsByProblem),
     slotsByIdea: new Map(shrunk.flatMap(({slotsByIdea}) => [...slotsByIdea]))
   }
 }
@@ -120,33 +123,6 @@ function moveAway(problemId: string, locationsByProblem: CellLocations): void {
 
 function collectTakenLocations(locationsByProblem: CellLocations): Set<number> {
   return new Set([...locationsByProblem.values()].flat())
-}
-
-// The Neighbourhood may fit the closest free location in several ways, depending
-// on which of its cells goes there. The rest then decides, so it doesn't reach
-// further out than it has to.
-function findClosestRoom(
-  locations: number[],
-  taken: ReadonlySet<number>
-): number[] {
-  const cells = locations.map(findSpiralCell)
-  const sumLocations = (moved: number[]) =>
-    moved.reduce((sum, location) => sum + location, 0)
-  for (let closest = 0; ; closest += 1) {
-    const target = findSpiralCell(closest)
-    const [room] = cells
-      .map((anchor) =>
-        cells.map(({x, z}) => ({
-          x: x + target.x - anchor.x,
-          z: z + target.z - anchor.z
-        }))
-      )
-      .filter((moved) => moved.every(({z}) => z >= 0))
-      .map((moved) => moved.map(findSpiralLocation))
-      .filter((moved) => !moved.some((location) => taken.has(location)))
-      .sort((a, b) => sumLocations(a) - sumLocations(b))
-    if (room !== undefined) return room
-  }
 }
 
 function listLocationsBeside(locations: number[]): number[] {

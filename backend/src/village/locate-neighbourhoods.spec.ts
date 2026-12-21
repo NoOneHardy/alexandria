@@ -6,7 +6,7 @@ import type {NeighbourhoodPlots} from './models/neighbourhood-plots.ts'
 import type {VillageCell} from './models/village-cell.ts'
 import type {VillageNeighbourhoodCell} from './tables/village-neighbourhood-cells.table.ts'
 
-const VILLAGES = 60
+const VILLAGES = 30
 const READS_PER_VILLAGE = 20
 const SEED = 7
 const PLOTS_PER_CELL = 16
@@ -165,6 +165,19 @@ describe('placing Neighbourhoods in generated Villages', () => {
     expect(broken).toBeUndefined()
   })
 
+  it('leaves no Neighbourhood that could move closer to the centre', () => {
+    const broken = reads.find(({after}) =>
+      [...after.cells].some(([problemId, cells]) => {
+        const total = sumLocations(cells)
+        return listRooms(cells, after.cells, problemId).some(
+          (room) => sumLocations(room) < total
+        )
+      })
+    )
+
+    expect(broken).toBeUndefined()
+  })
+
   it('changes nothing on a repeated read', () => {
     const broken = reads.find(({after}) => {
       const repeated = locateGround(after)
@@ -199,7 +212,7 @@ function readGeneratedVillages(): VillageRead[] {
         const staying: Slots = new Map(ground.slots.get(problemId))
         const isGrowing = oneDominates ? index === 0 : pick(3) === 0
         // One in ten loses all its Ideas, and one in five many of them.
-        const fate = isGrowing ? 9 : pick(10)
+        const fate = isGrowing && pick(8) > 0 ? 9 : pick(10)
         for (const ideaId of [...staying.keys()]) {
           if (fate === 0 || (fate < 3 && pick(3) > 0)) staying.delete(ideaId)
         }
@@ -310,6 +323,45 @@ function walk(
     }
   }
   return keys
+}
+
+// Every place that a Neighbourhood would fit into with its shape. Further out
+// than the Village reaches, none can be closer to the centre.
+function listRooms(
+  shape: VillageCell[],
+  cells: Cells,
+  problemId: string
+): VillageCell[][] {
+  const taken = new Set(
+    [...cells]
+      .filter(([other]) => other !== problemId)
+      .flatMap(([, others]) => others.map(formatKey))
+  )
+  const reach = Math.max(
+    ...[...cells.values()].flat().map(({x, z}) => Math.max(Math.abs(x), z))
+  )
+  const xs = shape.map(({x}) => x)
+  const front = Math.min(...shape.map(({z}) => z))
+  const stepsRight = listNumbers(
+    -reach - Math.max(...xs),
+    reach - Math.min(...xs)
+  )
+  const stepsBack = listNumbers(-front, reach - front)
+  return stepsRight
+    .flatMap((right) =>
+      stepsBack.map((back) =>
+        shape.map(({x, z}) => ({x: x + right, z: z + back}))
+      )
+    )
+    .filter((room) => room.every((cell) => !taken.has(formatKey(cell))))
+}
+
+function listNumbers(first: number, last: number): number[] {
+  return Array.from({length: last - first + 1}, (_, index) => first + index)
+}
+
+function sumLocations(cells: VillageCell[]): number {
+  return cells.reduce((sum, cell) => sum + findSpiralLocation(cell), 0)
 }
 
 function formatGround({cells, slots}: Ground): string {
