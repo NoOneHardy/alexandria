@@ -83,15 +83,11 @@ export class ProblemListComponent {
     const loadNumber = ++this.latestLoadNumber
     try {
       const problems = await this.problemsService.list(search)
-      if (loadNumber !== this.latestLoadNumber) {
-        return
-      }
+      if (loadNumber !== this.latestLoadNumber) return
       this.problems.set(problems)
       this.loadFailed.set(false)
     } catch {
-      if (loadNumber === this.latestLoadNumber) {
-        this.loadFailed.set(true)
-      }
+      if (loadNumber === this.latestLoadNumber) this.loadFailed.set(true)
     }
   }
 }
