@@ -27,6 +27,7 @@ describe('the tools an Agent gets', () => {
       'list_proposals',
       'move_stage',
       'propose_core_statement',
+      'propose_merge',
       'remove_link',
       'rename_idea',
       'rename_problem',

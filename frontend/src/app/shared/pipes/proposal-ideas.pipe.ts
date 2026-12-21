@@ -1,11 +1,13 @@
 import {Pipe, type PipeTransform} from '@angular/core'
+import {proposalKindSchema} from '@alexandria/common/proposal-kind-schema'
 import type {Proposal} from '@alexandria/common/proposal-schema'
 import type {ProposalIdea} from '../models/proposal-idea'
 
-// A list, since a Merge Proposal will concern several Ideas.
 @Pipe({name: 'proposalIdeas'})
 export class ProposalIdeasPipe implements PipeTransform {
-  transform({ideaId, ideaTitle}: Proposal): ProposalIdea[] {
-    return [{id: ideaId, title: ideaTitle}]
+  transform(proposal: Proposal): ProposalIdea[] {
+    return proposal.kind === proposalKindSchema.enum.merge
+      ? proposal.originals
+      : [{id: proposal.ideaId, title: proposal.ideaTitle}]
   }
 }

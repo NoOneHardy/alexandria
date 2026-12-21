@@ -1,7 +1,7 @@
-import type {DecidedProposal} from '@alexandria/common/decided-proposal-schema'
+import type {DecidedCoreStatementProposal} from '@alexandria/common/decided-core-statement-proposal-schema'
 
 export interface RejectedRewrite {
   ideaId: string
-  proposal: DecidedProposal
+  proposal: DecidedCoreStatementProposal
   rejectionReason: string | null
 }

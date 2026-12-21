@@ -28,9 +28,11 @@ import type {ShelveIdea} from '@alexandria/common/shelve-idea-schema'
 import type {SetQuestionBlocking} from '@alexandria/common/set-question-blocking-schema'
 import type {Actor} from '../../shared/models/actor.ts'
 import type {AgentActor} from '../../shared/models/agent-actor.ts'
+import type {ApprovedMerge} from './approved-merge.ts'
 import type {ApprovedRewrite} from './approved-rewrite.ts'
 import type {IdeaListeners} from './idea-listeners.ts'
 import type {ProblemLink} from './problem-link.ts'
+import type {RejectedMerge} from './rejected-merge.ts'
 import type {RejectedRewrite} from './rejected-rewrite.ts'
 
 export interface Ideas {
@@ -45,6 +47,8 @@ export interface Ideas {
   get(ideaId: string): Idea
   /** For a feature that records something to change the Idea later. @throws IdeaNotFoundError, IdeaMergedError */
   refuseUnchangeable(ideaId: string): void
+  /** For a feature that records something to Merge the Ideas later. @throws IdeaNotFoundError, IdeaMergedError, IdeaNotMergeableError */
+  refuseUnmergeable(ideaIds: string[]): void
   /** @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError, IdeaTitleTakenError */
   rename(actor: Actor, change: RenameIdea): Idea
   /** @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError */
@@ -53,6 +57,10 @@ export interface Ideas {
   applyApprovedRewrite(actor: Actor, rewrite: ApprovedRewrite): Idea
   /** @throws IdeaNotFoundError, IdeaMergedError */
   recordRejectedRewrite(actor: Actor, rejection: RejectedRewrite): Idea
+  /** Merges the Ideas as they stand, whatever their versions: the caller makes sure the Proposal is still open. Records the approval on the new Idea and on every original. @throws IdeaNotFoundError, IdeaMergedError, IdeaNotMergeableError, IdeaTitleTakenError */
+  applyApprovedMerge(actor: Actor, merge: ApprovedMerge): Idea
+  /** Records the rejection on every Idea. @throws IdeaNotFoundError, IdeaMergedError */
+  recordRejectedMerge(actor: Actor, rejection: RejectedMerge): void
   /** Calls the listeners inside the transaction of the change, so one that throws undoes it. */
   subscribe(listeners: IdeaListeners): void
   /** @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError, ProblemNotFoundError */

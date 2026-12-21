@@ -1,8 +1,8 @@
-import type {Proposal} from '@alexandria/common/proposal-schema'
+import type {CoreStatementProposal} from '@alexandria/common/core-statement-proposal-schema'
 
 export function buildProposal(
-  proposal: Partial<Proposal> & Pick<Proposal, 'id'>
-): Proposal {
+  proposal: Partial<CoreStatementProposal> & Pick<CoreStatementProposal, 'id'>
+): CoreStatementProposal {
   return {
     kind: 'core-statement-rewrite',
     state: 'open',

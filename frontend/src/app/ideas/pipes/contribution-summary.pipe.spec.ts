@@ -1,5 +1,6 @@
 import type {Contribution} from '@alexandria/common/contribution-schema'
-import type {DecidedProposal} from '@alexandria/common/decided-proposal-schema'
+import type {DecidedCoreStatementProposal} from '@alexandria/common/decided-core-statement-proposal-schema'
+import type {DecidedMergeProposal} from '@alexandria/common/decided-merge-proposal-schema'
 import {describe, expect, it} from 'vitest'
 import {buildContribution} from '../testing/build-contribution'
 import {ContributionSummaryPipe} from './contribution-summary.pipe'
@@ -15,11 +16,25 @@ const KETTLE_REPOSITORY_LINK = 'https://github.com/example/kettle'
 const KETTLE_HAND_OFF_BRIEF = '# Kettle\n\nBuild the temperature control first.'
 const REWRITTEN_KETTLE_HAND_OFF_BRIEF = '# Kettle\n\nStart with a hot plate.'
 
-const KETTLE_PROPOSAL: DecidedProposal = {
+const KETTLE_PROPOSAL: DecidedCoreStatementProposal = {
+  kind: 'core-statement-rewrite',
   id: 'proposal-1',
   coreStatement: 'A kettle that learns how you take tea',
   reason: 'Learning is more than remembering',
   agentName: 'Claude'
+}
+
+const TEA_SET_PROPOSAL: DecidedMergeProposal = {
+  kind: 'merge',
+  id: 'proposal-2',
+  originalTitles: ['Tea-minded kettle', 'Self-warming teapot'],
+  title: 'Tea set',
+  coreStatement: 'Tea things that remember how you take tea',
+  ideaType: 'business',
+  reason: 'Both keep tea the way each person takes it',
+  agentName: 'Claude',
+  approvedTitle: null,
+  approvedCoreStatement: null
 }
 
 const CASES: {contribution: Contribution; summary: string}[] = [
@@ -86,6 +101,54 @@ const CASES: {contribution: Contribution; summary: string}[] = [
     }),
     summary:
       'Rejected the Proposal by Claude to rewrite the Core Statement to "A kettle that learns how you take tea", because: Remembering is the point of it'
+  },
+  {
+    contribution: buildContribution({
+      kind: 'merge-proposal-approved',
+      body: 'Tea set',
+      decidedProposal: {
+        ...TEA_SET_PROPOSAL,
+        approvedTitle: TEA_SET_PROPOSAL.title,
+        approvedCoreStatement: TEA_SET_PROPOSAL.coreStatement
+      }
+    }),
+    summary:
+      'Approved the Proposal by Claude to merge "Tea-minded kettle" and "Self-warming teapot" into "Tea set"'
+  },
+  {
+    contribution: buildContribution({
+      kind: 'merge-proposal-approved',
+      body: 'Warm tea set',
+      decidedProposal: {
+        ...TEA_SET_PROPOSAL,
+        approvedTitle: 'Warm tea set',
+        approvedCoreStatement: 'Tea things that stay warm'
+      }
+    }),
+    summary:
+      'Approved the Proposal by Claude to merge "Tea-minded kettle" and "Self-warming teapot" into "Tea set", with the Title edited to "Warm tea set" and the Core Statement edited from "Tea things that remember how you take tea" to "Tea things that stay warm"'
+  },
+  {
+    contribution: buildContribution({
+      kind: 'merge-proposal-rejected',
+      body: 'Tea set',
+      decidedProposal: {
+        ...TEA_SET_PROPOSAL,
+        originalTitles: [...TEA_SET_PROPOSAL.originalTitles, 'Tea cosy']
+      }
+    }),
+    summary:
+      'Rejected the Proposal by Claude to merge "Tea-minded kettle", "Self-warming teapot", and "Tea cosy" into "Tea set"'
+  },
+  {
+    contribution: buildContribution({
+      kind: 'merge-proposal-rejected',
+      body: 'Tea set',
+      note: 'One boils water, the other keeps tea',
+      decidedProposal: TEA_SET_PROPOSAL
+    }),
+    summary:
+      'Rejected the Proposal by Claude to merge "Tea-minded kettle" and "Self-warming teapot" into "Tea set", because: One boils water, the other keeps tea'
   },
   {
     contribution: buildContribution({

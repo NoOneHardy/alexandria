@@ -34,7 +34,8 @@ import {
 import {
   ProposalAlreadyDecidedError,
   ProposalNotFoundError,
-  ProposalStaleError
+  ProposalStaleError,
+  ProposalWithoutTitleError
 } from '../proposals/index.ts'
 import {
   InteractionNotFoundError,
@@ -142,6 +143,9 @@ function mapErrorToProblem(
   }
   if (error instanceof ProposalStaleError) {
     return createProblem(409, 'Proposal stale', error.message)
+  }
+  if (error instanceof ProposalWithoutTitleError) {
+    return createProblem(400, 'Proposal without a Title', error.message)
   }
   if (error instanceof UnknownProblemIdsError) {
     return createProblem(400, 'Unknown Problem', error.message)
