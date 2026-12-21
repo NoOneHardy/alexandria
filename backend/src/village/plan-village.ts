@@ -15,8 +15,8 @@ import {findMiddle} from './find-middle.ts'
 import {findSpiralCell} from './find-spiral-cell.ts'
 import {layPaths} from './lay-paths.ts'
 import {listMissingRows} from './list-missing-rows.ts'
+import {listNeighbourhoodPlots} from './list-neighbourhood-plots.ts'
 import {locateNeighbourhoods} from './locate-neighbourhoods.ts'
-import {measureNeighbourhoods} from './measure-neighbourhoods.ts'
 import {moveIntoFreePlots} from './move-into-free-plots.ts'
 import {placePlot} from './place-plot.ts'
 import type {VillageNeighbourhoodCell} from './tables/village-neighbourhood-cells.table.ts'
@@ -53,7 +53,8 @@ export function planVillage({
   plan: VillagePlan
   stalePlots: VillagePlot[]
   freshPlots: VillagePlot[]
-  changedCells: VillageNeighbourhoodCell[]
+  staleCells: VillageNeighbourhoodCell[]
+  freshCells: VillageNeighbourhoodCell[]
 } {
   const problemsById = new Map(problems.map((problem) => [problem.id, problem]))
   // A merged original counts once, through the Idea it was merged into, so
@@ -69,13 +70,15 @@ export function planVillage({
     residents.map(({id}) => ({ideaId: id, home: findHome(id)})),
     plots
   )
-  const brickyardSlots = slotsByHome.get(null)
-  if (brickyardSlots !== undefined) {
-    slotsByHome.set(null, compactBrickyard(brickyardSlots))
-  }
-  const slotsByIdea = new Map(
-    [...slotsByHome.values()].flatMap((slots) => [...slots])
-  )
+  const {locationsByProblem, slotsByIdea: neighbourhoodSlots} =
+    locateNeighbourhoods(
+      listNeighbourhoodPlots(slotsByHome, problems),
+      neighbourhoodCells
+    )
+  const slotsByIdea = new Map([
+    ...compactBrickyard(slotsByHome.get(null) ?? new Map<string, number>()),
+    ...neighbourhoodSlots
+  ])
   const findSlot = (ideaId: string): number => {
     const slot = slotsByIdea.get(ideaId)
     if (slot === undefined) throw new Error(`Idea ${ideaId} has no plot`)
@@ -87,10 +90,15 @@ export function planVillage({
     slot: findSlot(id)
   }))
 
-  const {locationsByProblem, changedCells} = locateNeighbourhoods(
-    measureNeighbourhoods(homes, slotsByIdea, problemsById),
-    neighbourhoodCells
-  )
+  const settledCells = [...locationsByProblem]
+    .flatMap(([problemId, locations]) =>
+      locations.map((location, cellNumber): VillageNeighbourhoodCell => ({
+        problemId,
+        cellNumber,
+        location
+      }))
+    )
+    .sort((a, b) => a.location - b.location)
   const findLocation = (problemId: string, slot: number): number =>
     locationsByProblem.get(problemId)?.[findCellNumber(slot)] ?? 0
   const buildings = residents.map((idea): Building => {
@@ -109,30 +117,32 @@ export function planVillage({
       hoverDetails: describeTypeAndStage(idea)
     }
   })
-  const shownNeighbourhoods = [
-    ...new Set(buildings.flatMap(({homeProblemId}) => homeProblemId ?? []))
-  ]
-    .sort((a, b) => findLocation(a, 0) - findLocation(b, 0))
-    .map((problemId): Neighbourhood => ({
+  const shownNeighbourhoods = [...locationsByProblem]
+    .sort(([, [a = 0]], [, [b = 0]]) => a - b)
+    .map(([problemId, locations]): Neighbourhood => ({
       problemId,
       title: problemsById.get(problemId)?.title ?? '',
-      position: findMiddle(locationsByProblem.get(problemId) ?? [])
+      position: findMiddle(locations)
     }))
-  const builtLocations = new Set(
-    [...homes].map(([ideaId, problemId]) =>
-      findLocation(problemId, slotsByIdea.get(ideaId) ?? 0)
-    )
-  )
   return {
     plan: {
       neighbourhoods: shownNeighbourhoods,
       buildings,
       scenery: [],
-      paths: layPaths([...builtLocations].map(findSpiralCell))
+      paths: layPaths(
+        settledCells.map(({location}) => findSpiralCell(location))
+      )
     },
     stalePlots: listMissingRows({rows: plots, missingFrom: settledPlots}),
     freshPlots: listMissingRows({rows: settledPlots, missingFrom: plots}),
-    changedCells
+    staleCells: listMissingRows({
+      rows: neighbourhoodCells,
+      missingFrom: settledCells
+    }),
+    freshCells: listMissingRows({
+      rows: settledCells,
+      missingFrom: neighbourhoodCells
+    })
   }
 }
 

@@ -15,13 +15,17 @@ export function createVillage(
   return {
     plan() {
       return db.transaction(() => {
-        const {plan, stalePlots, freshPlots, changedCells} = planVillage({
-          collection: ideas.list(),
-          problemLinks: ideas.listProblemLinks(),
-          problems: problems.listDated(),
-          plots: db.select().from(villagePlots).all(),
-          neighbourhoodCells: db.select().from(villageNeighbourhoodCells).all()
-        })
+        const {plan, stalePlots, freshPlots, staleCells, freshCells} =
+          planVillage({
+            collection: ideas.list(),
+            problemLinks: ideas.listProblemLinks(),
+            problems: problems.listDated(),
+            plots: db.select().from(villagePlots).all(),
+            neighbourhoodCells: db
+              .select()
+              .from(villageNeighbourhoodCells)
+              .all()
+          })
         if (stalePlots.length > 0) {
           db.delete(villagePlots)
             .where(
@@ -32,16 +36,18 @@ export function createVillage(
             )
             .run()
         }
-        if (changedCells.length > 0) {
+        if (staleCells.length > 0) {
           db.delete(villageNeighbourhoodCells)
             .where(
               inArray(
-                villageNeighbourhoodCells.problemId,
-                changedCells.map(({problemId}) => problemId)
+                villageNeighbourhoodCells.location,
+                staleCells.map(({location}) => location)
               )
             )
             .run()
-          db.insert(villageNeighbourhoodCells).values(changedCells).run()
+        }
+        if (freshCells.length > 0) {
+          db.insert(villageNeighbourhoodCells).values(freshCells).run()
         }
         if (freshPlots.length > 0) {
           db.insert(villagePlots).values(freshPlots).run()

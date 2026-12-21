@@ -1,8 +1,10 @@
+import {countCellsNeeded} from './count-cells-needed.ts'
 import {findFreeNumber} from './find-free-number.ts'
 import {findSpiralCell} from './find-spiral-cell.ts'
 import {findSpiralLocation} from './find-spiral-location.ts'
+import {giveUpSpareCells} from './give-up-spare-cells.ts'
 import {listCellsBeside} from './list-cells-beside.ts'
-import type {NeighbourhoodSize} from './models/neighbourhood-size.ts'
+import type {NeighbourhoodPlots} from './models/neighbourhood-plots.ts'
 import type {VillageNeighbourhoodCell} from './tables/village-neighbourhood-cells.table.ts'
 import {wrapsGround} from './wraps-ground.ts'
 
@@ -10,39 +12,47 @@ import {wrapsGround} from './wraps-ground.ts'
 // their cell numbers.
 type CellLocations = Map<string, number[]>
 
-// Crowded Neighbourhoods grow before new ones arrive, so an arrival doesn't
-// take a cell that one of them needs. New ones arrive in the order of sizes.
+// Spare ground is given up first, so that it can be taken again. Crowded
+// Neighbourhoods grow before new ones arrive, so an arrival doesn't take a cell
+// that one of them needs. New ones arrive in the order they are listed in.
 export function locateNeighbourhoods(
-  sizes: NeighbourhoodSize[],
+  neighbourhoods: NeighbourhoodPlots[],
   cells: VillageNeighbourhoodCell[]
 ): {
   locationsByProblem: CellLocations
-  changedCells: VillageNeighbourhoodCell[]
+  slotsByIdea: Map<string, number>
 } {
-  const locationsByProblem = groupLocations(cells)
+  const locationsBefore = groupLocations(cells)
+  const shrunk = neighbourhoods.map(({problemId, slotsByIdea}) => ({
+    problemId,
+    ...giveUpSpareCells({
+      slotsByIdea,
+      locations: locationsBefore.get(problemId) ?? []
+    })
+  }))
+  const settled = shrunk.filter(({locations}) => locations.length > 0)
+  const arriving = shrunk.filter(({locations}) => locations.length === 0)
+  const locationsByProblem: CellLocations = new Map(
+    settled.map(({problemId, locations}) => [problemId, locations])
+  )
   const buildingCounts = new Map(
-    sizes.map(({problemId, buildingCount}) => [problemId, buildingCount])
+    shrunk.map(({problemId, slotsByIdea}) => [problemId, slotsByIdea.size])
   )
-  const settled = sizes.filter(({problemId}) =>
-    locationsByProblem.has(problemId)
-  )
-  const arriving = sizes.filter(
-    ({problemId}) => !locationsByProblem.has(problemId)
-  )
-  for (const {problemId, cellCount} of [...settled, ...arriving]) {
+  for (const {problemId, slotsByIdea} of [...settled, ...arriving]) {
     if (!locationsByProblem.has(problemId)) {
       const taken = collectTakenLocations(locationsByProblem)
       locationsByProblem.set(problemId, [
         findFreeNumber((location) => taken.has(location))
       ])
     }
+    const cellCount = countCellsNeeded(slotsByIdea.size)
     while ((locationsByProblem.get(problemId)?.length ?? 0) < cellCount) {
       claimCellBeside(problemId, locationsByProblem, buildingCounts)
     }
   }
   return {
     locationsByProblem,
-    changedCells: listChangedCells(cells, locationsByProblem)
+    slotsByIdea: new Map(shrunk.flatMap(({slotsByIdea}) => [...slotsByIdea]))
   }
 }
 
@@ -65,11 +75,12 @@ function claimCellBeside(
   buildingCounts: Map<string, number>
 ): void {
   const locations = locationsByProblem.get(problemId) ?? []
-  const beside = listLocationsBeside(locations).filter(
-    (location) => !wrapsGround([...locations, location])
-  )
+  const beside = listLocationsBeside(locations)
+  const canClaim = (location: number) => !wrapsGround([...locations, location])
   const taken = collectTakenLocations(locationsByProblem)
-  const free = beside.find((location) => !taken.has(location))
+  const free = beside.find(
+    (location) => !taken.has(location) && canClaim(location)
+  )
   if (free !== undefined) {
     locationsByProblem.set(problemId, [...locations, free])
     return
@@ -80,8 +91,9 @@ function claimCellBeside(
   const [smallest] = [...locationsByProblem]
     .filter(([neighbour]) => neighbour !== problemId)
     .flatMap(([neighbour, neighbourLocations]) => {
-      const claimed = beside.find((location) =>
-        neighbourLocations.includes(location)
+      const claimed = beside.find(
+        (location) =>
+          neighbourLocations.includes(location) && canClaim(location)
       )
       return claimed === undefined ? [] : {neighbour, claimed}
     })
@@ -146,23 +158,4 @@ function listLocationsBeside(locations: number[]): number[] {
   return [...new Set(beside)]
     .filter((location) => !locations.includes(location))
     .sort((a, b) => a - b)
-}
-
-function listChangedCells(
-  cells: VillageNeighbourhoodCell[],
-  locationsByProblem: CellLocations
-): VillageNeighbourhoodCell[] {
-  const locationsBefore = groupLocations(cells)
-  return [...locationsByProblem]
-    .filter(
-      ([problemId, locations]) =>
-        locations.join() !== locationsBefore.get(problemId)?.join()
-    )
-    .flatMap(([problemId, locations]) =>
-      locations.map((location, cellNumber) => ({
-        problemId,
-        cellNumber,
-        location
-      }))
-    )
 }
