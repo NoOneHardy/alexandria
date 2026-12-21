@@ -1,4 +1,5 @@
-import {expect, type Page} from '@playwright/test'
+import type {Page} from '@playwright/test'
+import {expectCapturedIdea} from './expect-captured-idea.ts'
 
 export async function captureIdea(
   page: Page,
@@ -10,9 +11,5 @@ export async function captureIdea(
   await form.getByLabel('Core Statement', {exact: true}).fill(coreStatement)
   await form.getByRole('radio', {name: 'Software', exact: true}).check()
   await form.getByRole('button', {name: 'Capture', exact: true}).click()
-  await expect(
-    page
-      .getByRole('list', {name: 'Spark', exact: true})
-      .getByRole('link', {name: title, exact: true})
-  ).toBeVisible()
+  await expectCapturedIdea(page, title)
 }

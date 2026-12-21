@@ -1,4 +1,5 @@
 import {expect, test} from '@playwright/test'
+import {expectCapturedIdea} from './expect-captured-idea.ts'
 import {addLink} from './add-link.ts'
 import {addProblem} from './add-problem.ts'
 import {attachHandOffBrief} from './attach-hand-off-brief.ts'
@@ -81,6 +82,7 @@ for (const scheme of ['dark', 'light'] as const) {
       await expectNoAxeViolations(page)
 
       await page.getByRole('button', {name: 'Capture', exact: true}).click()
+      await expectCapturedIdea(page, title)
       await page.getByRole('link', {name: title, exact: true}).click()
       await expect(
         page.getByRole('heading', {name: title, exact: true})
@@ -246,10 +248,7 @@ for (const scheme of ['dark', 'light'] as const) {
       const idea = `${KETTLE_STATEMENT} ${run}`
       const title = `${KETTLE_TITLE} ${run}`
       await logInAndOpenIdeas(page)
-      await page.getByLabel('Title', {exact: true}).fill(title)
-      await page.getByLabel('Core Statement', {exact: true}).fill(idea)
-      await page.getByRole('radio', {name: 'Software', exact: true}).check()
-      await page.getByRole('button', {name: 'Capture', exact: true}).click()
+      await captureIdea(page, title, idea)
       await page.getByRole('link', {name: title, exact: true}).click()
       await page.getByRole('button', {name: 'Shelve', exact: true}).click()
       await expect(
@@ -411,12 +410,7 @@ for (const scheme of ['dark', 'light'] as const) {
       const run = randomSuffix()
       const title = `${KETTLE_TITLE} ${run}`
       await logInAndOpenIdeas(page)
-      await page.getByLabel('Title', {exact: true}).fill(title)
-      await page
-        .getByLabel('Core Statement', {exact: true})
-        .fill(`${KETTLE_STATEMENT} ${run}`)
-      await page.getByRole('radio', {name: 'Software', exact: true}).check()
-      await page.getByRole('button', {name: 'Capture', exact: true}).click()
+      await captureIdea(page, title, `${KETTLE_STATEMENT} ${run}`)
       await page.getByRole('link', {name: title, exact: true}).click()
       await page.getByRole('button', {name: 'Delete Idea', exact: true}).click()
       await expect(

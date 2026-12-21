@@ -1,4 +1,5 @@
 import {expect, test} from '@playwright/test'
+import {captureIdea} from './capture-idea.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
@@ -15,10 +16,7 @@ test('a person asks a Blocking Question, answers, revises, reopens and rewords i
   const question = `${KETTLE_QUESTION} ${run}`
   const reworded = `Who shares a kettle at home? ${run}`
   await logInAndOpenIdeas(page)
-  await page.getByLabel('Title', {exact: true}).fill(title)
-  await page.getByLabel('Core Statement', {exact: true}).fill(idea)
-  await page.getByRole('radio', {name: 'Software', exact: true}).check()
-  await page.getByRole('button', {name: 'Capture', exact: true}).click()
+  await captureIdea(page, title, idea)
   await page.getByRole('link', {name: title, exact: true}).click()
   const questions = page.getByRole('list', {name: 'Questions', exact: true})
 

@@ -79,7 +79,7 @@
         {{ group.label }}
         <span class="alx-meta">· {{ group.ideas.length }}</span>
       </h2>
-      <ul [attr.aria-label]="group.label">
+      <ul [attr.aria-label]="group.label" [attr.aria-busy]="ideasLoading()">
         @for (idea of group.ideas; track idea.id) {
           <li>
             <alx-idea-card
