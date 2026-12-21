@@ -63,6 +63,7 @@ export class IdeaListComponent {
   protected readonly villageUnavailable =
     this.villageFallback.villageUnavailable
   protected readonly ideaList = this.ideas.ideas
+  protected readonly ideasLoading = this.ideas.loading
   protected readonly ideaTypes = ideaTypeSchema.options
   protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
   protected readonly filterForm = form(

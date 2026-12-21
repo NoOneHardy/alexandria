@@ -1,4 +1,5 @@
 import {expect, test} from '@playwright/test'
+import {expectCapturedIdea} from './expect-captured-idea.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {KETTLE_ASSUMPTION} from './kettle-assumption.ts'
@@ -52,6 +53,7 @@ test('a person captures a Spark with its Scale', async ({page}) => {
   await page.getByRole('combobox', {name: 'Scale', exact: true}).click()
   await page.getByRole('option', {name: 'Large', exact: true}).click()
   await page.getByRole('button', {name: 'Capture', exact: true}).click()
+  await expectCapturedIdea(page, title)
   await page
     .getByRole('list', {name: 'Spark', exact: true})
     .getByRole('link', {name: title, exact: true})
@@ -135,6 +137,7 @@ test('a person lists Questions and Assumptions one per entry from the keyboard',
     assumption
   )
   await page.getByRole('button', {name: 'Capture', exact: true}).click()
+  await expectCapturedIdea(page, title)
   await page.getByRole('link', {name: title, exact: true}).click()
 
   const questions = page.getByRole('list', {name: 'Questions', exact: true})

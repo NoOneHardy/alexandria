@@ -119,6 +119,32 @@ describe('IdeasService', () => {
     expect(ideas.ideas()).toEqual([SAVED_IDEA])
   })
 
+  it('is loading until the list endpoint answers', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const load = ideas.load()
+
+    expect(ideas.loading()).toBe(true)
+    flushResponse(
+      TestBed.inject(HttpTestingController).expectOne('/api/ideas'),
+      [SAVED_IDEA]
+    )
+    await load
+    expect(ideas.loading()).toBe(false)
+  })
+
+  it('is no longer loading once the list endpoint fails', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const load = ideas.load()
+    flushResponse(
+      TestBed.inject(HttpTestingController).expectOne('/api/ideas'),
+      null,
+      500
+    )
+
+    await expect(load).rejects.toThrow()
+    expect(ideas.loading()).toBe(false)
+  })
+
   it('adds a captured Idea after the ones already held', async () => {
     const ideas = TestBed.inject(IdeasService)
     const loading = ideas.load()
@@ -230,6 +256,27 @@ describe('IdeasService', () => {
     await loading
 
     expect(ideas.ideas().map((idea) => idea.id)).toEqual(['idea-1', 'idea-2'])
+  })
+
+  it('is loading until the load after a capture answers', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const http = TestBed.inject(HttpTestingController)
+    const load = ideas.load()
+    const olderLoad = http.expectOne('/api/ideas')
+    const capturing = ideas.capture(RAIN_CAPTURE)
+    flushResponse(
+      http.expectOne({method: 'POST', url: '/api/ideas'}),
+      CAPTURED_RAIN_IDEA
+    )
+    await capturing
+    const newerLoad = http.expectOne('/api/ideas')
+    flushResponse(olderLoad, [SAVED_IDEA])
+    await new Promise((resolve) => setTimeout(resolve))
+
+    expect(ideas.loading()).toBe(true)
+    flushResponse(newerLoad, [SAVED_IDEA, CAPTURED_RAIN_IDEA])
+    await load
+    expect(ideas.loading()).toBe(false)
   })
 
   it('fails an older load when the newer load after a capture fails', async () => {
