@@ -23,7 +23,6 @@ import type {SetFirstStepBody} from '@alexandria/common/set-first-step-body-sche
 import type {SetIdeaTypeBody} from '@alexandria/common/set-idea-type-body-schema'
 import type {SetScaleBody} from '@alexandria/common/set-scale-body-schema'
 import type {SetQuestionBlockingBody} from '@alexandria/common/set-question-blocking-body-schema'
-import {ideaTitleTakenSchema} from '@alexandria/common/idea-title-taken-schema'
 import type {VersionBody} from '@alexandria/common/version-body-schema'
 import {firstValueFrom} from 'rxjs'
 import type {WriteOutcome} from '../../shared/models/write-outcome'
@@ -65,7 +64,7 @@ export class IdeasService {
       this.load().catch(() => undefined)
       return {status: 'captured'}
     } catch (error) {
-      return this.titleTaken.parseTitleTakenOutcome(error, readIdeaTitleHolder)
+      return this.titleTaken.parseIdeaTitleTakenOutcome(error)
     }
   }
 
@@ -105,7 +104,7 @@ export class IdeasService {
         (saved) => ideaSchema.parse(saved)
       )
     } catch (error) {
-      return this.titleTaken.parseTitleTakenOutcome(error, readIdeaTitleHolder)
+      return this.titleTaken.parseIdeaTitleTakenOutcome(error)
     }
   }
 
@@ -134,7 +133,7 @@ export class IdeasService {
         (saved) => ideaSchema.parse(saved)
       )
     } catch (error) {
-      return this.titleTaken.parseTitleTakenOutcome(error, readIdeaTitleHolder)
+      return this.titleTaken.parseIdeaTitleTakenOutcome(error)
     }
   }
 
@@ -386,8 +385,4 @@ export class IdeasService {
       (saved) => ideaSchema.parse(saved)
     )
   }
-}
-
-function readIdeaTitleHolder(body: unknown): string | undefined {
-  return ideaTitleTakenSchema.safeParse(body).data?.ideaId
 }

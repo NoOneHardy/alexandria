@@ -49,9 +49,9 @@ import type {TitleTakenOutcome} from '../../../shared/models/title-taken-outcome
 import {IdeasService} from '../../services/ideas.service'
 import {ProposalsService} from '../../../shared/services/proposals.service'
 import {requireScale} from '../../validation/require-scale'
-import {buildIdeaTitleTakenError} from '../../validation/build-idea-title-taken-error'
+import {buildIdeaTitleTakenError} from '../../../shared/validation/build-idea-title-taken-error'
 import {validateCoreStatement} from '../../../shared/validation/validate-core-statement'
-import {validateTitle} from '../../validation/validate-title'
+import {validateIdeaTitle} from '../../../shared/validation/validate-idea-title'
 import {CoreStatementFieldComponent} from '../core-statement-field/core-statement-field.component'
 import {IdeaAssumptionsComponent} from '../idea-assumptions/idea-assumptions.component'
 import {IdeaContributionsComponent} from '../idea-contributions/idea-contributions.component'
@@ -157,7 +157,7 @@ export class IdeaDetailComponent {
   protected readonly titleForm = form(
     signal({title: ''}),
     (rename) => {
-      validateTitle(rename.title)
+      validateIdeaTitle(rename.title)
     },
     {
       submission: {

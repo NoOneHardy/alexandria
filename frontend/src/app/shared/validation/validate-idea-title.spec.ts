@@ -1,15 +1,15 @@
 import {TITLE_MAX_LENGTH} from '@alexandria/common/title-max-length'
 import {describe, expect, it} from 'vitest'
-import {listErrorMessages} from '../../shared/testing/list-error-messages'
-import {validateTitle} from './validate-title'
+import {listErrorMessages} from '../testing/list-error-messages'
+import {validateIdeaTitle} from './validate-idea-title'
 
 function validate(text: string): (string | undefined)[] {
   return listErrorMessages(text, (path) => {
-    validateTitle(path)
+    validateIdeaTitle(path)
   })
 }
 
-describe('validateTitle', () => {
+describe('validateIdeaTitle', () => {
   it('accepts Tea-minded kettle', () => {
     expect(validate('Tea-minded kettle')).toEqual([])
   })
