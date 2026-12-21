@@ -5,13 +5,16 @@ import {type Proposal, proposalSchema} from '@alexandria/common/proposal-schema'
 import {proposalStateSchema} from '@alexandria/common/proposal-state-schema'
 import type {RejectProposalBody} from '@alexandria/common/reject-proposal-body-schema'
 import {firstValueFrom} from 'rxjs'
+import type {TitleTakenOutcome} from '../models/title-taken-outcome'
 import type {WriteOutcome} from '../models/write-outcome'
+import {TitleTakenService} from './title-taken.service'
 import {VersionedWriteService} from './versioned-write.service'
 
 @Injectable({providedIn: 'root'})
 export class ProposalsService {
   private readonly http = inject(HttpClient)
   private readonly versionedWrite = inject(VersionedWriteService)
+  private readonly titleTaken = inject(TitleTakenService)
 
   async listOpen(): Promise<Proposal[]> {
     return proposalSchema.array().parse(
@@ -31,14 +34,18 @@ export class ProposalsService {
       )
   }
 
-  approve(
+  async approve(
     proposalId: string,
     approval: ApproveProposalBody
-  ): Promise<WriteOutcome<Proposal>> {
-    return this.versionedWrite.send(
-      this.http.post(`/api/proposals/${proposalId}/approve`, approval),
-      (decided) => proposalSchema.parse(decided)
-    )
+  ): Promise<WriteOutcome<Proposal> | TitleTakenOutcome> {
+    try {
+      return await this.versionedWrite.send(
+        this.http.post(`/api/proposals/${proposalId}/approve`, approval),
+        (decided) => proposalSchema.parse(decided)
+      )
+    } catch (error) {
+      return this.titleTaken.parseIdeaTitleTakenOutcome(error)
+    }
   }
 
   reject(

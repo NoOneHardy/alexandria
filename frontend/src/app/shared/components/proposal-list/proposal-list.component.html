@@ -4,12 +4,12 @@
   <ul [attr.aria-labelledby]="labelledBy()">
     @for (proposal of proposals(); track proposal.id) {
       <li class="alx-card">
-        @if (showsIdeas()) {
+        @if (showsIdeas() || proposal.kind === merge) {
           @let ideas = proposal | proposalIdeas;
           @let ideasId = 'proposal-' + proposal.id + '-ideas';
           <div class="ideas">
             <p class="alx-eyebrow" [id]="ideasId">
-              {{ ideas.length === 1 ? 'Idea' : 'Ideas' }}
+              {{ proposal.kind === merge ? 'Ideas to Merge' : 'Idea' }}
             </p>
             <ul [attr.aria-labelledby]="ideasId">
               @for (idea of ideas; track $index) {
@@ -24,8 +24,15 @@
             </ul>
           </div>
         }
-        <p class="alx-eyebrow">Proposed Core Statement</p>
-        <p class="core-statement">{{ proposal.coreStatement }}</p>
+        @if (proposal.kind === merge) {
+          <p class="alx-eyebrow">Proposed new Idea</p>
+          <p class="title">{{ proposal.title }}</p>
+          <p class="core-statement">{{ proposal.coreStatement }}</p>
+          <p>Idea Type: {{ ideaTypeLabels[proposal.ideaType] }}</p>
+        } @else {
+          <p class="alx-eyebrow">Proposed Core Statement</p>
+          <p class="core-statement">{{ proposal.coreStatement }}</p>
+        }
         <p class="reason">Reason: {{ proposal.reason }}</p>
         <p class="alx-meta">
           {{ proposal.accountName }} through {{ proposal.agentName }} ·
@@ -38,12 +45,19 @@
           @case ('edit') {
             @let coreStatement = editForm.coreStatement();
             <form [formRoot]="editForm">
+              @if (proposal.kind === merge) {
+                <alx-title-field
+                  label="Edited Title"
+                  [autofocused]="true"
+                  [field]="editForm.title"
+                />
+              }
               <mat-form-field>
                 <mat-label>Edited Core Statement</mat-label>
                 <textarea
                   matInput
-                  alxAutofocus
                   rows="3"
+                  [alxAutofocus]="proposal.kind !== merge"
                   [formField]="editForm.coreStatement"
                 ></textarea>
                 <mat-hint align="end">
@@ -111,7 +125,7 @@
                 type="button"
                 disabledInteractive
                 [disabled]="approving()"
-                [attr.aria-label]="'Approve ' + proposal.coreStatement"
+                [attr.aria-label]="'Approve ' + describeChange(proposal)"
                 (click)="approve(proposal)"
               >
                 Approve
@@ -120,7 +134,7 @@
                 matButton="outlined"
                 type="button"
                 [id]="buildButtonId(proposal.id, 'edit')"
-                [attr.aria-label]="'Edit ' + proposal.coreStatement"
+                [attr.aria-label]="'Edit ' + describeChange(proposal)"
                 (click)="showEditForm(proposal)"
               >
                 Edit
@@ -129,7 +143,7 @@
                 matButton
                 type="button"
                 [id]="buildButtonId(proposal.id, 'reject')"
-                [attr.aria-label]="'Reject ' + proposal.coreStatement"
+                [attr.aria-label]="'Reject ' + describeChange(proposal)"
                 (click)="showRejectForm(proposal)"
               >
                 Reject

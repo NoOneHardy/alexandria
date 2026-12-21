@@ -1,8 +1,11 @@
 import {
+  afterNextRender,
   Component,
   computed,
   effect,
+  type ElementRef,
   inject,
+  Injector,
   input,
   signal,
   untracked,
@@ -37,6 +40,7 @@ import type {SetAssumptionState} from '@alexandria/common/set-assumption-state-s
 import {firstValueFrom} from 'rxjs'
 import {ConfirmDialogComponent} from '../../../shared/components/confirm-dialog/confirm-dialog.component'
 import type {ConfirmDialogData} from '../../../shared/models/confirm-dialog-data'
+import type {SaveResult} from '../../../shared/models/save-result'
 import type {WriteOutcome} from '../../../shared/models/write-outcome'
 import {ProblemsService} from '../../../shared/services/problems.service'
 import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
@@ -65,8 +69,7 @@ import {IdeaStageComponent} from '../idea-stage/idea-stage.component'
 import {TitleFieldComponent} from '../../../shared/components/title-field/title-field.component'
 
 const {graduated} = lifecycleStageSchema.enum
-
-type SaveResult = 'saved' | 'title-taken' | 'not-saved'
+const {other} = ideaTypeSchema.enum
 
 @Component({
   selector: 'alx-idea-detail',
@@ -103,6 +106,7 @@ export class IdeaDetailComponent {
   private readonly proposalsService = inject(ProposalsService)
   private readonly dialog = inject(MatDialog)
   private readonly router = inject(Router)
+  private readonly injector = inject(Injector)
   readonly ideaId = input.required<string>()
   protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
   protected readonly ideaTypes = ideaTypeSchema.options
@@ -119,6 +123,8 @@ export class IdeaDetailComponent {
   private readonly otherIdeasLoaded = signal(false)
   private latestLoadNumber = 0
   protected readonly allProblems = signal<Problem[]>([])
+  private readonly heading =
+    viewChild<ElementRef<HTMLHeadingElement>>('heading')
   private readonly questionsPanel = viewChild(IdeaQuestionsComponent)
   private readonly linksPanel = viewChild(IdeaLinksComponent)
   private readonly firstStepPanel = viewChild(IdeaFirstStepComponent)
@@ -200,7 +206,11 @@ export class IdeaDetailComponent {
         action: async (retype) => {
           const {ideaType} = retype().value()
           if (ideaType === null) return
-          await this.save((idea) => this.ideas.setIdeaType(idea, ideaType))
+          const retyped = await this.save((idea) =>
+            this.ideas.setIdeaType(idea, ideaType)
+          )
+          // Its open Merge Proposals turned stale.
+          if (retyped && ideaType === other) void this.refreshAfterSave()
         }
       }
     }
@@ -338,8 +348,14 @@ export class IdeaDetailComponent {
     }
   }
 
-  protected readonly graduate = (link: string): Promise<boolean> =>
-    this.changeStage((idea) => this.ideas.graduate(idea, link))
+  protected readonly graduate = async (link: string): Promise<boolean> => {
+    const hasGraduated = await this.changeStage((idea) =>
+      this.ideas.graduate(idea, link)
+    )
+    // Its open Merge Proposals turned stale.
+    if (hasGraduated) void this.refreshAfterSave()
+    return hasGraduated
+  }
 
   protected async moveTo(idea: Idea, stage: LifecycleStage): Promise<void> {
     await this.changeStage(() => this.ideas.moveStage(idea, stage))
@@ -438,27 +454,39 @@ export class IdeaDetailComponent {
   protected readonly approveProposal = ({
     proposalId,
     ...approval
-  }: ApproveProposal): Promise<boolean> =>
+  }: ApproveProposal): Promise<SaveResult> =>
     this.decide(proposalId, () =>
       this.proposalsService.approve(proposalId, approval)
     )
 
-  protected readonly rejectProposal = ({
+  protected readonly rejectProposal = async ({
     proposalId,
     ...rejection
   }: RejectProposal): Promise<boolean> =>
-    this.decide(proposalId, () =>
+    (await this.decide(proposalId, () =>
       this.proposalsService.reject(proposalId, rejection)
-    )
+    )) === 'saved'
 
   private async decide(
     proposalId: string,
-    write: () => Promise<WriteOutcome<Proposal>>
-  ): Promise<boolean> {
-    if ((await this.attemptWrite(write)) === null) return false
+    write: () => Promise<WriteOutcome<Proposal> | TitleTakenOutcome>
+  ): Promise<SaveResult> {
+    const ideaId = this.ideaId()
+    const outcome = await this.attemptWrite(write)
+    if (outcome === null) return 'not-saved'
+    if (outcome.status === 'title-taken') return 'title-taken'
     this.proposals.update((open) => open.filter(({id}) => id !== proposalId))
     await this.refreshAfterSave()
-    return true
+    // An approved Merge froze this Idea, so the panel that would take over the
+    // focus leaves with the Proposal.
+    if (ideaId === this.ideaId() && this.isMergedOriginal()) this.focusHeading()
+    return 'saved'
+  }
+
+  private focusHeading(): void {
+    afterNextRender(() => this.heading()?.nativeElement.focus(), {
+      injector: this.injector
+    })
   }
 
   private async changeStage(

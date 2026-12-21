@@ -10,12 +10,16 @@ import {MatDialog} from '@angular/material/dialog'
 import {provideRouter, Router} from '@angular/router'
 import type {ApproveProposal} from '@alexandria/common/approve-proposal-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
+import type {IdeaType} from '@alexandria/common/idea-type-schema'
+import {IDEA_TITLE_TAKEN_TYPE} from '@alexandria/common/idea-title-taken-type'
 import type {Proposal} from '@alexandria/common/proposal-schema'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushResponse} from '../../../shared/testing/flush-response'
+import type {SaveResult} from '../../../shared/models/save-result'
 import {settle} from '../../../shared/testing/settle'
 import {buildIdea} from '../../testing/build-idea'
 import {buildLink} from '../../testing/build-link'
+import {buildMergeProposal} from '../../../shared/testing/build-merge-proposal'
 import {buildProposal} from '../../../shared/testing/build-proposal'
 import {IdeaDetailComponent} from './idea-detail.component'
 
@@ -23,6 +27,7 @@ const KETTLE = buildIdea({id: 'kettle'})
 const TEAPOT = buildIdea({id: 'teapot'})
 const CUP = buildIdea({id: 'cup'})
 const PROPOSAL = buildProposal({id: 'proposal-1', ideaId: KETTLE.id})
+const MERGE_PROPOSAL = buildMergeProposal({id: 'proposal-3'})
 const TEAPOT_PROPOSAL = buildProposal({id: 'proposal-2', ideaId: TEAPOT.id})
 
 interface IdeaDetail {
@@ -37,8 +42,10 @@ interface IdeaDetail {
   deleteRefusal: Signal<'conflict' | 'failed' | null>
   changedElsewhere: Signal<boolean>
   coreStatementForm: FieldTree<{coreStatement: string}>
-  approveProposal: (approval: ApproveProposal) => Promise<boolean>
+  approveProposal: (approval: ApproveProposal) => Promise<SaveResult>
   delete: (idea: Idea) => Promise<void>
+  graduate: (link: string) => Promise<boolean>
+  ideaTypeForm: FieldTree<{ideaType: IdeaType | null}>
   addLink: (link: {type: 'builds-on'; linkedIdeaId: string}) => Promise<boolean>
   addNote: (text: string) => Promise<boolean>
   reload: () => Promise<void>
@@ -259,7 +266,7 @@ describe('IdeaDetailComponent', () => {
 
       flushResponse(request, body, status)
 
-      expect(await approving).toBe(false)
+      expect(await approving).toBe('not-saved')
       expect(detail.idea()).toEqual(TEAPOT)
       expect(detail.proposals()).toEqual([TEAPOT_PROPOSAL])
       expect(detail.changedElsewhere()).toBe(false)
@@ -283,7 +290,7 @@ describe('IdeaDetailComponent', () => {
     await settle()
     await answerLoad(rewritten, [])
 
-    expect(await approving).toBe(true)
+    expect(await approving).toBe('saved')
     expect(detail.idea()).toEqual(rewritten)
     expect(detail.proposals()).toEqual([])
   })
@@ -298,7 +305,7 @@ describe('IdeaDetailComponent', () => {
     await settle()
     flushResponse(http.expectOne(`/api/ideas/${KETTLE.id}`), null, 500)
 
-    expect(await approving).toBe(true)
+    expect(await approving).toBe('saved')
     expect(detail.refreshFailed()).toBe(true)
     expect(detail.loadFailed()).toBe(false)
     expect(detail.idea()).toEqual(KETTLE)
@@ -314,9 +321,62 @@ describe('IdeaDetailComponent', () => {
       409
     )
 
-    expect(await approving).toBe(false)
+    expect(await approving).toBe('not-saved')
     expect(detail.changedElsewhere()).toBe(true)
     expect(detail.proposals()).toEqual([PROPOSAL])
+  })
+
+  it('keeps a Merge Proposal whose Title was taken and leaves the refusal to its form', async () => {
+    await answerLoad(KETTLE, [MERGE_PROPOSAL])
+    const approving = detail.approveProposal({proposalId: MERGE_PROPOSAL.id})
+    flushResponse(
+      http.expectOne(`/api/proposals/${MERGE_PROPOSAL.id}/approve`),
+      {
+        type: IDEA_TITLE_TAKEN_TYPE,
+        title: 'Title taken',
+        status: 409,
+        ideaId: CUP.id
+      },
+      409
+    )
+
+    expect(await approving).toBe('title-taken')
+    expect(detail.changedElsewhere()).toBe(false)
+    expect(detail.saveFailed()).toBe(false)
+    expect(detail.proposals()).toEqual([MERGE_PROPOSAL])
+  })
+
+  it('reads the Proposals again after the Idea Graduated, which turns its Merge Proposals stale', async () => {
+    const ready = {...KETTLE, stage: 'ready' as const}
+    const graduated = {...KETTLE, stage: 'graduated' as const, version: 2}
+    await answerLoad(ready, [MERGE_PROPOSAL])
+
+    const graduating = detail.graduate('https://github.com/example/kettle')
+    flushResponse(http.expectOne(`/api/ideas/${KETTLE.id}/graduate`), graduated)
+
+    expect(await graduating).toBe(true)
+    await answerLoad(graduated, [])
+    expect(detail.proposals()).toEqual([])
+  })
+
+  it('reads the Proposals again after the Idea was retyped to Other, which turns its Merge Proposals stale', async () => {
+    const retyped = {
+      ...KETTLE,
+      ideaType: 'other' as const,
+      stage: null,
+      version: 2
+    }
+    await answerLoad(KETTLE, [MERGE_PROPOSAL])
+    detail.ideaTypeForm.ideaType().value.set('other')
+
+    const submitting = submit(detail.ideaTypeForm)
+    flushResponse(http.expectOne(`/api/ideas/${KETTLE.id}/type`), retyped)
+    await submitting
+
+    // The form can be sent again while the Proposals are still being read.
+    expect(detail.ideaTypeForm().submitting()).toBe(false)
+    await answerLoad(retyped, [])
+    expect(detail.proposals()).toEqual([])
   })
 
   it('reads the Proposals again after a direct rewrite, which turns them stale', async () => {

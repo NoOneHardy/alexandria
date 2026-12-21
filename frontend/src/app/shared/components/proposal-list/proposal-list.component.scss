@@ -17,6 +17,10 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px 16px;
+}
+
+.ideas ul,
+.title {
   font-family: var(--alx-font-display);
   font-size: 17px;
   font-weight: 500;
