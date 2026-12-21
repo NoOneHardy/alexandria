@@ -8,6 +8,8 @@ import type {CaptureIdea} from '@alexandria/common/capture-idea-schema'
 import {IDEA_TITLE_TAKEN_TYPE} from '@alexandria/common/idea-title-taken-type'
 import {beforeEach, describe, expect, it} from 'vitest'
 import {flushResponse} from '../../shared/testing/flush-response'
+import {buildContribution} from '../testing/build-contribution'
+import {buildIdea} from '../testing/build-idea'
 import {buildIdeaProblem} from '../testing/build-idea-problem'
 import {IdeasService} from './ideas.service'
 
@@ -17,43 +19,13 @@ const RENAMED_KETTLE_TITLE = 'Remembering kettle'
 const REWRITTEN_KETTLE_STATEMENT =
   'A kettle that brews each person’s tea the way they like it'
 
-const SAVED_IDEA = {
+const SAVED_IDEA = buildIdea({
   id: 'idea-1',
   title: KETTLE_TITLE,
   coreStatement: KETTLE_STATEMENT,
-  ideaType: 'software',
-  stage: 'spark',
-  shelvedFrom: null,
-  scale: null,
-  firstStep: null,
-  graduationLink: null,
-  handOffBrief: null,
-  agentHandOffBrief: null,
-  mergedIntoTitle: null,
   missingRequirements: ['problem'],
-  version: 1,
-  problems: [],
-  questions: [],
-  assumptions: [],
-  links: [],
-  contributions: [
-    {
-      kind: 'captured',
-      body: KETTLE_STATEMENT,
-      questionId: null,
-      assumptionId: null,
-      linkRelationship: null,
-      note: null,
-      previousBody: null,
-      decidedProposal: null,
-      accountId: 'account-1',
-      accountName: 'Ada Lovelace',
-      agentClientId: null,
-      agentName: null,
-      createdAt: '2026-12-13T09:30:00.000Z'
-    }
-  ]
-}
+  contributions: [buildContribution({kind: 'captured', body: KETTLE_STATEMENT})]
+})
 
 const IDEA_TITLE_TAKEN = {
   type: IDEA_TITLE_TAKEN_TYPE,
@@ -89,12 +61,11 @@ const NOTED_IDEA = {
   version: 2,
   contributions: [
     ...SAVED_IDEA.contributions,
-    {
-      ...SAVED_IDEA.contributions[0],
+    buildContribution({
       kind: 'note',
       body: KETTLE_NOTE,
       createdAt: '2026-12-13T09:45:00.000Z'
-    }
+    })
   ]
 }
 
