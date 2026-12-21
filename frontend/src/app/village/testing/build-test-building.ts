@@ -13,6 +13,7 @@ export function buildTestBuilding(
     colourKey: 'software',
     position: {x, z},
     homeProblemId: null,
-    hoverText: `${ideaId}\nSoftware · Spark`
+    title: ideaId,
+    hoverDetails: 'Software · Spark'
   }
 }

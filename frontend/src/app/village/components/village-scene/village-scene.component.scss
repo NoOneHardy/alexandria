@@ -48,12 +48,15 @@ canvas {
   top: 0;
   left: 0;
   max-width: 280px;
-  margin: 0;
   padding: 8px 12px;
   border-radius: var(--alx-shape-chip);
   background: var(--mat-sys-inverse-surface);
   color: var(--mat-sys-inverse-on-surface);
   font: var(--mat-sys-body-small);
-  white-space: pre-line;
+  overflow-wrap: anywhere;
   pointer-events: none;
+}
+
+.hover-title {
+  font-weight: 600;
 }
