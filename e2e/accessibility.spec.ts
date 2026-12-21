@@ -22,6 +22,7 @@ import {logInAndOpenProposedIdea} from './log-in-and-open-proposed-idea.ts'
 import {logInAndProposeMerge} from './log-in-and-propose-merge.ts'
 import {logInAndProposeOnTwoIdeas} from './log-in-and-propose-on-two-ideas.ts'
 import {logInThroughFake} from './log-in.ts'
+import {submitLoginForm} from './submit-login-form.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {mergeIdeas} from './merge-ideas.ts'
 import {randomSuffix} from './random-suffix.ts'
@@ -54,9 +55,7 @@ for (const scheme of ['dark', 'light'] as const) {
       request
     }) => {
       await page.goto((await createAuthorizationRequest(request)).url)
-      await page.getByLabel('GitHub user ID', {exact: true}).fill('1')
-      await page.getByLabel('Display name', {exact: true}).fill('Ada Lovelace')
-      await page.getByRole('button', {name: 'Log in', exact: true}).click()
+      await submitLoginForm(page)
       await expect(
         page.getByRole('heading', {name: 'Connect E2E Agent?', exact: true})
       ).toBeVisible()
