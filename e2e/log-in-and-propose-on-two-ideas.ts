@@ -14,7 +14,7 @@ interface ProposedIdea {
   proposed: string
 }
 
-// Leaves the page on the Agent's callback.
+// Leaves the page on the app's start page.
 export async function logInAndProposeOnTwoIdeas(
   page: Page,
   run: string
