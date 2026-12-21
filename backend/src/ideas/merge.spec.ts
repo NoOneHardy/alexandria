@@ -12,6 +12,7 @@ import {createProblemOverHttp} from '../problems/testing/create-problem-over-htt
 import {deleteProblemOverHttp} from '../problems/testing/delete-problem-over-http.ts'
 import {KETTLE_PROBLEM} from '../problems/testing/kettle-problem.ts'
 import {SECOND_PROBLEM} from '../problems/testing/second-problem.ts'
+import {expectRefusal} from '../shared/testing/expect-refusal.ts'
 import {addAssumptionOverHttp} from './testing/add-assumption-over-http.ts'
 import {addLinkOverHttp} from './testing/add-link-over-http.ts'
 import {addQuestionOverHttp} from './testing/add-question-over-http.ts'
@@ -125,16 +126,12 @@ async function expectRefusedMerge(
 
   const response = await merge(originals, newIdea)
 
-  expect(response.statusCode).toBe(status)
-  expect(problemDetailsSchema.parse(response.json())).toMatchObject({title})
+  expectRefusal(response, status, title)
   expect(await listIdeas()).toEqual(before)
 }
 
 function expectMergedRefusal(response: LightMyRequestResponse): void {
-  expect(response.statusCode).toBe(409)
-  expect(problemDetailsSchema.parse(response.json())).toMatchObject({
-    title: 'Idea merged'
-  })
+  expectRefusal(response, 409, 'Idea merged')
 }
 
 describe('POST /api/merges', () => {

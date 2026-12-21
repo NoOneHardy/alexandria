@@ -9,6 +9,7 @@ import type {FieldTree} from '@angular/forms/signals'
 import {provideRouter} from '@angular/router'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {beforeEach, describe, expect, it} from 'vitest'
+import {buildMergeProposal} from '../../../shared/testing/build-merge-proposal'
 import {buildProposal} from '../../../shared/testing/build-proposal'
 import {flushResponse} from '../../../shared/testing/flush-response'
 import {settle} from '../../../shared/testing/settle'
@@ -92,14 +93,17 @@ describe('IdeaListComponent', () => {
     expect(list.originals()).toEqual([])
   })
 
-  it('marks the Ideas that an open Proposal concerns', async () => {
+  it('marks every Idea that an open Proposal concerns', async () => {
     flushResponse(http.expectOne('/api/proposals?state=open'), [
       buildProposal({id: 'proposal-1', ideaId: KETTLE.id}),
-      buildProposal({id: 'proposal-2', ideaId: KETTLE.id})
+      buildMergeProposal({
+        id: 'proposal-2',
+        originals: [KETTLE, TEAPOT].map(({id, title}) => ({id, title}))
+      })
     ])
     await settle()
 
-    expect([...list.ideaIdsWithOpenProposals()]).toEqual([KETTLE.id])
+    expect([...list.ideaIdsWithOpenProposals()]).toEqual([KETTLE.id, TEAPOT.id])
     expect(list.openProposalsLoadFailed()).toBe(false)
   })
 

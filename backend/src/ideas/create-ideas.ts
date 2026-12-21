@@ -5,6 +5,7 @@ import type {DecidedProposal} from '@alexandria/common/decided-proposal-schema'
 import {ideaMatchesSearch} from '@alexandria/common/idea-matches-search'
 import {isMovableStage} from '@alexandria/common/is-movable-stage'
 import type {Idea} from '@alexandria/common/idea-schema'
+import type {MergeIdeas} from '@alexandria/common/merge-ideas-schema'
 import {isMergeableIdea} from '@alexandria/common/is-mergeable-idea'
 import {isMergedOriginal} from '@alexandria/common/is-merged-original'
 import {ideaStageSchema} from '@alexandria/common/idea-stage-schema'
@@ -160,6 +161,10 @@ function refuseStale(row: IdeaRow, version: number): void {
 
 function refuseMerged({id, mergedIntoTitle}: IdeaRow): void {
   if (mergedIntoTitle !== null) throw new IdeaMergedError(id, mergedIntoTitle)
+}
+
+function refuseUnmergeableRow(row: IdeaRow): void {
+  if (!isMergeableIdea(row)) throw new IdeaNotMergeableError(row.id)
 }
 
 export function createIdeas(db: Database, problems: Problems): Ideas {
@@ -517,9 +522,11 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     return row
   }
 
-  function findMergeableIdeaRow(ideaId: string, version: number): IdeaRow {
-    const row = findWritableIdeaRow(ideaId, version)
-    if (!isMergeableIdea(row)) throw new IdeaNotMergeableError(ideaId)
+  // For a Merge its caller guards some other way than by the Ideas' versions.
+  function findCurrentMergeableRow(ideaId: string): IdeaRow {
+    const row = findIdeaRow(ideaId)
+    refuseMerged(row)
+    refuseUnmergeableRow(row)
     return row
   }
 
@@ -549,7 +556,8 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
   function freezeOriginal(
     actor: Actor,
     original: IdeaRow,
-    newIdea: Pick<IdeaRow, 'id' | 'title'>
+    newIdea: Pick<IdeaRow, 'id' | 'title'>,
+    approvalDrafts: ContributionDraft[]
   ): void {
     db.update(ideasTable)
       .set({mergedIntoTitle: newIdea.title, version: original.version + 1})
@@ -564,6 +572,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
       })
       .run()
     recordContributions(actor, original.id, [
+      ...approvalDrafts,
       {
         kind: contributionKindSchema.enum.merged,
         body: newIdea.title,
@@ -571,6 +580,60 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
       }
     ])
     for (const {afterMerge} of subscribers) afterMerge(original.id)
+  }
+
+  function combineIdeas(
+    actor: Actor,
+    originals: IdeaRow[],
+    {title, coreStatement, ideaType}: Omit<MergeIdeas, 'originals'>,
+    approvalDrafts: ContributionDraft[] = []
+  ): Idea {
+    const row = buildIdeaRow({
+      title,
+      coreStatement,
+      ideaType,
+      stage: spark,
+      scale: null
+    })
+    refuseTakenTitle(title, row.id)
+    const problemsById = new Map(
+      originals
+        .flatMap(({id}) => findLinkedProblems(id))
+        .map((problem) => [problem.id, problem])
+    )
+    const problemDrafts = insertIdeaWithProblems(row, [
+      ...problemsById.values()
+    ])
+    recordContributions(actor, row.id, [
+      {kind: contributionKindSchema.enum.captured, body: coreStatement},
+      ...approvalDrafts,
+      ...originals.map((original): ContributionDraft => ({
+        kind: contributionKindSchema.enum.merged,
+        body: original.title,
+        linkRelationship: RELATIONSHIP_FROM_OTHER_END[mergedInto]
+      })),
+      ...problemDrafts,
+      ...insertQuestions(
+        row.id,
+        originals
+          .flatMap(({id}) => findQuestions(id))
+          .filter(({answer}) => answer === null)
+      ),
+      ...insertAssumptions(
+        row.id,
+        originals.flatMap(({id}) => findAssumptions(id))
+      )
+    ])
+    for (const original of originals) {
+      freezeOriginal(actor, original, row, approvalDrafts)
+    }
+    return assembleIdea(row)
+  }
+
+  function announceUnmergeable(ideaId: string): void {
+    for (const {afterBecomingUnmergeable} of subscribers) {
+      afterBecomingUnmergeable(ideaId)
+    }
   }
 
   function renameOnOriginals(ideaId: string, title: string): void {
@@ -671,52 +734,18 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         return assembleIdea(row)
       })
     },
-    merge(
-      actor,
-      {originals: originalVersions, title, coreStatement, ideaType}
-    ) {
-      return db.transaction(() => {
-        const originals = originalVersions.map(({ideaId, version}) =>
-          findMergeableIdeaRow(ideaId, version)
+    merge(actor, {originals, ...newIdea}) {
+      return db.transaction(() =>
+        combineIdeas(
+          actor,
+          originals.map(({ideaId, version}) => {
+            const row = findWritableIdeaRow(ideaId, version)
+            refuseUnmergeableRow(row)
+            return row
+          }),
+          newIdea
         )
-        const row = buildIdeaRow({
-          title,
-          coreStatement,
-          ideaType,
-          stage: spark,
-          scale: null
-        })
-        refuseTakenTitle(title, row.id)
-        const problemsById = new Map(
-          originals
-            .flatMap(({id}) => findLinkedProblems(id))
-            .map((problem) => [problem.id, problem])
-        )
-        const problemDrafts = insertIdeaWithProblems(row, [
-          ...problemsById.values()
-        ])
-        recordContributions(actor, row.id, [
-          {kind: contributionKindSchema.enum.captured, body: coreStatement},
-          ...originals.map((original): ContributionDraft => ({
-            kind: contributionKindSchema.enum.merged,
-            body: original.title,
-            linkRelationship: RELATIONSHIP_FROM_OTHER_END[mergedInto]
-          })),
-          ...problemDrafts,
-          ...insertQuestions(
-            row.id,
-            originals
-              .flatMap(({id}) => findQuestions(id))
-              .filter(({answer}) => answer === null)
-          ),
-          ...insertAssumptions(
-            row.id,
-            originals.flatMap(({id}) => findAssumptions(id))
-          )
-        ])
-        for (const original of originals) freezeOriginal(actor, original, row)
-        return assembleIdea(row)
-      })
+      )
     },
     rename(actor, {ideaId, title, version}) {
       return changeIdea(actor, ideaId, version, (current) => {
@@ -776,6 +805,31 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         }
       ])
     },
+    applyApprovedMerge(actor, {ideaIds, proposal, ...newIdea}) {
+      return db.transaction(() =>
+        combineIdeas(actor, ideaIds.map(findCurrentMergeableRow), newIdea, [
+          {
+            kind: contributionKindSchema.enum['merge-proposal-approved'],
+            body: newIdea.title,
+            decidedProposal: proposal
+          }
+        ])
+      )
+    },
+    recordRejectedMerge(actor, {ideaIds, proposal, rejectionReason}) {
+      db.transaction(() => {
+        for (const ideaId of ideaIds) {
+          changeCurrentIdea(actor, ideaId, () => [
+            {
+              kind: contributionKindSchema.enum['merge-proposal-rejected'],
+              body: proposal.title,
+              note: rejectionReason,
+              decidedProposal: proposal
+            }
+          ])
+        }
+      })
+    },
     subscribe(listeners) {
       subscribers.push(listeners)
     },
@@ -820,6 +874,9 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     },
     refuseUnchangeable(ideaId) {
       refuseMerged(findIdeaRow(ideaId))
+    },
+    refuseUnmergeable(ideaIds) {
+      ideaIds.forEach(findCurrentMergeableRow)
     },
     linkProblem(actor, {ideaId, problemId, version}) {
       return changeIdea(actor, ideaId, version, () => {
@@ -881,6 +938,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
           .set({stage: graduated, graduationLink: link, handOffBrief})
           .where(eq(ideasTable.id, ideaId))
           .run()
+        announceUnmergeable(ideaId)
         return [{kind: contributionKindSchema.enum.graduated, body: link}]
       })
     },
@@ -948,6 +1006,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
           )
           .where(eq(ideasTable.id, ideaId))
           .run()
+        if (ideaType === other) announceUnmergeable(ideaId)
         return [
           {
             kind: contributionKindSchema.enum['type-changed'],

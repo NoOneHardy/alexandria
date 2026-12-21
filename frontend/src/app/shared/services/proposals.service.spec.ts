@@ -4,6 +4,7 @@ import {
   provideHttpClientTesting
 } from '@angular/common/http/testing'
 import {TestBed} from '@angular/core/testing'
+import {IDEA_TITLE_TAKEN_TYPE} from '@alexandria/common/idea-title-taken-type'
 import {beforeEach, describe, expect, it} from 'vitest'
 import {flushResponse} from '../testing/flush-response'
 import {buildProposal} from '../testing/build-proposal'
@@ -67,6 +68,24 @@ describe('ProposalsService', () => {
     expect(request.request.body).toEqual({
       coreStatement: 'A kettle that knows your tea'
     })
+  })
+
+  it('reports the Title of a Merge that another Idea holds as taken', async () => {
+    const approving = service.approve(PROPOSAL.id, {title: 'Warm tea set'})
+    const request = http.expectOne('/api/proposals/proposal-1/approve')
+    flushResponse(
+      request,
+      {
+        type: IDEA_TITLE_TAKEN_TYPE,
+        title: 'Title taken',
+        status: 409,
+        ideaId: 'idea-3'
+      },
+      409
+    )
+
+    expect(request.request.body).toEqual({title: 'Warm tea set'})
+    expect(await approving).toEqual({status: 'title-taken', holderId: 'idea-3'})
   })
 
   it('rejects a Proposal with a reason', async () => {

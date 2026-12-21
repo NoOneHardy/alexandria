@@ -1,11 +1,10 @@
 import * as z from 'zod'
-import {proposalSchema} from './proposal-schema.ts'
+import {decidedCoreStatementProposalSchema} from './decided-core-statement-proposal-schema.ts'
+import {decidedMergeProposalSchema} from './decided-merge-proposal-schema.ts'
 
-export const decidedProposalSchema = proposalSchema.pick({
-  id: true,
-  coreStatement: true,
-  reason: true,
-  agentName: true
-})
+export const decidedProposalSchema = z.discriminatedUnion('kind', [
+  decidedCoreStatementProposalSchema,
+  decidedMergeProposalSchema
+])
 
 export type DecidedProposal = z.infer<typeof decidedProposalSchema>

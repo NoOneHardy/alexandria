@@ -11,6 +11,7 @@ import type {ApproveProposal} from '@alexandria/common/approve-proposal-schema'
 import type {Proposal} from '@alexandria/common/proposal-schema'
 import type {RejectProposal} from '@alexandria/common/reject-proposal-schema'
 import {ProposalListComponent} from '../../../shared/components/proposal-list/proposal-list.component'
+import type {SaveResult} from '../../../shared/models/save-result'
 
 @Component({
   selector: 'alx-idea-proposals',
@@ -21,7 +22,7 @@ import {ProposalListComponent} from '../../../shared/components/proposal-list/pr
 export class IdeaProposalsComponent {
   readonly proposals = input.required<Proposal[]>()
   readonly approveProposal =
-    input.required<(approval: ApproveProposal) => Promise<boolean>>()
+    input.required<(approval: ApproveProposal) => Promise<SaveResult>>()
   readonly rejectProposal =
     input.required<(rejection: RejectProposal) => Promise<boolean>>()
   private readonly heading =

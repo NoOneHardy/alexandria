@@ -13,6 +13,12 @@
     <p role="alert" class="alx-error">The decision was not saved. Try again.</p>
   }
 }
+@if (refreshFailed()) {
+  <p role="alert" class="alx-warning">
+    The decision was saved, but the Proposals could not be loaded again. Some of
+    them may have turned stale. Reload the page to see the ones still open.
+  </p>
+}
 @if (loadFailed()) {
   <p role="alert" class="alx-error">
     The Proposals could not be loaded. Reload the page to try again.

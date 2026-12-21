@@ -1,14 +1,11 @@
-import {type Account, accountSchema} from '@alexandria/common/account-schema'
+import type {Account} from '@alexandria/common/account-schema'
 import {CORE_STATEMENT_MAX_LENGTH} from '@alexandria/common/core-statement-max-length'
 import type {Idea} from '@alexandria/common/idea-schema'
-import {problemDetailsSchema} from '@alexandria/common/problem-details-schema'
 import {type Proposal, proposalSchema} from '@alexandria/common/proposal-schema'
 import {REJECTION_REASON_MAX_LENGTH} from '@alexandria/common/rejection-reason-max-length'
 import type {Client} from '@modelcontextprotocol/client'
 import type {FastifyInstance, LightMyRequestResponse} from 'fastify'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
-import {buildTestApp} from '../app/testing/build-test-app.ts'
-import {connectAgent} from '../auth/authorization-server/testing/connect-agent.ts'
 import {logInThroughFake} from '../auth/testing/log-in-through-fake.ts'
 import {readSessionCookie} from '../auth/testing/read-session-cookie.ts'
 import {addNoteOverHttp} from '../ideas/testing/add-note-over-http.ts'
@@ -24,8 +21,9 @@ import {RENAMED_KETTLE_TITLE} from '../ideas/testing/renamed-kettle-title.ts'
 import {rewriteCoreStatementOverHttp} from '../ideas/testing/rewrite-core-statement-over-http.ts'
 import {REWRITTEN_KETTLE_STATEMENT} from '../ideas/testing/rewritten-kettle-statement.ts'
 import {UNKNOWN_IDEA} from '../ideas/testing/unknown-idea.ts'
-import {connectMcpClient} from '../mcp/testing/connect-mcp-client.ts'
+import {expectRefusal} from '../shared/testing/expect-refusal.ts'
 import {approveProposalOverHttp} from './testing/approve-proposal-over-http.ts'
+import {connectAgentAndDecider} from './testing/connect-agent-and-decider.ts'
 import {KETTLE_PROPOSAL_REASON} from './testing/kettle-proposal-reason.ts'
 import {KETTLE_REJECTION_REASON} from './testing/kettle-rejection-reason.ts'
 import {listProposalsOverMcp} from './testing/list-proposals-over-mcp.ts'
@@ -38,25 +36,13 @@ const SECOND_PROPOSED_STATEMENT = 'A kettle that learns how you take tea'
 const UNKNOWN_PROPOSAL_ID = 'no-such-proposal'
 
 let app: FastifyInstance
-// Ada's Agent proposes, and Grace decides.
 let mcp: Client
 let cookies: Record<string, string>
 let grace: Account
 let kettle: Idea
 
 beforeEach(async () => {
-  app = buildTestApp({ALLOWED_GITHUB_IDS: '1,2'})
-  const {accessToken} = await connectAgent(app, {
-    accountId: '1',
-    displayName: 'Ada Lovelace'
-  })
-  mcp = await connectMcpClient(app, accessToken)
-  cookies = readSessionCookie(
-    await logInThroughFake(app, {id: '2', name: 'Grace Hopper'})
-  )
-  grace = accountSchema.parse(
-    (await app.inject({method: 'GET', url: '/api/me', cookies})).json()
-  )
+  ;({app, mcp, cookies, grace} = await connectAgentAndDecider())
   kettle = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
 })
 
@@ -89,15 +75,6 @@ async function listStates(): Promise<[string, string][]> {
     coreStatement,
     state
   ])
-}
-
-function expectRefusal(
-  response: LightMyRequestResponse,
-  status: number,
-  title: string
-): void {
-  expect(response.statusCode).toBe(status)
-  expect(problemDetailsSchema.parse(response.json())).toMatchObject({title})
 }
 
 describe('GET /api/ideas/:ideaId/proposals', () => {
@@ -201,6 +178,7 @@ describe('POST /api/proposals/:proposalId/approve', () => {
         accountId: grace.id,
         accountName: 'Grace Hopper',
         decidedProposal: {
+          kind: 'core-statement-rewrite',
           id: proposal.id,
           coreStatement: REWRITTEN_KETTLE_STATEMENT,
           reason: KETTLE_PROPOSAL_REASON,
@@ -325,6 +303,7 @@ describe('POST /api/proposals/:proposalId/reject', () => {
         accountId: grace.id,
         accountName: 'Grace Hopper',
         decidedProposal: {
+          kind: 'core-statement-rewrite',
           id: proposal.id,
           coreStatement: REWRITTEN_KETTLE_STATEMENT,
           reason: KETTLE_PROPOSAL_REASON,

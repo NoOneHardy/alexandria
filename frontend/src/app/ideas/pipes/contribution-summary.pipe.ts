@@ -3,11 +3,14 @@ import {ASSUMPTION_STATE_LABELS} from '@alexandria/common/assumption-state-label
 import {assumptionStateSchema} from '@alexandria/common/assumption-state-schema'
 import {contributionKindSchema} from '@alexandria/common/contribution-kind-schema'
 import type {Contribution} from '@alexandria/common/contribution-schema'
+import type {DecidedMergeProposal} from '@alexandria/common/decided-merge-proposal-schema'
+import type {DecidedProposal} from '@alexandria/common/decided-proposal-schema'
 import {ideaStageSchema} from '@alexandria/common/idea-stage-schema'
 import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
 import {ideaTypeSchema} from '@alexandria/common/idea-type-schema'
 import {LINK_RELATIONSHIP_LABELS} from '@alexandria/common/link-relationship-labels'
 import {linkRelationshipSchema} from '@alexandria/common/link-relationship-schema'
+import {proposalKindSchema} from '@alexandria/common/proposal-kind-schema'
 import {SCALE_LABELS} from '@alexandria/common/scale-labels'
 import {scaleSchema} from '@alexandria/common/scale-schema'
 import {STAGE_LABELS} from '@alexandria/common/stage-labels'
@@ -20,6 +23,39 @@ function findLabel<Value extends string>(
 ): string {
   const known = options.find((option) => option === value)
   return known === undefined ? String(value) : labels[known]
+}
+
+const titleList = new Intl.ListFormat('en', {type: 'conjunction'})
+
+function requireMergeProposal(
+  proposal: DecidedProposal | null
+): DecidedMergeProposal {
+  if (proposal?.kind !== proposalKindSchema.enum.merge) {
+    throw new Error('A decided Merge Proposal was recorded without its Merge')
+  }
+  return proposal
+}
+
+function describeProposedMerge(proposal: DecidedMergeProposal): string {
+  const originals = titleList.format(
+    proposal.originalTitles.map((title) => `"${title}"`)
+  )
+  return `the Proposal by ${proposal.agentName} to merge ${originals} into "${proposal.title}"`
+}
+
+function describeMergeEdits(proposal: DecidedMergeProposal): string {
+  const {title, coreStatement, approvedTitle, approvedCoreStatement} = proposal
+  const edits = [
+    ...(approvedTitle === title
+      ? []
+      : [`the Title edited to "${String(approvedTitle)}"`]),
+    ...(approvedCoreStatement === coreStatement
+      ? []
+      : [
+          `the Core Statement edited from "${coreStatement}" to "${String(approvedCoreStatement)}"`
+        ])
+  ]
+  return edits.length === 0 ? '' : `, with ${edits.join(' and ')}`
 }
 
 @Pipe({name: 'contributionSummary'})
@@ -50,6 +86,14 @@ export class ContributionSummaryPipe implements PipeTransform {
       }
       case contributionKindSchema.enum['core-statement-proposal-rejected']: {
         const rejection = `Rejected the Proposal by ${String(decidedProposal?.agentName)} to rewrite the Core Statement to "${body}"`
+        return note === null ? rejection : `${rejection}, because: ${note}`
+      }
+      case contributionKindSchema.enum['merge-proposal-approved']: {
+        const proposal = requireMergeProposal(decidedProposal)
+        return `Approved ${describeProposedMerge(proposal)}${describeMergeEdits(proposal)}`
+      }
+      case contributionKindSchema.enum['merge-proposal-rejected']: {
+        const rejection = `Rejected ${describeProposedMerge(requireMergeProposal(decidedProposal))}`
         return note === null ? rejection : `${rejection}, because: ${note}`
       }
       case contributionKindSchema.enum['type-changed']:

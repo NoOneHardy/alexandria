@@ -37,7 +37,8 @@ import {
 import {
   listProposalsTool,
   type Proposals,
-  proposeCoreStatementTool
+  proposeCoreStatementTool,
+  proposeMergeTool
 } from '../proposals/index.ts'
 import type {AgentActor} from '../shared/models/agent-actor.ts'
 
@@ -80,6 +81,7 @@ export function buildMcpServer(
   listProblemsTool(server, problems)
   renameProblemTool(server, problems)
   proposeCoreStatementTool(server, actor, proposals)
+  proposeMergeTool(server, actor, proposals)
   listProposalsTool(server, proposals)
   return server
 }

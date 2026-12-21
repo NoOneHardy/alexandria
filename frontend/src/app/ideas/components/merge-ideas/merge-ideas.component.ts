@@ -20,11 +20,11 @@ import {mergeIdeasSchema} from '@alexandria/common/merge-ideas-schema'
 import {TitleFieldComponent} from '../../../shared/components/title-field/title-field.component'
 import type {MergeIdeasDraft} from '../../models/merge-ideas-draft'
 import {IdeasService} from '../../services/ideas.service'
-import {buildIdeaTitleTakenError} from '../../validation/build-idea-title-taken-error'
+import {buildIdeaTitleTakenError} from '../../../shared/validation/build-idea-title-taken-error'
 import {requireIdeaType} from '../../validation/require-idea-type'
 import {requireOriginals} from '../../validation/require-originals'
 import {validateCoreStatement} from '../../../shared/validation/validate-core-statement'
-import {validateTitle} from '../../validation/validate-title'
+import {validateIdeaTitle} from '../../../shared/validation/validate-idea-title'
 import {CoreStatementFieldComponent} from '../core-statement-field/core-statement-field.component'
 
 @Component({
@@ -60,7 +60,7 @@ export class MergeIdeasComponent {
     signal<MergeIdeasDraft>({title: '', coreStatement: '', ideaType: null}),
     (draft) => {
       requireOriginals(draft, () => this.originals().length)
-      validateTitle(draft.title)
+      validateIdeaTitle(draft.title)
       validateCoreStatement(draft.coreStatement)
       requireIdeaType(draft.ideaType)
     },

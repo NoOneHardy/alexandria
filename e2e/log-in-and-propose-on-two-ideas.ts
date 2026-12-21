@@ -7,6 +7,7 @@ import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {proposeCoreStatementOverMcp} from './propose-core-statement-over-mcp.ts'
+import {readIdeaId} from './read-idea-id.ts'
 
 interface ProposedIdea {
   title: string
@@ -31,12 +32,7 @@ export async function logInAndProposeOnTwoIdeas(
   await captureIdea(page, teapot.title, `A teapot that stays warm ${run}`)
   const ideaIds = new Map<ProposedIdea, string>()
   for (const idea of [kettle, teapot]) {
-    const href = await page
-      .getByRole('link', {name: idea.title, exact: true})
-      .getAttribute('href')
-    const ideaId = href?.split('/').at(-1)
-    if (ideaId === undefined) throw new Error(`No link to ${idea.title}`)
-    ideaIds.set(idea, ideaId)
+    ideaIds.set(idea, await readIdeaId(page, idea.title))
   }
   // One Agent proposes both: each connection registers a client, and the
   // registrations are limited per hour.
