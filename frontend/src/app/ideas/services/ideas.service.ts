@@ -78,9 +78,7 @@ export class IdeasService {
         return
       }
     } catch (error) {
-      if (loadNumber === this.latestLoadNumber) {
-        throw error
-      }
+      if (loadNumber === this.latestLoadNumber) throw error
     }
     return this.latestLoading
   }
