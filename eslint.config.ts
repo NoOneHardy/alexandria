@@ -14,6 +14,7 @@ import {braceWrappedBody} from './eslint/brace-wrapped-body.ts'
 import {listFeatureFolders} from './eslint/list-feature-folders.ts'
 import {oneExportPerFile} from './eslint/one-export-per-file.ts'
 import {oneLineIfBody} from './eslint/one-line-if-body.ts'
+import {publicTsdoc} from './eslint/public-tsdoc.ts'
 import {roleFolders} from './eslint/role-folders.ts'
 import {topLevelTypeReExport} from './eslint/top-level-type-re-export.ts'
 
@@ -24,6 +25,7 @@ const alexandria = {
     'brace-wrapped-body': braceWrappedBody,
     'one-export-per-file': oneExportPerFile,
     'one-line-if-body': oneLineIfBody,
+    'public-tsdoc': publicTsdoc,
     'role-folders': roleFolders,
     'top-level-type-re-export': topLevelTypeReExport
   } as unknown as ESLint.Plugin['rules']
@@ -523,6 +525,15 @@ export default defineConfig(
         }
       ]
     }
+  },
+  {
+    files: backendFeatures.map(
+      (feature) => `${BACKEND_SRC}/${feature}/**/*.ts`
+    ),
+    // Specs of other features import test helpers directly.
+    ignores: ['**/testing/**'],
+    plugins: {alexandria},
+    rules: {'alexandria/public-tsdoc': ['error', {root: BACKEND_SRC}]}
   },
   {
     files: [`${FRONTEND_APP}/**/*.{ts,html}`],

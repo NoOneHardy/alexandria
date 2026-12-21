@@ -16,6 +16,7 @@ export {StageRequirementsMissingError} from './errors/stage-requirements-missing
 export {StageSkippedError} from './errors/stage-skipped.error.ts'
 export {IdeaTitleTakenError} from './errors/idea-title-taken.error.ts'
 export {UnknownProblemIdsError} from './errors/unknown-problem-ids.error.ts'
+export type {IdeaListeners} from './models/idea-listeners.ts'
 export type {Ideas} from './models/ideas.ts'
 export type {ProblemLink} from './models/problem-link.ts'
 export {ideasRoutes} from './routes/ideas.routes.ts'
