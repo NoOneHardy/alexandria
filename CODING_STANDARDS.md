@@ -172,10 +172,6 @@ Every value a person enters, even a search box that submits nothing, lives in a 
 - A cast that can't be avoided gets an `eslint-disable-next-line` comment saying why.
 - Specs and test helpers may cast.
 
-## Control flow
-
-- An `if` whose body fits on the same line drops its braces: `if (session === null) return null`. ESLint makes a body on its own line keep them.
-
 ## Comments
 
 Keep comments to a minimum. A comment must earn its existence: it may only say what neither the code nor its tests can express, such as a non-obvious _why_, an external constraint, or a workaround with its reason. When reviewing, ask whether the comment deserves to exist at all, not whether it is acceptable.
