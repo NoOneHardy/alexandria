@@ -7,6 +7,7 @@ Run `pnpm merge:pr <n>` without waiting for CI first. It rebases a branch that i
 When it stops, deal with the cause and run it again:
 
 - **A failed check**: fix it in a new commit and push.
+- **A failed check in a test the change doesn't touch**: rerun the failed job once with `gh run rerun <run> --failed`. If it passes, the test is flaky: open a follow-up issue naming the test, the failing step and the run link, then run `pnpm merge:pr` again. If it fails again, treat it as a failed check.
 - **`DIRTY`**: the branch conflicts with `develop`. Rebase onto `origin/develop` locally and push with `--force-with-lease`. A `pnpm-lock.yaml` conflict resolves by taking `develop`'s `package.json` and lockfile, adding the branch's dependencies back and running `pnpm install`.
 
 Leave `--admin` unused: a blocked merge waits for its checks.
