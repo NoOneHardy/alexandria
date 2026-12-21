@@ -17,7 +17,8 @@ const KETTLE_VILLAGE_PLAN = {
       colourKey: 'software',
       position: {x: 0, z: 0},
       homeProblemId: null,
-      hoverText: 'A kettle that boils itself\nSoftware · Spark'
+      title: 'Tea-minded kettle',
+      hoverDetails: 'Software · Spark'
     }
   ],
   scenery: [],

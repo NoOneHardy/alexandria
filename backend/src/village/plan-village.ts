@@ -6,7 +6,7 @@ import type {VillagePlan} from '@alexandria/common/village-plan-schema'
 import type {ProblemLink} from '../ideas/index.ts'
 import type {DatedProblem} from '../problems/index.ts'
 import {chooseBuildingForm} from './choose-building-form.ts'
-import {describeBuilding} from './describe-building.ts'
+import {describeTypeAndStage} from './describe-type-and-stage.ts'
 import {compareDatedTitles} from './compare-dated-titles.ts'
 import {findCellNumber} from './find-cell-number.ts'
 import {findFreeNumber} from './find-free-number.ts'
@@ -27,7 +27,7 @@ interface VillageRecords {
   collection: Pick<
     Idea,
     | 'id'
-    | 'coreStatement'
+    | 'title'
     | 'ideaType'
     | 'stage'
     | 'shelvedFrom'
@@ -85,7 +85,8 @@ export function planVillage({
         slot
       ),
       homeProblemId: home,
-      hoverText: describeBuilding(idea)
+      title: idea.title,
+      hoverDetails: describeTypeAndStage(idea)
     }
   })
   const shownNeighbourhoods = [

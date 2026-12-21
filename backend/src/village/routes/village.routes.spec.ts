@@ -283,7 +283,7 @@ describe('GET /api/village', () => {
     }
   )
 
-  it('describes a Building by its Core Statement, Idea Type and stage', async () => {
+  it('describes a Building by its Title, Idea Type and stage', async () => {
     const kettle = await advanceIdeaOverHttp(
       app,
       cookies,
@@ -299,7 +299,8 @@ describe('GET /api/village', () => {
 
     expect(await readBuildingOf(kettle)).toEqual(
       expect.objectContaining({
-        hoverText: `${KETTLE_STATEMENT}\nPhysical Product · Ready`
+        title: kettle.title,
+        hoverDetails: 'Physical Product · Ready'
       })
     )
   })
@@ -315,12 +316,13 @@ describe('GET /api/village', () => {
 
     expect(await readBuildingOf(kettle)).toEqual(
       expect.objectContaining({
-        hoverText: `${KETTLE_STATEMENT}\nSoftware · Shelved from Explored`
+        title: kettle.title,
+        hoverDetails: 'Software · Shelved from Explored'
       })
     )
   })
 
-  it('describes an Other Building by its Core Statement and Idea Type alone', async () => {
+  it('describes an Other Building by its Title and Idea Type alone', async () => {
     const teapot = await captureIdeaOverHttp(
       app,
       cookies,
@@ -331,7 +333,8 @@ describe('GET /api/village', () => {
 
     expect(await readBuildingOf(teapot)).toEqual(
       expect.objectContaining({
-        hoverText: 'A teapot that keeps tea warm\nOther'
+        title: teapot.title,
+        hoverDetails: 'Other'
       })
     )
   })

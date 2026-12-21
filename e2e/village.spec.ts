@@ -1,4 +1,5 @@
 import {expect, test} from '@playwright/test'
+import {TITLE_MAX_LENGTH} from '../common/src/title-max-length.ts'
 import {captureIdea} from './capture-idea.ts'
 import {hoverVillageBuilding} from './hover-village-building.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
@@ -94,9 +95,16 @@ test('a person hovers a Building to identify its Idea and clicks it to open the 
     .click()
   await expect(page.locator('canvas[aria-hidden="true"]')).toBeVisible()
   const building = await hoverVillageBuilding(page, ideaId)
-  await expect(
-    page.getByText(`${statement} Software · Spark`, {exact: true})
-  ).toBeVisible()
+  const hoverTitle = page.getByText(title, {exact: true})
+  const hoverDetails = page.getByText('Software · Spark', {exact: true})
+  await expect(hoverTitle).toHaveCSS('font-weight', '600')
+  await expect(hoverDetails).toHaveCSS('font-weight', '400')
+  const titleBox = await hoverTitle.boundingBox()
+  const detailsBox = await hoverDetails.boundingBox()
+  expect(detailsBox?.y).toBeGreaterThanOrEqual(
+    (titleBox?.y ?? Infinity) + (titleBox?.height ?? 0)
+  )
+  await expect(page.getByText(statement, {exact: true})).toHaveCount(0)
   await page.mouse.click(building.x, building.y)
 
   await expect(page).toHaveURL(`/ideas/${ideaId}`)
@@ -105,13 +113,14 @@ test('a person hovers a Building to identify its Idea and clicks it to open the 
   ).toBeVisible()
 })
 
-test('a stage change shows as a new Building when a person returns to the Village', async ({
+test('a stage change and a new Title, wrapped if it is long, show on the Building when a person returns to the Village', async ({
   page
 }) => {
   const run = randomSuffix()
+  const title = `${KETTLE_TITLE} ${run}`
   const statement = `${KETTLE_STATEMENT} ${run}`
   await logInAndCaptureExploredIdea(page, {
-    title: `${KETTLE_TITLE} ${run}`,
+    title,
     idea: statement,
     problem: `${KETTLE_PROBLEM_TITLE} ${run}`
   })
@@ -124,9 +133,11 @@ test('a stage change shows as a new Building when a person returns to the Villag
 
   await openVillage()
   const building = await hoverVillageBuilding(page, ideaId)
+  await expect(page.getByText(title, {exact: true})).toBeVisible()
   await expect(
-    page.getByText(`${statement} Software · Explored`, {exact: true})
+    page.getByText('Software · Explored', {exact: true})
   ).toBeVisible()
+  await expect(page.getByText(statement, {exact: true})).toHaveCount(0)
   await page.mouse.click(building.x, building.y)
   await page
     .getByRole('button', {name: 'Move back to Spark', exact: true})
@@ -134,12 +145,24 @@ test('a stage change shows as a new Building when a person returns to the Villag
   await expect(
     page.getByText('Current stage: Spark', {exact: true})
   ).toBeVisible()
+  const longWord = run.padEnd(TITLE_MAX_LENGTH, 'kettle')
+  await page.getByRole('textbox', {name: 'Title', exact: true}).fill(longWord)
+  await page.getByRole('button', {name: 'Rename', exact: true}).click()
+  await expect(
+    page.getByRole('heading', {level: 1, name: longWord, exact: true})
+  ).toBeVisible()
 
   await openVillage()
   await hoverVillageBuilding(page, ideaId)
-  await expect(
-    page.getByText(`${statement} Software · Spark`, {exact: true})
-  ).toBeVisible()
+  const hoverTitle = page.getByText(longWord, {exact: true})
+  await expect(hoverTitle).toBeVisible()
+  await expect(page.getByText('Software · Spark', {exact: true})).toBeVisible()
+  await expect(page.getByText(statement, {exact: true})).toHaveCount(0)
+  expect(
+    await hoverTitle.evaluate(
+      ({scrollWidth, clientWidth}) => scrollWidth > clientWidth
+    )
+  ).toBe(false)
 })
 
 test('an empty collection shows bare ground and the way to the first Idea, which leaves the Village the chosen view', async ({

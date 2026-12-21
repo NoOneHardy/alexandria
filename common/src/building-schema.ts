@@ -1,6 +1,7 @@
 import * as z from 'zod'
 import {buildingFormSchema} from './building-form-schema.ts'
 import {ideaTypeSchema} from './idea-type-schema.ts'
+import {titleSchema} from './title-schema.ts'
 import {villagePositionSchema} from './village-position-schema.ts'
 
 export const buildingSchema = z.object({
@@ -8,7 +9,8 @@ export const buildingSchema = z.object({
   form: buildingFormSchema,
   colourKey: ideaTypeSchema,
   position: villagePositionSchema,
-  hoverText: z.string(),
+  title: titleSchema,
+  hoverDetails: z.string(),
   // The Neighbourhood's Problem, or null for the Brickyard.
   homeProblemId: z.string().nullable()
 })
