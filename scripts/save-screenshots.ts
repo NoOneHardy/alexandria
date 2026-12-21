@@ -20,7 +20,7 @@ if (directory === undefined) {
 
 // A fresh database holds the same content in every run, so two sets of
 // pictures differ only where the screens do. Times are hidden for the same reason.
-startFreshStack()
+await startFreshStack()
 
 const browser = await chromium.launch()
 const page = await browser.newPage({
