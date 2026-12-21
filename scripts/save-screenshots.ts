@@ -1,6 +1,7 @@
 import {resolve} from 'node:path'
 import {chromium, devices} from '@playwright/test'
 import {attachHandOffBrief} from '../e2e/attach-hand-off-brief.ts'
+import {captureIdea} from '../e2e/capture-idea.ts'
 import {e2eOrigin} from '../e2e/e2e-origin.ts'
 import {KETTLE_HAND_OFF_BRIEF} from '../e2e/kettle-hand-off-brief.ts'
 import {KETTLE_PROBLEM_TITLE} from '../e2e/kettle-problem-title.ts'
@@ -10,6 +11,7 @@ import {KETTLE_PROPOSAL_REASON} from '../e2e/kettle-proposal-reason.ts'
 import {KETTLE_PROPOSED_STATEMENT} from '../e2e/kettle-proposed-statement.ts'
 import {logInAndCaptureGraduatedIdea} from '../e2e/log-in-and-capture-graduated-idea.ts'
 import {logInAndCaptureRichIdea} from '../e2e/log-in-and-capture-rich-idea.ts'
+import {logInAndProposeMerge} from '../e2e/log-in-and-propose-merge.ts'
 import {proposeCoreStatement} from '../e2e/propose-core-statement.ts'
 import {REWRITTEN_KETTLE_HAND_OFF_BRIEF} from '../e2e/rewritten-kettle-hand-off-brief.ts'
 import {startFreshStack} from './start-fresh-stack.ts'
@@ -77,7 +79,7 @@ await page.waitForURL('**/problems/*')
 await save('problem-detail', page.url())
 await save('village', '/village')
 
-// Last, so the Idea and its Problem leave the screens above as they were.
+// After the others, so the Idea and its Problem leave the screens above as they were.
 await logInAndCaptureGraduatedIdea(page, {
   title: `${KETTLE_TITLE} graduated`,
   idea: `${KETTLE_STATEMENT} graduated`,
@@ -91,6 +93,20 @@ await save('graduated-idea', page.url(), async () => {
 await save('graduated-idea-generated', page.url(), async () => {
   await page.getByRole('tab', {name: 'Generated', exact: true}).click()
   await page.getByLabel('Generated Hand-off Brief', {exact: true}).waitFor()
+})
+
+const {merged} = await logInAndProposeMerge(page, 'to merge')
+await save('merge-proposal', '/proposals')
+await page.goto('/ideas')
+await captureIdea(page, merged, 'Another tea set')
+await save('merge-proposal-title-taken', '/proposals', async () => {
+  await page
+    .getByRole('button', {
+      name: `Approve the Merge into ${merged}`,
+      exact: true
+    })
+    .click()
+  await page.getByRole('textbox', {name: 'Edited Title', exact: true}).waitFor()
 })
 
 await browser.close()
