@@ -32,7 +32,9 @@ export function locateNeighbourhoods(
   for (const {problemId, cellCount} of [...settled, ...arriving]) {
     if (!locationsByProblem.has(problemId)) {
       const taken = collectTakenLocations(locationsByProblem)
-      locationsByProblem.set(problemId, [findFreeNumber(taken)])
+      locationsByProblem.set(problemId, [
+        findFreeNumber((location) => taken.has(location))
+      ])
     }
     while ((locationsByProblem.get(problemId)?.length ?? 0) < cellCount) {
       claimCellBeside(problemId, locationsByProblem, buildingCounts)

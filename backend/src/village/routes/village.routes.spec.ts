@@ -74,6 +74,14 @@ async function readBuildingOf(idea: Pick<Idea, 'id'>) {
   return buildings.find(({ideaId}) => ideaId === idea.id)
 }
 
+async function captureIdeas(count: number): Promise<Idea[]> {
+  const ideas: Idea[] = []
+  for (let captured = 0; captured < count; captured += 1) {
+    ideas.push(await captureIdea())
+  }
+  return ideas
+}
+
 function createProblem(title?: string): Promise<Problem> {
   return createProblemOverHttp(app, cookies, KETTLE_PROBLEM, title)
 }
@@ -224,6 +232,28 @@ describe('GET /api/village', () => {
 
     expect(after.get(mug.id)).toEqual(before.get(kettle.id))
     expect(after.get(cup.id)).toEqual(before.get(teapot.id))
+  })
+
+  it('moves the outermost Bricks into free Plots once the Brickyard fits in fewer rows', async () => {
+    const [kettle, teapot, ...others] = await captureIdeas(10)
+    const before = await readPositions()
+    const [cup, jug] = others.slice(-2)
+    if (!kettle || !teapot || !cup || !jug) throw new Error('Too few Ideas')
+
+    await deleteIdeaOverHttp(app, cookies, kettle)
+    const inTwoRows = await readPositions()
+    await deleteIdeaOverHttp(app, cookies, teapot)
+    const inOneRow = await readPositions()
+
+    expect(inTwoRows.get(jug.id)).toEqual(before.get(jug.id))
+    expect(inOneRow).toEqual(
+      new Map([
+        ...others.map(({id}) => [id, before.get(id)] as const),
+        [cup.id, before.get(kettle.id)],
+        [jug.id, before.get(teapot.id)]
+      ])
+    )
+    expect(await readPositions()).toEqual(inOneRow)
   })
 
   const FORMS_BY_STAGE_AND_SCALE: [
