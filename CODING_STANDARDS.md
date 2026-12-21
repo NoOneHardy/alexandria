@@ -178,4 +178,4 @@ Keep comments to a minimum. A comment must earn its existence: it may only say w
 
 - Never comment _what_ the code does. Rename or restructure the code instead.
 - Never commit commented-out code.
-- Write TSDoc only on a module's public interface, and only where the signature and its name leave something unsaid.
+- Write TSDoc only on a module's public interface, and only where the signature and its name leave something unsaid. A backend feature's public interface is what its `index.ts` re-exports.
