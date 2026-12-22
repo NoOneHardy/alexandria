@@ -1,9 +1,11 @@
 import {ideaWithOpenProposalsSchema} from '@alexandria/common/idea-with-open-proposals-schema'
+import {listIdeasOutputSchema} from '@alexandria/common/list-ideas-output-schema'
 import {expect, it} from 'vitest'
 import {logInThroughFake} from '../../auth/testing/log-in-through-fake.ts'
 import {readSessionCookie} from '../../auth/testing/read-session-cookie.ts'
 import {connectAgentOverMcpInHooks} from '../../mcp/testing/connect-agent-over-mcp-in-hooks.ts'
 import {ARGUMENTS_BESIDE_THE_IDEA} from '../testing/arguments-beside-the-idea.ts'
+import {buildListedIdea} from '../testing/build-listed-idea.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
 import {mergeIdeasOverHttp} from '../testing/merge-ideas-over-http.ts'
 import {saveIdeaOverMcp} from '../testing/save-idea-over-mcp.ts'
@@ -37,6 +39,19 @@ it('get_idea shows what an original was merged into', async () => {
   expect(original).toMatchObject({
     mergedIntoTitle: newTitle,
     links: [{relationship: 'merged-into', linkedIdea: {title: newTitle}}]
+  })
+})
+
+it('list_ideas shows what an original was merged into', async () => {
+  const newTitle = uniqueTitle()
+  const original = await saveMergedOriginal(newTitle)
+
+  const result = await agent.mcp.callTool({name: 'list_ideas', arguments: {}})
+
+  const {ideas} = listIdeasOutputSchema.parse(result.structuredContent)
+  expect(ideas).toContainEqual({
+    ...buildListedIdea(original),
+    mergedIntoTitle: newTitle
   })
 })
 

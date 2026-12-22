@@ -2,7 +2,7 @@
 
 A field the Idea holds one of, like Scale or First Step, needs no table, path schema or not-found error. Copy the First Step (#59) instead; its files are:
 
-- `common/src`: `first-step-schema.ts`, `first-step-max-length.ts`, `set-first-step-body-schema.ts`, `set-first-step-schema.ts`, `clear-first-step-schema.ts`, the field in `idea-schema.ts` and its kinds in `contribution-kind-schema.ts`.
+- `common/src`: `first-step-schema.ts`, `first-step-max-length.ts`, `set-first-step-body-schema.ts`, `set-first-step-schema.ts`, `clear-first-step-schema.ts`, the field in `idea-schema.ts` and its kinds in `contribution-kind-schema.ts`. If agents need the field to pick an Idea from the list, it also goes in `list-ideas-output-schema.ts`, the `list_ideas` description and `backend/src/ideas/testing/build-listed-idea.ts`.
 - `backend/src/ideas`: the column in `tables/ideas.table.ts` and a migration, the writes in `create-ideas.ts` and `models/ideas.ts`, the routes in `routes/ideas.routes.ts`, `tools/set-first-step.tool.ts`, and the `testing/set-first-step-over-http.ts` and `testing/clear-first-step-over-http.ts` helpers. The flow spec is `first-step.spec.ts`.
 - `frontend/src/app/ideas`: the methods in `services/ideas.service.ts`, the panel in `components/idea-first-step/`, wired into `components/idea-detail/`, and its rule in `validation/validate-first-step.ts`.
 - `e2e/ready-idea.spec.ts`.
