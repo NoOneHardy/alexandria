@@ -1,22 +1,15 @@
-import type {VillagePlan} from '@alexandria/common/village-plan-schema'
-import {Box3, Color, Mesh} from 'three'
+import {Box3, Color, Mesh, Vector3} from 'three'
 import {describe, expect, it} from 'vitest'
 import {buildTestBuilding} from '../testing/build-test-building'
+import {buildTestPlan} from '../testing/build-test-plan'
 import {recordDisposals} from '../testing/record-disposals'
 import {createGround} from './create-ground'
 
-const EMPTY_PLAN: VillagePlan = {
-  neighbourhoods: [],
-  buildings: [],
-  scenery: [],
-  paths: [],
-  roadStage: 'dirt'
-}
-const PLAN_WITH_PATH: VillagePlan = {
-  ...EMPTY_PLAN,
+const EMPTY_PLAN = buildTestPlan()
+const PLAN_WITH_PATH = buildTestPlan({
   buildings: [buildTestBuilding('kettle', 'house', 10, -6)],
   paths: [{from: {x: 0, z: 0}, to: {x: 0, z: 18}}]
-}
+})
 
 function readMeshes({group}: ReturnType<typeof createGround>): Mesh[] {
   return group.children.filter((child): child is Mesh => child instanceof Mesh)
@@ -51,7 +44,7 @@ describe('createGround', () => {
 
   it('paints the ground and the paths in their own colours', () => {
     const ground = createGround(
-      (token) => new Color(token === '--alx-village-path' ? 'tan' : 'green')
+      (token) => new Color(token === '--alx-village-dirt' ? 'tan' : 'green')
     )
     ground.lay(PLAN_WITH_PATH)
 
@@ -62,6 +55,29 @@ describe('createGround', () => {
       {color: new Color('tan')}
     ])
   })
+
+  it.each(['decorated-road', 'busy-road'] as const)(
+    'repaints and widens the paths once they are a %s',
+    (roadStage) => {
+      const ground = createGround(
+        (token) =>
+          new Color(token === `--alx-village-${roadStage}` ? 'gray' : 'tan')
+      )
+      const readPath = () => {
+        const path = readMeshes(ground)[1] ?? new Mesh()
+        const width = new Box3().setFromObject(path).getSize(new Vector3()).x
+        return {material: path.material, width}
+      }
+      ground.lay(PLAN_WITH_PATH)
+      ground.paint()
+      const dirtWidth = readPath().width
+
+      ground.lay({...PLAN_WITH_PATH, roadStage})
+
+      expect(readPath().material).toMatchObject({color: new Color('gray')})
+      expect(readPath().width).toBeGreaterThan(dirtWidth)
+    }
+  )
 
   it('replaces and disposes of what it laid before, but keeps the materials', () => {
     const ground = createGround(() => new Color())
