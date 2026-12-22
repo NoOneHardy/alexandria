@@ -16,6 +16,7 @@ const KETTLE_VILLAGE_PLAN = {
       form: 'brick',
       colourKey: 'software',
       position: {x: 0, z: 0},
+      variationSeed: 7,
       homeProblemId: null,
       title: 'Tea-minded kettle',
       hoverDetails: 'Software · Spark'

@@ -134,6 +134,26 @@ describe('a Village whose Problems and links have no recorded time', () => {
   })
 })
 
+describe('an Idea stored on another server', () => {
+  it('has the variation seed its ID gives it everywhere', async () => {
+    queryDatabaseFile(
+      databaseFile.databasePath,
+      "INSERT INTO ideas (id, title, core_statement, idea_type, stage, version) VALUES ('kettle-idea', 'Kettle', ?, 'software', 'spark', 1)",
+      KETTLE_STATEMENT
+    )
+
+    const {buildings} = await readVillagePlanOverHttp(app, cookies)
+
+    // The first 32 bits of the ID's SHA-256, as sha256sum prints them.
+    expect(buildings).toEqual([
+      expect.objectContaining({
+        ideaId: 'kettle-idea',
+        variationSeed: 0x27a7be6a
+      })
+    ])
+  })
+})
+
 describe('a Village stored with places and cells it does not need', () => {
   it('becomes compact when it is next shown', async () => {
     const emptied = await createProblem('Cold tea')

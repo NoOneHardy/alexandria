@@ -7,6 +7,7 @@ import type {ProblemLink} from '../ideas/index.ts'
 import type {DatedProblem} from '../problems/index.ts'
 import {BRICKYARD_COLUMNS} from './brickyard-columns.ts'
 import {chooseBuildingForm} from './choose-building-form.ts'
+import {deriveVariationSeed} from './derive-variation-seed.ts'
 import {describeTypeAndStage} from './describe-type-and-stage.ts'
 import {compareDatedTitles} from './compare-dated-titles.ts'
 import {findCellNumber} from './find-cell-number.ts'
@@ -112,6 +113,7 @@ export function planVillage({
         home === null ? null : findSpiralCell(findLocation(home, slot)),
         slot
       ),
+      variationSeed: deriveVariationSeed(idea.id),
       homeProblemId: home,
       title: idea.title,
       hoverDetails: describeTypeAndStage(idea)
