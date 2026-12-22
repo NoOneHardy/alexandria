@@ -14,7 +14,7 @@ interface ProposedIdea {
   proposed: string
 }
 
-// Leaves the page on the app's start page.
+// Leaves the page settled in the app.
 export async function logInAndProposeOnTwoIdeas(
   page: Page,
   run: string
