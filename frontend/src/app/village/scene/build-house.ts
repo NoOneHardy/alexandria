@@ -1,4 +1,4 @@
-import type {BuildingPart} from '../models/building-part'
+import type {ModelPart} from '../models/model-part'
 import {FACING} from './facing'
 import {buildBlock} from './build-block'
 import {buildDoor} from './build-door'
@@ -15,9 +15,9 @@ const GARDEN_BUILDERS = {
 export function buildHouse(
   frontGarden: keyof typeof GARDEN_BUILDERS,
   chimneySide: 'left' | 'right'
-): BuildingPart[] {
+): ModelPart[] {
   const chimneyX = chimneySide === 'left' ? -0.55 : 0.55
-  const parts: BuildingPart[] = [
+  const parts: ModelPart[] = [
     ['stone', buildBlock(2.2, 0.14, 1.9)],
     ['body', buildBlock(1.9, 1.6, 1.5, 0, 0.14)],
     ['trim', buildBlock(1.96, 0.08, 1.56, 0, 0.9)],
@@ -54,16 +54,16 @@ export function buildHouse(
   return parts
 }
 
-function buildHedge(x: number): BuildingPart[] {
+function buildHedge(x: number): ModelPart[] {
   return [['foliage', buildBlock(0.5, 0.3, 0.25, x, 0.14, 1.0)]]
 }
 
-function buildGardenTree(x: number): BuildingPart[] {
+function buildGardenTree(x: number): ModelPart[] {
   return buildTree(x, 1.02, 0.8, 'foliage')
 }
 
-function buildFlowerBed(x: number): BuildingPart[] {
-  const parts: BuildingPart[] = [
+function buildFlowerBed(x: number): ModelPart[] {
+  const parts: ModelPart[] = [
     ['wood', buildBlock(0.56, 0.12, 0.28, x, 0, 1.08)]
   ]
   for (const flowerX of [x - 0.18, x, x + 0.18]) {

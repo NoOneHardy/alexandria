@@ -1,12 +1,12 @@
 import type {BufferGeometry} from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import type {BuildingModel} from '../models/building-model'
-import type {BuildingPart} from '../models/building-part'
+import type {MergedModel} from '../models/merged-model'
+import type {ModelPart} from '../models/model-part'
 import type {MaterialSlot} from '../models/material-slot'
 
 // One geometry per material, so the scene draws a model in a few instanced
 // meshes however detailed it is.
-export function mergeParts(parts: BuildingPart[]): BuildingModel {
+export function mergeParts(parts: ModelPart[]): MergedModel {
   const geometriesBySlot = new Map<MaterialSlot, BufferGeometry[]>()
   for (const [slot, geometry] of parts) {
     const flat = geometry.index === null ? geometry : geometry.toNonIndexed()

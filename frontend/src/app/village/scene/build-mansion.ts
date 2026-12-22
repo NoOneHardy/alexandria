@@ -1,5 +1,5 @@
 import {ConeGeometry, IcosahedronGeometry} from 'three'
-import type {BuildingPart} from '../models/building-part'
+import type {ModelPart} from '../models/model-part'
 import {FACING} from './facing'
 import {buildBlock} from './build-block'
 import {buildDoor} from './build-door'
@@ -17,8 +17,8 @@ const ENTRANCE_SIDE_BUILDERS = {
 
 export function buildMansion(
   besideEntrance: keyof typeof ENTRANCE_SIDE_BUILDERS
-): BuildingPart[] {
-  const parts: BuildingPart[] = [
+): ModelPart[] {
+  const parts: ModelPart[] = [
     ['stone', buildBlock(2.9, 0.16, 2.5, 0, 0, -0.15)],
     ['body', buildBlock(1.3, 2.3, 1.7, 0, 0.16, -0.3)],
     ['body', buildBlock(0.78, 1.7, 1.4, -1.0, 0.16, -0.35)],
@@ -68,18 +68,18 @@ export function buildMansion(
   return parts
 }
 
-function buildEntranceTree(x: number): BuildingPart[] {
+function buildEntranceTree(x: number): ModelPart[] {
   return buildTree(x, 1.15, 0.9, 'foliage')
 }
 
-function buildCypress(x: number): BuildingPart[] {
+function buildCypress(x: number): ModelPart[] {
   return [
     ['wood', buildPillar(0.05, 0.2, x, 0, 1.15, 6)],
     ['foliage', new ConeGeometry(0.2, 1.3, 7).translate(x, 0.8, 1.15)]
   ]
 }
 
-function buildUrn(x: number): BuildingPart[] {
+function buildUrn(x: number): ModelPart[] {
   return [
     ['stone', buildBlock(0.34, 0.4, 0.34, x, 0, 1.15)],
     ['trim', buildPillar(0.16, 0.18, x, 0.4, 1.15)],

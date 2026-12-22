@@ -1,4 +1,4 @@
-import type {BuildingPart} from '../models/building-part'
+import type {ModelPart} from '../models/model-part'
 import {buildBlock} from './build-block'
 import {buildGlassBands} from './build-glass-bands'
 
@@ -9,7 +9,7 @@ export function buildTower(
   top: number,
   width: number,
   storey: number
-): BuildingPart[] {
+): ModelPart[] {
   return [
     ['body', buildBlock(width, top - base, width, x, base, z)],
     ...buildGlassBands(width, width, base, top, storey, x, z),

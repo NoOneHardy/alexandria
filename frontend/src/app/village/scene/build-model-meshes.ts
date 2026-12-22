@@ -1,10 +1,10 @@
 import {InstancedMesh, type Matrix4} from 'three'
-import type {BuildingModel} from '../models/building-model'
+import type {MergedModel} from '../models/merged-model'
 import type {MaterialSlot} from '../models/material-slot'
 import type {createSlotMaterials} from './create-slot-materials'
 
 export function buildModelMeshes(
-  model: BuildingModel,
+  model: MergedModel,
   materials: ReturnType<typeof createSlotMaterials>,
   placements: Matrix4[]
 ): [MaterialSlot, InstancedMesh][] {

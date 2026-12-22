@@ -1,12 +1,12 @@
 import {Box3} from 'three'
-import type {BuildingModel} from '../models/building-model'
+import type {MergedModel} from '../models/merged-model'
 import type {BuildParts} from '../models/build-parts'
 import {HALF_PLOT} from './half-plot'
 import {MAX_BUILDING_TURN_RADIANS} from './max-building-turn-radians'
 import {mergeParts} from './merge-parts'
 
 // A variant's parts face +z and stand on y = 0 within a 3 × 3 plot.
-export function buildBuildingModel(buildParts: BuildParts): BuildingModel {
+export function buildBuildingModel(buildParts: BuildParts): MergedModel {
   const model = mergeParts(buildParts())
   makeRoomToTurn(model)
   return model
@@ -14,7 +14,7 @@ export function buildBuildingModel(buildParts: BuildParts): BuildingModel {
 
 // Shrinks the footprint of a model that fills its plot so far that its corners
 // would leave the plot when the Building turns.
-function makeRoomToTurn(model: BuildingModel): void {
+function makeRoomToTurn(model: MergedModel): void {
   const bounds = new Box3()
   for (const geometry of model.values()) {
     geometry.computeBoundingBox()

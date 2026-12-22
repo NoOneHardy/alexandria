@@ -1,5 +1,5 @@
 import {ConeGeometry} from 'three'
-import type {BuildingPart} from '../models/building-part'
+import type {ModelPart} from '../models/model-part'
 import {FACING} from './facing'
 import {buildBlock} from './build-block'
 import {buildDoor} from './build-door'
@@ -17,7 +17,7 @@ const ROOF_GARDEN_BUILDERS = {
 
 export function buildTowerComplex(
   roofGarden: keyof typeof ROOF_GARDEN_BUILDERS
-): BuildingPart[] {
+): ModelPart[] {
   const podium = 0.75
   return [
     ['stone', buildBlock(2.95, 0.08, 2.95)],
@@ -57,21 +57,21 @@ export function buildTowerComplex(
   ]
 }
 
-function buildGardenTrees(): BuildingPart[] {
+function buildGardenTrees(): ModelPart[] {
   return [
     ...buildTree(-0.2, -0.15, 0.7, 'foliage'),
     ...buildTree(0.25, 0.2, 0.6, 'foliage')
   ]
 }
 
-function buildPool(): BuildingPart[] {
+function buildPool(): ModelPart[] {
   return [
     ['trim', buildBlock(0.7, 0.06, 0.5)],
     ['glass', buildBlock(0.6, 0.02, 0.4, 0, 0.06)]
   ]
 }
 
-function buildPavilion(): BuildingPart[] {
+function buildPavilion(): ModelPart[] {
   return [
     ['trim', buildPillar(0.03, 0.4, -0.23, 0, -0.2, 6)],
     ['trim', buildPillar(0.03, 0.4, 0.23, 0, -0.2, 6)],

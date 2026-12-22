@@ -1,4 +1,4 @@
-import type {BuildingPart} from '../models/building-part'
+import type {ModelPart} from '../models/model-part'
 import {buildBlock} from './build-block'
 import {LAWN_HEIGHT} from './lawn-height'
 import {placeParts} from './place-parts'
@@ -7,7 +7,7 @@ export function buildLawnBench(
   angle: number,
   x: number,
   z: number
-): BuildingPart[] {
+): ModelPart[] {
   return placeParts(
     [
       ['wood', buildBlock(0.6, 0.05, 0.2, 0, 0.22, 0)],

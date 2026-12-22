@@ -1,8 +1,8 @@
 import {CylinderGeometry} from 'three'
-import type {BuildingPart} from '../models/building-part'
+import type {ModelPart} from '../models/model-part'
 import {LAWN_HEIGHT} from './lawn-height'
 
-export function buildLawn(): BuildingPart {
+export function buildLawn(): ModelPart {
   return [
     'foliage',
     new CylinderGeometry(1.25, 1.3, LAWN_HEIGHT, 12).translate(

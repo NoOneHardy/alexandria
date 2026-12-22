@@ -1,10 +1,10 @@
 import {DodecahedronGeometry} from 'three'
-import type {BuildingPart} from '../models/building-part'
+import type {ModelPart} from '../models/model-part'
 import {buildLawnBench} from './build-lawn-bench'
 import {buildLawn} from './build-lawn'
 import {buildTree} from './build-tree'
 
-export function buildGrove(): BuildingPart[] {
+export function buildGrove(): ModelPart[] {
   return [
     buildLawn(),
     ...buildTree(-0.45, -0.35, 1.5, 'body'),

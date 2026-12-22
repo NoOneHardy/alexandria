@@ -4,8 +4,8 @@ import {
 } from '@alexandria/common/building-form-schema'
 import {Box3, Vector3} from 'three'
 import {describe, expect, it} from 'vitest'
-import type {BuildingModel} from '../models/building-model'
-import type {BuildingPart} from '../models/building-part'
+import type {MergedModel} from '../models/merged-model'
+import type {ModelPart} from '../models/model-part'
 import {buildBuildingModel} from './build-building-model'
 import {VARIANT_BUILDERS} from './variant-builders'
 
@@ -13,7 +13,7 @@ const VARIANTS = buildingFormSchema.options.flatMap((form) =>
   VARIANT_BUILDERS[form].map((buildParts, index) => ({form, index, buildParts}))
 )
 
-function measureModel(model: BuildingModel): Box3 {
+function measureModel(model: MergedModel): Box3 {
   const bounds = new Box3()
   for (const geometry of model.values()) {
     geometry.computeBoundingBox()
@@ -22,7 +22,7 @@ function measureModel(model: BuildingModel): Box3 {
   return bounds
 }
 
-function measureParts(parts: BuildingPart[]): Box3 {
+function measureParts(parts: ModelPart[]): Box3 {
   const bounds = new Box3()
   for (const [, geometry] of parts) {
     geometry.computeBoundingBox()
@@ -31,19 +31,19 @@ function measureParts(parts: BuildingPart[]): Box3 {
   return bounds
 }
 
-function measureVolume(model: BuildingModel): number {
+function measureVolume(model: MergedModel): number {
   const {x, y, z} = measureModel(model).getSize(new Vector3())
   return x * y * z
 }
 
-function countModelVertices(model: BuildingModel): number {
+function countModelVertices(model: MergedModel): number {
   return [...model.values()].reduce(
     (sum, geometry) => sum + geometry.getAttribute('position').count,
     0
   )
 }
 
-function buildVariantsOf(form: BuildingForm): BuildingModel[] {
+function buildVariantsOf(form: BuildingForm): MergedModel[] {
   return VARIANT_BUILDERS[form].map((buildParts) =>
     buildBuildingModel(buildParts)
   )

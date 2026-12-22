@@ -1,4 +1,4 @@
-import type {BuildingPart} from '../models/building-part'
+import type {ModelPart} from '../models/model-part'
 import {FACING} from './facing'
 import {buildBarrel} from './build-barrel'
 import {buildBlock} from './build-block'
@@ -16,7 +16,7 @@ const WALL_SIDE_BUILDERS = {
 
 export function buildHut(
   besideWall: keyof typeof WALL_SIDE_BUILDERS
-): BuildingPart[] {
+): ModelPart[] {
   return [
     ['stone', buildBlock(1.6, 0.1, 1.4)],
     ['body', buildBlock(1.3, 0.85, 1.1, 0, 0.1)],
@@ -33,7 +33,7 @@ export function buildHut(
   ]
 }
 
-function buildWoodpile(): BuildingPart[] {
+function buildWoodpile(): ModelPart[] {
   return [
     ['wood', buildLog(-0.74, 0.07)],
     ['wood', buildLog(-0.88, 0.07)],
@@ -43,11 +43,11 @@ function buildWoodpile(): BuildingPart[] {
   ]
 }
 
-function buildBarrels(): BuildingPart[] {
+function buildBarrels(): ModelPart[] {
   return [...buildBarrel(-0.98, 0, -0.22), ...buildBarrel(-0.98, 0, 0.16)]
 }
 
-function buildBushes(): BuildingPart[] {
+function buildBushes(): ModelPart[] {
   return [
     ['foliage', buildBlock(0.3, 0.5, 0.3, -0.98, 0, -0.35)],
     ['foliage', buildBlock(0.3, 0.36, 0.3, -0.98)],
