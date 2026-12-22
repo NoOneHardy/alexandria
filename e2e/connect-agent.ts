@@ -20,10 +20,9 @@ export async function connectAgent(page: Page): Promise<string> {
   })
   expect(response.status()).toBe(200)
   // Until the app has redirected away from the callback, its navigation can
-  // interrupt the caller's next one. Today the app stops at `/` for an unknown
-  // URL; the views count too, so the wait still ends if it goes on to one.
+  // interrupt the caller's next one.
   await page.waitForURL(({pathname}) =>
-    ['/', '/village', '/ideas'].includes(pathname)
+    ['/village', '/ideas'].includes(pathname)
   )
   const {access_token} = (await response.json()) as {access_token: string}
   return access_token
