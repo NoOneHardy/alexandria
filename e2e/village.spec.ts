@@ -10,6 +10,7 @@ import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts
 import {logInThroughFake} from './log-in.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {randomSuffix} from './random-suffix.ts'
+import {trackWebGlResources} from './track-web-gl-resources.ts'
 
 test('a person opens the Village and finds the way back to the list of Ideas', async ({
   page
@@ -163,6 +164,31 @@ test('a stage change and a new Title, wrapped if it is long, show on the Buildin
       ({scrollWidth, clientWidth}) => scrollWidth > clientWidth
     )
   ).toBe(false)
+})
+
+test('leaving the Village frees the geometries and materials it was drawn with', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const countWebGlResources = await trackWebGlResources(page)
+  const ideaId = await logInAndCaptureIdeaForVillage(
+    page,
+    `${KETTLE_TITLE} ${run}`,
+    `${KETTLE_STATEMENT} ${run}`
+  )
+  const navigation = page.getByRole('navigation', {name: 'Main', exact: true})
+
+  await navigation.getByRole('link', {name: 'Village', exact: true}).click()
+  await hoverVillageBuilding(page, ideaId)
+  const drawn = await countWebGlResources()
+  expect(drawn?.geometryBuffers).toBeGreaterThan(0)
+  expect(drawn?.materialPrograms).toBeGreaterThan(0)
+
+  await navigation.getByRole('link', {name: 'Problems', exact: true}).click()
+  await expect(page).toHaveURL('/problems')
+  await expect
+    .poll(countWebGlResources)
+    .toEqual({geometryBuffers: 0, materialPrograms: 0})
 })
 
 test('an empty collection shows bare ground and the way to the first Idea, which leaves the Village the chosen view', async ({
