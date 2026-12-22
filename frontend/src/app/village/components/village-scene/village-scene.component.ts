@@ -30,6 +30,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {ThemeService} from '../../../shared/services/theme.service'
 import {createBuildings} from '../../scene/create-buildings'
 import {createGround} from '../../scene/create-ground'
+import {createRoadDecorations} from '../../scene/create-road-decorations'
 import {locateBuildingOnScreen} from '../../scene/locate-building-on-screen'
 import {pickBuilding} from '../../scene/pick-building'
 
@@ -74,6 +75,9 @@ export class VillageSceneComponent {
   private pressedAt: Vector2 | undefined
   private pressedPointers = 0
   private readonly ground = createGround((token) => this.readColour(token))
+  private readonly roadDecorations = createRoadDecorations((token) =>
+    this.readColour(token)
+  )
   private readonly buildings = createBuildings((token) =>
     this.readColour(token)
   )
@@ -101,6 +105,7 @@ export class VillageSceneComponent {
         this.sun,
         this.sun.target,
         this.ground.group,
+        this.roadDecorations.group,
         this.buildings.group
       )
       const resizeObserver = new ResizeObserver(() => {
@@ -117,6 +122,7 @@ export class VillageSceneComponent {
         resizeObserver.disconnect()
         this.controls?.dispose()
         this.ground.dispose()
+        this.roadDecorations.dispose()
         this.buildings.dispose()
         this.sun.dispose()
         renderer.dispose()
@@ -148,6 +154,7 @@ export class VillageSceneComponent {
     const centre = groundBounds.getCenter(new Vector3()).setY(0)
     const size = groundBounds.getSize(new Vector3())
 
+    this.roadDecorations.place(plan)
     this.buildings.place(plan.buildings)
 
     const reach = Math.max(
@@ -179,6 +186,7 @@ export class VillageSceneComponent {
 
   private paintInThemeColours(): void {
     this.ground.paint()
+    this.roadDecorations.paint()
     this.buildings.paint()
     this.sun.color = this.readColour('--alx-village-sunlight')
     this.sky.color = this.readColour('--alx-village-skylight')

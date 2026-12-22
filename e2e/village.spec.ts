@@ -1,5 +1,6 @@
 import {expect, test} from '@playwright/test'
 import {TITLE_MAX_LENGTH} from '../common/src/title-max-length.ts'
+import {villagePlanSchema} from '../common/src/village-plan-schema.ts'
 import {captureIdea} from './capture-idea.ts'
 import {hoverVillageBuilding} from './hover-village-building.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
@@ -166,7 +167,7 @@ test('a stage change and a new Title, wrapped if it is long, show on the Buildin
   ).toBe(false)
 })
 
-test('a person can hover and click trees, a statue and a lamp post alike', async ({
+test('a person can hover and click trees, a statue and a lamp post alike, also behind the decorations of a busy road', async ({
   page
 }) => {
   const scenery = ['trees', 'statue', 'lamp-post'].map(
@@ -187,8 +188,8 @@ test('a person can hover and click trees, a statue and a lamp post alike', async
         neighbourhoods: [],
         buildings: scenery,
         scenery: [],
-        paths: [],
-        roadStage: 'dirt'
+        paths: [{from: {x: -9, z: 2.5}, to: {x: 9, z: 2.5}}],
+        roadStage: 'busy-road'
       }
     })
   )
@@ -207,7 +208,7 @@ test('a person can hover and click trees, a statue and a lamp post alike', async
   }
 })
 
-test('leaving the Village frees the geometries and materials it was drawn with', async ({
+test('leaving a Village with decorated roads frees the geometries and materials it was drawn with', async ({
   page
 }) => {
   const run = randomSuffix()
@@ -217,6 +218,12 @@ test('leaving the Village frees the geometries and materials it was drawn with',
     `${KETTLE_TITLE} ${run}`,
     `${KETTLE_STATEMENT} ${run}`
   )
+  await page.route('**/api/village', async (route) => {
+    const response = await route.fetch()
+    const plan = villagePlanSchema.parse(await response.json())
+    const paths = [{from: {x: 0, z: 0}, to: {x: 0, z: -9}}]
+    await route.fulfill({json: {...plan, paths, roadStage: 'busy-road'}})
+  })
   const navigation = page.getByRole('navigation', {name: 'Main', exact: true})
 
   await navigation.getByRole('link', {name: 'Village', exact: true}).click()
