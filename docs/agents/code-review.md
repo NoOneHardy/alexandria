@@ -26,7 +26,7 @@ The review is done when every finding in the saved reports has an outcome in the
 
 ## Comparing the screens
 
-With the change committed, run `pnpm screenshots <scratchpad>/after`, then `git switch --detach origin/develop`, `pnpm screenshots <scratchpad>/before` and `git switch -`. Each run rebuilds and empties the e2e stack and saves the main screens in dark and light mode. On unchanged code the pictures are identical byte for byte, so look at every pair that `cmp` reports as different: a difference the ticket doesn't ask for is a bug to fix before the review. Look at a screen or state the script doesn't open, such as an open dialog, separately.
+With the change committed, run `pnpm screenshots:compare <scratchpad>/screens`. It saves the main screens in dark and light mode from the commit the branch started from and from `HEAD`, both at once in stacks and copies of its own, so the worktree stays free. Look at every pair it lists in `before/` and `after/`: a difference the ticket doesn't ask for is a bug to fix before the review. Look at a screen or state the script doesn't open, such as an open dialog, separately.
 
 ## The final report
 
