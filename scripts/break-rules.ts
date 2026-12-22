@@ -88,6 +88,8 @@ const problems = breaks.flatMap(({file, old, specs}, index) => {
 })
 if (problems.length > 0) stopWith(`${problems.join('\n')}\nNothing was run.`)
 
+const running = new Set<number>()
+
 const runSpecs = (
   copy: string,
   specs: string[],
@@ -123,17 +125,20 @@ const runSpecs = (
       env: {...process.env, NO_COLOR: '1'},
       stdio: ['ignore', 'pipe', 'pipe']
     })
+    const {pid} = child
+    if (pid !== undefined) running.add(pid)
     let output = ''
     let isOverLimit = false
     child.stdout.on('data', (chunk: Buffer) => (output += chunk.toString()))
     child.stderr.on('data', (chunk: Buffer) => (output += chunk.toString()))
     const limit = setTimeout(() => {
       isOverLimit = true
-      if (child.pid !== undefined) process.kill(-child.pid, 'SIGKILL')
+      if (pid !== undefined) process.kill(-pid, 'SIGKILL')
     }, RUN_LIMIT_MS)
     child.on('error', reject)
     child.on('close', (code) => {
       clearTimeout(limit)
+      if (pid !== undefined) running.delete(pid)
       if (isOverLimit) {
         resolveRun({
           outcome: 'inconclusive',
@@ -189,7 +194,10 @@ process.on('exit', () => {
   rmSync(directory, {recursive: true, force: true})
 })
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
-  process.on(signal, () => process.exit(1))
+  process.on(signal, () => {
+    for (const pid of running) process.kill(-pid, 'SIGKILL')
+    process.exit(1)
+  })
 }
 
 const laneCount = Math.max(
