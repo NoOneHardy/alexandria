@@ -13,13 +13,45 @@ import {buildSupermarket} from './build-supermarket'
 import {buildTowerComplex} from './build-tower-complex'
 
 export const VARIANT_BUILDERS: Record<BuildingForm, readonly BuildParts[]> = {
-  brick: [buildBrick],
-  'construction-site': [buildConstructionSite],
-  hut: [buildHut],
-  house: [buildHouse],
-  mansion: [buildMansion],
-  supermarket: [buildSupermarket],
-  skyscraper: [buildSkyscraper],
-  'tower-complex': [buildTowerComplex],
+  brick: [
+    () => buildBrick('crossed'),
+    () => buildBrick('askew'),
+    () => buildBrick('fallen')
+  ],
+  'construction-site': [
+    () => buildConstructionSite('planks'),
+    () => buildConstructionSite('barrels'),
+    () => buildConstructionSite('gravel')
+  ],
+  hut: [
+    () => buildHut('woodpile'),
+    () => buildHut('barrels'),
+    () => buildHut('bushes')
+  ],
+  house: [
+    () => buildHouse('hedges', 'right'),
+    () => buildHouse('trees', 'left'),
+    () => buildHouse('flower-beds', 'right')
+  ],
+  mansion: [
+    () => buildMansion('trees'),
+    () => buildMansion('cypresses'),
+    () => buildMansion('urns')
+  ],
+  supermarket: [
+    () => buildSupermarket('one-car'),
+    () => buildSupermarket('two-cars'),
+    () => buildSupermarket('market-stall')
+  ],
+  skyscraper: [
+    () => buildSkyscraper('antenna'),
+    () => buildSkyscraper('water-tank'),
+    () => buildSkyscraper('garden')
+  ],
+  'tower-complex': [
+    () => buildTowerComplex('trees'),
+    () => buildTowerComplex('pool'),
+    () => buildTowerComplex('pavilion')
+  ],
   scenery: [buildGrove, buildStatue, buildLampPost]
 }

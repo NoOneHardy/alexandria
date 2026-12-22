@@ -1,10 +1,20 @@
+import {ConeGeometry} from 'three'
 import type {BuildingPart} from '../models/building-part'
 import {buildBlock} from './build-block'
 import {buildGlassBands} from './build-glass-bands'
 import {buildPillar} from './build-pillar'
 import {buildTree} from './build-tree'
+import {placeParts} from './place-parts'
 
-export function buildSkyscraper(): BuildingPart[] {
+const ROOFTOP_BUILDERS = {
+  antenna: buildAntenna,
+  'water-tank': buildWaterTank,
+  garden: buildRooftopGarden
+}
+
+export function buildSkyscraper(
+  rooftop: keyof typeof ROOFTOP_BUILDERS
+): BuildingPart[] {
   const towerTop = 5.2
   const parts: BuildingPart[] = [
     ['stone', buildBlock(2.5, 0.08, 2.5)],
@@ -15,10 +25,11 @@ export function buildSkyscraper(): BuildingPart[] {
     ['trim', buildBlock(1.6, 0.1, 1.6, 0, towerTop)],
     ['body', buildBlock(1.0, 0.9, 1.0, 0, towerTop + 0.1)],
     ...buildGlassBands(1.0, 1.0, towerTop + 0.1, towerTop + 1.0, 0.45, 0, 0),
-    ['trim', buildBlock(1.12, 0.1, 1.12, 0, towerTop + 1.0)],
-    ['stone', buildBlock(0.4, 0.3, 0.4, 0, towerTop + 1.1)],
-    ['stone', buildPillar(0.03, 1.0, 0, towerTop + 1.4, 0, 6)]
+    ['trim', buildBlock(1.12, 0.1, 1.12, 0, towerTop + 1.0)]
   ]
+  parts.push(
+    ...placeParts(ROOFTOP_BUILDERS[rooftop](), 0, 0, towerTop + 1.1, 0)
+  )
   for (const [x, z] of [
     [-0.84, 0.84],
     [0.84, 0.84],
@@ -37,4 +48,27 @@ export function buildSkyscraper(): BuildingPart[] {
     ...buildTree(1.0, 1.0, 0.7, 'foliage')
   )
   return parts
+}
+
+function buildAntenna(): BuildingPart[] {
+  return [
+    ['stone', buildBlock(0.4, 0.3, 0.4)],
+    ['stone', buildPillar(0.03, 1.0, 0, 0.3, 0, 6)]
+  ]
+}
+
+function buildWaterTank(): BuildingPart[] {
+  return [
+    ['stone', buildBlock(0.36, 0.15, 0.36)],
+    ['wood', buildPillar(0.26, 0.45, 0, 0.15, 0, 10)],
+    ['roof', new ConeGeometry(0.31, 0.2, 10).translate(0, 0.7, 0)]
+  ]
+}
+
+function buildRooftopGarden(): BuildingPart[] {
+  return [
+    ['foliage', buildBlock(0.9, 0.08, 0.9)],
+    ...buildTree(-0.2, -0.15, 0.68, 'foliage'),
+    ...buildTree(0.22, 0.18, 0.53, 'foliage')
+  ]
 }

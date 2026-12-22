@@ -231,7 +231,9 @@ describe('createBuildings', () => {
 
     buildings.paint()
 
-    const slots = [...buildBuildingModel(buildHouse).keys()]
+    const slots = [
+      ...buildBuildingModel(() => buildHouse('hedges', 'right')).keys()
+    ]
     expect(
       buildings.getPlacedBuildings().map(({mesh}) => ({
         material: mesh.material,

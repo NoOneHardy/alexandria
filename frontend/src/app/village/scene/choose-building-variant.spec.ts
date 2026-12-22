@@ -16,21 +16,83 @@ import {chooseBuildingVariant} from './choose-building-variant'
 
 const HIGHEST_SEED = 2 ** 32 - 1
 
-const ONLY_VARIANTS: [BuildingForm, BuildParts][] = [
-  ['brick', buildBrick],
-  ['construction-site', buildConstructionSite],
-  ['hut', buildHut],
-  ['house', buildHouse],
-  ['mansion', buildMansion],
-  ['supermarket', buildSupermarket],
-  ['skyscraper', buildSkyscraper],
-  ['tower-complex', buildTowerComplex]
+// The variants of each form for the seeds 0, 1 and 2. Another order would change
+// the look of Buildings that people already know.
+const VARIANTS_IN_ORDER: [BuildingForm, BuildParts[]][] = [
+  [
+    'brick',
+    (['crossed', 'askew', 'fallen'] as const).map(
+      (detail) => () => buildBrick(detail)
+    )
+  ],
+  [
+    'construction-site',
+    (['planks', 'barrels', 'gravel'] as const).map(
+      (detail) => () => buildConstructionSite(detail)
+    )
+  ],
+  [
+    'hut',
+    (['woodpile', 'barrels', 'bushes'] as const).map(
+      (detail) => () => buildHut(detail)
+    )
+  ],
+  [
+    'house',
+    [
+      () => buildHouse('hedges', 'right'),
+      () => buildHouse('trees', 'left'),
+      () => buildHouse('flower-beds', 'right')
+    ]
+  ],
+  [
+    'mansion',
+    (['trees', 'cypresses', 'urns'] as const).map(
+      (detail) => () => buildMansion(detail)
+    )
+  ],
+  [
+    'supermarket',
+    (['one-car', 'two-cars', 'market-stall'] as const).map(
+      (detail) => () => buildSupermarket(detail)
+    )
+  ],
+  [
+    'skyscraper',
+    (['antenna', 'water-tank', 'garden'] as const).map(
+      (detail) => () => buildSkyscraper(detail)
+    )
+  ],
+  [
+    'tower-complex',
+    (['trees', 'pool', 'pavilion'] as const).map(
+      (detail) => () => buildTowerComplex(detail)
+    )
+  ]
 ]
 
+function readShape(buildParts: BuildParts) {
+  return buildParts().map(([slot, geometry]) => [
+    slot,
+    [...geometry.getAttribute('position').array]
+  ])
+}
+
 describe('chooseBuildingVariant', () => {
-  it.each(ONLY_VARIANTS)('builds a %s with its own builder', (form, build) => {
-    expect(chooseBuildingVariant({form, variationSeed: 1})).toBe(build)
-  })
+  it.each(VARIANTS_IN_ORDER)(
+    'gives a %s the details its seed stands for',
+    (form, variants) => {
+      const chooseShape = (variationSeed: number) =>
+        readShape(chooseBuildingVariant({form, variationSeed}))
+
+      variants.forEach((buildParts, index) => {
+        expect(chooseShape(index)).toEqual(readShape(buildParts))
+        expect(chooseShape(index + variants.length)).toEqual(
+          readShape(buildParts)
+        )
+      })
+    }
+  )
 
   it.each([
     [0, 'trees', buildGrove],
