@@ -23,6 +23,12 @@ const runCommand = (command: string, args: string[], cwd: string): void => {
 // A clone rather than a worktree: nothing done in it reaches the branches and
 // the stash that the other sessions share.
 runCommand('git', ['clone', '--quiet', repoRoot, path], repoRoot)
-runCommand('pnpm', ['install', '--frozen-lockfile'], path)
+// On another filesystem, such as a tmpfs `/tmp`, pnpm would start a store of its
+// own there and download every package again.
+const store = execFileSync('pnpm', ['store', 'path'], {
+  cwd: repoRoot,
+  encoding: 'utf8'
+}).trim()
+runCommand('pnpm', ['install', '--frozen-lockfile', '--store-dir', store], path)
 
 process.stdout.write(`\n${path}\nDelete the directory when you are done.\n`)
