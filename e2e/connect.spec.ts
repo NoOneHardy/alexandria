@@ -1,4 +1,5 @@
 import {expect, test} from '@playwright/test'
+import {answerConnectRequest} from './answer-connect-request.ts'
 import {e2eOrigin} from './e2e-origin.ts'
 import {createAuthorizationRequest} from './create-authorization-request.ts'
 
@@ -18,9 +19,9 @@ test('a person logs in and allows an Agent to connect', async ({
   await expect(
     page.getByText(new URL(e2eOrigin).host, {exact: true})
   ).toBeVisible()
-  await page.getByRole('button', {name: 'Allow', exact: true}).click()
+  const callback = await answerConnectRequest(page, 'Allow')
 
-  await page.waitForURL(/\/e2e-agent-callback\?code=[^&]+&state=e2e/)
+  expect(callback.search).toMatch(/^\?code=[^&]+&state=e2e/)
 })
 
 test('a person denies an Agent and it gets an error', async ({
@@ -32,7 +33,7 @@ test('a person denies an Agent and it gets an error', async ({
   await page.getByLabel('Display name', {exact: true}).fill('Ada Lovelace')
   await page.getByRole('button', {name: 'Log in', exact: true}).click()
 
-  await page.getByRole('button', {name: 'Deny', exact: true}).click()
+  const callback = await answerConnectRequest(page, 'Deny')
 
-  await page.waitForURL(/\/e2e-agent-callback\?error=access_denied/)
+  expect(callback.searchParams.get('error')).toBe('access_denied')
 })

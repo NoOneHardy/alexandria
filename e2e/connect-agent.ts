@@ -1,17 +1,17 @@
 import {expect, type Page} from '@playwright/test'
+import {answerConnectRequest} from './answer-connect-request.ts'
 import {createAuthorizationRequest} from './create-authorization-request.ts'
 
-// Returns the access token and leaves the page on the Agent's callback.
+// Returns the access token and leaves the page on the app's start page.
 export async function connectAgent(page: Page): Promise<string> {
   const {url, clientId, redirectUri, codeVerifier} =
     await createAuthorizationRequest(page.request)
   await page.goto(url)
-  await page.getByRole('button', {name: 'Allow', exact: true}).click()
-  await page.waitForURL(/\/e2e-agent-callback\?code=/)
+  const callback = await answerConnectRequest(page, 'Allow')
   const response = await page.request.post('/oauth/token', {
     form: {
       grant_type: 'authorization_code',
-      code: new URL(page.url()).searchParams.get('code') ?? '',
+      code: callback.searchParams.get('code') ?? '',
       redirect_uri: redirectUri,
       code_verifier: codeVerifier,
       client_id: clientId
