@@ -62,6 +62,13 @@ describe('list_ideas', () => {
     ])
   })
 
+  it('tells agents that get_idea returns the rest of an Idea', async () => {
+    const {tools} = await agent.mcp.listTools()
+
+    const listIdeas = tools.find(({name}) => name === 'list_ideas')
+    expect(listIdeas?.description).toContain('get_idea returns the rest')
+  })
+
   it('keeps only the Ideas at the stage asked for', async () => {
     const {mcp} = agent
     const kettle = await saveIdeaOverMcp(mcp, KETTLE_STATEMENT)
