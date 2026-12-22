@@ -17,18 +17,15 @@ import {buildingFormSchema} from '@alexandria/common/building-form-schema'
 import type {IdeaType} from '@alexandria/common/idea-type-schema'
 import type {VillagePlan} from '@alexandria/common/village-plan-schema'
 import {
-  Box3,
   Color,
   DirectionalLight,
   HemisphereLight,
+  type BufferGeometry,
   InstancedMesh,
   Matrix4,
-  Mesh,
-  MeshLambertMaterial,
   MeshStandardMaterial,
   PCFShadowMap,
   PerspectiveCamera,
-  PlaneGeometry,
   Raycaster,
   Scene,
   Vector2,
@@ -40,12 +37,11 @@ import {ThemeService} from '../../../shared/services/theme.service'
 import type {BuildingInstances} from '../../models/building-instances'
 import type {MaterialSlot} from '../../models/material-slot'
 import {buildBuildingModel} from '../../scene/build-building-model'
-import {buildPath} from '../../scene/build-path'
+import {createGround} from '../../scene/create-ground'
 import {locateBuildingOnScreen} from '../../scene/locate-building-on-screen'
 import {MATERIAL_SLOTS} from '../../scene/material-slots'
 import {pickBuilding} from '../../scene/pick-building'
 
-const GROUND_MARGIN = 4
 // A press that moves further than this is a drag of the camera, not a click.
 const CLICK_TOLERANCE_PX = 4
 // Playwright reads where each Building is on screen through this hook,
@@ -80,7 +76,7 @@ export class VillageSceneComponent {
   private readonly sky = new HemisphereLight(undefined, undefined, 1.5)
   private renderer: WebGLRenderer | undefined
   private controls: OrbitControls | undefined
-  private villageMeshes: Mesh[] = []
+  private buildingMeshes: InstancedMesh[] = []
   private placedBuildings: BuildingInstances[] = []
   private tintedBuildings: BuildingInstances[] = []
   private readonly raycaster = new Raycaster()
@@ -89,8 +85,7 @@ export class VillageSceneComponent {
   // in a pinch, turns the press into a camera gesture.
   private pressedAt: Vector2 | undefined
   private pressedPointers = 0
-  private readonly groundMaterial = new MeshLambertMaterial()
-  private readonly pathMaterial = new MeshLambertMaterial()
+  private readonly ground = createGround((token) => this.readColour(token))
   private readonly materials = new Map(
     MATERIAL_SLOTS.map((slot) => [
       slot,
@@ -119,7 +114,7 @@ export class VillageSceneComponent {
       this.sun.shadow.mapSize.set(2048, 2048)
       this.sun.shadow.bias = -0.0004
       this.sun.shadow.normalBias = 0.02
-      this.scene.add(this.sky, this.sun, this.sun.target)
+      this.scene.add(this.sky, this.sun, this.sun.target, this.ground.group)
       const resizeObserver = new ResizeObserver(() => {
         this.fitToCanvas()
       })
@@ -134,8 +129,7 @@ export class VillageSceneComponent {
         resizeObserver.disconnect()
         this.controls?.dispose()
         this.clearVillage()
-        this.groundMaterial.dispose()
-        this.pathMaterial.dispose()
+        this.ground.dispose()
         for (const material of this.materials.values()) material.dispose()
         this.sun.dispose()
         renderer.dispose()
@@ -163,30 +157,9 @@ export class VillageSceneComponent {
 
   private buildVillage(plan: VillagePlan): void {
     this.clearVillage()
-    const groundBounds = new Box3()
-      .setFromPoints(
-        [
-          {x: 0, z: 0},
-          ...plan.buildings.map(({position}) => position),
-          ...plan.paths.flatMap(({from, to}) => [from, to])
-        ].map(({x, z}) => new Vector3(x, 0, z))
-      )
-      .expandByScalar(GROUND_MARGIN)
+    const groundBounds = this.ground.lay(plan)
     const centre = groundBounds.getCenter(new Vector3()).setY(0)
     const size = groundBounds.getSize(new Vector3())
-
-    const ground = new Mesh(
-      new PlaneGeometry(size.x, size.z).rotateX(-Math.PI / 2),
-      this.groundMaterial
-    )
-    ground.position.copy(centre)
-    ground.receiveShadow = true
-    this.villageMeshes.push(ground)
-    for (const segment of plan.paths) {
-      const path = new Mesh(buildPath(segment), this.pathMaterial)
-      path.receiveShadow = true
-      this.villageMeshes.push(path)
-    }
 
     let tallest = 0
     for (const form of buildingFormSchema.options) {
@@ -198,12 +171,12 @@ export class VillageSceneComponent {
         geometry.computeBoundingBox()
         tallest = Math.max(tallest, geometry.boundingBox?.max.y ?? 0)
         const mesh = this.placeInstances(slot, geometry, buildings)
-        this.villageMeshes.push(mesh)
+        this.buildingMeshes.push(mesh)
         this.placedBuildings.push({mesh, buildings})
         if (slot === 'body') this.tintedBuildings.push({mesh, buildings})
       }
     }
-    this.scene.add(...this.villageMeshes)
+    this.scene.add(...this.buildingMeshes)
     this.tintBuildings()
 
     const reach = Math.max(size.x, size.z, tallest * 1.4)
@@ -216,7 +189,7 @@ export class VillageSceneComponent {
 
   private placeInstances(
     slot: MaterialSlot,
-    geometry: Mesh['geometry'],
+    geometry: BufferGeometry,
     buildings: Building[]
   ): InstancedMesh {
     const mesh = new InstancedMesh(
@@ -251,22 +224,19 @@ export class VillageSceneComponent {
   }
 
   private clearVillage(): void {
-    this.scene.remove(...this.villageMeshes)
-    for (const mesh of this.villageMeshes) {
+    this.scene.remove(...this.buildingMeshes)
+    for (const mesh of this.buildingMeshes) {
       mesh.geometry.dispose()
-      if (mesh instanceof InstancedMesh) mesh.dispose()
+      mesh.dispose()
     }
-    this.villageMeshes = []
+    this.buildingMeshes = []
     this.placedBuildings = []
     this.tintedBuildings = []
     this.hideHoverText()
   }
 
   private paintInThemeColours(): void {
-    this.groundMaterial.color = this.readColour(
-      '--mat-sys-surface-container-highest'
-    )
-    this.pathMaterial.color = this.readColour('--alx-village-path')
+    this.ground.paint()
     for (const [slot, material] of this.materials) {
       if (slot !== 'body') {
         material.color = this.readColour(`--alx-village-${slot}`)
