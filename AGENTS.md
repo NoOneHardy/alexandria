@@ -34,7 +34,7 @@ Before running a code review or reporting its findings, read `docs/agents/code-r
 
 ### Triage labels
 
-The five default label names: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+Before labelling an issue, also one you create, read `docs/agents/triage-labels.md`: an issue with an open decision gets `needs-info`.
 
 ### Domain docs
 
