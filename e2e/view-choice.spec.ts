@@ -68,6 +68,30 @@ test('the chosen view is remembered on reload', async ({page}) => {
   await expect(page).toHaveURL('/village')
 })
 
+test('an unknown URL opens the remembered view without its query', async ({
+  page
+}) => {
+  await page.goto('/')
+  await logInThroughFake(page)
+  await expect(page).toHaveURL('/village')
+
+  await page.goto('/nope?a=1')
+  await expect(page).toHaveURL('/village')
+  await expect(page.locator('canvas[aria-hidden="true"]')).toBeVisible()
+
+  await page
+    .getByRole('navigation', {name: 'Main', exact: true})
+    .getByRole('link', {name: 'Ideas', exact: true})
+    .click()
+  await expect(page).toHaveURL('/ideas')
+
+  await page.goto('/nope?a=1')
+  await expect(page).toHaveURL('/ideas')
+  await expect(
+    page.getByRole('heading', {name: 'Ideas', exact: true})
+  ).toBeVisible()
+})
+
 test('without WebGL the root falls back to the list and says why', async ({
   page
 }) => {

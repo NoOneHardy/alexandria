@@ -22,6 +22,17 @@ test('a person logs in, sees their Account and logs out again', async ({
   await expect(page).toHaveURL(/\/login\?/)
 })
 
+test('a logged-out person on an unknown URL logs in and lands on the start page', async ({
+  page
+}) => {
+  await page.goto('/nope?a=1')
+  await expect(page).toHaveURL('/login?returnTo=%2Fvillage')
+
+  await logInThroughFake(page)
+
+  await expect(page).toHaveURL('/village')
+})
+
 test('an Account off the allow list lands on the "not allowed" page', async ({
   page
 }) => {
