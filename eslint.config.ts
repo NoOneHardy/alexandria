@@ -53,6 +53,8 @@ const STATE_HOW_TEXT_MATCHES =
   'Match the text exactly with `exact: true`; pass `exact: false` only for huge text.'
 const MATCH_WITHOUT_REGEX =
   'A regular expression matches part of the text. Pass the text as a string with `exact: true`.'
+const ONE_LOGIN_FORM =
+  'Fill in the login form with `submitLoginForm`, which always sets a display name: without one, the login renames the Account other tests share.'
 const TEXT_LOCATOR = '/^getBy(Text|Label|Placeholder|AltText|Title)$/'
 
 const processEnvImports: RestrictedPath[] = ['node:process', 'process'].map(
@@ -594,6 +596,11 @@ export default defineConfig(
           selector:
             "CallExpression[callee.property.name='getByRole'] > ObjectExpression > Property[key.name='name'] > Literal[regex]",
           message: MATCH_WITHOUT_REGEX
+        },
+        {
+          selector:
+            "CallExpression[callee.property.name='getByLabel'][arguments.0.value='GitHub user ID']",
+          message: ONE_LOGIN_FORM
         },
         {
           // Reports `getByText(/^Note:/)`.
