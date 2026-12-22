@@ -1,9 +1,12 @@
 import {ideaSchema} from '@alexandria/common/idea-schema'
-import {listIdeasOutputSchema} from '@alexandria/common/list-ideas-output-schema'
 import {describe, expect, it} from 'vitest'
 import {connectAgentOverMcpInHooks} from '../../mcp/testing/connect-agent-over-mcp-in-hooks.ts'
 import {createProblemOverMcp} from '../../problems/testing/create-problem-over-mcp.ts'
 import {KETTLE_PROBLEM} from '../../problems/testing/kettle-problem.ts'
+import {buildListedIdea} from '../testing/build-listed-idea.ts'
+import {KETTLE_FIRST_STEP} from '../testing/kettle-first-step.ts'
+import {KETTLE_HAND_OFF_BRIEF} from '../testing/kettle-hand-off-brief.ts'
+import {saveGraduatedIdeaOverMcp} from '../testing/save-graduated-idea-over-mcp.ts'
 import {saveIdeaOfTypeOverMcp} from '../testing/save-idea-of-type-over-mcp.ts'
 import {saveIdeaOverMcp} from '../testing/save-idea-over-mcp.ts'
 import {KETTLE_STATEMENT} from '../testing/kettle-statement.ts'
@@ -19,9 +22,51 @@ describe('list_ideas', () => {
     const result = await mcp.callTool({name: 'list_ideas', arguments: {}})
 
     expect(result.isError).not.toBe(true)
-    expect(listIdeasOutputSchema.parse(result.structuredContent)).toEqual({
-      ideas: [kettle, lamp]
+    expect(result.structuredContent).toEqual({
+      ideas: [buildListedIdea(kettle), buildListedIdea(lamp)]
     })
+  })
+
+  it('leaves the Contributions and the Hand-off Briefs of an Idea to get_idea', async () => {
+    const {mcp} = agent
+    const graduated = await saveGraduatedIdeaOverMcp(mcp)
+    await mcp.callTool({
+      name: 'attach_hand_off_brief',
+      arguments: {
+        ideaId: graduated.id,
+        handOffBrief: KETTLE_HAND_OFF_BRIEF,
+        version: graduated.version
+      }
+    })
+
+    const result = await mcp.callTool({name: 'list_ideas', arguments: {}})
+
+    const listed = {
+      ideas: [
+        {
+          id: graduated.id,
+          title: graduated.title,
+          coreStatement: KETTLE_STATEMENT,
+          ideaType: 'software',
+          stage: 'graduated',
+          scale: 'small',
+          firstStep: KETTLE_FIRST_STEP,
+          mergedIntoTitle: null,
+          version: graduated.version + 1
+        }
+      ]
+    }
+    expect(result.structuredContent).toEqual(listed)
+    expect(result.content).toEqual([
+      {type: 'text', text: JSON.stringify(listed)}
+    ])
+  })
+
+  it('tells agents that get_idea returns the rest of an Idea', async () => {
+    const {tools} = await agent.mcp.listTools()
+
+    const listIdeas = tools.find(({name}) => name === 'list_ideas')
+    expect(listIdeas?.description).toContain('get_idea returns the rest')
   })
 
   it('keeps only the Ideas at the stage asked for', async () => {
@@ -46,12 +91,12 @@ describe('list_ideas', () => {
       arguments: {stage: 'shelved'}
     })
 
-    expect(listIdeasOutputSchema.parse(sparks.structuredContent)).toEqual({
-      ideas: [kettle]
+    expect(sparks.structuredContent).toEqual({
+      ideas: [buildListedIdea(kettle)]
     })
-    expect(listIdeasOutputSchema.parse(shelvedIdeas.structuredContent)).toEqual(
-      {ideas: [shelved]}
-    )
+    expect(shelvedIdeas.structuredContent).toEqual({
+      ideas: [buildListedIdea(shelved)]
+    })
   })
 
   it('keeps only the Ideas whose Title, Core Statement or First Step contains the search, ignoring case', async () => {
@@ -90,8 +135,12 @@ describe('list_ideas', () => {
       arguments: {search: ' KETTLE '}
     })
 
-    expect(listIdeasOutputSchema.parse(result.structuredContent)).toEqual({
-      ideas: [titled, stated, stepped]
+    expect(result.structuredContent).toEqual({
+      ideas: [
+        buildListedIdea(titled),
+        buildListedIdea(stated),
+        buildListedIdea(stepped)
+      ]
     })
   })
 
@@ -112,11 +161,11 @@ describe('list_ideas', () => {
       arguments: {ideaType: 'creative-work'}
     })
 
-    expect(listIdeasOutputSchema.parse(software.structuredContent)).toEqual({
-      ideas: [kettle]
+    expect(software.structuredContent).toEqual({
+      ideas: [buildListedIdea(kettle)]
     })
-    expect(listIdeasOutputSchema.parse(creative.structuredContent)).toEqual({
-      ideas: [novel]
+    expect(creative.structuredContent).toEqual({
+      ideas: [buildListedIdea(novel)]
     })
   })
 
@@ -135,8 +184,8 @@ describe('list_ideas', () => {
       arguments: {problemId: problem.id}
     })
 
-    expect(listIdeasOutputSchema.parse(result.structuredContent)).toEqual({
-      ideas: [linked]
+    expect(result.structuredContent).toEqual({
+      ideas: [buildListedIdea(linked)]
     })
   })
 
@@ -171,8 +220,8 @@ describe('list_ideas', () => {
       }
     })
 
-    expect(listIdeasOutputSchema.parse(result.structuredContent)).toEqual({
-      ideas: [matching]
+    expect(result.structuredContent).toEqual({
+      ideas: [buildListedIdea(matching)]
     })
   })
 
@@ -189,8 +238,8 @@ describe('list_ideas', () => {
       arguments: {search: 'ärger'}
     })
 
-    expect(listIdeasOutputSchema.parse(result.structuredContent)).toEqual({
-      ideas: [angry]
+    expect(result.structuredContent).toEqual({
+      ideas: [buildListedIdea(angry)]
     })
   })
 })
