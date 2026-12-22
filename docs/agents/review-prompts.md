@@ -44,7 +44,7 @@ Report, quoting the spec line for each finding:
 (c) requirements that look met but behave wrongly.
 Check every field the parent spec lists for a contract the change creates or touches. Name every GLOSSARY.md definition the change makes untrue.
 
-Backend behaviour or frontend class logic, refactors included: break each main rule of the spec in your copy, or in a refactor each condition it rewrites, one at a time, and run the specs that cover it under `timeout 60`. A run that hits the limit is inconclusive. Restore the copy between breaks. List every rule you broke with the test that failed; a rule that no test caught is a finding.
+Backend behaviour or frontend class logic, refactors included: break each main rule of the spec, or in a refactor each condition it rewrites. List the breaks in <scratchpad>/breaks.json as `{"file", "old", "new", "specs"}`, with the unit specs that cover each one, and run `pnpm break:rules <scratchpad>/breaks.json <head>` once from <worktree>, in the background when there are more than 20. It breaks them one at a time in copies of its own and names the tests that caught each one. Correct a break that didn't compile and run it again; one that hit the time limit stays inconclusive. List every rule you broke with the test that failed; a rule that no test caught is a finding.
 
 Number the findings P1, P2, … and grade each: major (a requirement is missing or behaves wrongly) or minor (partly met, untested or unrequested behaviour).
 
