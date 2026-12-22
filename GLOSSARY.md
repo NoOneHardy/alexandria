@@ -103,7 +103,7 @@ The main view, which shows every Idea as a Building whose form reflects how far 
 _Avoid_: Town, city, map
 
 **Building**:
-How an Idea appears in the Village; its form is set by the Idea's stage and Scale, and its colour by its Idea Type.
+How an Idea appears in the Village; its form is set by the Idea's stage and Scale, and its colour by its Idea Type. Its small details, and whether an Other-type Idea stands as trees, a statue or a lamp post, are chosen once per Idea and stay the same.
 _Avoid_: House, model, structure
 
 **Brick**:
