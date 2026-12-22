@@ -183,7 +183,13 @@ test('a person can hover and click trees, a statue and a lamp post alike', async
   )
   await page.route('**/api/village', (route) =>
     route.fulfill({
-      json: {neighbourhoods: [], buildings: scenery, scenery: [], paths: []}
+      json: {
+        neighbourhoods: [],
+        buildings: scenery,
+        scenery: [],
+        paths: [],
+        roadStage: 'dirt'
+      }
     })
   )
   await logInAndOpenIdeas(page)
@@ -231,7 +237,13 @@ test('an empty collection shows bare ground and the way to the first Idea, which
 }) => {
   await page.route('**/api/village', (route) =>
     route.fulfill({
-      json: {neighbourhoods: [], buildings: [], scenery: [], paths: []}
+      json: {
+        neighbourhoods: [],
+        buildings: [],
+        scenery: [],
+        paths: [],
+        roadStage: 'dirt'
+      }
     })
   )
   await page.goto('/')

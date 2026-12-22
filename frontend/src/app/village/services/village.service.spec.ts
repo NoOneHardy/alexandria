@@ -23,7 +23,8 @@ const KETTLE_VILLAGE_PLAN = {
     }
   ],
   scenery: [],
-  paths: []
+  paths: [],
+  roadStage: 'dirt'
 }
 
 describe('VillageService', () => {

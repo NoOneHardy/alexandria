@@ -7,6 +7,7 @@ import type {ProblemLink} from '../ideas/index.ts'
 import type {DatedProblem} from '../problems/index.ts'
 import {BRICKYARD_COLUMNS} from './brickyard-columns.ts'
 import {chooseBuildingForm} from './choose-building-form.ts'
+import {chooseRoadStage} from './choose-road-stage.ts'
 import {deriveVariationSeed} from './derive-variation-seed.ts'
 import {describeTypeAndStage} from './describe-type-and-stage.ts'
 import {compareDatedTitles} from './compare-dated-titles.ts'
@@ -133,7 +134,8 @@ export function planVillage({
       scenery: [],
       paths: layPaths(
         settledCells.map(({location}) => findSpiralCell(location))
-      )
+      ),
+      roadStage: chooseRoadStage(residents)
     },
     stalePlots: listMissingRows({rows: plots, missingFrom: settledPlots}),
     freshPlots: listMissingRows({rows: settledPlots, missingFrom: plots}),

@@ -9,7 +9,8 @@ const EMPTY_PLAN: VillagePlan = {
   neighbourhoods: [],
   buildings: [],
   scenery: [],
-  paths: []
+  paths: [],
+  roadStage: 'dirt'
 }
 const PLAN_WITH_PATH: VillagePlan = {
   ...EMPTY_PLAN,
