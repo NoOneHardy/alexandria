@@ -2,7 +2,15 @@ import type {BuildingPart} from '../models/building-part'
 import {buildBlock} from './build-block'
 import {buildPillar} from './build-pillar'
 
-export function buildSupermarket(): BuildingPart[] {
+const FORECOURT_BUILDERS = {
+  'one-car': () => buildCar(-0.55),
+  'two-cars': () => [...buildCar(-0.55), ...buildCar(-0.05)],
+  'market-stall': buildMarketStall
+}
+
+export function buildSupermarket(
+  forecourt: keyof typeof FORECOURT_BUILDERS
+): BuildingPart[] {
   const parts: BuildingPart[] = [
     ['stone', buildBlock(2.95, 0.05, 2.7, 0, 0, 0.05)],
     ['body', buildBlock(2.7, 1.15, 1.6, 0, 0.05, -0.5)],
@@ -33,10 +41,27 @@ export function buildSupermarket(): BuildingPart[] {
     parts.push(['trim', buildBlock(0.04, 0.01, 0.6, x, 0.05, 1.05)])
   }
   parts.push(
-    ['body', buildBlock(0.38, 0.26, 0.58, -0.55, 0.06, 1.05)],
-    ['glass', buildBlock(0.3, 0.12, 0.3, -0.55, 0.32, 1.02)],
     ['wood', buildBlock(0.2, 0.18, 0.28, 0.45, 0.06, 0.86)],
     ['stone', buildBlock(0.2, 0.04, 0.28, 0.45, 0.24, 0.86)]
   )
+  parts.push(...FORECOURT_BUILDERS[forecourt]())
   return parts
+}
+
+function buildCar(x: number): BuildingPart[] {
+  return [
+    ['body', buildBlock(0.38, 0.26, 0.58, x, 0.06, 1.05)],
+    ['glass', buildBlock(0.3, 0.12, 0.3, x, 0.32, 1.02)]
+  ]
+}
+
+function buildMarketStall(): BuildingPart[] {
+  return [
+    ['wood', buildBlock(0.8, 0.26, 0.3, -0.55, 0.05, 1.05)],
+    ['trim', buildBlock(0.04, 0.7, 0.04, -0.92, 0.05, 1.05)],
+    ['trim', buildBlock(0.04, 0.7, 0.04, -0.18, 0.05, 1.05)],
+    ['body', buildBlock(0.9, 0.06, 0.5, -0.55, 0.75, 1.05)],
+    ['foliage', buildBlock(0.3, 0.08, 0.22, -0.74, 0.31, 1.05)],
+    ['roof', buildBlock(0.3, 0.08, 0.22, -0.36, 0.31, 1.05)]
+  ]
 }

@@ -5,13 +5,15 @@ export function buildTestBuilding(
   ideaId: string,
   form: BuildingForm,
   x: number,
-  z: number
+  z: number,
+  variationSeed = 0
 ): Building {
   return {
     ideaId,
     form,
     colourKey: 'software',
     position: {x, z},
+    variationSeed,
     homeProblemId: null,
     title: ideaId,
     hoverDetails: 'Software · Spark'

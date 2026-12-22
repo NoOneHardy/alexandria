@@ -1,8 +1,17 @@
 import {ConeGeometry} from 'three'
 import type {BuildingPart} from '../models/building-part'
+import {buildBarrel} from './build-barrel'
 import {buildBlock} from './build-block'
 
-export function buildConstructionSite(): BuildingPart[] {
+const SUPPLY_BUILDERS = {
+  planks: buildPlanks,
+  barrels: buildBarrels,
+  gravel: buildGravel
+}
+
+export function buildConstructionSite(
+  supplies: keyof typeof SUPPLY_BUILDERS
+): BuildingPart[] {
   const parts: BuildingPart[] = [
     ['stone', buildBlock(2.6, 0.14, 2.2)],
     ['body', buildBlock(2.1, 1.1, 0.18, 0, 0.14, -0.8)],
@@ -34,9 +43,7 @@ export function buildConstructionSite(): BuildingPart[] {
     ['stone', buildBlock(0.12, 0.12, 0.12, -0.9, mastTop - 1.47, mastZ)]
   )
 
-  for (const y of [0.14, 0.24, 0.34]) {
-    parts.push(['wood', buildBlock(0.8, 0.1, 0.32, 0.6, y, 0.95)])
-  }
+  parts.push(...SUPPLY_BUILDERS[supplies]())
   for (const [x, y] of [
     [-0.57, 0.14],
     [-0.33, 0.14],
@@ -46,4 +53,26 @@ export function buildConstructionSite(): BuildingPart[] {
   }
   parts.push(['stone', buildBlock(0.4, 0.2, 0.3, -0.1, 0.14, 0.25)])
   return parts
+}
+
+function buildPlanks(): BuildingPart[] {
+  return [0.14, 0.24, 0.34].map((y) => [
+    'wood',
+    buildBlock(0.8, 0.1, 0.32, 0.6, y, 0.95)
+  ])
+}
+
+function buildBarrels(): BuildingPart[] {
+  return [
+    ...buildBarrel(0.35, 0.14, 0.9),
+    ...buildBarrel(0.68, 0.14, 0.93),
+    ...buildBarrel(1, 0.14, 0.8)
+  ]
+}
+
+function buildGravel(): BuildingPart[] {
+  return [
+    ['stone', new ConeGeometry(0.42, 0.42, 9).translate(0.65, 0.35, 0.65)],
+    ['wood', buildBlock(0.04, 0.6, 0.04, 0.72, 0.36, 0.65)]
+  ]
 }

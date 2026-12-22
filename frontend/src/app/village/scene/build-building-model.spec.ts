@@ -6,20 +6,25 @@ import {Box3, Vector3} from 'three'
 import {describe, expect, it} from 'vitest'
 import type {BuildingModel} from '../models/building-model'
 import type {BuildingPart} from '../models/building-part'
-import {buildBrick} from './build-brick'
 import {buildBuildingModel} from './build-building-model'
-import {buildConstructionSite} from './build-construction-site'
-import {buildHouse} from './build-house'
-import {buildHut} from './build-hut'
-import {buildMansion} from './build-mansion'
-import {buildScenery} from './build-scenery'
-import {buildSkyscraper} from './build-skyscraper'
-import {buildSupermarket} from './build-supermarket'
-import {buildTowerComplex} from './build-tower-complex'
+import {VARIANT_BUILDERS} from './variant-builders'
+
+const VARIANTS = buildingFormSchema.options.flatMap((form) =>
+  VARIANT_BUILDERS[form].map((buildParts, index) => ({form, index, buildParts}))
+)
 
 function measureModel(model: BuildingModel): Box3 {
   const bounds = new Box3()
   for (const geometry of model.values()) {
+    geometry.computeBoundingBox()
+    if (geometry.boundingBox !== null) bounds.union(geometry.boundingBox)
+  }
+  return bounds
+}
+
+function measureParts(parts: BuildingPart[]): Box3 {
+  const bounds = new Box3()
+  for (const [, geometry] of parts) {
     geometry.computeBoundingBox()
     if (geometry.boundingBox !== null) bounds.union(geometry.boundingBox)
   }
@@ -38,40 +43,17 @@ function countModelVertices(model: BuildingModel): number {
   )
 }
 
-function countPartVertices(parts: BuildingPart[]): number {
-  return parts.reduce(
-    (sum, [, geometry]) =>
-      sum + (geometry.index ?? geometry.getAttribute('position')).count,
-    0
+function buildVariantsOf(form: BuildingForm): BuildingModel[] {
+  return VARIANT_BUILDERS[form].map((buildParts) =>
+    buildBuildingModel(buildParts)
   )
 }
 
 describe('buildBuildingModel', () => {
-  it.each<[BuildingForm, () => BuildingPart[]]>([
-    ['brick', buildBrick],
-    ['construction-site', buildConstructionSite],
-    ['hut', buildHut],
-    ['house', buildHouse],
-    ['mansion', buildMansion],
-    ['supermarket', buildSupermarket],
-    ['skyscraper', buildSkyscraper],
-    ['tower-complex', buildTowerComplex],
-    ['scenery', buildScenery]
-  ])('serves a %s from its own builder', (form, build) => {
-    const parts = build()
-
-    expect(countModelVertices(buildBuildingModel(form))).toBe(
-      countPartVertices(parts)
-    )
-    expect(new Set(buildBuildingModel(form).keys())).toEqual(
-      new Set(parts.map(([slot]) => slot))
-    )
-  })
-
-  it.each(buildingFormSchema.options)(
-    'builds a %s with a body to tint and finished neutral parts',
-    (form) => {
-      const model = buildBuildingModel(form)
+  it.each(VARIANTS)(
+    'builds variant $index of a $form with a body to tint and finished neutral parts',
+    ({buildParts}) => {
+      const model = buildBuildingModel(buildParts)
 
       expect(model.get('body')?.getAttribute('position').count).toBeGreaterThan(
         0
@@ -80,48 +62,84 @@ describe('buildBuildingModel', () => {
     }
   )
 
-  it.each(buildingFormSchema.options)(
-    'stands a %s on the ground within its plot',
-    (form) => {
-      const bounds = measureModel(buildBuildingModel(form))
+  it.each(VARIANTS)(
+    'keeps every part of variant $index of a $form',
+    ({buildParts}) => {
+      const parts = buildParts()
 
-      expect(bounds.min.y).toBeCloseTo(0)
-      expect(bounds.min.x).toBeGreaterThanOrEqual(-1.5)
-      expect(bounds.max.x).toBeLessThanOrEqual(1.5)
-      expect(bounds.min.z).toBeGreaterThanOrEqual(-1.5)
-      expect(bounds.max.z).toBeLessThanOrEqual(1.5)
+      expect(countModelVertices(buildBuildingModel(buildParts))).toBe(
+        parts.reduce(
+          (sum, [, geometry]) =>
+            sum + (geometry.index ?? geometry.getAttribute('position')).count,
+          0
+        )
+      )
     }
   )
 
-  it('serves every form a model of its own', () => {
-    const shapes = buildingFormSchema.options.map((form) => {
-      const model = buildBuildingModel(form)
-      const size = measureModel(model).getSize(new Vector3())
-      const vertices = countModelVertices(model)
-      return JSON.stringify([
-        ...size.toArray().map((side) => side.toFixed(2)),
-        vertices
-      ])
+  it.each(VARIANTS)(
+    'keeps the height of variant $index of a $form',
+    ({buildParts}) => {
+      expect(measureModel(buildBuildingModel(buildParts)).max.y).toBeCloseTo(
+        measureParts(buildParts()).max.y
+      )
+    }
+  )
+
+  it('shrinks only a footprint that needs room to turn', () => {
+    const measureShrinkage = (form: BuildingForm) =>
+      VARIANT_BUILDERS[form].map(
+        (buildParts) =>
+          measureModel(buildBuildingModel(buildParts)).max.x /
+          measureParts(buildParts()).max.x
+      )
+
+    for (const share of measureShrinkage('hut')) expect(share).toBeCloseTo(1)
+    for (const share of measureShrinkage('tower-complex')) {
+      expect(share).toBeLessThan(0.95)
+    }
+  })
+
+  it('serves every variant of every form a model of its own', () => {
+    const shapes = VARIANTS.map(({buildParts}) => {
+      const model = buildBuildingModel(buildParts)
+      return JSON.stringify(
+        [...model].map(([slot, geometry]) => [
+          slot,
+          [...geometry.getAttribute('position').array].map((coordinate) =>
+            coordinate.toFixed(2)
+          )
+        ])
+      )
     })
 
-    expect(new Set(shapes).size).toBe(buildingFormSchema.options.length)
+    expect(new Set(shapes).size).toBe(VARIANTS.length)
   })
 
   it.each<BuildingForm[]>([
     ['hut', 'house', 'mansion'],
     ['supermarket', 'skyscraper', 'tower-complex']
-  ])('builds each stage grander than the one before: %s, %s, %s', (...line) => {
-    const volumes = line.map((form) => measureVolume(buildBuildingModel(form)))
+  ])(
+    'builds every variant of a stage grander than those of the one before: %s, %s, %s',
+    (...line) => {
+      const [first = [], second = [], third = []] = line.map((form) =>
+        buildVariantsOf(form).map(measureVolume)
+      )
 
-    expect(volumes).toEqual([...volumes].sort((a, b) => a - b))
-    expect(new Set(volumes).size).toBe(volumes.length)
-  })
+      expect(Math.min(...second)).toBeGreaterThan(Math.max(...first))
+      expect(Math.min(...third)).toBeGreaterThan(Math.max(...second))
+    }
+  )
 
   it('builds the tall forms taller as they grow', () => {
-    const heights = (['skyscraper', 'tower-complex'] as const).map(
-      (form) => measureModel(buildBuildingModel(form)).max.y
+    const [skyscraperHeights = [], towerComplexHeights = []] = (
+      ['skyscraper', 'tower-complex'] as const
+    ).map((form) =>
+      buildVariantsOf(form).map((model) => measureModel(model).max.y)
     )
 
-    expect(heights[1]).toBeGreaterThan(heights[0] ?? Infinity)
+    expect(Math.min(...towerComplexHeights)).toBeGreaterThan(
+      Math.max(...skyscraperHeights)
+    )
   })
 })

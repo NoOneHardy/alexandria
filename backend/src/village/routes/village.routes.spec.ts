@@ -21,6 +21,7 @@ import {KETTLE_STATEMENT} from '../../ideas/testing/kettle-statement.ts'
 import {linkProblemOverHttp} from '../../ideas/testing/link-problem-over-http.ts'
 import {mergeIdeasOverHttp} from '../../ideas/testing/merge-ideas-over-http.ts'
 import {moveStageOverHttp} from '../../ideas/testing/move-stage-over-http.ts'
+import {renameIdeaOverHttp} from '../../ideas/testing/rename-idea-over-http.ts'
 import {shelveIdeaOverHttp} from '../../ideas/testing/shelve-idea-over-http.ts'
 import {uniqueTitle} from '../../ideas/testing/unique-title.ts'
 import {unlinkProblemOverHttp} from '../../ideas/testing/unlink-problem-over-http.ts'
@@ -428,6 +429,42 @@ describe('GET /api/village', () => {
     expect(before?.form).toBe('brick')
     expect(after?.form).toBe('construction-site')
     expect(after?.position).toEqual(before?.position)
+  })
+
+  it('gives each Idea a variation seed of its own that later plans repeat', async () => {
+    const ideas = await captureIdeas(10)
+    const readSeeds = async () =>
+      new Map(
+        (await readVillagePlan()).buildings.map(({ideaId, variationSeed}) => [
+          ideaId,
+          variationSeed
+        ])
+      )
+
+    const seeds = await readSeeds()
+
+    expect(new Set(seeds.keys())).toEqual(new Set(ideas.map(({id}) => id)))
+    expect(new Set(seeds.values()).size).toBe(ideas.length)
+    expect(await readSeeds()).toEqual(seeds)
+  })
+
+  it('keeps the variation seed of an Idea that changes', async () => {
+    const problem = await createProblem()
+    const kettle = await captureIdea()
+    const before = await readBuildingOf(kettle)
+
+    const renamed = await sendIdeaWrite(
+      renameIdeaOverHttp(app, cookies, kettle, uniqueTitle())
+    )
+    const linked = await linkProblem(renamed, problem)
+    await advanceIdeaOverHttp(app, cookies, linked, 'shaped', 'large')
+    const after = await readBuildingOf(kettle)
+
+    expect(after?.title).not.toBe(before?.title)
+    expect(after?.homeProblemId).toBe(problem.id)
+    expect(after?.form).toBe('supermarket')
+    expect(before?.variationSeed).toBeTypeOf('number')
+    expect(after?.variationSeed).toBe(before?.variationSeed)
   })
 
   it('gathers the Ideas that address a Problem in a Neighbourhood named after it', async () => {

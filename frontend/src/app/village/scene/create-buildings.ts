@@ -1,5 +1,4 @@
 import type {Building} from '@alexandria/common/building-schema'
-import {buildingFormSchema} from '@alexandria/common/building-form-schema'
 import type {IdeaType} from '@alexandria/common/idea-type-schema'
 import {
   type BufferGeometry,
@@ -13,6 +12,8 @@ import {
 import type {BuildingInstances} from '../models/building-instances'
 import type {ReadColour} from '../models/read-colour'
 import {buildBuildingModel} from './build-building-model'
+import {chooseBuildingTurn} from './choose-building-turn'
+import {chooseBuildingVariant} from './choose-building-variant'
 import {MATERIAL_SLOTS} from './material-slots'
 
 export function createBuildings(readColour: ReadColour) {
@@ -62,19 +63,18 @@ export function createBuildings(readColour: ReadColour) {
     },
     place(buildings: Building[]): void {
       clear()
-      for (const form of buildingFormSchema.options) {
-        const sameFormBuildings = buildings.filter(
-          (building) => building.form === form
-        )
-        if (sameFormBuildings.length === 0) continue
-        for (const [slot, geometry] of buildBuildingModel(form)) {
+      const buildingsByVariant = Map.groupBy(buildings, (building) =>
+        chooseBuildingVariant(building)
+      )
+      for (const [buildParts, sameVariantBuildings] of buildingsByVariant) {
+        for (const [slot, geometry] of buildBuildingModel(buildParts)) {
           const mesh = placeInstances(
             geometry,
             materials.get(slot),
-            sameFormBuildings
+            sameVariantBuildings
           )
           group.add(mesh)
-          const instances = {mesh, buildings: sameFormBuildings}
+          const instances = {mesh, buildings: sameVariantBuildings}
           placedBuildings.push(instances)
           if (slot === 'body') tintedBuildings.push(instances)
         }
@@ -108,10 +108,12 @@ function placeInstances(
   buildings: Building[]
 ): InstancedMesh {
   const mesh = new InstancedMesh(geometry, material, buildings.length)
-  buildings.forEach(({position}, index) => {
+  buildings.forEach(({position, variationSeed}, index) => {
     mesh.setMatrixAt(
       index,
-      new Matrix4().makeTranslation(position.x, 0, position.z)
+      new Matrix4()
+        .makeRotationY(chooseBuildingTurn(variationSeed))
+        .setPosition(position.x, 0, position.z)
     )
   })
   mesh.castShadow = true
