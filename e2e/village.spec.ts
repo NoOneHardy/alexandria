@@ -166,6 +166,41 @@ test('a stage change and a new Title, wrapped if it is long, show on the Buildin
   ).toBe(false)
 })
 
+test('a person can hover and click trees, a statue and a lamp post alike', async ({
+  page
+}) => {
+  const scenery = ['trees', 'statue', 'lamp-post'].map(
+    (variant, variationSeed) => ({
+      ideaId: variant,
+      form: 'scenery',
+      colourKey: 'other',
+      position: {x: (variationSeed - 1) * 3, z: 0},
+      variationSeed,
+      homeProblemId: null,
+      title: `${KETTLE_TITLE} ${variant}`,
+      hoverDetails: 'Other'
+    })
+  )
+  await page.route('**/api/village', (route) =>
+    route.fulfill({
+      json: {neighbourhoods: [], buildings: scenery, scenery: [], paths: []}
+    })
+  )
+  await logInAndOpenIdeas(page)
+
+  for (const {ideaId, title} of scenery) {
+    await page
+      .getByRole('navigation', {name: 'Main', exact: true})
+      .getByRole('link', {name: 'Village', exact: true})
+      .click()
+    const building = await hoverVillageBuilding(page, ideaId)
+    await expect(page.getByText(title, {exact: true})).toBeVisible()
+    await page.mouse.click(building.x, building.y)
+
+    await expect(page).toHaveURL(`/ideas/${ideaId}`)
+  }
+})
+
 test('leaving the Village frees the geometries and materials it was drawn with', async ({
   page
 }) => {

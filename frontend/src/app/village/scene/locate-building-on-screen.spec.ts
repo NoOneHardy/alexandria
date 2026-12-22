@@ -1,3 +1,4 @@
+import {buildingFormSchema} from '@alexandria/common/building-form-schema'
 import {PerspectiveCamera, Raycaster, type Vector2, Vector3} from 'three'
 import {describe, expect, it} from 'vitest'
 import {buildTestBuilding} from '../testing/build-test-building'
@@ -38,6 +39,29 @@ describe('locateBuildingOnScreen', () => {
       expect(onScreen && pickAt(onScreen, camera, placed)).toBe(building)
     }
   })
+
+  it.each(buildingFormSchema.options)(
+    'finds a point where every variant of a %s can be picked',
+    (form) => {
+      const variants = [0, 1, 2].map((variationSeed) =>
+        buildTestBuilding(
+          `${form} ${String(variationSeed)}`,
+          form,
+          (variationSeed - 1) * 3,
+          0,
+          variationSeed
+        )
+      )
+      const placed = placeTestBuildings(variants)
+      const camera = lookFrom(0, 12, 20)
+
+      for (const building of variants) {
+        const onScreen = locateBuildingOnScreen(building, camera, placed)
+
+        expect(onScreen && pickAt(onScreen, camera, placed)).toBe(building)
+      }
+    }
+  )
 
   it('finds a tall Building above the one in front of it', () => {
     const placed = placeTestBuildings([KETTLE, TEAPOT])

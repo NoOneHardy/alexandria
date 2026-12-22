@@ -1,10 +1,13 @@
+import {buildingFormSchema} from '@alexandria/common/building-form-schema'
+import type {Building} from '@alexandria/common/building-schema'
 import {ideaTypeSchema} from '@alexandria/common/idea-type-schema'
-import {Color, Matrix4, Vector3} from 'three'
+import {Box3, Color, Euler, Matrix4, Vector3} from 'three'
 import {describe, expect, it} from 'vitest'
 import type {BuildingInstances} from '../models/building-instances'
 import {buildTestBuilding} from '../testing/build-test-building'
 import {recordDisposals} from '../testing/record-disposals'
 import {buildBuildingModel} from './build-building-model'
+import {buildHouse} from './build-house'
 import {createBuildings} from './create-buildings'
 import {MATERIAL_SLOTS} from './material-slots'
 
@@ -12,6 +15,41 @@ const KETTLE = buildTestBuilding('kettle', 'house', 0, 0)
 const TEAPOT = buildTestBuilding('teapot', 'house', 6, -3)
 const MUG = buildTestBuilding('mug', 'skyscraper', 6, 6)
 const TREES = buildTestBuilding('trees', 'scenery', -6, 0)
+
+const HIGHEST_SEED = 2 ** 32 - 1
+
+// One Building per variant of every form, turned as far as it goes to one side
+// and then to the other.
+const EVERY_VARIANT_AT_ITS_WIDEST = buildingFormSchema.options.flatMap(
+  (form, row) =>
+    [0, 1, 2, HIGHEST_SEED - 2, HIGHEST_SEED - 1, HIGHEST_SEED].map(
+      (variationSeed, column) =>
+        buildTestBuilding(
+          `${form} ${String(variationSeed)}`,
+          form,
+          column * 3,
+          row * 3,
+          variationSeed
+        )
+    )
+)
+
+function measureStandingBuilding(
+  building: Building,
+  placedBuildings: BuildingInstances[]
+): Box3 {
+  const bounds = new Box3()
+  for (const {mesh, buildings} of placedBuildings) {
+    const index = buildings.indexOf(building)
+    if (index === -1) continue
+    const matrix = new Matrix4()
+    mesh.getMatrixAt(index, matrix)
+    const geometry = mesh.geometry.clone().applyMatrix4(matrix)
+    geometry.computeBoundingBox()
+    if (geometry.boundingBox !== null) bounds.union(geometry.boundingBox)
+  }
+  return bounds
+}
 
 function readTints(
   buildings: ReturnType<typeof createBuildings>
@@ -73,6 +111,55 @@ describe('createBuildings', () => {
         })
       })
     }
+  })
+
+  it('stands every variant on the ground within its Plot, however far it turns', () => {
+    const buildings = createBuildings(() => new Color())
+
+    buildings.place(EVERY_VARIANT_AT_ITS_WIDEST)
+
+    for (const building of EVERY_VARIANT_AT_ITS_WIDEST) {
+      const {x, z} = building.position
+      const bounds = measureStandingBuilding(
+        building,
+        buildings.getPlacedBuildings()
+      )
+      expect(bounds.min.y, building.ideaId).toBeCloseTo(0)
+      expect(bounds.min.x, building.ideaId).toBeGreaterThanOrEqual(x - 1.5)
+      expect(bounds.max.x, building.ideaId).toBeLessThanOrEqual(x + 1.5)
+      expect(bounds.min.z, building.ideaId).toBeGreaterThanOrEqual(z - 1.5)
+      expect(bounds.max.z, building.ideaId).toBeLessThanOrEqual(z + 1.5)
+    }
+  })
+
+  it('turns Buildings of the same form differently', () => {
+    const buildings = createBuildings(() => new Color())
+
+    buildings.place([
+      KETTLE,
+      buildTestBuilding('teapot', 'house', 6, 0, HIGHEST_SEED)
+    ])
+
+    const [placed] = buildings.getPlacedBuildings()
+    const [kettleTurn, teapotTurn] = [0, 1].map((index) => {
+      const matrix = new Matrix4()
+      placed?.mesh.getMatrixAt(index, matrix)
+      return new Euler().setFromRotationMatrix(matrix).y
+    })
+    expect(kettleTurn).toBeLessThan(0)
+    expect(teapotTurn).toBeGreaterThan(0)
+  })
+
+  it('draws a few hundred Buildings with the meshes of their variants alone', () => {
+    const buildings = createBuildings(() => new Color())
+    buildings.place(EVERY_VARIANT_AT_ITS_WIDEST)
+    const meshCount = buildings.getPlacedBuildings().length
+
+    buildings.place(
+      Array.from({length: 6}, () => EVERY_VARIANT_AT_ITS_WIDEST).flat()
+    )
+
+    expect(buildings.getPlacedBuildings()).toHaveLength(meshCount)
   })
 
   it('tints each Building by its Idea Type', () => {
@@ -144,7 +231,7 @@ describe('createBuildings', () => {
 
     buildings.paint()
 
-    const slots = [...buildBuildingModel('house').keys()]
+    const slots = [...buildBuildingModel(buildHouse).keys()]
     expect(
       buildings.getPlacedBuildings().map(({mesh}) => ({
         material: mesh.material,
