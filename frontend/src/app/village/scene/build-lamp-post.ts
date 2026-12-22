@@ -1,14 +1,14 @@
 import {ConeGeometry} from 'three'
-import type {BuildingPart} from '../models/building-part'
+import type {ModelPart} from '../models/model-part'
 import {buildLawnBench} from './build-lawn-bench'
 import {buildBlock} from './build-block'
 import {buildLawn} from './build-lawn'
 import {buildPillar} from './build-pillar'
 import {LAWN_HEIGHT} from './lawn-height'
 
-export function buildLampPost(): BuildingPart[] {
+export function buildLampPost(): ModelPart[] {
   const poleTop = 2.4
-  const parts: BuildingPart[] = [
+  const parts: ModelPart[] = [
     buildLawn(),
     ['stone', buildPillar(0.6, 0.06, 0, LAWN_HEIGHT, 0, 12)],
     ['stone', buildPillar(0.18, 0.3, 0, 0.12, 0)],

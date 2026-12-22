@@ -9,6 +9,7 @@ import {
 } from '@alexandria/common/village-plan-schema'
 import type {Neighbourhood} from '@alexandria/common/neighbourhood-schema'
 import type {Problem} from '@alexandria/common/problem-schema'
+import type {RoadStage} from '@alexandria/common/road-stage-schema'
 import type {FastifyInstance, LightMyRequestResponse} from 'fastify'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'
@@ -81,6 +82,21 @@ async function captureIdeas(count: number): Promise<Idea[]> {
     ideas.push(await captureIdea())
   }
   return ideas
+}
+
+async function captureIdeasAt(
+  stage: LifecycleStage,
+  count: number
+): Promise<Idea[]> {
+  const ideas: Idea[] = []
+  for (const spark of await captureIdeas(count)) {
+    ideas.push(await advanceIdeaOverHttp(app, cookies, spark, stage))
+  }
+  return ideas
+}
+
+async function readRoadStage(): Promise<RoadStage> {
+  return (await readVillagePlan()).roadStage
 }
 
 function createProblem(title?: string): Promise<Problem> {
@@ -158,7 +174,8 @@ describe('GET /api/village', () => {
       neighbourhoods: [],
       buildings: [],
       scenery: [],
-      paths: []
+      paths: [],
+      roadStage: 'dirt'
     })
   })
 
@@ -1083,6 +1100,104 @@ describe('GET /api/village', () => {
     await captureIdea()
 
     expect((await readVillagePlan()).paths).toEqual([])
+  })
+
+  const IMPROVEMENTS: {
+    stage: LifecycleStage
+    roadStage: RoadStage
+    stageBefore: LifecycleStage
+    roadStageBefore: RoadStage
+  }[] = [
+    {
+      stage: 'explored',
+      roadStage: 'gravel',
+      stageBefore: 'spark',
+      roadStageBefore: 'dirt'
+    },
+    {
+      stage: 'shaped',
+      roadStage: 'small-road',
+      stageBefore: 'explored',
+      roadStageBefore: 'gravel'
+    },
+    {
+      stage: 'ready',
+      roadStage: 'decorated-road',
+      stageBefore: 'shaped',
+      roadStageBefore: 'small-road'
+    },
+    {
+      stage: 'graduated',
+      roadStage: 'busy-road',
+      stageBefore: 'ready',
+      roadStageBefore: 'decorated-road'
+    }
+  ]
+
+  it.each(IMPROVEMENTS)(
+    'improves the paths from $roadStageBefore to $roadStage at the fifth $stage Idea',
+    async ({stage, roadStage, stageBefore, roadStageBefore}) => {
+      await captureIdeasAt(stage, 4)
+      await captureIdeasAt(stageBefore, 1)
+      const roadStageBeforeFifth = await readRoadStage()
+
+      await captureIdeasAt(stage, 1)
+
+      expect(roadStageBeforeFifth).toBe(roadStageBefore)
+      expect(await readRoadStage()).toBe(roadStage)
+    }
+  )
+
+  it('counts Ideas past a stage towards its road', async () => {
+    for (const stage of ['shaped', 'ready', 'graduated'] as const) {
+      await captureIdeasAt(stage, 1)
+    }
+    await captureIdeasAt('explored', 2)
+
+    expect(await readRoadStage()).toBe('gravel')
+  })
+
+  it('lets the paths go back when an Idea moves back, is Shelved or is deleted', async () => {
+    const [kettle, teapot, mug] = await captureIdeasAt('explored', 5)
+    if (!kettle || !teapot || !mug) throw new Error('Too few Ideas')
+    const readAfterReplacing = async (): Promise<RoadStage[]> => {
+      const loweredRoadStage = await readRoadStage()
+      await captureIdeasAt('explored', 1)
+      return [loweredRoadStage, await readRoadStage()]
+    }
+
+    await moveStageOverHttp(app, cookies, kettle, 'spark')
+    const afterMoveBack = await readAfterReplacing()
+    await shelveIdeaOverHttp(app, cookies, teapot)
+    const afterShelving = await readAfterReplacing()
+    await deleteIdeaOverHttp(app, cookies, mug)
+    const afterDelete = await readAfterReplacing()
+
+    expect(afterMoveBack).toEqual(['dirt', 'gravel'])
+    expect(afterShelving).toEqual(['dirt', 'gravel'])
+    expect(afterDelete).toEqual(['dirt', 'gravel'])
+  })
+
+  it('leaves Other Ideas and the originals of a Merge out of the count for the paths', async () => {
+    const [kettle, teapot] = await captureIdeasAt('explored', 5)
+    if (!kettle || !teapot) throw new Error('Too few Ideas')
+    await captureIdeaOverHttp(
+      app,
+      cookies,
+      KETTLE_STATEMENT,
+      undefined,
+      'other'
+    )
+    const beforeMerge = await readRoadStage()
+
+    const merge = await mergeIdeasOverHttp(app, cookies, [kettle, teapot])
+    const afterMerge = await readRoadStage()
+    await captureIdeasAt('explored', 1)
+
+    expect(beforeMerge).toBe('gravel')
+    expect(merge.statusCode).toBe(201)
+    expect(afterMerge).toBe('dirt')
+    expect(await readRoadStage()).toBe('dirt')
   })
 
   it('frees the place of a deleted Problem', async () => {

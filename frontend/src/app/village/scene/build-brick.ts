@@ -1,4 +1,4 @@
-import type {BuildingPart} from '../models/building-part'
+import type {ModelPart} from '../models/model-part'
 import {buildBlock} from './build-block'
 
 const TOP_BRICKS = {
@@ -7,7 +7,7 @@ const TOP_BRICKS = {
   fallen: {turn: 0.5, x: 0.3, y: 0, z: 0.85}
 }
 
-export function buildBrick(topBrick: keyof typeof TOP_BRICKS): BuildingPart[] {
+export function buildBrick(topBrick: keyof typeof TOP_BRICKS): ModelPart[] {
   const {turn, x, y, z} = TOP_BRICKS[topBrick]
   return [
     ['wood', buildBlock(1.3, 0.12, 0.9)],

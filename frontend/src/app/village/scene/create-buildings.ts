@@ -1,32 +1,17 @@
 import type {Building} from '@alexandria/common/building-schema'
 import type {IdeaType} from '@alexandria/common/idea-type-schema'
-import {
-  type BufferGeometry,
-  type Color,
-  Group,
-  InstancedMesh,
-  type Material,
-  Matrix4,
-  MeshStandardMaterial
-} from 'three'
+import {type Color, Group, Matrix4} from 'three'
 import type {BuildingInstances} from '../models/building-instances'
 import type {ReadColour} from '../models/read-colour'
 import {buildBuildingModel} from './build-building-model'
+import {buildModelMeshes} from './build-model-meshes'
 import {chooseBuildingTurn} from './choose-building-turn'
 import {chooseBuildingVariant} from './choose-building-variant'
-import {MATERIAL_SLOTS} from './material-slots'
+import {createSlotMaterials} from './create-slot-materials'
 
 export function createBuildings(readColour: ReadColour) {
   const group = new Group()
-  const materials = new Map(
-    MATERIAL_SLOTS.map((slot) => [
-      slot,
-      new MeshStandardMaterial({
-        flatShading: true,
-        roughness: slot === 'glass' ? 0.35 : 0.85
-      })
-    ])
-  )
+  const materials = createSlotMaterials(readColour)
   let placedBuildings: BuildingInstances[] = []
   let tintedBuildings: BuildingInstances[] = []
 
@@ -67,12 +52,13 @@ export function createBuildings(readColour: ReadColour) {
         chooseBuildingVariant(building)
       )
       for (const [buildParts, sameVariantBuildings] of buildingsByVariant) {
-        for (const [slot, geometry] of buildBuildingModel(buildParts)) {
-          const mesh = placeInstances(
-            geometry,
-            materials.get(slot),
-            sameVariantBuildings
-          )
+        const placements = sameVariantBuildings.map(locateBuilding)
+        const meshes = buildModelMeshes(
+          buildBuildingModel(buildParts),
+          materials,
+          placements
+        )
+        for (const [slot, mesh] of meshes) {
           group.add(mesh)
           const instances = {mesh, buildings: sameVariantBuildings}
           placedBuildings.push(instances)
@@ -88,35 +74,18 @@ export function createBuildings(readColour: ReadColour) {
       }, 0)
     },
     paint(): void {
-      for (const [slot, material] of materials) {
-        if (slot !== 'body') {
-          material.color = readColour(`--alx-village-${slot}`)
-        }
-      }
+      materials.paint()
       tint()
     },
     dispose(): void {
       clear()
-      for (const material of materials.values()) material.dispose()
+      materials.dispose()
     }
   }
 }
 
-function placeInstances(
-  geometry: BufferGeometry,
-  material: Material | undefined,
-  buildings: Building[]
-): InstancedMesh {
-  const mesh = new InstancedMesh(geometry, material, buildings.length)
-  buildings.forEach(({position, variationSeed}, index) => {
-    mesh.setMatrixAt(
-      index,
-      new Matrix4()
-        .makeRotationY(chooseBuildingTurn(variationSeed))
-        .setPosition(position.x, 0, position.z)
-    )
-  })
-  mesh.castShadow = true
-  mesh.receiveShadow = true
-  return mesh
+function locateBuilding({position, variationSeed}: Building): Matrix4 {
+  return new Matrix4()
+    .makeRotationY(chooseBuildingTurn(variationSeed))
+    .setPosition(position.x, 0, position.z)
 }

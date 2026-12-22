@@ -1,11 +1,11 @@
 import {CylinderGeometry, IcosahedronGeometry} from 'three'
-import type {BuildingPart} from '../models/building-part'
+import type {ModelPart} from '../models/model-part'
 import {buildBlock} from './build-block'
 import {buildLawn} from './build-lawn'
 import {LAWN_HEIGHT} from './lawn-height'
 import {placeParts} from './place-parts'
 
-export function buildStatue(): BuildingPart[] {
+export function buildStatue(): ModelPart[] {
   return [
     buildLawn(),
     ...placeParts(buildPlinth(), 0, 0, LAWN_HEIGHT, 0),
@@ -16,7 +16,7 @@ export function buildStatue(): BuildingPart[] {
   ]
 }
 
-function buildPlinth(): BuildingPart[] {
+function buildPlinth(): ModelPart[] {
   return [
     ['stone', buildBlock(1.2, 0.12, 1.2)],
     ['stone', buildBlock(0.9, 0.12, 0.9, 0, 0.12)],
@@ -26,7 +26,7 @@ function buildPlinth(): BuildingPart[] {
   ]
 }
 
-function buildRobedFigure(): BuildingPart[] {
+function buildRobedFigure(): ModelPart[] {
   return [
     ['body', new CylinderGeometry(0.16, 0.27, 0.8, 8).translate(0, 0.4, 0)],
     ['body', new CylinderGeometry(0.1, 0.2, 0.2, 8).translate(0, 0.9, 0)],
@@ -39,7 +39,7 @@ function buildRobedFigure(): BuildingPart[] {
   ]
 }
 
-function buildRaisedLantern(): BuildingPart[] {
+function buildRaisedLantern(): ModelPart[] {
   return [
     ['glass', buildBlock(0.14, 0.2, 0.14, 0.48, 1.24)],
     ['trim', buildBlock(0.18, 0.05, 0.18, 0.48, 1.44)]

@@ -1,4 +1,4 @@
-import type {BuildingPart} from '../models/building-part'
+import type {ModelPart} from '../models/model-part'
 import {buildBlock} from './build-block'
 
 export function buildGlassBands(
@@ -9,8 +9,8 @@ export function buildGlassBands(
   storey: number,
   x: number,
   z: number
-): BuildingPart[] {
-  const bands: BuildingPart[] = []
+): ModelPart[] {
+  const bands: ModelPart[] = []
   for (let y = from + storey * 0.35; y + storey * 0.4 <= to; y += storey) {
     bands.push([
       'glass',

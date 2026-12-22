@@ -1,5 +1,5 @@
 import {IcosahedronGeometry} from 'three'
-import type {BuildingPart} from '../models/building-part'
+import type {ModelPart} from '../models/model-part'
 import type {MaterialSlot} from '../models/material-slot'
 import {buildPillar} from './build-pillar'
 
@@ -8,7 +8,7 @@ export function buildTree(
   z: number,
   height: number,
   crown: MaterialSlot
-): BuildingPart[] {
+): ModelPart[] {
   return [
     ['wood', buildPillar(0.06, height * 0.45, x, 0, z, 6)],
     [

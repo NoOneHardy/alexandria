@@ -1,12 +1,12 @@
-import type {BuildingPart} from '../models/building-part'
+import type {ModelPart} from '../models/model-part'
 
 export function placeParts(
-  parts: BuildingPart[],
+  parts: ModelPart[],
   angle: number,
   x: number,
   y: number,
   z: number
-): BuildingPart[] {
+): ModelPart[] {
   return parts.map(([slot, geometry]) => [
     slot,
     geometry.rotateY(angle).translate(x, y, z)

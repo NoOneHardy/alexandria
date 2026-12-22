@@ -1,3 +1,3 @@
-import type {BuildingPart} from './building-part'
+import type {ModelPart} from './model-part'
 
-export type BuildParts = () => BuildingPart[]
+export type BuildParts = () => ModelPart[]

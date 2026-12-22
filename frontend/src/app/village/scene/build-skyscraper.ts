@@ -1,5 +1,5 @@
 import {ConeGeometry} from 'three'
-import type {BuildingPart} from '../models/building-part'
+import type {ModelPart} from '../models/model-part'
 import {buildBlock} from './build-block'
 import {buildGlassBands} from './build-glass-bands'
 import {buildPillar} from './build-pillar'
@@ -14,9 +14,9 @@ const ROOFTOP_BUILDERS = {
 
 export function buildSkyscraper(
   rooftop: keyof typeof ROOFTOP_BUILDERS
-): BuildingPart[] {
+): ModelPart[] {
   const towerTop = 5.2
-  const parts: BuildingPart[] = [
+  const parts: ModelPart[] = [
     ['stone', buildBlock(2.5, 0.08, 2.5)],
     ['glass', buildBlock(1.7, 0.6, 1.7, 0, 0.08)],
     ['trim', buildBlock(1.95, 0.1, 1.95, 0, 0.68)],
@@ -50,14 +50,14 @@ export function buildSkyscraper(
   return parts
 }
 
-function buildAntenna(): BuildingPart[] {
+function buildAntenna(): ModelPart[] {
   return [
     ['stone', buildBlock(0.4, 0.3, 0.4)],
     ['stone', buildPillar(0.03, 1.0, 0, 0.3, 0, 6)]
   ]
 }
 
-function buildWaterTank(): BuildingPart[] {
+function buildWaterTank(): ModelPart[] {
   return [
     ['stone', buildBlock(0.36, 0.15, 0.36)],
     ['wood', buildPillar(0.26, 0.45, 0, 0.15, 0, 10)],
@@ -65,7 +65,7 @@ function buildWaterTank(): BuildingPart[] {
   ]
 }
 
-function buildRooftopGarden(): BuildingPart[] {
+function buildRooftopGarden(): ModelPart[] {
   return [
     ['foliage', buildBlock(0.9, 0.08, 0.9)],
     ...buildTree(-0.2, -0.15, 0.68, 'foliage'),

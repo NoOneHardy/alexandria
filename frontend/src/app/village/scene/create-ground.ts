@@ -1,3 +1,7 @@
+import {
+  type RoadStage,
+  roadStageSchema
+} from '@alexandria/common/road-stage-schema'
 import type {VillagePlan} from '@alexandria/common/village-plan-schema'
 import {
   Box3,
@@ -9,6 +13,7 @@ import {
 } from 'three'
 import type {ReadColour} from '../models/read-colour'
 import {buildPath} from './build-path'
+import {ROAD_WIDTHS} from './road-widths'
 
 const GROUND_MARGIN = 4
 
@@ -17,6 +22,7 @@ export function createGround(readColour: ReadColour) {
   const groundMaterial = new MeshLambertMaterial()
   const pathMaterial = new MeshLambertMaterial()
   let meshes: Mesh[] = []
+  let roadStage: RoadStage = roadStageSchema.enum.dirt
 
   function clear(): void {
     group.remove(...meshes)
@@ -24,10 +30,16 @@ export function createGround(readColour: ReadColour) {
     meshes = []
   }
 
+  function paintPaths(): void {
+    pathMaterial.color = readColour(`--alx-village-${roadStage}`)
+  }
+
   return {
     group,
     lay(plan: VillagePlan): Box3 {
       clear()
+      roadStage = plan.roadStage
+      paintPaths()
       const bounds = measureGround(plan)
       const size = bounds.getSize(new Vector3())
       const ground = new Mesh(
@@ -36,7 +48,8 @@ export function createGround(readColour: ReadColour) {
       )
       bounds.getCenter(ground.position).setY(0)
       const paths = plan.paths.map(
-        (segment) => new Mesh(buildPath(segment), pathMaterial)
+        (segment) =>
+          new Mesh(buildPath(segment, ROAD_WIDTHS[roadStage]), pathMaterial)
       )
       meshes = [ground, ...paths]
       for (const mesh of meshes) mesh.receiveShadow = true
@@ -45,7 +58,7 @@ export function createGround(readColour: ReadColour) {
     },
     paint(): void {
       groundMaterial.color = readColour('--mat-sys-surface-container-highest')
-      pathMaterial.color = readColour('--alx-village-path')
+      paintPaths()
     },
     dispose(): void {
       clear()

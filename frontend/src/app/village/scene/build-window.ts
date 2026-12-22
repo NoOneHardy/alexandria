@@ -1,4 +1,4 @@
-import type {BuildingPart} from '../models/building-part'
+import type {ModelPart} from '../models/model-part'
 import {buildBlock} from './build-block'
 import {placeParts} from './place-parts'
 
@@ -9,7 +9,7 @@ export function buildWindow(
   x: number,
   y: number,
   z: number
-): BuildingPart[] {
+): ModelPart[] {
   return placeParts(
     [
       ['trim', buildBlock(width + 0.08, height + 0.08, 0.04, 0, -0.04, 0.02)],
