@@ -41,7 +41,7 @@ An Idea matures through a Lifecycle. Each stage asks for a little more structure
 | **Ready**     | A First Step: one concrete action that starts the work        | House             | Skyscraper        |
 | **Graduated** | A link to where the work continues                            | Mansion           | Tower complex     |
 
-A Graduated Idea leaves you a Hand-off Brief, a summary to take along to wherever the work continues. An Idea you don't want to pursue now can be **Shelved** at any stage before that and revived later. Stray thoughts that should never become a project get the Idea Type _Other_ and stay outside the Lifecycle.
+A Ready Idea already shows its Hand-off Brief, a summary to take along to wherever the work continues, and once it Graduates that summary is kept with the link. An Idea you don't want to pursue now can be **Shelved** at any stage before that and revived later. Stray thoughts that should never become a project get the Idea Type _Other_ and stay outside the Lifecycle.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/idea-dark.png">

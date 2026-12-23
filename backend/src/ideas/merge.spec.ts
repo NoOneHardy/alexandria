@@ -194,6 +194,7 @@ describe('POST /api/merges', () => {
         ...original,
         mergedIntoTitle: title,
         missingRequirements: [],
+        handOffBrief: null,
         version: original.version + 1,
         links: [
           {

@@ -72,7 +72,7 @@ type ContributionDraft = Pick<Contribution, 'kind' | 'body'> & {
 }
 
 const stages = lifecycleStageSchema.options
-const {spark, graduated} = lifecycleStageSchema.enum
+const {spark, ready, graduated} = lifecycleStageSchema.enum
 const {shelved} = ideaStageSchema.enum
 const {other} = ideaTypeSchema.enum
 
@@ -240,12 +240,28 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     }
   }
 
+  function writeCurrentHandOffBrief(row: IdeaRow): string {
+    return writeHandOffBrief({
+      ...row,
+      problems: findLinkedProblems(row.id),
+      questions: findQuestions(row.id),
+      assumptions: findAssumptions(row.id)
+    })
+  }
+
+  function findHandOffBrief(row: IdeaRow): string | null {
+    return row.stage === ready && !isMergedOriginal(row)
+      ? writeCurrentHandOffBrief(row)
+      : row.handOffBrief
+  }
+
   function assembleIdea(row: IdeaRow): Idea {
     const {agentHandOffBrief, agentHandOffBriefAgentName, ...ideaColumns} = row
     const linkedProblems = findLinkedProblems(row.id)
     const questions = findQuestions(row.id)
     return {
       ...ideaColumns,
+      handOffBrief: findHandOffBrief(row),
       agentHandOffBrief:
         agentHandOffBrief === null || agentHandOffBriefAgentName === null
           ? null
@@ -930,8 +946,8 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     graduate(actor, {ideaId, link, version}) {
       return changeIdea(actor, ideaId, version, (current) => {
         refuseUnreadyForwardMove(current, findMovableStage(current), graduated)
-        const handOffBrief = writeHandOffBrief({
-          ...assembleIdea(current),
+        const handOffBrief = writeCurrentHandOffBrief({
+          ...current,
           graduationLink: link
         })
         db.update(ideasTable)

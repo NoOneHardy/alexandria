@@ -89,7 +89,7 @@ The one concrete action that starts the work on an Idea; an Idea needs it to bec
 _Avoid_: Next action, task, todo
 
 **Hand-off Brief**:
-A summary of a Graduated Idea assembled from the Idea as it stands: its Title, Core Statement, Idea Type, Scale, Problems, answered Questions, Assumptions, First Step and Graduation link. An agent may attach a richer version of its own, which is shown alongside it.
+A summary of an Idea for whoever continues the work, assembled from its Title, Core Statement, Idea Type, Scale, Problems, answered Questions, Assumptions and First Step, leaving out what the Idea doesn't have. An Idea has one while it is Ready, unless it was merged into another, and it follows every change to the Idea. At Graduation it is kept as it stands, with the Graduation link added. An agent may then attach a richer version of its own, which is shown alongside it.
 _Avoid_: Summary, export, report
 
 **Shelved**:

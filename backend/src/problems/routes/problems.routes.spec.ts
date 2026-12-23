@@ -11,6 +11,7 @@ import {captureIdeaOverHttp} from '../../ideas/testing/capture-idea-over-http.ts
 import {linkProblemOverHttp} from '../../ideas/testing/link-problem-over-http.ts'
 import {createProblemOverHttp} from '../testing/create-problem-over-http.ts'
 import {deleteProblemOverHttp} from '../testing/delete-problem-over-http.ts'
+import {rewriteProblemOverHttp} from '../testing/rewrite-problem-over-http.ts'
 import {renameProblemOverHttp} from '../testing/rename-problem-over-http.ts'
 import {KETTLE_STATEMENT} from '../../ideas/testing/kettle-statement.ts'
 import {KETTLE_PROBLEM} from '../testing/kettle-problem.ts'
@@ -278,12 +279,7 @@ describe('PUT /api/problems/:problemId', () => {
 
   it('refuses a rewrite of a version that is no longer current and changes nothing', async () => {
     const cold = await createProblem(KETTLE_PROBLEM)
-    await app.inject({
-      method: 'PUT',
-      url: `/api/problems/${cold.id}`,
-      cookies,
-      payload: {statement: 'Tea cools too fast', version: 1}
-    })
+    await rewriteProblemOverHttp(app, cookies, cold, 'Tea cools too fast')
 
     const response = await app.inject({
       method: 'PUT',
