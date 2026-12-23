@@ -14,6 +14,7 @@ type BriefChoice = 'agent' | 'generated'
   styleUrl: './idea-hand-off-brief.component.scss'
 })
 export class IdeaHandOffBriefComponent {
+  readonly graduated = input.required<boolean>()
   readonly handOffBrief = input.required<string>()
   readonly agentHandOffBrief = input.required<AgentHandOffBrief | null>()
 

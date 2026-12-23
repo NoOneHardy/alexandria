@@ -47,6 +47,7 @@ describe('IdeaHandOffBriefComponent', () => {
     agentHandOffBrief: AgentHandOffBrief | null,
     handOffBrief = GENERATED_KETTLE_BRIEF
   ): void {
+    fixture.componentRef.setInput('graduated', true)
     fixture.componentRef.setInput('handOffBrief', handOffBrief)
     fixture.componentRef.setInput('agentHandOffBrief', agentHandOffBrief)
     TestBed.tick()

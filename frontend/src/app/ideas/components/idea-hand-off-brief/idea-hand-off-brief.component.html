@@ -41,8 +41,13 @@
     </mat-tab-group>
   } @else {
     <p>
-      Written when the Idea Graduated. Later changes to the Idea leave it as it
-      is.
+      @if (graduated()) {
+        Written when the Idea Graduated. Later changes to the Idea leave it as
+        it is.
+      } @else {
+        This is what the Idea hands over when it Graduates. Until then, it
+        follows every change to the Idea.
+      }
     </p>
     <ng-container
       [ngTemplateOutlet]="briefText"
