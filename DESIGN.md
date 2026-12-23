@@ -124,6 +124,7 @@ Figtree is the only typeface, regular for reading and semibold for what someone 
 - What needs a decision comes first, with its action right there.
 - Groups are buttons with counts above the list, so nobody scrolls past one group to reach another. On the phone they are a menu with the same counts.
 - A decision about several Ideas gets a view of its own: the Ideas on the left, the result on the right in the only raised card, with the action in it. On the phone the action stays at the bottom edge.
+- Once an Idea is Graduated, its page leads with what went along: the link and the Hand-off Brief in the raised card. The Idea as it is now stands beside it as closed rows, on the phone below it.
 
 ## Elevation & Depth
 
@@ -148,12 +149,16 @@ Motion only shows what an action changed, such as a Building growing after a mov
 - **Forms:** No form is open until someone asks for it. It opens where its result will stand, and an unfinished text is kept.
 - **Undo and confirmation:** Changes happen at once and offer Undo wherever the app can take them back. Final ones, such as deleting, graduating and rejecting a Proposal, ask first and say that they are final. A message closes when its Idea is left.
 - **Confirmation:** A final action names in its confirmation what it changes for good, including side effects elsewhere, such as Proposals that turn stale. The button that confirms says "for good".
+- **Warnings before a decision:** What deserves a second look stands beside the action in rust, with a link to each point. It is never a gate: nothing has to be resolved or ticked, and going on accepts it.
 - **Choosing Ideas:** Search comes first and is ready to type in. Below it stand the likely Ideas with the reason for each. Ideas that can't be chosen appear in the search results, greyed out and with the reason.
 - **Lists of decisions:** An overview such as Proposals only leads to the place where the decision is made. It has no decision forms of its own.
 - **Sections:** Parts of an Idea are closed rows with a one-line summary. The ones that need something start open. History always opens in its own panel.
+- **Documents:** A longer text made to be taken along, such as the Hand-off Brief, is shown formatted and shortened, with "Show all". Copying always takes the whole text as Markdown, and the raw Markdown is one step away. Images appear as links and HTML as plain text.
 
 ## Unique Idea
 
 An Idea is drawn as the Building it is now, with its next form as a dashed outline beside it. It is large only where the Idea moves on, with the stage next to it as text. In lists it is small and stands alone; screen readers still get the stage.
 
 When Ideas are merged, their Buildings stand as they are now, and the new Spark is a dashed Brick. After the Merge the Brick is solid and the merged Buildings turn grey.
+
+The Graduation Link is the address of the Building: its host stands on a plate below the drawing, on the dashed outline before graduating and on the finished Building afterwards. Lists show it as text.
