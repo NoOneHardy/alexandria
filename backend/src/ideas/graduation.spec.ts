@@ -17,6 +17,7 @@ import {clearFirstStepOverHttp} from './testing/clear-first-step-over-http.ts'
 import {captureReadyIdeaOverHttp} from './testing/capture-ready-idea-over-http.ts'
 import {KETTLE_PROBLEM_TITLE} from '../problems/testing/kettle-problem-title.ts'
 import {renameProblemOverHttp} from '../problems/testing/rename-problem-over-http.ts'
+import {rewriteProblemOverHttp} from '../problems/testing/rewrite-problem-over-http.ts'
 import {graduateIdeaOverHttp} from './testing/graduate-idea-over-http.ts'
 import {KETTLE_ANSWER} from './testing/kettle-answer.ts'
 import {KETTLE_ASSUMPTION} from './testing/kettle-assumption.ts'
@@ -25,12 +26,14 @@ import {KETTLE_REFUTING_NOTE} from './testing/kettle-refuting-note.ts'
 import {KETTLE_REPOSITORY_LINK} from './testing/kettle-repository-link.ts'
 import {KETTLE_STATEMENT} from './testing/kettle-statement.ts'
 import {KETTLE_TITLE} from './testing/kettle-title.ts'
+import {mergeIdeasOverHttp} from './testing/merge-ideas-over-http.ts'
 import {moveStageOverHttp} from './testing/move-stage-over-http.ts'
 import {readIdeaOverHttp} from './testing/read-idea-over-http.ts'
 import {renameIdeaOverHttp} from './testing/rename-idea-over-http.ts'
 import {RENAMED_KETTLE_TITLE} from './testing/renamed-kettle-title.ts'
 import {REWRITTEN_KETTLE_FIRST_STEP} from './testing/rewritten-kettle-first-step.ts'
 import {REWRITTEN_KETTLE_STATEMENT} from './testing/rewritten-kettle-statement.ts'
+import {reviveIdeaOverHttp} from './testing/revive-idea-over-http.ts'
 import {rewriteCoreStatementOverHttp} from './testing/rewrite-core-statement-over-http.ts'
 import {setFirstStepOverHttp} from './testing/set-first-step-over-http.ts'
 import {setIdeaTypeOverHttp} from './testing/set-idea-type-over-http.ts'
@@ -76,6 +79,12 @@ function captureReadyKettle(): Promise<Idea> {
     KETTLE_TITLE,
     KETTLE_PROBLEM_TITLE
   )
+}
+
+function getFirstProblem({problems}: Idea): Idea['problems'][number] {
+  const [problem] = problems
+  if (problem === undefined) throw new Error('The Ready Idea has no Problem')
+  return problem
 }
 
 async function answerNewQuestion(
@@ -149,17 +158,13 @@ describe('the Hand-off Brief', () => {
       'Tea *for* two',
       KETTLE_PROBLEM_TITLE
     )
-    const [cold] = ready.problems
-    if (cold === undefined) throw new Error('The Ready Idea has no Problem')
-    const rewritten = await app.inject({
-      method: 'PUT',
-      url: `/api/problems/${cold.id}`,
+    const cold = getFirstProblem(ready)
+    const rewritten = await rewriteProblemOverHttp(
+      app,
       cookies,
-      payload: {
-        statement: 'Tea goes cold\n\n- before anyone drinks it',
-        version: 1
-      }
-    })
+      {id: cold.id, version: 1},
+      'Tea goes cold\n\n- before anyone drinks it'
+    )
     expect(rewritten.statusCode).toBe(200)
     ready = await answerNewQuestion(
       ready,
@@ -589,8 +594,7 @@ Ask five tea drinkers how they take their tea
   it('is the same for two Ideas built the same way', async () => {
     const first = await graduate(await captureFullyWorkedReadyIdea())
     await renameIdeaOverHttp(app, cookies, first, RENAMED_KETTLE_TITLE)
-    const [cold] = first.problems
-    if (cold === undefined) throw new Error('The Ready Idea has no Problem')
+    const cold = getFirstProblem(first)
     await renameProblemOverHttp(
       app,
       cookies,
@@ -646,6 +650,160 @@ Ask five tea drinkers how they take their tea
       stage: 'graduated',
       handOffBrief: graduated.handOffBrief
     })
+  })
+})
+
+describe('the Hand-off Brief before Graduation', () => {
+  it('is the one kept at Graduation, without the Graduation link', async () => {
+    const ready = await captureFullyWorkedReadyIdea()
+
+    const read = await readIdeaOverHttp(app, cookies, ready.id)
+    const graduated = await graduate(ready)
+
+    expect(read.handOffBrief).toContain(`# Tea\\-minded kettle
+
+## Core Statement
+
+A kettle that remembers how each person takes tea
+`)
+    expect(read.handOffBrief).not.toContain('Graduation Link')
+    expect(graduated.handOffBrief).toBe(
+      `${String(read.handOffBrief)}
+## Graduation Link
+
+<https://github.com/example/tea-kettle>
+`
+    )
+  })
+
+  it('follows a change to the Idea', async () => {
+    const ready = await captureReadyKettle()
+
+    const rewritten = await sendIdeaWrite(
+      (current) =>
+        rewriteCoreStatementOverHttp(
+          app,
+          cookies,
+          current,
+          REWRITTEN_KETTLE_STATEMENT
+        ),
+      ready
+    )
+
+    expect(rewritten.handOffBrief).toContain(
+      `## Core Statement\n\n${REWRITTEN_KETTLE_STATEMENT}\n`
+    )
+  })
+
+  it('follows a linked Problem that is renamed and rewritten', async () => {
+    const ready = await captureReadyKettle()
+    const cold = getFirstProblem(ready)
+    await renameProblemOverHttp(
+      app,
+      cookies,
+      {id: cold.id, version: 1},
+      'Lukewarm tea'
+    )
+    const rewritten = await rewriteProblemOverHttp(
+      app,
+      cookies,
+      {id: cold.id, version: 2},
+      'Nobody drinks it in time'
+    )
+    expect(rewritten.statusCode).toBe(200)
+
+    const read = await readIdeaOverHttp(app, cookies, ready.id)
+
+    expect(read.handOffBrief).toContain(
+      '## Problems\n\n- Lukewarm tea: Nobody drinks it in time\n'
+    )
+  })
+
+  it('leaves out the First Step of a Ready Idea that lost it', async () => {
+    const ready = await captureReadyKettle()
+
+    const cleared = await sendIdeaWrite(
+      (current) => clearFirstStepOverHttp(app, cookies, current),
+      ready
+    )
+
+    expect(cleared.stage).toBe('ready')
+    expect(cleared.handOffBrief).toBe(`# Tea\\-minded kettle
+
+## Core Statement
+
+A kettle that remembers how each person takes tea
+
+## Idea Type
+
+Software
+
+## Scale
+
+Small
+
+## Problems
+
+- Cold tea: Tea goes cold before anyone drinks it
+`)
+  })
+
+  it('is gone once the Idea moves back, and there again once it is Ready', async () => {
+    const ready = await captureReadyKettle()
+
+    const shaped = await sendIdeaWrite(
+      (current) => moveStageOverHttp(app, cookies, current, 'shaped'),
+      ready
+    )
+    const readyAgain = await sendIdeaWrite(
+      (current) => moveStageOverHttp(app, cookies, current, 'ready'),
+      shaped
+    )
+
+    expect(shaped.handOffBrief).toBeNull()
+    expect(readyAgain.handOffBrief).toBe(ready.handOffBrief)
+    expect(readyAgain.handOffBrief).not.toBeNull()
+  })
+
+  it('is gone while the Idea is Shelved', async () => {
+    const ready = await captureReadyKettle()
+
+    const shelved = await sendIdeaWrite(
+      (current) => shelveIdeaOverHttp(app, cookies, current),
+      ready
+    )
+    const revived = await sendIdeaWrite(
+      (current) => reviveIdeaOverHttp(app, cookies, current),
+      shelved
+    )
+
+    expect(shelved.handOffBrief).toBeNull()
+    expect(revived.handOffBrief).toBe(ready.handOffBrief)
+    expect(revived.handOffBrief).not.toBeNull()
+  })
+
+  it('is gone once the Idea is retyped to Other', async () => {
+    const ready = await captureReadyKettle()
+
+    const other = await sendIdeaWrite(
+      (current) => setIdeaTypeOverHttp(app, cookies, current, 'other'),
+      ready
+    )
+
+    expect(other.stage).toBeNull()
+    expect(other.handOffBrief).toBeNull()
+  })
+
+  it('is gone once the Ready Idea is merged into another', async () => {
+    const ready = await captureReadyKettle()
+    const spark = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
+    const merged = await mergeIdeasOverHttp(app, cookies, [ready, spark])
+    expect(merged.statusCode).toBe(201)
+
+    const original = await readIdeaOverHttp(app, cookies, ready.id)
+
+    expect(original.stage).toBe('ready')
+    expect(original.handOffBrief).toBeNull()
   })
 })
 

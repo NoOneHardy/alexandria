@@ -148,6 +148,7 @@
     @if (idea.handOffBrief; as handOffBrief) {
       <alx-idea-hand-off-brief
         class="brief"
+        [graduated]="idea.stage === graduated"
         [handOffBrief]="handOffBrief"
         [agentHandOffBrief]="idea.agentHandOffBrief"
       />

@@ -5,7 +5,7 @@ import {SCALE_LABELS} from '@alexandria/common/scale-labels'
 import {nestMarkdownBody} from './nest-markdown-body.ts'
 import {writePlainLine} from './write-plain-line.ts'
 
-type GraduatingIdea = Pick<
+type IdeaToHandOff = Pick<
   Idea,
   | 'title'
   | 'coreStatement'
@@ -15,9 +15,10 @@ type GraduatingIdea = Pick<
   | 'questions'
   | 'assumptions'
   | 'firstStep'
-> & {graduationLink: string}
+  | 'graduationLink'
+>
 
-export function writeHandOffBrief(idea: GraduatingIdea): string {
+export function writeHandOffBrief(idea: IdeaToHandOff): string {
   const answeredQuestions = idea.questions.flatMap(({text, answer}) =>
     answer === null
       ? []
@@ -45,7 +46,10 @@ export function writeHandOffBrief(idea: GraduatingIdea): string {
       'First Step',
       idea.firstStep === null ? null : nestMarkdownBody(idea.firstStep, 3)
     ],
-    ['Graduation Link', `<${idea.graduationLink}>`]
+    [
+      'Graduation Link',
+      idea.graduationLink === null ? null : `<${idea.graduationLink}>`
+    ]
   ]
   return [
     `# ${writePlainLine(idea.title)}`,
@@ -65,7 +69,7 @@ function writeAssumption({
   text,
   state,
   note
-}: GraduatingIdea['assumptions'][number]): string {
+}: IdeaToHandOff['assumptions'][number]): string {
   const item = `${writePlainLine(text)} (${ASSUMPTION_STATE_LABELS[state]})`
   if (note === null) return item
   const noteUnderItem = nestMarkdownBody(note, 3).replaceAll(/^(?=.)/gm, '  ')

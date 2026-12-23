@@ -449,7 +449,7 @@ for (const scheme of ['dark', 'light'] as const) {
       await expectNoAxeViolations(page)
     })
 
-    test('a Graduated Idea with its Hand-off Brief passes the accessibility scan', async ({
+    test('an Idea with its Hand-off Brief passes the accessibility scan before and after Graduation', async ({
       page
     }) => {
       const run = randomSuffix()
@@ -458,6 +458,10 @@ for (const scheme of ['dark', 'light'] as const) {
         idea: `${KETTLE_STATEMENT} ${run}`,
         problem: `${KETTLE_PROBLEM_TITLE} ${run}`
       })
+      await expect(
+        page.getByRole('region', {name: 'Hand-off Brief', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
       await page
         .getByRole('textbox', {
           name: 'Link to where the work continues',
@@ -465,6 +469,9 @@ for (const scheme of ['dark', 'light'] as const) {
         })
         .fill(KETTLE_REPOSITORY_LINK)
       await page.getByRole('button', {name: 'Graduate', exact: true}).click()
+      await expect(
+        page.getByText('Current stage: Graduated', {exact: true})
+      ).toBeVisible()
       await expect(
         page.getByRole('region', {name: 'Hand-off Brief', exact: true})
       ).toBeVisible()

@@ -13,6 +13,7 @@ import {rejectProposalOverHttp} from '../../proposals/testing/reject-proposal-ov
 import {REWRITTEN_KETTLE_STATEMENT} from '../testing/rewritten-kettle-statement.ts'
 import {saveGraduatedIdeaOverMcp} from '../testing/save-graduated-idea-over-mcp.ts'
 import {saveIdeaOverMcp} from '../testing/save-idea-over-mcp.ts'
+import {saveReadyIdeaOverMcp} from '../testing/save-ready-idea-over-mcp.ts'
 
 const agent = connectAgentOverMcpInHooks('per-file')
 
@@ -72,6 +73,20 @@ describe('get_idea', () => {
     expect(
       ideaWithOpenProposalsSchema.parse(result.structuredContent).openProposals
     ).toEqual([open])
+  })
+
+  it('includes the Hand-off Brief of a Ready Idea, without a Graduation link', async () => {
+    const {mcp} = agent
+    const ready = await saveReadyIdeaOverMcp(mcp)
+
+    const result = await mcp.callTool({
+      name: 'get_idea',
+      arguments: {ideaId: ready.id}
+    })
+
+    const {handOffBrief} = ideaSchema.parse(result.structuredContent)
+    expect(handOffBrief).toContain(`## Core Statement\n\n${KETTLE_STATEMENT}\n`)
+    expect(handOffBrief).not.toContain('Graduation Link')
   })
 
   it("includes both the generated Hand-off Brief and the Agent's", async () => {

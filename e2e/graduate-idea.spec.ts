@@ -7,6 +7,64 @@ import {logInAndCaptureReadyIdea} from './log-in-and-capture-ready-idea.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {SECOND_KETTLE_STATEMENT} from './second-kettle-statement.ts'
 
+test('a person copies the Hand-off Brief of a Ready Idea without giving a link', async ({
+  page,
+  context
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  const run = randomSuffix()
+  await logInAndCaptureReadyIdea(page, {
+    title: `${KETTLE_TITLE} ${run}`,
+    idea: `${SECOND_KETTLE_STATEMENT} ${run}`,
+    problem: `${KETTLE_PROBLEM_TITLE} ${run}`
+  })
+  const brief = page.getByRole('region', {name: 'Hand-off Brief', exact: true})
+
+  await expect(
+    brief.getByText(
+      'This is what the Idea hands over when it Graduates. Until then, it follows every change to the Idea.',
+      {exact: true}
+    )
+  ).toBeVisible()
+  await brief
+    .getByRole('button', {name: 'Copy as Markdown', exact: true})
+    .click()
+  await expect(
+    brief.getByText('The Hand-off Brief is copied as Markdown.', {exact: true})
+  ).toBeVisible()
+  const copied = await page.evaluate(() => navigator.clipboard.readText())
+  expect(copied).toBe(`# Tea\\-minded kettle ${run}
+
+## Core Statement
+
+${SECOND_KETTLE_STATEMENT} ${run}
+
+## Idea Type
+
+Software
+
+## Scale
+
+Small
+
+## Problems
+
+- ${KETTLE_PROBLEM_TITLE} ${run}: ${KETTLE_PROBLEM}
+
+## First Step
+
+Ask five tea drinkers how they take their tea
+`)
+
+  await page
+    .getByRole('button', {name: 'Move back to Shaped', exact: true})
+    .click()
+  await expect(
+    page.getByText('Current stage: Shaped', {exact: true})
+  ).toBeVisible()
+  await expect(brief).toBeHidden()
+})
+
 test('a person graduates a Ready Idea with a link and copies its Hand-off Brief', async ({
   page,
   context
@@ -52,6 +110,12 @@ test('a person graduates a Ready Idea with a link and copies its Hand-off Brief'
   const brief = page.getByRole('region', {name: 'Hand-off Brief', exact: true})
   const titleHeading = `# Tea\\-minded kettle ${run}`
   await expect(brief.locator('pre')).toContainText(titleHeading)
+  await expect(
+    brief.getByText(
+      'Written when the Idea Graduated. Later changes to the Idea leave it as it is.',
+      {exact: true}
+    )
+  ).toBeVisible()
   await brief
     .getByRole('button', {name: 'Copy as Markdown', exact: true})
     .click()
