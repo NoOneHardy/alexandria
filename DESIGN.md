@@ -1,0 +1,152 @@
+---
+version: alpha
+name: Alexandria
+colors:
+  primary: '#0F6B45'
+  primary-hover: '#0B5035'
+  primary-tint: '#E0F1E8'
+  on-primary: '#FFFFFF'
+  background: '#F3F5F3'
+  surface: '#FFFFFF'
+  text: '#171A18'
+  text-muted: '#58605A'
+  line: '#DFE4E0'
+  field-line: '#858D87'
+  warning: '#A14A12'
+  error: '#B3261E'
+  building-panel: '#E6EFE9'
+  type-software: '#3F7FAE'
+  type-physical-product: '#2F8A63'
+  type-business: '#A86F14'
+  type-creative-work: '#B05C80'
+  type-other: '#6D8450'
+  dark-primary: '#6FD3A2'
+  dark-primary-hover: '#93E2BB'
+  dark-primary-tint: '#1E3A2D'
+  dark-on-primary: '#0C1A13'
+  dark-background: '#121212'
+  dark-surface: '#1F1F1F'
+  dark-text: '#EDEDED'
+  dark-text-muted: '#A8A8A8'
+  dark-line: '#383838'
+  dark-field-line: '#7A7A7A'
+  dark-warning: '#F0A875'
+  dark-error: '#FF9D94'
+  dark-building-panel: '#292929'
+  dark-type-software: '#6EA9D4'
+  dark-type-physical-product: '#5FB990'
+  dark-type-business: '#D9A650'
+  dark-type-creative-work: '#D58AAA'
+  dark-type-other: '#9AB37C'
+typography:
+  title-page:
+    fontFamily: Figtree
+    fontSize: 34px
+    fontWeight: 720
+    lineHeight: 1.15
+  title-lead:
+    fontFamily: Figtree
+    fontSize: 28px
+    fontWeight: 700
+    lineHeight: 1.2
+  statement:
+    fontFamily: Figtree
+    fontSize: 19px
+    fontWeight: 400
+    lineHeight: 1.5
+  body:
+    fontFamily: Figtree
+    fontSize: 16px
+    fontWeight: 400
+    lineHeight: 1.5
+  label:
+    fontFamily: Figtree
+    fontSize: 16px
+    fontWeight: 600
+    lineHeight: 1.3
+  supporting:
+    fontFamily: Figtree
+    fontSize: 14px
+    fontWeight: 400
+    lineHeight: 1.5
+rounded:
+  control: 12px
+  section: 20px
+  lead: 24px
+spacing:
+  page: 24px
+  page-phone: 16px
+components:
+  button-primary:
+    backgroundColor: '{colors.primary}'
+    textColor: '{colors.on-primary}'
+    rounded: '{rounded.control}'
+    padding: 8px 16px
+  button-primary-hover:
+    backgroundColor: '{colors.primary-hover}'
+  button:
+    backgroundColor: '{colors.surface}'
+    textColor: '{colors.text}'
+    rounded: '{rounded.control}'
+    padding: 8px 16px
+  requirement:
+    backgroundColor: '{colors.primary-tint}'
+    textColor: '{colors.primary-hover}'
+    rounded: '{rounded.control}'
+  lead:
+    backgroundColor: '{colors.surface}'
+    rounded: '{rounded.lead}'
+  sections:
+    backgroundColor: '{colors.surface}'
+    rounded: '{rounded.section}'
+---
+
+> This file describes the redesign. Until it is implemented, `docs/design.md` describes the running app.
+
+## Overview
+
+Alexandria feels friendly, steady and hopeful. A screen shows what needs the person now. Everything else is one step away.
+
+## Colors
+
+- The page is pale grey-green with white surfaces. In dark mode it is near-black with neutral grey surfaces, without a tint.
+- A filled green button marks the next action: one per screen, plus one in an open form. Plain green is for what waits for a decision, links, checks and "new".
+- Rust is for Refuted and other warnings, red for errors and deleting. An icon or a word always goes with the color.
+- Software is blue, Physical Product green, Business amber, Creative Work pink and Other olive. These colors appear only in Building drawings and in a small swatch next to the type's name, never on text or buttons.
+
+## Typography
+
+Figtree is the only typeface, regular for reading and semibold for what someone scans for. Screen titles are 28 to 34 px (21 to 27 px on the phone), main text is 16 px, supporting text 13 to 15 px.
+
+## Layout
+
+- Content is at most 1240 px wide.
+- What needs a decision comes first, with its action right there.
+- Groups are buttons with counts above the list, so nobody scrolls past one group to reach another. On the phone they are a menu with the same counts.
+
+## Elevation & Depth
+
+Only the most important surface has a soft shadow. Lists have neither cards nor borders.
+
+## Shapes
+
+Main surfaces have 20 to 24 px corners, buttons and fields 12 px.
+
+## Motion & Micro-interaction
+
+Motion only shows what an action changed, such as a Building growing after a move. It respects reduced motion.
+
+## Voice & Content Strategy
+
+- Use the terms of `GLOSSARY.md`.
+- Buttons name their result ("Move to Shaped", "Save answer"). "…" marks only final actions that ask first, such as "Delete …".
+
+## Components
+
+- **Forms:** No form is open until someone asks for it. It opens where its result will stand, and an unfinished text is kept.
+- **Undo and confirmation:** Changes happen at once and offer Undo wherever the app can take them back. Final ones, such as deleting, graduating and rejecting a Proposal, ask first and say that they are final. A message closes when its Idea is left.
+- **Sections:** Parts of an Idea are closed rows with a one-line summary. The ones that need something start open. History always opens in its own panel.
+
+## Unique Idea
+
+An Idea is drawn as the Building it is now, with its next form as a dashed outline beside it. It is large only where the Idea moves on, with the stage next to it as text. In lists it is small and stands alone; screen readers still get the stage.

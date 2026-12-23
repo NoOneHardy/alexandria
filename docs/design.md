@@ -1,5 +1,7 @@
 # Design
 
+This file describes the running app. The redesign that will replace it is described in [DESIGN.md](../DESIGN.md).
+
 How the frontend looks and how a change keeps it that way. `/code-review` checks frontend changes against this file. The design canvas (https://claude.ai/artifact/UJqKm4tV6cczzKXt2asXLm) is the reference for anything this file leaves open.
 
 Stylelint already enforces the mechanical rules: no raw colours, colour functions or font families outside `frontend/src/theme/`, no `::ng-deep` and no `!important`. This file holds the rules it can't check.
