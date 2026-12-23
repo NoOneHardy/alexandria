@@ -1,0 +1,93 @@
+# Record: Graduate an Idea
+
+The approved goals are in [brief.md](brief.md), the design is in [prototype.html](prototype.html), and the rules every screen shares are in [DESIGN.md](../../../DESIGN.md). It extends the designs of [Mature an Idea](../mature-an-idea/record.md) and [Merge Ideas](../merge-ideas/record.md).
+
+## Why this one won
+
+Three prototypes with the same content and look were compared:
+
+- **A, the address:** the Idea's page stays as it is. The link is the address of the dashed Building, and the Hand-off Brief is a plain section.
+- **B, goes along or stays here:** a view of its own sorts the parts of the Idea by where they end up. After Graduation the page has two halves, what went along and the Idea as it is now.
+- **C, the document with one blank:** the Hand-off Brief is the page, and filling in its last section Graduates the Idea.
+
+The chosen design is **A until Graduation and B afterwards**. The user's words: "I like design A before the graduation, or until the graduation better, because it is simpler, it is cleaner, and it doesn't introduce a new page showing the exact same stuff than the idea detail page. … After the graduation, the focus lies on the brief and the additional information is next to the brief in design B, and I can look at it if I want, but my focus automatically shifts to the brief." The address of A stays on the Building after Graduation. Nothing was taken from C.
+
+## Decisions along the way
+
+- **Graduating in the card:** pasting the link is enough. The Hand-off Brief isn't needed for the decision, so the card only links to it.
+- **Loose ends:** a warning beside the link field, with a link to each point. Nothing has to be resolved or ticked. The confirmation repeats them in one line under its title.
+- **The link field stands open.** `DESIGN.md` says that no form is open until someone asks for it. This field departs from that on purpose, because it is the decision itself. The user kept the field and left the rule as it is.
+- **Closed rows on a Ready Idea:** Questions and Assumptions start closed even with something loose in them, because the warning lists the same points and leads there.
+- **An open Core Statement Proposal on a Graduated Idea** is one line that opens when pressed, so the link and the Hand-off Brief stay in view. It says that the Hand-off Brief stays as it was. The "Needs you" card shows the Proposal in full.
+- **A link without "https://"**, such as "github.com/…", gets it added. The confirmation shows the full link before anything is final.
+- **A long address** on the Building is shortened at the front, so the part that names the site stays readable.
+- **An Agent's Hand-off Brief comes first**, with the generated one a switch away.
+- **A wrong link** can't be corrected after Graduation. That is left for a later feature.
+
+## States
+
+| State                        | When it occurs                                          | What it shows                                                                                  |
+| ---------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Loading                      | The Ideas are being fetched                             | Grey placeholders                                                                              |
+| Not loaded                   | The backend can't be reached                            | One message and "Try again"                                                                    |
+| Partly loaded                | Only the Proposals fail                                 | The start page says that Ideas with a Proposal are not marked                                  |
+| First use                    | There are no Ideas yet                                  | An invitation to capture the first Idea                                                        |
+| Nothing needs you            | No Idea waits for a decision                            | A sentence that says so                                                                        |
+| Nothing loose                | A Ready Idea has no loose ends                          | The link field and what stays behind, without a warning                                        |
+| Something loose              | Open Proposal, unanswered Question, Refuted or Untested | "Worth a second look" with each point                                                          |
+| Link missing or wrong        | "Graduate …" is pressed                                 | The reason at the field                                                                        |
+| Merge Proposal turns stale   | The Idea is part of an open one                         | The confirmation names it                                                                      |
+| Saving                       | Graduating takes long                                   | "Graduating …"; a second press does nothing                                                    |
+| Not saved, logged out        | Graduating fails                                        | The reason right under the link field; the link stays                                          |
+| Changed by an Agent          | The Idea changed since it was opened                    | What changed and "Load the new version"; the link stays, and a new Question is listed first    |
+| Saved, but not updated       | The page can't be refreshed after a change              | A message with "Load again"                                                                    |
+| Proposal overtaken           | Another change decided it first                         | Why it can no longer be decided                                                                |
+| Graduated, from the card     | Right after confirming                                  | The card shows the grown Building, the link, "Copy as Markdown" and "Open the Idea"            |
+| Graduated, from the Idea     | Right after confirming                                  | The Building grows, and a message offers the next Idea, on the desktop also "Copy as Markdown" |
+| Changed since Graduation     | Something in the Hand-off Brief changed on the Idea     | A line that names what changed and leads to the History                                        |
+| Long Hand-off Brief          | It doesn't fit the preview                              | "Show all, about … words". Opened, "Copy as Markdown" and "Show less" stay at the bottom edge  |
+| Copying blocked              | The browser refuses it                                  | The Markdown, selected and ready to copy by hand                                               |
+| Images and HTML in the Brief | An Agent's version contains them                        | Images as links, HTML as plain text, so nothing is loaded from another site                    |
+
+Missing permission can't occur, because every Account may change everything.
+
+## Controls
+
+| Control                              | What it does                                                                                        | When it fails or is undone                        |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Link to where the work continues     | Takes the link and shows its host as the address of the next Building. Card and Idea share the text | A typed link is kept when the page is left        |
+| Graduate …                           | Checks the link and opens the confirmation                                                          | A missing or wrong link is explained at the field |
+| Graduate for good                    | Graduates. It ignores presses in the first half second, so a double press can't confirm             | Final                                             |
+| Not yet                              | Closes the confirmation                                                                             | The link stays                                    |
+| Points under "Worth a second look"   | Lead to the Proposal, the Questions or the Assumptions                                              |                                                   |
+| Hand-off Brief, in the card          | Opens the Idea at its Hand-off Brief                                                                |                                                   |
+| Copy as Markdown                     | Copies the whole version shown, even if it is shortened                                             | The Markdown is shown and selected                |
+| Show the Markdown, Show it formatted | Switches between raw and formatted text                                                             |                                                   |
+| Show all, Show less                  | Opens and shortens the Hand-off Brief                                                               |                                                   |
+| By …, Generated                      | Switches between the Agent's version and the generated one                                          |                                                   |
+| Search                               | Also finds a Graduated Idea by its link                                                             |                                                   |
+
+## Open findings
+
+Three detailed reviews by independent reviewers found nothing Blocking. Their Major findings are fixed. The changes after the third review were only tested by their author: the place of the error message, the line about the Hand-off Brief on a Proposal, the message at the bottom edge on the phone, the Building growing on the Idea's page, and how a long link breaks. All three reviewers reported that some of the user's remarks on earlier versions were visible to them, so they weren't fully independent.
+
+**Still open, all Minor**
+
+1. The preview of a generated Hand-off Brief starts with the Core Statement, the Idea Type and the Scale, which the page already shows. Two reviewers would start with something new.
+2. After Graduation the host stands on the Building and again in the link beside it. The user chose to keep the address.
+3. On the phone, "Show the Markdown" is hidden while a long Hand-off Brief is open. "Show less" brings it back.
+4. On the phone with doubled text size, the buttons of the "Needs you" card overlap. This was simulated.
+5. On short phones, the message after Graduation can still cover the first lines of the Hand-off Brief until it is closed.
+6. The type Physical Product is green like the buttons. This belongs to the look of the first run.
+
+**Unverified:** a real screen reader, a real phone with its keyboard, and whether a typed link survives a page reload, because the Prototype keeps nothing.
+
+## For the implementer
+
+This Prototype shows look and behavior; its code is throwaway. Delete `prototype.html` as the last step of the implementation, and keep the Brief and this record.
+
+- #478 comes first: it makes the Hand-off Brief available before Graduation. Everything else here can be derived from data the app already has.
+- The backend accepts any http or https link up to 2000 characters, also `http://nas/wiki`. The field has to accept the same.
+- A Hand-off Brief is text from outside. Rendering it must never load an image, a style or a script.
+- "Changed on the Idea since" compares the stored Hand-off Brief, section by section, with one written from the Idea as it is now. Notes and Links are in neither, so they don't count.
+- This Prototype contains the start page and the Idea page of the earlier runs with small changes. Where they differ, this one counts.
