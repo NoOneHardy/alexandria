@@ -123,6 +123,7 @@ Figtree is the only typeface, regular for reading and semibold for what someone 
 - Content is at most 1240 px wide.
 - What needs a decision comes first, with its action right there.
 - Groups are buttons with counts above the list, so nobody scrolls past one group to reach another. On the phone they are a menu with the same counts.
+- A decision about several Ideas gets a view of its own: the Ideas on the left, the result on the right in the only raised card, with the action in it. On the phone the action stays at the bottom edge.
 
 ## Elevation & Depth
 
@@ -140,13 +141,19 @@ Motion only shows what an action changed, such as a Building growing after a mov
 
 - Use the terms of `GLOSSARY.md`.
 - Buttons name their result ("Move to Shaped", "Save answer"). "…" marks only final actions that ask first, such as "Delete …".
+- When something is carried over, say both what goes along and what stays behind.
 
 ## Components
 
 - **Forms:** No form is open until someone asks for it. It opens where its result will stand, and an unfinished text is kept.
 - **Undo and confirmation:** Changes happen at once and offer Undo wherever the app can take them back. Final ones, such as deleting, graduating and rejecting a Proposal, ask first and say that they are final. A message closes when its Idea is left.
+- **Confirmation:** A final action names in its confirmation what it changes for good, including side effects elsewhere, such as Proposals that turn stale. The button that confirms says "for good".
+- **Choosing Ideas:** Search comes first and is ready to type in. Below it stand the likely Ideas with the reason for each. Ideas that can't be chosen appear in the search results, greyed out and with the reason.
+- **Lists of decisions:** An overview such as Proposals only leads to the place where the decision is made. It has no decision forms of its own.
 - **Sections:** Parts of an Idea are closed rows with a one-line summary. The ones that need something start open. History always opens in its own panel.
 
 ## Unique Idea
 
 An Idea is drawn as the Building it is now, with its next form as a dashed outline beside it. It is large only where the Idea moves on, with the stage next to it as text. In lists it is small and stands alone; screen readers still get the stage.
+
+When Ideas are merged, their Buildings stand as they are now, and the new Spark is a dashed Brick. After the Merge the Brick is solid and the merged Buildings turn grey.
