@@ -122,13 +122,13 @@ Figtree is the only typeface, regular for reading and semibold for what someone 
 
 - Content is at most 1240 px wide.
 - What needs a decision comes first, with its action right there.
-- Groups are buttons with counts above the list, so nobody scrolls past one group to reach another. On the phone they are a menu with the same counts.
+- Groups are buttons with counts above the list, so nobody scrolls past one group to reach another. On the phone they are a menu with the same counts. Two groups that fit side by side stay buttons on the phone.
 - A decision about several Ideas gets a view of its own: the Ideas on the left, the result on the right in the only raised card, with the action in it. On the phone the action stays at the bottom edge.
 - Once an Idea is Graduated, its page leads with what went along: the link and the Hand-off Brief in the raised card. The Idea as it is now stands beside it as closed rows, on the phone below it.
 
 ## Elevation & Depth
 
-Only the most important surface has a soft shadow. Lists have neither cards nor borders.
+Only the most important surface has a soft shadow. Lists have neither cards nor borders. In a list with the opened item beside it, the opened row is outlined.
 
 ## Shapes
 
@@ -142,20 +142,25 @@ Motion only shows what an action changed, such as a Building growing after a mov
 
 - Use the terms of `GLOSSARY.md`.
 - Buttons name their result ("Move to Shaped", "Save answer"). "…" marks only final actions that ask first, such as "Delete …".
+- Ideas are captured, Problems are added.
 - When something is carried over, say both what goes along and what stays behind.
 
 ## Components
 
-- **Forms:** No form is open until someone asks for it. It opens where its result will stand, and an unfinished text is kept. Capturing is the exception: closing the form discards the text, and "Capture" always opens empty.
+- **Forms:** No form is open until someone asks for it. It opens where its result will stand, and an unfinished text is kept. Capturing is the exception: closing the form discards the text, and "Capture" always opens empty. Adding a Problem is an exception too: closing the form discards the text.
 - **Undo and confirmation:** Changes happen at once and offer Undo wherever the app can take them back. Final ones, such as deleting, graduating and rejecting a Proposal, ask first and say that they are final. A message closes when its Idea is left. Capturing has no Undo. Its message offers "Open the Idea" and "Capture another".
 - **Confirmation:** A final action names in its confirmation what it changes for good, including side effects elsewhere, such as Proposals that turn stale. The button that confirms says "for good".
 - **Warnings before a decision:** What deserves a second look stands beside the action in rust, with a link to each point. It is never a gate: nothing has to be resolved or ticked, and going on accepts it.
+- **Deleting what is still in use:** "Delete …" is always there. While something is still linked, its dialog lists what is linked and leads to it, and has no button to delete.
 - **Choosing Ideas:** Search comes first and is ready to type in. Below it stand the likely Ideas with the reason for each. Ideas that can't be chosen appear in the search results, greyed out and with the reason.
 - **Short tasks from anywhere:** A short task that can start on any screen, such as capturing, opens as a sheet over the current screen, on desktop as a dialog. Only Cancel, Escape or Back closes it, never a tap beside it. Afterwards the person is back where they were.
+- **Header:** "Capture" opens the form for an Idea with one press. The arrow beside it opens a menu with everything that can be started from any screen, such as "Add a Problem".
 - **Required and optional:** Required parts are visible together, and the top of the form says which ones are still missing. Everything optional waits behind one "Add more" line.
 - **Choosing one of a few:** Up to about five options are buttons that are all visible. Nothing is preselected when the choice is required.
 - **Related Ideas:** While someone writes a new Idea, up to three related Ideas are listed openly in the form. When several are captured in a row, the last two are listed below them. The whole row opens the Idea over the form, where it can be read and linked, and a linked row names its Link. They never block saving.
+- **Something new inside a form:** When a search inside a form finds nothing that fits, its last row offers to add what was typed. The new form takes the place of the search, and going back keeps the text.
 - **Lists of decisions:** An overview such as Proposals only leads to the place where the decision is made. It has no decision forms of its own.
+- **Merged originals:** They are left out of counts and Building rows. Where they still have an effect, such as keeping a Problem from being deleted, one line names them.
 - **Sections:** Parts of an Idea are closed rows with a one-line summary. The ones that need something start open. History always opens in its own panel.
 - **Documents:** A longer text made to be taken along, such as the Hand-off Brief, is shown formatted and shortened, with "Show all". Copying always takes the whole text as Markdown, and the raw Markdown is one step away. Images appear as links and HTML as plain text.
 
@@ -168,3 +173,5 @@ While an Idea is captured, its Spark is laid brick by brick: each of the three r
 When Ideas are merged, their Buildings stand as they are now, and the new Spark is a dashed Brick. After the Merge the Brick is solid and the merged Buildings turn grey.
 
 The Graduation Link is the address of the Building: its host stands on a plate below the drawing, on the dashed outline before graduating and on the finished Building afterwards. Lists show it as text.
+
+A Problem is a street: its Ideas stand along it as Buildings, the furthest first, and an empty street shows a dashed Brick. While a Problem is added, the Title makes the street sign and the statement lays the ground.
