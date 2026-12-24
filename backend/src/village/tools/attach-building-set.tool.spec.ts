@@ -375,6 +375,38 @@ describe('attach_building_set', () => {
     expect(listStoredModels(buildingSetsPath, spark.id)).toEqual([])
   }, 20_000)
 
+  it('refuses a set while several others wait to be checked, and takes it later', async () => {
+    const {mcp} = agent
+    const sparks = await Promise.all(
+      Array.from({length: 10}, () => saveIdeaOverMcp(mcp, KETTLE_STATEMENT))
+    )
+
+    const results = await Promise.all(
+      sparks.map(async (spark) => ({
+        spark,
+        result: await mcp.callTool({
+          name: 'attach_building_set',
+          arguments: {
+            ideaId: spark.id,
+            version: spark.version,
+            ...KETTLE_BUILDING_SET
+          }
+        })
+      }))
+    )
+
+    const refused = results.filter(({result}) => result.isError === true)
+    // One in the check and three waiting.
+    expect(results.length - refused.length).toBeGreaterThanOrEqual(4)
+    const [first] = refused
+    if (first === undefined) throw new Error('No set was refused')
+    expect(JSON.stringify(first.result.content)).toContain('try again')
+    await attachBuildingSetOverMcp(mcp, first.spark, KETTLE_BUILDING_SET)
+    expect(listStoredModels(buildingSetsPath, first.spark.id)).toEqual([
+      KETTLE_BUILDING_SET
+    ])
+  }, 20_000)
+
   it('refuses a stale version and leaves the earlier set as it was', async () => {
     const {mcp} = agent
     const spark = await saveIdeaOverMcp(mcp, KETTLE_STATEMENT)

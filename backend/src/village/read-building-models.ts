@@ -8,24 +8,20 @@ import {BUILDING_SET_MAX_BYTES} from './building-set-max-bytes.ts'
 import {BuildingSetRefusedError} from './errors/building-set-refused.error.ts'
 import {formatMebibytes} from './format-mebibytes.ts'
 import type {BuildingModels} from './models/building-models.ts'
-import {refuseUnreadableModel} from './refuse-unreadable-model.ts'
 
 const modelStages = encodedBuildingModelsSchema.keyof().options
 
-export async function readBuildingModels({
+export function readBuildingModels({
   shaped,
   ready,
   graduated
-}: EncodedBuildingModels): Promise<BuildingModels> {
+}: EncodedBuildingModels): BuildingModels {
   const models = {
     shaped: Buffer.from(shaped, 'base64'),
     ready: Buffer.from(ready, 'base64'),
     graduated: Buffer.from(graduated, 'base64')
   }
   refuseOversize(models)
-  for (const stage of modelStages) {
-    await refuseUnreadableModel(STAGE_LABELS[stage], models[stage])
-  }
   return models
 }
 

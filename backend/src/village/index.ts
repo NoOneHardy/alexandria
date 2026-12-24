@@ -1,6 +1,7 @@
 export {BUILDING_MODEL_MAX_BYTES} from './building-model-max-bytes.ts'
 export {BuildingSetNotAllowedError} from './errors/building-set-not-allowed.error.ts'
 export {BuildingSetRefusedError} from './errors/building-set-refused.error.ts'
+export {BuildingSetsBusyError} from './errors/building-sets-busy.error.ts'
 export {BUILDING_SET_MAX_BYTES} from './building-set-max-bytes.ts'
 export {formatMebibytes} from './format-mebibytes.ts'
 export {createBuildingSets} from './create-building-sets.ts'

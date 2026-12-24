@@ -39,7 +39,8 @@ import {
 } from '../proposals/index.ts'
 import {
   BuildingSetNotAllowedError,
-  BuildingSetRefusedError
+  BuildingSetRefusedError,
+  BuildingSetsBusyError
 } from '../village/index.ts'
 import {
   InteractionNotFoundError,
@@ -156,6 +157,9 @@ function mapErrorToProblem(
   }
   if (error instanceof BuildingSetRefusedError) {
     return createProblem(400, 'Building set refused', error.message)
+  }
+  if (error instanceof BuildingSetsBusyError) {
+    return createProblem(503, 'Building sets busy', error.message)
   }
   if (error instanceof UnknownProblemIdsError) {
     return createProblem(400, 'Unknown Problem', error.message)

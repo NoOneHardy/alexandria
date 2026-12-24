@@ -1,6 +1,7 @@
 import {Worker} from 'node:worker_threads'
 import {z} from 'zod'
 import {BuildingSetRefusedError} from './errors/building-set-refused.error.ts'
+import type {BuildingSetsLog} from './models/building-sets-log.ts'
 
 const TIME_LIMIT_SECONDS = 5
 const MEMORY_LIMIT_MEBIBYTES = 256
@@ -9,16 +10,20 @@ const defectSchema = z.string().optional()
 
 export async function refuseUnreadableModel(
   modelName: string,
-  model: Buffer
+  model: Buffer,
+  log: BuildingSetsLog
 ): Promise<void> {
-  const defect = await findDefect(model)
+  const defect = await findDefect(model, log)
   if (defect !== undefined) {
     throw new BuildingSetRefusedError(`The ${modelName} model ${defect}`)
   }
 }
 
 // In a thread of its own, so that a model can't stop the backend.
-async function findDefect(model: Buffer): Promise<string | undefined> {
+async function findDefect(
+  model: Buffer,
+  log: BuildingSetsLog
+): Promise<string | undefined> {
   const worker = new Worker(
     new URL('./describe-model-defect.worker.ts', import.meta.url),
     {
@@ -35,8 +40,11 @@ async function findDefect(model: Buffer): Promise<string | undefined> {
   worker.once('message', (defect) => {
     resolve(defectSchema.parse(defect))
   })
-  // `error` must have a listener, or it ends the process. `exit` follows it.
-  worker.once('error', () => undefined)
+  // `exit` follows an error. The log tells a broken model from a thread that
+  // can't start at all.
+  worker.once('error', (error) => {
+    log.error({err: error}, 'Checking a building model failed')
+  })
   worker.once('exit', () => {
     resolve(
       'makes the glTF validator fail; it is broken, nested too deeply or too complex'

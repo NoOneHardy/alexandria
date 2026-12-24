@@ -16,21 +16,25 @@ import type {Ideas} from '../ideas/index.ts'
 import {createQueue} from './create-queue.ts'
 import {BuildingSetNotAllowedError} from './errors/building-set-not-allowed.error.ts'
 import {BuildingSetNotStoredError} from './errors/building-set-not-stored.error.ts'
+import {BuildingSetsBusyError} from './errors/building-sets-busy.error.ts'
 import type {BuildingModels} from './models/building-models.ts'
+import type {BuildingSetsLog} from './models/building-sets-log.ts'
 import type {BuildingSets} from './models/building-sets.ts'
 import {readBuildingModels} from './read-building-models.ts'
+import {refuseUnreadableModels} from './refuse-unreadable-models.ts'
 import {customBuildingSets} from './tables/custom-building-sets.table.ts'
 
 const {attached, replaced} = buildingSetChangeSchema.enum
 const {other} = ideaTypeSchema.enum
 const directoryNameSchema = z.uuid()
+const MAX_WAITING_SETS = 3
 
 interface BuildingSetsOptions {
   db: Database
   ideas: Ideas
   /** Holds one directory per Idea, and in it one per set. */
   path: string
-  log: {error(details: object, message: string): void}
+  log: BuildingSetsLog
 }
 
 export function createBuildingSets({
@@ -40,7 +44,10 @@ export function createBuildingSets({
   log
 }: BuildingSetsOptions): BuildingSets {
   // Checking a model may take a whole core and much memory.
-  const checkInTurn = createQueue()
+  const checkInTurn = createQueue(
+    MAX_WAITING_SETS,
+    () => new BuildingSetsBusyError()
+  )
 
   function findRow(ideaId: string) {
     return db
@@ -111,7 +118,8 @@ export function createBuildingSets({
     async attach(actor, {ideaId, version, ...encodedModels}) {
       // Also keeps an id that is no Idea's out of the paths below.
       ideas.get(ideaId)
-      const models = await checkInTurn(() => readBuildingModels(encodedModels))
+      const models = readBuildingModels(encodedModels)
+      await checkInTurn(() => refuseUnreadableModels(models, log))
       const setId = randomUUID()
       try {
         return db.transaction(() => {
