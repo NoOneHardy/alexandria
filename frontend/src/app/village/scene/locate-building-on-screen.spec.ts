@@ -2,7 +2,9 @@ import {buildingFormSchema} from '@alexandria/common/building-form-schema'
 import {PerspectiveCamera, Raycaster, type Vector2, Vector3} from 'three'
 import {describe, expect, it} from 'vitest'
 import {buildTestBuilding} from '../testing/build-test-building'
+import {buildTestModelFile} from '../testing/build-test-model-file'
 import {placeTestBuildings} from '../testing/place-test-buildings'
+import {placeTestModels} from '../testing/place-test-models'
 import {locateBuildingOnScreen} from './locate-building-on-screen'
 import {pickBuilding} from './pick-building'
 
@@ -63,6 +65,25 @@ describe('locateBuildingOnScreen', () => {
     }
   )
 
+  it('finds a point where the model of a Custom Building Set can be picked', async () => {
+    const custom = {...KETTLE, modelHash: 'kettle-model'}
+    const buildings = await placeTestModels([custom, TEAPOT], () =>
+      Promise.resolve(buildTestModelFile([1, 3, 1]))
+    )
+    const camera = lookFrom(0, 12, 20)
+    const raycaster = new Raycaster()
+
+    const onScreen = locateBuildingOnScreen(
+      custom,
+      camera,
+      buildings.getPlacedBuildings()
+    )
+
+    if (onScreen === undefined) throw new Error('The model is not on screen')
+    raycaster.setFromCamera(onScreen, camera)
+    expect(pickBuilding(raycaster, buildings.getPlacedBuildings())).toBe(custom)
+  })
+
   it('finds a tall Building above the one in front of it', () => {
     const placed = placeTestBuildings([KETTLE, TEAPOT])
     const camera = lookFrom(0, 1, 20)
@@ -70,6 +91,21 @@ describe('locateBuildingOnScreen', () => {
     const onScreen = locateBuildingOnScreen(TEAPOT, camera, placed)
 
     expect(onScreen && pickAt(onScreen, camera, placed)).toBe(TEAPOT)
+  })
+
+  it('finds the tall model of a Custom Building Set above the one in front of it', async () => {
+    const custom = {...TEAPOT, modelHash: 'teapot-model'}
+    const buildings = await placeTestModels([KETTLE, custom], () =>
+      Promise.resolve(buildTestModelFile([1, 4, 1]))
+    )
+
+    const onScreen = locateBuildingOnScreen(
+      custom,
+      lookFrom(0, 1, 20),
+      buildings.getPlacedBuildings()
+    )
+
+    expect(onScreen).toBeDefined()
   })
 
   it('finds no point for a Building hidden behind another', () => {

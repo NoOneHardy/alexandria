@@ -11,6 +11,7 @@ import {logInAndCaptureIdeaForVillage} from './log-in-and-capture-idea-for-villa
 import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
 import {logInThroughFake} from './log-in.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
+import {openVillage} from './open-village.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {trackVillageDrawing} from './track-village-drawing.ts'
 import {trackWebGlResources} from './track-web-gl-resources.ts'
@@ -129,13 +130,8 @@ test('a stage change and a new Title, wrapped if it is long, show on the Buildin
     problem: `${KETTLE_PROBLEM_TITLE} ${run}`
   })
   const ideaId = new URL(page.url()).pathname.split('/').at(-1) ?? ''
-  const openVillage = () =>
-    page
-      .getByRole('navigation', {name: 'Main', exact: true})
-      .getByRole('link', {name: 'Village', exact: true})
-      .click()
 
-  await openVillage()
+  await openVillage(page)
   const building = await hoverVillageBuilding(page, ideaId)
   await expect(page.getByText(title, {exact: true})).toBeVisible()
   await expect(
@@ -156,7 +152,7 @@ test('a stage change and a new Title, wrapped if it is long, show on the Buildin
     page.getByRole('heading', {level: 1, name: longWord, exact: true})
   ).toBeVisible()
 
-  await openVillage()
+  await openVillage(page)
   await hoverVillageBuilding(page, ideaId)
   const hoverTitle = page.getByText(longWord, {exact: true})
   await expect(hoverTitle).toBeVisible()

@@ -1,17 +1,32 @@
 import {buildingFormSchema} from '@alexandria/common/building-form-schema'
 import type {Building} from '@alexandria/common/building-schema'
 import {ideaTypeSchema} from '@alexandria/common/idea-type-schema'
-import {Box3, Color, Euler, Matrix4, Vector3} from 'three'
-import {describe, expect, it} from 'vitest'
+import {
+  Box3,
+  Color,
+  Euler,
+  Light,
+  Matrix4,
+  Mesh,
+  MeshStandardMaterial,
+  type Object3D,
+  Vector3
+} from 'three'
+import {describe, expect, it, vi} from 'vitest'
+import {settle} from '../../shared/testing/settle'
 import type {BuildingInstances} from '../models/building-instances'
 import {buildTestBuilding} from '../testing/build-test-building'
+import {buildTestModelFile} from '../testing/build-test-model-file'
+import {createTestBuildings} from '../testing/create-test-buildings'
 import {listOvergrowth} from '../testing/list-overgrowth'
 import {placeTestBuildings} from '../testing/place-test-buildings'
+import {placeTestModels} from '../testing/place-test-models'
 import {readStandingGeometry} from '../testing/read-standing-geometry'
 import {recordDisposals} from '../testing/record-disposals'
 import {buildBuildingModel} from './build-building-model'
 import {buildHouse} from './build-house'
-import {createBuildings} from './create-buildings'
+import type {createBuildings} from './create-buildings'
+import {SET_MODEL_MAX_HEIGHT} from './set-model-max-height'
 import {MATERIAL_SLOTS} from './material-slots'
 
 const KETTLE = buildTestBuilding('kettle', 'house', 0, 0)
@@ -58,7 +73,7 @@ function readTints(
   for (const {
     mesh,
     buildings: sameFormBuildings
-  } of buildings.getPlacedBuildings()) {
+  } of buildings.getPlacedBuildings().instances) {
     if (mesh.instanceColor === null) continue
     sameFormBuildings.forEach(({ideaId}, index) => {
       const colour = new Color()
@@ -70,7 +85,7 @@ function readTints(
 }
 
 function readResources(buildings: ReturnType<typeof createBuildings>) {
-  const placedBuildings = buildings.getPlacedBuildings()
+  const placedBuildings = buildings.getPlacedBuildings().instances
   return {
     instanceResources: placedBuildings.flatMap(({mesh}) => [
       mesh,
@@ -89,15 +104,18 @@ function countTintUploads(placedBuildings: BuildingInstances[]): number {
 
 describe('createBuildings', () => {
   it('lays vines and boards over a Shelved Building alone, until its Idea is revived', () => {
-    const buildings = createBuildings(() => new Color())
+    const buildings = createTestBuildings()
     buildings.place([KETTLE, TEAPOT])
-    const meshCount = buildings.getPlacedBuildings().length
+    const meshCount = buildings.getPlacedBuildings().instances.length
     const shelvedTeapot = {...TEAPOT, shelved: true}
 
     buildings.place([KETTLE, shelvedTeapot])
 
-    const overgrowth = listOvergrowth(buildings.getPlacedBuildings(), KETTLE)
-    expect(buildings.getPlacedBuildings()).toHaveLength(
+    const overgrowth = listOvergrowth(
+      buildings.getPlacedBuildings().instances,
+      KETTLE
+    )
+    expect(buildings.getPlacedBuildings().instances).toHaveLength(
       meshCount + overgrowth.length
     )
     expect(overgrowth).toHaveLength(2)
@@ -107,13 +125,13 @@ describe('createBuildings', () => {
 
     buildings.place([KETTLE, TEAPOT])
 
-    expect(buildings.getPlacedBuildings()).toHaveLength(meshCount)
+    expect(buildings.getPlacedBuildings().instances).toHaveLength(meshCount)
   })
 
   it('sizes the vines and the boards of every variant by its Building', () => {
     for (const active of EVERY_VARIANT_AT_ITS_WIDEST) {
       const shelved = {...active, shelved: true}
-      const placed = placeTestBuildings([active, shelved])
+      const {instances: placed} = placeTestBuildings([active, shelved])
       const building = measureStandingBuilding(active, placed)
       const buildingSize = building.getSize(new Vector3())
       const overgrowth = listOvergrowth(placed, active)
@@ -130,11 +148,11 @@ describe('createBuildings', () => {
   })
 
   it('places an instance of its form at the position of each Building', () => {
-    const buildings = createBuildings(() => new Color())
+    const buildings = createTestBuildings()
 
     buildings.place([KETTLE, MUG, TEAPOT])
 
-    const placedBuildings = buildings.getPlacedBuildings()
+    const placedBuildings = buildings.getPlacedBuildings().instances
     expect(buildings.group.children).toEqual(
       placedBuildings.map(({mesh}) => mesh)
     )
@@ -160,7 +178,7 @@ describe('createBuildings', () => {
   ])(
     'stands $look on the ground within its Plot, however far it turns',
     ({shelved}) => {
-      const buildings = createBuildings(() => new Color())
+      const buildings = createTestBuildings()
       const everyVariant = EVERY_VARIANT_AT_ITS_WIDEST.map((building) => ({
         ...building,
         shelved
@@ -172,7 +190,7 @@ describe('createBuildings', () => {
         const {x, z} = building.position
         const bounds = measureStandingBuilding(
           building,
-          buildings.getPlacedBuildings()
+          buildings.getPlacedBuildings().instances
         )
         expect(bounds.min.y, building.ideaId).toBeCloseTo(0)
         expect(bounds.min.x, building.ideaId).toBeGreaterThanOrEqual(x - 1.5)
@@ -184,14 +202,14 @@ describe('createBuildings', () => {
   )
 
   it('turns Buildings of the same form differently', () => {
-    const buildings = createBuildings(() => new Color())
+    const buildings = createTestBuildings()
 
     buildings.place([
       KETTLE,
       buildTestBuilding('teapot', 'house', 6, 0, HIGHEST_SEED)
     ])
 
-    const [placed] = buildings.getPlacedBuildings()
+    const [placed] = buildings.getPlacedBuildings().instances
     const [kettleTurn, teapotTurn] = [0, 1].map((index) => {
       const matrix = new Matrix4()
       placed?.mesh.getMatrixAt(index, matrix)
@@ -202,15 +220,15 @@ describe('createBuildings', () => {
   })
 
   it('draws a few hundred Buildings with the meshes of their variants alone', () => {
-    const buildings = createBuildings(() => new Color())
+    const buildings = createTestBuildings()
     buildings.place(EVERY_VARIANT_AT_ITS_WIDEST)
-    const meshCount = buildings.getPlacedBuildings().length
+    const meshCount = buildings.getPlacedBuildings().instances.length
 
     buildings.place(
       Array.from({length: 6}, () => EVERY_VARIANT_AT_ITS_WIDEST).flat()
     )
 
-    expect(buildings.getPlacedBuildings()).toHaveLength(meshCount)
+    expect(buildings.getPlacedBuildings().instances).toHaveLength(meshCount)
   })
 
   it('tints each Building by its Idea Type', () => {
@@ -220,9 +238,9 @@ describe('createBuildings', () => {
         new Color(index + 1)
       ])
     )
-    const buildings = createBuildings(
-      (token) => colours.get(token) ?? new Color()
-    )
+    const buildings = createTestBuildings({
+      readColour: (token) => colours.get(token) ?? new Color()
+    })
 
     buildings.place(
       ideaTypeSchema.options.map((ideaType, index) => ({
@@ -243,23 +261,27 @@ describe('createBuildings', () => {
 
   it('tints the Buildings again and uploads the tints when the theme changes', () => {
     let themeColour = 'red'
-    const buildings = createBuildings(() => new Color(themeColour))
+    const buildings = createTestBuildings({
+      readColour: () => new Color(themeColour)
+    })
     buildings.place([KETTLE])
-    const uploadsBefore = countTintUploads(buildings.getPlacedBuildings())
+    const uploadsBefore = countTintUploads(
+      buildings.getPlacedBuildings().instances
+    )
 
     themeColour = 'white'
     buildings.paint()
 
     expect(readTints(buildings).get('kettle')).toBe('ffffff')
-    expect(countTintUploads(buildings.getPlacedBuildings())).toBeGreaterThan(
-      uploadsBefore
-    )
+    expect(
+      countTintUploads(buildings.getPlacedBuildings().instances)
+    ).toBeGreaterThan(uploadsBefore)
   })
 
   it('leaves Buildings it has replaced untinted when the theme changes', () => {
-    const buildings = createBuildings(() => new Color())
+    const buildings = createTestBuildings()
     buildings.place([KETTLE])
-    const replacedBuildings = buildings.getPlacedBuildings()
+    const replacedBuildings = buildings.getPlacedBuildings().instances
     const uploadsBefore = countTintUploads(replacedBuildings)
 
     buildings.place([])
@@ -275,9 +297,9 @@ describe('createBuildings', () => {
         new Color(index + 1)
       ])
     )
-    const buildings = createBuildings(
-      (token) => colours.get(token) ?? new Color()
-    )
+    const buildings = createTestBuildings({
+      readColour: (token) => colours.get(token) ?? new Color()
+    })
     buildings.place([KETTLE])
 
     buildings.paint()
@@ -286,7 +308,7 @@ describe('createBuildings', () => {
       ...buildBuildingModel(() => buildHouse('hedges', 'right')).keys()
     ]
     expect(
-      buildings.getPlacedBuildings().map(({mesh}) => ({
+      buildings.getPlacedBuildings().instances.map(({mesh}) => ({
         material: mesh.material,
         tinted: mesh.instanceColor !== null
       }))
@@ -302,7 +324,7 @@ describe('createBuildings', () => {
   })
 
   it('measures the tallest Building, and nothing in an empty Village', () => {
-    const buildings = createBuildings(() => new Color())
+    const buildings = createTestBuildings()
     buildings.place([MUG])
     const skyscraperHeight = buildings.measureTallestHeight()
 
@@ -317,7 +339,7 @@ describe('createBuildings', () => {
   })
 
   it('replaces and disposes of what it placed before, but keeps the materials', () => {
-    const buildings = createBuildings(() => new Color())
+    const buildings = createTestBuildings()
     buildings.place([KETTLE, MUG])
     const {instanceResources, materials} = readResources(buildings)
     const disposedInstanceResources = recordDisposals(instanceResources)
@@ -326,13 +348,13 @@ describe('createBuildings', () => {
     buildings.place([])
 
     expect(buildings.group.children).toEqual([])
-    expect(buildings.getPlacedBuildings()).toEqual([])
+    expect(buildings.getPlacedBuildings().instances).toEqual([])
     expect(disposedInstanceResources).toEqual(new Set(instanceResources))
     expect(disposedMaterials.size).toBe(0)
   })
 
   it('disposes of every instance, geometry and material at the end', () => {
-    const buildings = createBuildings(() => new Color())
+    const buildings = createTestBuildings()
     buildings.place([KETTLE, MUG])
     const {instanceResources, materials} = readResources(buildings)
     const disposed = recordDisposals([...instanceResources, ...materials])
@@ -341,5 +363,290 @@ describe('createBuildings', () => {
 
     expect(buildings.group.children).toEqual([])
     expect(disposed).toEqual(new Set([...instanceResources, ...materials]))
+  })
+})
+
+const CUSTOM_KETTLE = {...KETTLE, modelHash: 'kettle-model'}
+const CUSTOM_TEAPOT = {...TEAPOT, modelHash: 'teapot-model'}
+
+function measureCustomBuilding(
+  buildings: ReturnType<typeof createBuildings>
+): Box3 {
+  const [custom] = buildings.getPlacedBuildings().customBuildings
+  if (custom === undefined) throw new Error('No model was placed')
+  return new Box3().setFromObject(custom.model, true)
+}
+
+function listMeshes(model: Object3D): Mesh[] {
+  const meshes: Mesh[] = []
+  model.traverse((part) => {
+    if (part instanceof Mesh) meshes.push(part as Mesh)
+  })
+  return meshes
+}
+
+describe('createBuildings with the models of Custom Building Sets', () => {
+  it('shows the model in place of the default form, once it has loaded', async () => {
+    const buildings = await placeTestModels([CUSTOM_KETTLE, MUG], () =>
+      Promise.resolve(buildTestModelFile([1, 1, 1]))
+    )
+
+    expect(
+      buildings
+        .getPlacedBuildings()
+        .customBuildings.map(({building}) => building)
+    ).toEqual([CUSTOM_KETTLE])
+    expect(buildings.awaitsSetModels()).toBe(false)
+    for (const instances of buildings.getPlacedBuildings().instances) {
+      expect(instances.buildings).toEqual([MUG])
+    }
+  })
+
+  it.each([
+    ['tiny', [0.001, 0.002, 0.001], [0.05, 0.07, -0.09]],
+    ['huge', [4000, 8000, 4000], [5000, 7000, -9000]]
+  ] as const)(
+    'fits a %s model to the middle of its Plot and keeps its proportions',
+    async (_, size, modelMiddle) => {
+      const placed = {...CUSTOM_KETTLE, position: {x: 6, z: -3}}
+
+      const buildings = await placeTestModels([placed], () =>
+        Promise.resolve(buildTestModelFile(size, modelMiddle))
+      )
+
+      const bounds = measureCustomBuilding(buildings)
+      const fitted = bounds.getSize(new Vector3())
+      const middle = bounds.getCenter(new Vector3())
+      expect(bounds.min.y).toBeCloseTo(0)
+      expect(middle.x).toBeCloseTo(6)
+      expect(middle.z).toBeCloseTo(-3)
+      expect(fitted.x).toBeCloseTo(2.4)
+      expect(fitted.z).toBeCloseTo(fitted.x)
+      expect(fitted.y).toBeCloseTo(2 * fitted.x)
+    }
+  )
+
+  it('keeps a thin model from growing without end', async () => {
+    const buildings = await placeTestModels([CUSTOM_KETTLE], () =>
+      Promise.resolve(buildTestModelFile([0.01, 1, 0.01]))
+    )
+
+    expect(measureCustomBuilding(buildings).max.y).toBeCloseTo(
+      SET_MODEL_MAX_HEIGHT
+    )
+  })
+
+  it('leaves the colours of the model alone when the theme changes', async () => {
+    const buildings = await placeTestModels([CUSTOM_KETTLE], () =>
+      Promise.resolve(buildTestModelFile([1, 1, 1]))
+    )
+
+    buildings.paint()
+
+    const [custom] = buildings.getPlacedBuildings().customBuildings
+    const [mesh] = custom === undefined ? [] : listMeshes(custom.model)
+    expect((mesh?.material as MeshStandardMaterial).color).toEqual(
+      new Color(1, 0, 0)
+    )
+  })
+
+  it.each<[string, () => Promise<ArrayBuffer>]>([
+    ['cannot be read', () => Promise.reject(new Error('Not found'))],
+    ['is broken', () => Promise.resolve(new ArrayBuffer(8))],
+    ['has nothing to see', () => Promise.resolve(buildTestModelFile([0, 0, 0]))]
+  ])(
+    'shows the default form when the model %s, and the other Buildings as ever',
+    async (_, readBrokenFile) => {
+      const buildings = await placeTestModels(
+        [CUSTOM_KETTLE, CUSTOM_TEAPOT, MUG],
+        (modelHash) =>
+          modelHash === CUSTOM_KETTLE.modelHash
+            ? readBrokenFile()
+            : Promise.resolve(buildTestModelFile([1, 1, 1]))
+      )
+
+      expect(
+        new Set(
+          buildings
+            .getPlacedBuildings()
+            .instances.flatMap((instances) => instances.buildings)
+        )
+      ).toEqual(new Set([CUSTOM_KETTLE, MUG]))
+      expect(
+        buildings
+          .getPlacedBuildings()
+          .customBuildings.map(({building}) => building)
+      ).toEqual([CUSTOM_TEAPOT])
+      expect(readTints(buildings).has('kettle')).toBe(true)
+    }
+  )
+
+  it('places the other Buildings without waiting for a model', () => {
+    const buildings = createTestBuildings({
+      readModelFile: () => Promise.withResolvers<ArrayBuffer>().promise
+    })
+
+    buildings.place([CUSTOM_KETTLE, MUG])
+
+    expect(buildings.getPlacedBuildings().instances[0]?.buildings).toEqual([
+      MUG
+    ])
+    expect(buildings.measureTallestHeight()).toBe(SET_MODEL_MAX_HEIGHT)
+    expect(buildings.awaitsSetModels()).toBe(true)
+  })
+
+  it('reads a model once for all the Buildings that show it', async () => {
+    const readModelFile = vi.fn<() => Promise<ArrayBuffer>>(() =>
+      Promise.resolve(buildTestModelFile([1, 1, 1]))
+    )
+    const twin = {...CUSTOM_TEAPOT, modelHash: CUSTOM_KETTLE.modelHash}
+    const buildings = await placeTestModels(
+      [CUSTOM_KETTLE, twin],
+      readModelFile
+    )
+
+    buildings.place([CUSTOM_KETTLE, twin])
+    await vi.waitFor(() => {
+      expect(buildings.getPlacedBuildings().customBuildings).toHaveLength(2)
+    })
+
+    expect(readModelFile).toHaveBeenCalledTimes(1)
+  })
+
+  it('lays vines and boards over the model of a Shelved Idea, within its Plot', async () => {
+    const shelved = {...CUSTOM_KETTLE, shelved: true, position: {x: 6, z: -3}}
+
+    const buildings = await placeTestModels([shelved], () =>
+      Promise.resolve(buildTestModelFile([1, 1, 1]))
+    )
+
+    expect(buildings.getPlacedBuildings().customBuildings).toHaveLength(1)
+    const overgrowth = buildings.getPlacedBuildings().instances
+    expect(overgrowth).toHaveLength(2)
+    const bounds = measureStandingBuilding(shelved, overgrowth)
+    // The model is a block, so only what lies outside it can be seen.
+    for (const vinesOrBoards of overgrowth) {
+      const seen = measureStandingBuilding(shelved, [vinesOrBoards])
+      expect(seen.min.z).toBeLessThan(-4.2)
+      expect(seen.max.z).toBeGreaterThan(-1.8)
+    }
+    expect(bounds.min.x).toBeGreaterThanOrEqual(4.5)
+    expect(bounds.max.x).toBeLessThanOrEqual(7.5)
+    expect(bounds.min.z).toBeGreaterThanOrEqual(-4.5)
+    expect(bounds.max.z).toBeLessThanOrEqual(-1.5)
+  })
+
+  it('lays the vines and boards straight, as the model stands', async () => {
+    const shelved = {
+      ...CUSTOM_KETTLE,
+      shelved: true,
+      variationSeed: HIGHEST_SEED
+    }
+
+    const buildings = await placeTestModels([shelved], () =>
+      Promise.resolve(buildTestModelFile([1, 1, 1]))
+    )
+
+    for (const {mesh} of buildings.getPlacedBuildings().instances) {
+      const matrix = new Matrix4()
+      mesh.getMatrixAt(0, matrix)
+      expect(new Euler().setFromRotationMatrix(matrix).y).toBe(0)
+    }
+  })
+
+  it('shows the scene the file names', async () => {
+    const buildings = await placeTestModels([CUSTOM_KETTLE], () =>
+      Promise.resolve(
+        buildTestModelFile([1, 1, 1], [0, 0, 0], {
+          scene: 1,
+          scenes: [{name: 'Empty'}, {nodes: [0]}]
+        })
+      )
+    )
+
+    expect(buildings.getPlacedBuildings().customBuildings).toHaveLength(1)
+  })
+
+  it('keeps no extra data of a model, which every copy would hold again', async () => {
+    const extras = {note: 'kettle'}
+    const extensions = {EXAMPLE_unknown: {note: 'kettle'}}
+    const buildings = await placeTestModels([CUSTOM_KETTLE], () =>
+      Promise.resolve(
+        buildTestModelFile([1, 1, 1], [0, 0, 0], {
+          nodes: [{mesh: 0, extras, extensions}],
+          meshes: [
+            {
+              primitives: [{attributes: {POSITION: 0}, extras, extensions}],
+              extras,
+              extensions
+            }
+          ]
+        })
+      )
+    )
+
+    const [custom] = buildings.getPlacedBuildings().customBuildings
+    const userData: string[] = []
+    custom?.model.traverse((part) => {
+      userData.push(JSON.stringify(part.userData))
+    })
+    expect(custom).toBeDefined()
+    expect(userData.join('')).not.toContain('kettle')
+  })
+
+  it('leaves out the lights and the animations of a model', async () => {
+    const buildings = await placeTestModels([CUSTOM_KETTLE], () =>
+      Promise.resolve(
+        buildTestModelFile([1, 1, 1], [0, 0, 0], {
+          nodes: [{mesh: 0, extensions: {KHR_lights_punctual: {light: 0}}}],
+          extensions: {KHR_lights_punctual: {lights: [{type: 'point'}]}},
+          // Would fail to load.
+          animations: [{channels: [{sampler: 7, target: {node: 0}}]}]
+        })
+      )
+    )
+
+    const [custom] = buildings.getPlacedBuildings().customBuildings
+    let lights = 0
+    custom?.model.traverse((part) => {
+      if (part instanceof Light) lights++
+    })
+    expect(custom).toBeDefined()
+    expect(lights).toBe(0)
+  })
+
+  it('disposes of the geometries and materials of a model with the rest', async () => {
+    const buildings = await placeTestModels([CUSTOM_KETTLE], () =>
+      Promise.resolve(buildTestModelFile([1, 1, 1]))
+    )
+    const resources = buildings
+      .getPlacedBuildings()
+      .customBuildings.flatMap(({model}) => listMeshes(model))
+      .flatMap(({geometry, material}) => [geometry, ...[material].flat()])
+    const disposed = recordDisposals(resources)
+
+    buildings.dispose()
+
+    expect(resources).toHaveLength(2)
+    expect(disposed).toEqual(new Set(resources))
+    expect(buildings.group.children).toEqual([])
+    expect(buildings.getPlacedBuildings().customBuildings).toEqual([])
+  })
+
+  it('places nothing that arrives after the scene is gone', async () => {
+    const {promise, resolve} = Promise.withResolvers<ArrayBuffer>()
+    const onLateArrival = vi.fn<() => void>()
+    const buildings = createTestBuildings({
+      readModelFile: () => promise,
+      onLateArrival
+    })
+    buildings.place([CUSTOM_KETTLE])
+
+    buildings.dispose()
+    resolve(buildTestModelFile([1, 1, 1]))
+    await settle()
+
+    expect(onLateArrival).not.toHaveBeenCalled()
+    expect(buildings.group.children).toEqual([])
   })
 })

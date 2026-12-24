@@ -54,4 +54,13 @@ describe('VillageService', () => {
 
     await expect(reading).rejects.toThrow()
   })
+
+  it('reads the file of a building model', async () => {
+    const file = new ArrayBuffer(4)
+
+    const reading = village.readModelFile('kettle-hash')
+    flushResponse(http.expectOne('/api/building-models/kettle-hash'), file)
+
+    expect(await reading).toBe(file)
+  })
 })
