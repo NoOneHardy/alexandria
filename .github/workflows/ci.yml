@@ -48,6 +48,10 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      # The stack `pnpm e2e:fresh` runs, whose registration limit has room for
+      # every agent the tests connect.
+      COMPOSE_FILE: compose.yaml:e2e/compose.yaml
     steps:
       - uses: actions/checkout@v7
 
