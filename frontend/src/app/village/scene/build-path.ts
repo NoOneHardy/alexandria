@@ -1,8 +1,6 @@
 import type {PathSegment} from '@alexandria/common/path-segment-schema'
 import {BoxGeometry, type BufferGeometry} from 'three'
-
-// Raised a little above the ground so the two never flicker into each other.
-const PATH_HEIGHT = 0.04
+import {PATH_HEIGHT} from './path-height'
 
 // Each strip reaches half its width past both ends, so segments that meet at
 // a corner join without a gap.
