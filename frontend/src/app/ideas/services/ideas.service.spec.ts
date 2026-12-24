@@ -307,6 +307,22 @@ describe('IdeasService', () => {
     expect(await reading).toEqual(SAVED_IDEA)
   })
 
+  it.each([{agentName: 'Claude'}, null])(
+    'reads the Custom Building Set %j of an Idea',
+    async (customBuildingSet) => {
+      const ideas = TestBed.inject(IdeasService)
+      const reading = ideas.getBuildingSet('idea-1')
+      flushResponse(
+        TestBed.inject(HttpTestingController).expectOne(
+          '/api/ideas/idea-1/building-set'
+        ),
+        {customBuildingSet}
+      )
+
+      expect(await reading).toEqual(customBuildingSet)
+    }
+  )
+
   it('links a Problem to the version of the Idea it read', async () => {
     const ideas = TestBed.inject(IdeasService)
     const linking = ideas.linkProblem({id: 'idea-1', version: 1}, 'problem-1')

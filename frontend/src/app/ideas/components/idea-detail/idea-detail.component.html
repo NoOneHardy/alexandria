@@ -193,6 +193,20 @@
       </section>
     }
 
+    @if (!isMergedOriginal() || customBuildingSet() !== null) {
+      <section aria-labelledby="building-set-heading" class="alx-surface">
+        <h2 id="building-set-heading">Custom Building Set</h2>
+        <p>
+          @if (customBuildingSet(); as buildingSet) {
+            {{ buildingSet.agentName }} built a Custom Building Set for this
+            Idea.
+          } @else {
+            This Idea has no Custom Building Set.
+          }
+        </p>
+      </section>
+    }
+
     @if (!isMergedOriginal() || idea.firstStep !== null) {
       <alx-idea-first-step
         [readOnly]="isMergedOriginal()"

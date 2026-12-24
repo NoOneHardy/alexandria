@@ -9,9 +9,11 @@ import type {SetAssumptionStateBody} from '@alexandria/common/set-assumption-sta
 import type {SetAssumptionState} from '@alexandria/common/set-assumption-state-schema'
 import type {AnswerQuestionBody} from '@alexandria/common/answer-question-body-schema'
 import type {CaptureIdea} from '@alexandria/common/capture-idea-schema'
+import type {CustomBuildingSet} from '@alexandria/common/custom-building-set-schema'
 import type {EditQuestionBody} from '@alexandria/common/edit-question-body-schema'
 import type {GraduateIdeaBody} from '@alexandria/common/graduate-idea-body-schema'
 import {type Idea, ideaSchema} from '@alexandria/common/idea-schema'
+import {ideaBuildingSetSchema} from '@alexandria/common/idea-building-set-schema'
 import type {IdeaType} from '@alexandria/common/idea-type-schema'
 import type {LifecycleStage} from '@alexandria/common/lifecycle-stage-schema'
 import type {MergeIdeas} from '@alexandria/common/merge-ideas-schema'
@@ -91,6 +93,12 @@ export class IdeasService {
     return ideaSchema.parse(
       await firstValueFrom(this.http.get(`/api/ideas/${ideaId}`))
     )
+  }
+
+  async getBuildingSet(ideaId: string): Promise<CustomBuildingSet | null> {
+    return ideaBuildingSetSchema.parse(
+      await firstValueFrom(this.http.get(`/api/ideas/${ideaId}/building-set`))
+    ).customBuildingSet
   }
 
   async rename(
