@@ -169,6 +169,8 @@ describe('the files of a Custom Building Set', () => {
     })
 
     expect(result.isError).toBe(true)
+    expect(JSON.stringify(result.content)).toContain('could not store')
+    expect(JSON.stringify(result.content)).not.toContain(buildingSetsPath)
     expect(await getIdeaOverMcp(mcp, idea.id)).toEqual(idea)
     expect(await readBuildingSetOverHttp(app, cookies, idea.id)).toBeNull()
   })
