@@ -2,6 +2,7 @@ import {inArray} from 'drizzle-orm'
 import type {Database} from '../db/models/database.ts'
 import type {Ideas} from '../ideas/index.ts'
 import type {Problems} from '../problems/index.ts'
+import type {BuildingSets} from './models/building-sets.ts'
 import type {Village} from './models/village.ts'
 import {planVillage} from './plan-village.ts'
 import {villageNeighbourhoodCells} from './tables/village-neighbourhood-cells.table.ts'
@@ -10,7 +11,8 @@ import {villagePlots} from './tables/village-plots.table.ts'
 export function createVillage(
   db: Database,
   ideas: Ideas,
-  problems: Problems
+  problems: Problems,
+  buildingSets: Pick<BuildingSets, 'listModelHashes'>
 ): Village {
   return {
     plan() {
@@ -20,6 +22,7 @@ export function createVillage(
             collection: ideas.list(),
             problemLinks: ideas.listProblemLinks(),
             problems: problems.listDated(),
+            modelHashes: buildingSets.listModelHashes(),
             plots: db.select().from(villagePlots).all(),
             neighbourhoodCells: db
               .select()

@@ -5,6 +5,7 @@ import {createIdeas, ideasRoutes} from '../ideas/index.ts'
 import {createProblems, problemsRoutes} from '../problems/index.ts'
 import {createProposals, proposalsRoutes} from '../proposals/index.ts'
 import {
+  buildingModelsRoutes,
   buildingSetsRoutes,
   createBuildingSets,
   createVillage,
@@ -55,21 +56,21 @@ export function buildApp(
     }
   })
   const stopStorageCleanup = startStorageCleanup(db, app.log)
-  app.addHook('onClose', () => {
-    stopStorageCleanup()
-    db.$client.close()
-  })
-
   const accounts = createAccounts(db)
   const problems = createProblems(db)
   const ideas = createIdeas(db, problems)
   const proposals = createProposals(db, ideas)
-  const village = createVillage(db, ideas, problems)
   const buildingSets = createBuildingSets({
     db,
     ideas,
     path: config.BUILDING_SETS_PATH,
     log: app.log
+  })
+  const village = createVillage(db, ideas, problems, buildingSets)
+  app.addHook('onClose', () => {
+    stopStorageCleanup()
+    buildingSets.stopChecking()
+    db.$client.close()
   })
   const auth = createAuth({
     db,
@@ -107,6 +108,7 @@ export function buildApp(
   void app.register(proposalsRoutes, {proposals})
   void app.register(villageRoutes, {village})
   void app.register(buildingSetsRoutes, {buildingSets})
+  void app.register(buildingModelsRoutes, {buildingSets})
   void app.register(oauthRoutes, {authorizationServer})
   void app.register(connectRoutes, {authorizationServer})
   void app.register(mcpRoutes, {

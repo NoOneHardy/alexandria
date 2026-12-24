@@ -1,27 +1,39 @@
 import {randomUUID} from 'node:crypto'
-import {existsSync, mkdirSync, writeFileSync} from 'node:fs'
+import {existsSync, mkdirSync, readdirSync, writeFileSync} from 'node:fs'
 import {dirname, join} from 'node:path'
+import {type Idea, ideaSchema} from '@alexandria/common/idea-schema'
+import type {LifecycleStage} from '@alexandria/common/lifecycle-stage-schema'
 import type {Client} from '@modelcontextprotocol/client'
 import type {FastifyInstance} from 'fastify'
-import {afterEach, beforeEach, describe, expect, it} from 'vitest'
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {buildTestApp} from '../app/testing/build-test-app.ts'
 import {connectAgent} from '../auth/authorization-server/testing/connect-agent.ts'
 import {logInThroughFake} from '../auth/testing/log-in-through-fake.ts'
 import {readSessionCookie} from '../auth/testing/read-session-cookie.ts'
+import {advanceIdeaOverHttp} from '../ideas/testing/advance-idea-over-http.ts'
 import {deleteIdeaOverHttp} from '../ideas/testing/delete-idea-over-http.ts'
 import {getIdeaOverMcp} from '../ideas/testing/get-idea-over-mcp.ts'
 import {KETTLE_STATEMENT} from '../ideas/testing/kettle-statement.ts'
 import {mergeIdeasOverHttp} from '../ideas/testing/merge-ideas-over-http.ts'
 import {saveIdeaOverMcp} from '../ideas/testing/save-idea-over-mcp.ts'
 import {setIdeaTypeOverHttp} from '../ideas/testing/set-idea-type-over-http.ts'
+import {setScaleOverHttp} from '../ideas/testing/set-scale-over-http.ts'
+import {shelveIdeaOverHttp} from '../ideas/testing/shelve-idea-over-http.ts'
 import {connectMcpClient} from '../mcp/testing/connect-mcp-client.ts'
 import {expectRefusal} from '../shared/testing/expect-refusal.ts'
 import {makeDatabaseFile} from '../shared/testing/make-database-file.ts'
 import {queryDatabaseFile} from '../shared/testing/query-database-file.ts'
 import {attachBuildingSetOverMcp} from './testing/attach-building-set-over-mcp.ts'
+import {buildGlb} from './testing/build-glb.ts'
+import {buildGltfOfInstances} from './testing/build-gltf-of-instances.ts'
+import {buildGltfOfNodes} from './testing/build-gltf-of-nodes.ts'
+import {buildGltfOfPixels} from './testing/build-gltf-of-pixels.ts'
+import {buildGltfOfVertices} from './testing/build-gltf-of-vertices.ts'
+import {hashEncodedModel} from './testing/hash-encoded-model.ts'
 import {KETTLE_BUILDING_SET} from './testing/kettle-building-set.ts'
 import {listStoredModels} from './testing/list-stored-models.ts'
 import {readBuildingSetOverHttp} from './testing/read-building-set-over-http.ts'
+import {readVillagePlanOverHttp} from './testing/read-village-plan-over-http.ts'
 import {REBUILT_KETTLE_BUILDING_SET} from './testing/rebuilt-kettle-building-set.ts'
 
 let databaseFile: ReturnType<typeof makeDatabaseFile>
@@ -30,12 +42,19 @@ let app: FastifyInstance
 let mcp: Client
 let cookies: Record<string, string>
 
-function startApp(): FastifyInstance {
+function startApp(
+  env: Parameters<typeof buildTestApp>[0] = {},
+  options: Parameters<typeof buildTestApp>[1] = {}
+): FastifyInstance {
   // Left out, the setting falls back to the folder beside the database.
-  return buildTestApp({
-    DATABASE_PATH: databaseFile.databasePath,
-    BUILDING_SETS_PATH: undefined
-  })
+  return buildTestApp(
+    {
+      DATABASE_PATH: databaseFile.databasePath,
+      BUILDING_SETS_PATH: undefined,
+      ...env
+    },
+    options
+  )
 }
 
 beforeEach(async () => {
@@ -124,6 +143,182 @@ describe('the Custom Building Set of an Idea', () => {
     const {id} = response.json<{id: string}>()
     expect(await readBuildingSetOverHttp(app, cookies, id)).toBeNull()
   })
+})
+
+async function saveIdeaWithBuildingSetAt(stage: LifecycleStage): Promise<Idea> {
+  return advanceIdeaOverHttp(
+    app,
+    cookies,
+    await saveIdeaWithBuildingSet(),
+    stage
+  )
+}
+
+async function readBuildingOf({id}: Pick<Idea, 'id'>) {
+  const {buildings} = await readVillagePlanOverHttp(app, cookies)
+  return buildings.find(({ideaId}) => ideaId === id)
+}
+
+// Stands in for sets stored before the models were checked against the limits.
+function forgetModelHashes(): void {
+  queryDatabaseFile(
+    databaseFile.databasePath,
+    'UPDATE custom_building_sets SET model_hashes = NULL'
+  )
+}
+
+describe('the Building of an Idea with a Custom Building Set', () => {
+  it.each(['shaped', 'ready', 'graduated'] as const)(
+    'refers to the %s model at that stage',
+    async (stage) => {
+      const idea = await saveIdeaWithBuildingSetAt(stage)
+
+      expect((await readBuildingOf(idea))?.modelHash).toBe(
+        hashEncodedModel(KETTLE_BUILDING_SET[stage])
+      )
+    }
+  )
+
+  it.each([
+    ['spark', 'brick'],
+    ['explored', 'construction-site']
+  ] as const)('stays standard for a %s', async (stage, form) => {
+    const idea = await saveIdeaWithBuildingSetAt(stage)
+
+    expect(await readBuildingOf(idea)).toMatchObject({form, modelHash: null})
+  })
+
+  it('refers to no model without a set', async () => {
+    const idea = await advanceIdeaOverHttp(
+      app,
+      cookies,
+      await saveIdeaOverMcp(mcp, KETTLE_STATEMENT),
+      'ready'
+    )
+
+    expect(await readBuildingOf(idea)).toMatchObject({
+      form: 'house',
+      modelHash: null
+    })
+  })
+
+  it('keeps the model of the stage it left while the Idea is Shelved', async () => {
+    const idea = await saveIdeaWithBuildingSetAt('ready')
+
+    await shelveIdeaOverHttp(app, cookies, idea)
+
+    expect(await readBuildingOf(idea)).toMatchObject({
+      shelved: true,
+      modelHash: hashEncodedModel(KETTLE_BUILDING_SET.ready)
+    })
+  })
+
+  it('keeps its model when the Scale changes', async () => {
+    const idea = await saveIdeaWithBuildingSetAt('ready')
+
+    await setScaleOverHttp(app, cookies, idea, 'large')
+
+    expect(await readBuildingOf(idea)).toMatchObject({
+      form: 'skyscraper',
+      modelHash: hashEncodedModel(KETTLE_BUILDING_SET.ready)
+    })
+  })
+
+  it('refers to the new model after the set is replaced', async () => {
+    const idea = await saveIdeaWithBuildingSetAt('shaped')
+
+    await attachBuildingSetOverMcp(mcp, idea, REBUILT_KETTLE_BUILDING_SET)
+
+    expect((await readBuildingOf(idea))?.modelHash).toBe(
+      hashEncodedModel(REBUILT_KETTLE_BUILDING_SET.shaped)
+    )
+  })
+
+  it('is scenery while the Idea is of type Other', async () => {
+    const idea = await saveIdeaWithBuildingSetAt('ready')
+
+    const response = await setIdeaTypeOverHttp(app, cookies, idea, 'other')
+
+    expect(ideaSchema.parse(response.json()).ideaType).toBe('other')
+    expect(await readBuildingOf(idea)).toMatchObject({
+      form: 'scenery',
+      modelHash: null
+    })
+  })
+
+  it('refers to a set stored before the limits only once it is checked, and never to one with a model beyond them', async () => {
+    const heavyIdeas: Idea[] = []
+    for (const gltf of [
+      buildGltfOfVertices(201_326_592),
+      buildGltfOfInstances(10_001),
+      buildGltfOfNodes(2001, 1),
+      buildGltfOfPixels(4096, 4096)
+    ]) {
+      const idea = await saveIdeaWithBuildingSetAt('ready')
+      heavyIdeas.push(idea)
+      const setsDirectory = join(buildingSetsPath, idea.id)
+      const [setId = ''] = readdirSync(setsDirectory)
+      writeFileSync(
+        join(setsDirectory, setId, 'graduated.glb'),
+        buildGlb({gltf})
+      )
+    }
+    const fit = await saveIdeaWithBuildingSetAt('ready')
+    await app.close()
+    forgetModelHashes()
+    const logLines: string[] = []
+
+    app = startApp(
+      {LOG_LEVEL: 'warn'},
+      {logStream: {write: (line) => logLines.push(line)}}
+    )
+
+    expect((await readBuildingOf(fit))?.modelHash).toBeNull()
+    await vi.waitFor(async () => {
+      expect((await readBuildingOf(fit))?.modelHash).toBe(
+        hashEncodedModel(KETTLE_BUILDING_SET.ready)
+      )
+    }, 20_000)
+    const log = logLines.join('')
+    for (const [index, content] of [
+      '201326592 accessor elements',
+      '10001 instances',
+      '2001 nodes',
+      '16777216 image pixels'
+    ].entries()) {
+      const heavy = heavyIdeas[index]
+      if (heavy === undefined) throw new Error(`No Idea with ${content}`)
+      expect(log).toContain(content)
+      expect(log).toContain(heavy.id)
+      expect(await readBuildingOf(heavy)).toMatchObject({
+        form: 'house',
+        modelHash: null
+      })
+      expect(await readBuildingSetOverHttp(app, cookies, heavy.id)).toEqual({
+        agentName: 'Claude'
+      })
+    }
+  }, 40_000)
+
+  it('refers to no model of a stored set that was replaced during its check', async () => {
+    const replaced = await saveIdeaWithBuildingSetAt('ready')
+    const checkedNext = await saveIdeaWithBuildingSetAt('ready')
+    await app.close()
+    forgetModelHashes()
+
+    app = startApp()
+    queryDatabaseFile(
+      databaseFile.databasePath,
+      'UPDATE custom_building_sets SET set_id = ? WHERE idea_id = ?',
+      randomUUID(),
+      replaced.id
+    )
+
+    await vi.waitFor(async () => {
+      expect((await readBuildingOf(checkedNext))?.modelHash).not.toBeNull()
+    }, 15_000)
+    expect((await readBuildingOf(replaced))?.modelHash).toBeNull()
+  }, 30_000)
 })
 
 describe('the files of a Custom Building Set', () => {
