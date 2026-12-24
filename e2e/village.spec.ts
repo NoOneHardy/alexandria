@@ -1,4 +1,5 @@
-import {expect, test} from '@playwright/test'
+import {type Page, expect, test} from '@playwright/test'
+import type {RoadStage} from '../common/src/road-stage-schema.ts'
 import {TITLE_MAX_LENGTH} from '../common/src/title-max-length.ts'
 import {villagePlanSchema} from '../common/src/village-plan-schema.ts'
 import {captureIdea} from './capture-idea.ts'
@@ -11,6 +12,7 @@ import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts
 import {logInThroughFake} from './log-in.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {randomSuffix} from './random-suffix.ts'
+import {trackVillageDrawing} from './track-village-drawing.ts'
 import {trackWebGlResources} from './track-web-gl-resources.ts'
 
 test('a person opens the Village and finds the way back to the list of Ideas', async ({
@@ -167,7 +169,7 @@ test('a stage change and a new Title, wrapped if it is long, show on the Buildin
   ).toBe(false)
 })
 
-test('a person can hover and click trees, a statue and a lamp post alike, also behind the decorations of a busy road', async ({
+test('a person can hover and click trees, a statue and a lamp post alike, also behind the decorations and driving cars of a busy road', async ({
   page
 }) => {
   const scenery = ['trees', 'statue', 'lamp-post'].map(
@@ -193,6 +195,7 @@ test('a person can hover and click trees, a statue and a lamp post alike, also b
       }
     })
   )
+  const countDraws = await trackVillageDrawing(page)
   await logInAndOpenIdeas(page)
 
   for (const {ideaId, title} of scenery) {
@@ -202,13 +205,96 @@ test('a person can hover and click trees, a statue and a lamp post alike, also b
       .click()
     const building = await hoverVillageBuilding(page, ideaId)
     await expect(page.getByText(title, {exact: true})).toBeVisible()
+    const {draws} = await countDraws()
+    await expect
+      .poll(async () => (await countDraws()).draws)
+      .toBeGreaterThan(draws)
+    await expect(page.getByText(title, {exact: true})).toBeVisible()
     await page.mouse.click(building.x, building.y)
 
     await expect(page).toHaveURL(`/ideas/${ideaId}`)
   }
 })
 
-test('leaving a Village with decorated roads frees the geometries and materials it was drawn with', async ({
+test('cars drive along a busy road, and park while a person prefers reduced motion', async ({
+  page
+}) => {
+  const {canvas, waitForFrames} = await openVillageWithRoad(page, 'busy-road')
+  const driving = await canvas.screenshot()
+  await waitForFrames()
+  expect((await canvas.screenshot()).equals(driving)).toBe(false)
+
+  await page.emulateMedia({reducedMotion: 'reduce'})
+  await waitForFrames()
+  const parked = await canvas.screenshot()
+  await waitForFrames()
+  expect((await canvas.screenshot()).equals(parked)).toBe(true)
+
+  await page.emulateMedia({reducedMotion: 'no-preference'})
+  await waitForFrames()
+  expect((await canvas.screenshot()).equals(parked)).toBe(false)
+})
+
+test('nothing is drawn any more once a person leaves a Village with driving cars', async ({
+  page
+}) => {
+  const {countDraws, waitForFrames} = await openVillageWithRoad(
+    page,
+    'busy-road'
+  )
+
+  await page
+    .getByRole('navigation', {name: 'Main', exact: true})
+    .getByRole('link', {name: 'Problems', exact: true})
+    .click()
+  await expect(page).toHaveURL('/problems')
+  await expect(page.locator('canvas')).toHaveCount(0)
+  const {draws} = await countDraws()
+  await waitForFrames()
+
+  expect((await countDraws()).draws).toBe(draws)
+})
+
+test('a person who prefers reduced motion finds the cars of a busy road parked', async ({
+  page
+}) => {
+  await page.emulateMedia({reducedMotion: 'reduce'})
+  const {canvas, countDraws, waitForFrames} = await openVillageWithRoad(
+    page,
+    'busy-road'
+  )
+
+  const parked = await canvas.screenshot()
+  const {draws, instancedDraws} = await countDraws()
+  await waitForFrames()
+
+  expect(instancedDraws).toBeGreaterThan(0)
+  expect((await countDraws()).draws).toBe(draws)
+  expect((await canvas.screenshot()).equals(parked)).toBe(true)
+})
+
+test('a Village without a busy road has no cars and is drawn again only when something changes', async ({
+  page
+}) => {
+  const {canvas, countDraws, waitForFrames} = await openVillageWithRoad(
+    page,
+    'decorated-road'
+  )
+
+  const {draws, instancedDraws} = await countDraws()
+  await waitForFrames()
+  expect(draws).toBeGreaterThan(0)
+  expect(instancedDraws).toBe(0)
+  expect((await countDraws()).draws).toBe(draws)
+
+  await canvas.hover()
+  await page.mouse.wheel(0, 100)
+  await expect
+    .poll(async () => (await countDraws()).draws)
+    .toBeGreaterThan(draws)
+})
+
+test('leaving a Village with decorated roads and cars frees the geometries and materials it was drawn with', async ({
   page
 }) => {
   const run = randomSuffix()
@@ -267,3 +353,36 @@ test('an empty collection shows bare ground and the way to the first Idea, which
   await page.goto('/')
   await expect(page).toHaveURL('/village')
 })
+
+// The road is too short for decorations and has no Buildings, so its cars are
+// the only instanced meshes.
+async function openVillageWithRoad(page: Page, roadStage: RoadStage) {
+  await page.route('**/api/village', (route) =>
+    route.fulfill({
+      json: {
+        neighbourhoods: [],
+        buildings: [],
+        scenery: [],
+        paths: [{from: {x: -1.75, z: 0}, to: {x: 1.75, z: 0}}],
+        roadStage
+      }
+    })
+  )
+  const countDraws = await trackVillageDrawing(page)
+  await page.goto('/')
+  await logInThroughFake(page)
+  await expect.poll(async () => (await countDraws()).draws).toBeGreaterThan(0)
+  const waitForFrames = () =>
+    page.evaluate(async (frames) => {
+      for (let frame = 0; frame < frames; frame++) {
+        await new Promise(requestAnimationFrame)
+      }
+    }, 20)
+  // Lets the canvas settle into its size.
+  await waitForFrames()
+  return {
+    canvas: page.locator('canvas[aria-hidden="true"]'),
+    countDraws,
+    waitForFrames
+  }
+}
