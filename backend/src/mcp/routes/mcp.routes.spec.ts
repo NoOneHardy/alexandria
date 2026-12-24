@@ -70,17 +70,21 @@ describe('/mcp', () => {
 
   it('names the limits when a request is too large for even the tool to answer', async () => {
     app = buildTestApp()
+    const {accessToken} = await connectAgent(app)
 
-    const response = await app.inject({
-      method: 'POST',
-      url: '/mcp',
-      headers: {'content-type': 'application/json'},
-      payload: JSON.stringify({padding: 'a'.repeat(5 * 1024 * 1024)})
+    const response = await postTooLargeRequest({
+      authorization: `Bearer ${accessToken}`
     })
 
     expect(response.statusCode).toBe(413)
     expect(response.body).toContain('5 MiB')
     expect(response.body).toContain('2 MiB')
+  })
+
+  it('refuses a request without a token before it reads the body', async () => {
+    app = buildTestApp()
+
+    expectChallenge(await postTooLargeRequest())
   })
 
   it('points a request without a token at the protected resource metadata', async () => {
@@ -189,6 +193,17 @@ describe('/mcp', () => {
     expectChallenge(await listToolsOverHttp(app, `Bearer ${accessToken}`))
   })
 })
+
+async function postTooLargeRequest(
+  headers: Record<string, string> = {}
+): Promise<LightMyRequestResponse> {
+  return app.inject({
+    method: 'POST',
+    url: '/mcp',
+    headers: {'content-type': 'application/json', ...headers},
+    payload: JSON.stringify({padding: 'a'.repeat(5 * 1024 * 1024)})
+  })
+}
 
 async function createTemporaryDatabasePath(): Promise<string> {
   const directory = await mkdtemp(join(tmpdir(), 'alexandria-mcp-'))

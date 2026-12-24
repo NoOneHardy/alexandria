@@ -93,29 +93,36 @@ export const mcpRoutes: FastifyPluginCallback<{
 
   app.all(
     '/mcp',
-    {bodyLimit: MCP_BODY_MAX_BYTES, errorHandler: explainTooLargeRequest},
-    async (request, reply) => {
-      let auth: AuthInfo
-      try {
-        // The scope is checked by the authorization server, so a token without
-        // it gets 401 like any other unusable token, not the SDK's 403.
-        auth = await verifyBearerToken(request.headers.authorization, {
-          verifier,
-          resourceMetadataUrl
-        })
-      } catch (error) {
-        const challenge = bearerAuthChallengeResponse(error, {
-          requiredScopes: [MCP_SCOPE],
-          resourceMetadataUrl
-        })
-        return reply
-          .code(challenge.status)
-          .headers(Object.fromEntries(challenge.headers))
-          .send(await challenge.text())
+    {
+      bodyLimit: MCP_BODY_MAX_BYTES,
+      errorHandler: explainTooLargeRequest,
+      // Before the body is read, so that only a connected Agent can send one.
+      onRequest: async (request, reply) => {
+        try {
+          // The scope is checked by the authorization server, so a token
+          // without it gets 401 like any other unusable token, not the SDK's
+          // 403.
+          const auth = await verifyBearerToken(request.headers.authorization, {
+            verifier,
+            resourceMetadataUrl
+          })
+          Object.assign(request.raw, {auth})
+        } catch (error) {
+          const challenge = bearerAuthChallengeResponse(error, {
+            requiredScopes: [MCP_SCOPE],
+            resourceMetadataUrl
+          })
+          return reply
+            .code(challenge.status)
+            .headers(Object.fromEntries(challenge.headers))
+            .send(await challenge.text())
+        }
       }
+    },
+    async (request, reply) => {
       reply.hijack()
       await serveMcpRequest(
-        attachAuth(request.raw, auth),
+        completeRequest(request.raw),
         reply.raw,
         request.body
       )
@@ -135,15 +142,11 @@ function explainTooLargeRequest(error: unknown): never {
   throw error
 }
 
-function attachAuth(
-  request: IncomingMessage,
-  auth: AuthInfo
-): NodeIncomingMessageLike {
+function completeRequest(request: IncomingMessage): NodeIncomingMessageLike {
   // IncomingMessage types `method` and `url` as `string | undefined`, which
   // exactOptionalPropertyTypes won't accept for the SDK's optional ones. A
   // server request always has both.
   return Object.assign(request, {
-    auth,
     method: request.method ?? 'GET',
     url: request.url ?? '/'
   })
