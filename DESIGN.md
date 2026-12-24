@@ -122,13 +122,13 @@ Figtree is the only typeface, regular for reading and semibold for what someone 
 
 - Content is at most 1240 px wide.
 - What needs a decision comes first, with its action right there.
-- Groups are buttons with counts above the list, so nobody scrolls past one group to reach another. On the phone they are a menu with the same counts.
+- Groups are buttons with counts above the list, so nobody scrolls past one group to reach another. On the phone they are a menu with the same counts. Two groups that fit side by side stay buttons on the phone.
 - A decision about several Ideas gets a view of its own: the Ideas on the left, the result on the right in the only raised card, with the action in it. On the phone the action stays at the bottom edge.
 - Once an Idea is Graduated, its page leads with what went along: the link and the Hand-off Brief in the raised card. The Idea as it is now stands beside it as closed rows, on the phone below it.
 
 ## Elevation & Depth
 
-Only the most important surface has a soft shadow. Lists have neither cards nor borders.
+Only the most important surface has a soft shadow. Lists have neither cards nor borders. In a list with the opened item beside it, the opened row is outlined.
 
 ## Shapes
 
@@ -147,7 +147,7 @@ Motion only shows what an action changed, such as a Building growing after a mov
 
 ## Components
 
-- **Forms:** No form is open until someone asks for it. It opens where its result will stand, and an unfinished text is kept. Capturing is the exception: closing the form discards the text, and "Capture" always opens empty.
+- **Forms:** No form is open until someone asks for it. It opens where its result will stand, and an unfinished text is kept. Capturing is the exception: closing the form discards the text, and "Capture" always opens empty. Adding a Problem is an exception too: closing the form discards the text.
 - **Undo and confirmation:** Changes happen at once and offer Undo wherever the app can take them back. Final ones, such as deleting, graduating and rejecting a Proposal, ask first and say that they are final. A message closes when its Idea is left. Capturing has no Undo. Its message offers "Open the Idea" and "Capture another".
 - **Confirmation:** A final action names in its confirmation what it changes for good, including side effects elsewhere, such as Proposals that turn stale. The button that confirms says "for good".
 - **Warnings before a decision:** What deserves a second look stands beside the action in rust, with a link to each point. It is never a gate: nothing has to be resolved or ticked, and going on accepts it.
