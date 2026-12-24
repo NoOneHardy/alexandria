@@ -1,10 +1,9 @@
 import type {Building} from '@alexandria/common/building-schema'
-import {Color} from 'three'
-import type {BuildingInstances} from '../models/building-instances'
-import {createBuildings} from '../scene/create-buildings'
+import type {PlacedBuildings} from '../models/placed-buildings'
+import {createTestBuildings} from './create-test-buildings'
 
-export function placeTestBuildings(buildings: Building[]): BuildingInstances[] {
-  const villageBuildings = createBuildings(() => new Color())
+export function placeTestBuildings(buildings: Building[]): PlacedBuildings {
+  const villageBuildings = createTestBuildings()
   villageBuildings.place(buildings)
   villageBuildings.group.updateMatrixWorld()
   return villageBuildings.getPlacedBuildings()

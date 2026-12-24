@@ -169,6 +169,13 @@
       "when": 1798138012641,
       "tag": "0023_custom_building_sets",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1798146962533,
+      "tag": "0024_building_model_hashes",
+      "breakpoints": true
     }
   ]
 }

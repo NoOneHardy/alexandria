@@ -8,6 +8,7 @@ import type {ProblemLink} from '../ideas/index.ts'
 import type {DatedProblem} from '../problems/index.ts'
 import {BRICKYARD_COLUMNS} from './brickyard-columns.ts'
 import {chooseBuildingForm} from './choose-building-form.ts'
+import {chooseModelHash} from './choose-model-hash.ts'
 import {chooseRoadStage} from './choose-road-stage.ts'
 import {deriveVariationSeed} from './derive-variation-seed.ts'
 import {describeTypeAndStage} from './describe-type-and-stage.ts'
@@ -21,6 +22,7 @@ import {listMissingRows} from './list-missing-rows.ts'
 import {listNeighbourhoodPlots} from './list-neighbourhood-plots.ts'
 import {locateNeighbourhoods} from './locate-neighbourhoods.ts'
 import {moveIntoFreePlots} from './move-into-free-plots.ts'
+import type {BuildingModelHashes} from './models/building-model-hashes.ts'
 import {placePlot} from './place-plot.ts'
 import type {VillageNeighbourhoodCell} from './tables/village-neighbourhood-cells.table.ts'
 import type {VillagePlot} from './tables/village-plots.table.ts'
@@ -42,6 +44,7 @@ interface VillageRecords {
   >[]
   problemLinks: ProblemLink[]
   problems: DatedProblem[]
+  modelHashes: ReadonlyMap<string, BuildingModelHashes>
   plots: VillagePlot[]
   neighbourhoodCells: VillageNeighbourhoodCell[]
 }
@@ -50,6 +53,7 @@ export function planVillage({
   collection,
   problemLinks,
   problems,
+  modelHashes,
   plots,
   neighbourhoodCells
 }: VillageRecords): {
@@ -110,6 +114,7 @@ export function planVillage({
     return {
       ideaId: idea.id,
       form: chooseBuildingForm(idea),
+      modelHash: chooseModelHash(idea, modelHashes.get(idea.id)),
       shelved: idea.stage === ideaStageSchema.enum.shelved,
       colourKey: idea.ideaType,
       position: placePlot(

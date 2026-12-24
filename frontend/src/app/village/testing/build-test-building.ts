@@ -11,6 +11,7 @@ export function buildTestBuilding(
   return {
     ideaId,
     form,
+    modelHash: null,
     shelved: false,
     colourKey: 'software',
     position: {x, z},

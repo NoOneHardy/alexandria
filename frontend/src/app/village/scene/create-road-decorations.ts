@@ -35,7 +35,8 @@ export function createRoadDecorations(readColour: ReadColour) {
           meshes.push(mesh)
         }
       }
-      group.add(...meshes)
+      // `add` without an argument logs an error.
+      for (const mesh of meshes) group.add(mesh)
     },
     paint(): void {
       materials.paint()

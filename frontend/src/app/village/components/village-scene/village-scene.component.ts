@@ -34,6 +34,7 @@ import {createGround} from '../../scene/create-ground'
 import {createRoadDecorations} from '../../scene/create-road-decorations'
 import {locateBuildingOnScreen} from '../../scene/locate-building-on-screen'
 import {pickBuilding} from '../../scene/pick-building'
+import {VillageService} from '../../services/village.service'
 
 // A press that moves further than this is a drag of the camera, not a click.
 const CLICK_TOLERANCE_PX = 4
@@ -58,6 +59,7 @@ export class VillageSceneComponent {
   readonly plan = input.required<VillagePlan>()
   private readonly theme = inject(ThemeService)
   private readonly router = inject(Router)
+  private readonly villageService = inject(VillageService)
   protected readonly hoveredBuilding = signal<Building | undefined>(undefined)
   private readonly canvas =
     viewChild.required<ElementRef<HTMLCanvasElement>>('canvas')
@@ -84,9 +86,14 @@ export class VillageSceneComponent {
     this.readColour(token)
   )
   private readonly cars = createCars((token) => this.readColour(token))
-  private readonly buildings = createBuildings((token) =>
-    this.readColour(token)
-  )
+  private readonly buildings = createBuildings({
+    readColour: (token) => this.readColour(token),
+    readModelFile: (modelHash) => this.villageService.readModelFile(modelHash),
+    onLateArrival: () => {
+      this.render()
+      this.hoverBuildingUnderPointer()
+    }
+  })
   private readonly reducedMotion = window.matchMedia(
     '(prefers-reduced-motion: reduce)'
   )
@@ -320,7 +327,8 @@ export class VillageSceneComponent {
     const building = this.plan().buildings.find(
       (candidate) => candidate.ideaId === ideaId
     )
-    if (building === undefined) return null
+    // A model that is still loading may come to stand in front of the point.
+    if (building === undefined || this.buildings.awaitsSetModels()) return null
     const onScreen = locateBuildingOnScreen(
       building,
       this.camera,

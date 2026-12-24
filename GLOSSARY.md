@@ -107,7 +107,7 @@ The main view, which shows every Idea as a Building whose form reflects how far 
 _Avoid_: Town, city, map
 
 **Building**:
-How an Idea appears in the Village; its form is set by the Idea's stage and Scale, and its colour by its Idea Type. Its small details, and whether an Other-type Idea stands as trees, a statue or a lamp post, are chosen once per Idea and stay the same. While its Idea is Shelved, vines and boards lie over it.
+How an Idea appears in the Village; its form is set by the Idea's stage and Scale, and its colour by its Idea Type. From Shaped on, the model of a Custom Building Set takes the place of both. Its small details, and whether an Other-type Idea stands as trees, a statue or a lamp post, are chosen once per Idea and stay the same. While its Idea is Shelved, vines and boards lie over it.
 _Avoid_: House, model, structure
 
 **Brick**:
@@ -119,7 +119,7 @@ The Building of an Explored Idea, the same for every Scale.
 _Avoid_: Plot, foundation
 
 **Scale**:
-Whether an Idea is Small or Large, required from Shaped on, which decides how its Building grows after the Construction Site: hut, house and mansion for Small; supermarket, skyscraper and tower complex for Large.
+Whether an Idea is Small or Large, required from Shaped on, which decides how its Building grows after the Construction Site, unless the Idea has a Custom Building Set: hut, house and mansion for Small; supermarket, skyscraper and tower complex for Large.
 _Avoid_: Size, flow, importance
 
 **Custom Building Set**:

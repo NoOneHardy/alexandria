@@ -1,6 +1,6 @@
 import type {Building} from '@alexandria/common/building-schema'
 import {Box3, type Camera, Raycaster, Vector2, Vector3} from 'three'
-import type {BuildingInstances} from '../models/building-instances'
+import type {PlacedBuildings} from '../models/placed-buildings'
 import {pickBuilding} from './pick-building'
 
 const SAMPLED_HEIGHTS = 8
@@ -10,7 +10,7 @@ const SAMPLED_HEIGHTS = 8
 export function locateBuildingOnScreen(
   building: Building,
   camera: Camera,
-  placed: BuildingInstances[]
+  placed: PlacedBuildings
 ): Vector2 | undefined {
   const height = measureHeight(building, placed)
   const raycaster = new Raycaster()
@@ -25,22 +25,26 @@ export function locateBuildingOnScreen(
     if (outOfView) continue
     const point = new Vector2(onScreen.x, onScreen.y)
     raycaster.setFromCamera(point, camera)
-    if (pickBuilding(raycaster, placed) === building) return point
+    const picked = pickBuilding(raycaster, placed)
+    if (picked === building) return point
   }
   return undefined
 }
 
 function measureHeight(
   building: Building,
-  placed: BuildingInstances[]
+  {instances, customBuildings}: PlacedBuildings
 ): number {
   const bounds = new Box3()
-  for (const {mesh, buildings} of placed) {
+  for (const {mesh, buildings} of instances) {
     if (!buildings.includes(building)) continue
     mesh.geometry.computeBoundingBox()
     if (mesh.geometry.boundingBox !== null) {
       bounds.union(mesh.geometry.boundingBox)
     }
+  }
+  for (const custom of customBuildings) {
+    if (custom.building === building) bounds.expandByObject(custom.model)
   }
   return bounds.isEmpty() ? 0 : bounds.max.y
 }

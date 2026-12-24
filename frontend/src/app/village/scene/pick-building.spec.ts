@@ -3,8 +3,10 @@ import {Raycaster, Triangle, Vector3} from 'three'
 import {describe, expect, it} from 'vitest'
 import type {BuildingInstances} from '../models/building-instances'
 import {buildTestBuilding} from '../testing/build-test-building'
+import {buildTestModelFile} from '../testing/build-test-model-file'
 import {listOvergrowth} from '../testing/list-overgrowth'
 import {placeTestBuildings} from '../testing/place-test-buildings'
+import {placeTestModels} from '../testing/place-test-models'
 import {readStandingGeometry} from '../testing/read-standing-geometry'
 import {pickBuilding} from './pick-building'
 
@@ -39,7 +41,7 @@ describe('pickBuilding', () => {
   it('finds a Shelved Building by its vines and its boards alone', () => {
     const shelvedKettle = {...KETTLE, shelved: true}
     const overgrowth = listOvergrowth(
-      placeTestBuildings([shelvedKettle, TEAPOT]),
+      placeTestBuildings([shelvedKettle, TEAPOT]).instances,
       TEAPOT
     )
 
@@ -48,9 +50,53 @@ describe('pickBuilding', () => {
       const onSurface = findPointOnSurface(instances, shelvedKettle)
       const fromAbove = castDownOnto(onSurface.x, onSurface.z)
 
-      expect(pickBuilding(fromAbove, [instances])).toBe(shelvedKettle)
+      expect(
+        pickBuilding(fromAbove, {instances: [instances], customBuildings: []})
+      ).toBe(shelvedKettle)
     }
   })
+
+  it('finds a Building by the model of its Custom Building Set, and the nearer Building before it', async () => {
+    const buildings = await placeTestModels(
+      [{...KETTLE, modelHash: 'kettle-model'}, TEAPOT],
+      () => Promise.resolve(buildTestModelFile([1, 1, 1]))
+    )
+    const pick = (raycaster: Raycaster) =>
+      pickBuilding(raycaster, buildings.getPlacedBuildings())?.ideaId
+
+    expect(pick(castDownOnto(0, 0))).toBe('kettle')
+    expect(pick(castDownOnto(6, 0))).toBe('teapot')
+    expect(pick(castDownOnto(3, 3))).toBeUndefined()
+    expect(
+      pick(new Raycaster(new Vector3(40, 0.5, 0), new Vector3(-1, 0, 0)))
+    ).toBe('teapot')
+  })
+
+  it.each([
+    ['points', 0, 0.001],
+    ['points', 0, 1000],
+    ['lines', 1, 0.001],
+    ['lines', 1, 1000]
+  ])(
+    'finds a Building made of %s only where it stands (mode %i, size %d)',
+    async (_, mode, size) => {
+      const buildings = await placeTestModels(
+        [{...KETTLE, modelHash: 'kettle-model'}, TEAPOT],
+        () =>
+          Promise.resolve(
+            buildTestModelFile([size, size, size], [0, 0, 0], {
+              meshes: [{primitives: [{attributes: {POSITION: 0}, mode}]}]
+            })
+          )
+      )
+      const pick = (x: number, z: number) =>
+        pickBuilding(castDownOnto(x, z), buildings.getPlacedBuildings())?.ideaId
+
+      expect(pick(0.3, 0.2)).toBe('kettle')
+      expect(pick(1.4, 0)).toBeUndefined()
+      expect(pick(6, 0)).toBe('teapot')
+    }
+  )
 
   it('finds nothing where the ray passes between Buildings', () => {
     const placed = placeTestBuildings([KETTLE, TEAPOT, MUG])
@@ -74,6 +120,8 @@ describe('pickBuilding', () => {
   })
 
   it('finds nothing in an empty Village', () => {
-    expect(pickBuilding(castDownOnto(0, 0), [])).toBeUndefined()
+    expect(
+      pickBuilding(castDownOnto(0, 0), placeTestBuildings([]))
+    ).toBeUndefined()
   })
 })

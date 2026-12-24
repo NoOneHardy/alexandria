@@ -14,6 +14,7 @@ const KETTLE_VILLAGE_PLAN = {
     {
       ideaId: 'idea-1',
       form: 'brick',
+      modelHash: null,
       shelved: false,
       colourKey: 'software',
       position: {x: 0, z: 0},
@@ -52,5 +53,14 @@ describe('VillageService', () => {
     flushResponse(http.expectOne('/api/village'), {buildings: 'none'})
 
     await expect(reading).rejects.toThrow()
+  })
+
+  it('reads the file of a building model', async () => {
+    const file = new ArrayBuffer(4)
+
+    const reading = village.readModelFile('kettle-hash')
+    flushResponse(http.expectOne('/api/building-models/kettle-hash'), file)
+
+    expect(await reading).toBe(file)
   })
 })

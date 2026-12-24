@@ -6,17 +6,23 @@ import {
   rmSync,
   writeFileSync
 } from 'node:fs'
+import {readFile} from 'node:fs/promises'
 import {join} from 'node:path'
 import {buildingSetChangeSchema} from '@alexandria/common/building-set-change-schema'
+import {encodedBuildingModelsSchema} from '@alexandria/common/encoded-building-models-schema'
 import {ideaTypeSchema} from '@alexandria/common/idea-type-schema'
 import {eq} from 'drizzle-orm'
 import {z} from 'zod'
 import type {Database} from '../db/models/database.ts'
 import type {Ideas} from '../ideas/index.ts'
+import {checkStoredSets} from './check-stored-sets.ts'
 import {createQueue} from './create-queue.ts'
+import {BuildingModelNotFoundError} from './errors/building-model-not-found.error.ts'
 import {BuildingSetNotAllowedError} from './errors/building-set-not-allowed.error.ts'
 import {BuildingSetNotStoredError} from './errors/building-set-not-stored.error.ts'
 import {BuildingSetsBusyError} from './errors/building-sets-busy.error.ts'
+import {hashBuildingModels} from './hash-building-models.ts'
+import {locateModelFile} from './locate-model-file.ts'
 import type {BuildingModels} from './models/building-models.ts'
 import type {BuildingSetsLog} from './models/building-sets-log.ts'
 import type {BuildingSets} from './models/building-sets.ts'
@@ -24,6 +30,7 @@ import {readBuildingModels} from './read-building-models.ts'
 import {refuseUnreadableModels} from './refuse-unreadable-models.ts'
 import {customBuildingSets} from './tables/custom-building-sets.table.ts'
 
+const modelStages = encodedBuildingModelsSchema.keyof().options
 const {attached, replaced} = buildingSetChangeSchema.enum
 const {other} = ideaTypeSchema.enum
 const directoryNameSchema = z.uuid()
@@ -65,8 +72,10 @@ export function createBuildingSets({
     const directory = join(path, ideaId, setId)
     try {
       mkdirSync(directory, {recursive: true})
-      for (const [stage, model] of Object.entries(models)) {
-        writeFileSync(join(directory, `${stage}.glb`), model, {flush: true})
+      for (const stage of modelStages) {
+        writeFileSync(locateModelFile(directory, stage), models[stage], {
+          flush: true
+        })
       }
     } catch (error) {
       log.error(
@@ -113,6 +122,24 @@ export function createBuildingSets({
 
   deleteLeftoverFiles()
   ideas.subscribe({afterDeletion: deleteUnusedFiles})
+  const checking = new AbortController()
+  void checkStoredSets({db, path, log, signal: checking.signal})
+
+  // Few enough sets for one person's Ideas to look through them all.
+  function locateModel(modelHash: string): string | undefined {
+    for (const {ideaId, setId, modelHashes} of db
+      .select()
+      .from(customBuildingSets)
+      .all()) {
+      const stage = modelStages.find(
+        (candidate) => modelHashes?.[candidate] === modelHash
+      )
+      if (stage !== undefined) {
+        return locateModelFile(join(path, ideaId, setId), stage)
+      }
+    }
+    return undefined
+  }
 
   return {
     async attach(actor, {ideaId, version, ...encodedModels}) {
@@ -132,7 +159,11 @@ export function createBuildingSets({
             throw new BuildingSetNotAllowedError(ideaId)
           }
           writeModels(ideaId, setId, models)
-          const set = {setId, agentName: actor.agent.name}
+          const set = {
+            setId,
+            agentName: actor.agent.name,
+            modelHashes: hashBuildingModels(models)
+          }
           db.insert(customBuildingSets)
             .values({ideaId, ...set})
             .onConflictDoUpdate({target: customBuildingSets.ideaId, set})
@@ -147,6 +178,37 @@ export function createBuildingSets({
       ideas.get(ideaId)
       const row = findRow(ideaId)
       return row === undefined ? null : {agentName: row.agentName}
+    },
+    listModelHashes() {
+      return new Map(
+        db
+          .select()
+          .from(customBuildingSets)
+          .all()
+          .flatMap(({ideaId, modelHashes}) =>
+            modelHashes === null ? [] : [[ideaId, modelHashes]]
+          )
+      )
+    },
+    async readModel(modelHash) {
+      const file = locateModel(modelHash)
+      if (file === undefined) throw new BuildingModelNotFoundError(modelHash)
+      try {
+        return await readFile(file)
+      } catch (error) {
+        // Replaced since the look-up, or lost on the disk.
+        if (isMissingFile(error)) {
+          throw new BuildingModelNotFoundError(modelHash)
+        }
+        throw error
+      }
+    },
+    stopChecking() {
+      checking.abort()
     }
   }
+}
+
+function isMissingFile(error: unknown): boolean {
+  return error instanceof Error && 'code' in error && error.code === 'ENOENT'
 }

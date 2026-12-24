@@ -1,0 +1,1 @@
+ALTER TABLE `custom_building_sets` ADD `model_hashes` text;

@@ -15,4 +15,13 @@ export class VillageService {
       await firstValueFrom(this.http.get('/api/village'))
     )
   }
+
+  /** The GLB file. */
+  readModelFile(modelHash: string): Promise<ArrayBuffer> {
+    return firstValueFrom(
+      this.http.get(`/api/building-models/${modelHash}`, {
+        responseType: 'arraybuffer'
+      })
+    )
+  }
 }

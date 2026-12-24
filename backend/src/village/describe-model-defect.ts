@@ -1,15 +1,16 @@
 import {validateBytes} from 'gltf-validator'
 import {z} from 'zod'
+import {describeHeavyContent} from './describe-heavy-content.ts'
 import {readGlbJson} from './read-glb-json.ts'
 
 const KTX2_TEXTURES = 'KHR_texture_basisu'
 const DRACO_COMPRESSION = 'KHR_draco_mesh_compression'
 
-// What three.js' GLTFLoader reads without a decoder of its own.
+// What three.js' GLTFLoader reads without a decoder of its own, except AVIF,
+// whose size the validator can't tell.
 const READABLE_EXTENSIONS = [
   'EXT_materials_bump',
   'EXT_mesh_gpu_instancing',
-  'EXT_texture_avif',
   'EXT_texture_webp',
   'KHR_lights_punctual',
   'KHR_materials_anisotropy',
@@ -50,7 +51,8 @@ const reportSchema = z.object({
           z.object({
             pointer: z.string(),
             storage: z.string().optional(),
-            uri: z.string().optional()
+            uri: z.string().optional(),
+            image: z.object({width: z.number(), height: z.number()}).optional()
           })
         )
         .default([])
@@ -89,7 +91,18 @@ export async function describeModelDefect(
     describeUnreadableExtension(report) ??
     describeFirstError(report) ??
     describeMissingBuffer(report) ??
-    describeKtx2OnlyTexture(model)
+    describeKtx2OnlyTexture(model) ??
+    describeHeavyContent(readGlbJson(model), measureImages(report))
+  )
+}
+
+function measureImages({info}: ValidationReport): Map<number, number> {
+  return new Map(
+    info?.resources.flatMap(({pointer, image}) =>
+      image === undefined
+        ? []
+        : [[Number(pointer.split('/').at(-1)), image.width * image.height]]
+    )
   )
 }
 
