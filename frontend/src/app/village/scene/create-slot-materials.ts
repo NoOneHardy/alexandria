@@ -18,7 +18,7 @@ export function createSlotMaterials(readColour: ReadColour) {
     get(slot: MaterialSlot): Material | undefined {
       return materials.get(slot)
     },
-    // The body is coloured per Building instead.
+    // The body is coloured per instance instead.
     paint(): void {
       for (const [slot, material] of materials) {
         if (slot !== 'body') {

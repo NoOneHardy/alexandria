@@ -1,10 +1,11 @@
 import type {PathSegment} from '@alexandria/common/path-segment-schema'
 import type {RoadStage} from '@alexandria/common/road-stage-schema'
-import type {VillagePlan} from '@alexandria/common/village-plan-schema'
 import type {VillagePosition} from '@alexandria/common/village-position-schema'
 import type {RoadDecoration} from '../models/road-decoration'
 import type {RoadDecorationKind} from '../models/road-decoration-kind'
+import type {RoadPlan} from '../models/road-plan'
 import {HALF_PLOT} from './half-plot'
+import {measureSegment} from './measure-segment'
 import {ROAD_WIDTHS} from './road-widths'
 
 const DISTANCE_BETWEEN_DECORATIONS = 1
@@ -39,7 +40,7 @@ export function chooseRoadDecorations({
   paths,
   buildings,
   roadStage
-}: Pick<VillagePlan, 'paths' | 'buildings' | 'roadStage'>): RoadDecoration[] {
+}: RoadPlan): RoadDecoration[] {
   const patterns = ROADSIDE_PATTERNS[roadStage]
   if (patterns === null) return []
   const distanceFromMiddle = ROAD_WIDTHS[roadStage] / 2 + DISTANCE_FROM_ROAD
@@ -54,12 +55,12 @@ export function chooseRoadDecorations({
 }
 
 function lineRoadside(
-  {from, to}: PathSegment,
+  segment: PathSegment,
   pattern: RoadsidePattern,
   distanceFromMiddle: number
 ): RoadDecoration[] {
-  const length = Math.hypot(to.x - from.x, to.z - from.z)
-  const along = {x: (to.x - from.x) / length, z: (to.z - from.z) / length}
+  const {from} = segment
+  const {length, direction} = measureSegment(segment)
   const decorations: RoadDecoration[] = []
   for (
     let index = 0, distance = DISTANCE_FROM_START;
@@ -71,8 +72,8 @@ function lineRoadside(
     decorations.push({
       kind,
       position: {
-        x: from.x + along.x * distance - along.z * distanceFromMiddle,
-        z: from.z + along.z * distance + along.x * distanceFromMiddle
+        x: from.x + direction.x * distance - direction.z * distanceFromMiddle,
+        z: from.z + direction.z * distance + direction.x * distanceFromMiddle
       }
     })
   }

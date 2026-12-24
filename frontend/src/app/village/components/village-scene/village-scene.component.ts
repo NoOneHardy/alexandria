@@ -29,6 +29,7 @@ import {
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {ThemeService} from '../../../shared/services/theme.service'
 import {createBuildings} from '../../scene/create-buildings'
+import {createCars} from '../../scene/create-cars'
 import {createGround} from '../../scene/create-ground'
 import {createRoadDecorations} from '../../scene/create-road-decorations'
 import {locateBuildingOnScreen} from '../../scene/locate-building-on-screen'
@@ -39,8 +40,12 @@ const CLICK_TOLERANCE_PX = 4
 // Playwright reads where each Building is on screen through this hook,
 // because the canvas has no element to click per Building.
 const LOCATE_BUILDING_HOOK = 'locateVillageBuilding'
+// The browser draws no frames while the page is hidden, so the first one after
+// that would let the cars jump ahead by the whole time in between.
+const LONGEST_FRAME_SECONDS = 0.1
 
-// Renders only when the plan, the theme or the camera changes. The camera's
+// Renders only when the plan, the theme or the camera changes, and continuously
+// while cars are driving, outside change detection. The camera's
 // three.js events never set a signal, so moving it runs no change detection;
 // the pointer sets one only when it moves onto another Building.
 @Component({
@@ -78,8 +83,12 @@ export class VillageSceneComponent {
   private readonly roadDecorations = createRoadDecorations((token) =>
     this.readColour(token)
   )
+  private readonly cars = createCars((token) => this.readColour(token))
   private readonly buildings = createBuildings((token) =>
     this.readColour(token)
+  )
+  private readonly reducedMotion = window.matchMedia(
+    '(prefers-reduced-motion: reduce)'
   )
 
   constructor() {
@@ -106,6 +115,7 @@ export class VillageSceneComponent {
         this.sun.target,
         this.ground.group,
         this.roadDecorations.group,
+        this.cars.group,
         this.buildings.group
       )
       const resizeObserver = new ResizeObserver(() => {
@@ -113,16 +123,23 @@ export class VillageSceneComponent {
       })
       resizeObserver.observe(canvas)
       const stopPicking = this.listenForPicks(canvas)
+      const driveOrParkCars = (): void => {
+        this.driveOrParkCars()
+      }
+      this.reducedMotion.addEventListener('change', driveOrParkCars)
       Reflect.set(window, LOCATE_BUILDING_HOOK, (ideaId: string) =>
         this.locateBuilding(ideaId)
       )
       destroyRef.onDestroy(() => {
         Reflect.deleteProperty(window, LOCATE_BUILDING_HOOK)
         stopPicking()
+        this.reducedMotion.removeEventListener('change', driveOrParkCars)
+        renderer.setAnimationLoop(null)
         resizeObserver.disconnect()
         this.controls?.dispose()
         this.ground.dispose()
         this.roadDecorations.dispose()
+        this.cars.dispose()
         this.buildings.dispose()
         this.sun.dispose()
         renderer.dispose()
@@ -155,6 +172,7 @@ export class VillageSceneComponent {
     const size = groundBounds.getSize(new Vector3())
 
     this.roadDecorations.place(plan)
+    this.cars.place(plan)
     this.buildings.place(plan.buildings)
 
     const reach = Math.max(
@@ -167,6 +185,22 @@ export class VillageSceneComponent {
     this.controls?.update()
     this.aimSun(centre, reach)
     this.fitToCanvas()
+    this.driveOrParkCars()
+  }
+
+  private driveOrParkCars(): void {
+    if (!this.cars.areOnRoad() || this.reducedMotion.matches) {
+      this.renderer?.setAnimationLoop(null)
+      return
+    }
+    let previousTime: number | undefined
+    this.renderer?.setAnimationLoop((time) => {
+      const seconds = (time - (previousTime ?? time)) / 1000
+      previousTime = time
+      this.cars.drive(Math.min(seconds, LONGEST_FRAME_SECONDS))
+      // The camera stands still, so the Neighbourhood names need no new places.
+      this.renderer?.render(this.scene, this.camera)
+    })
   }
 
   private aimSun(centre: Vector3, reach: number): void {
@@ -187,6 +221,7 @@ export class VillageSceneComponent {
   private paintInThemeColours(): void {
     this.ground.paint()
     this.roadDecorations.paint()
+    this.cars.paint()
     this.buildings.paint()
     this.sun.color = this.readColour('--alx-village-sunlight')
     this.sky.color = this.readColour('--alx-village-skylight')

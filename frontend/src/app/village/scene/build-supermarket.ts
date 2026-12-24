@@ -1,10 +1,14 @@
 import type {ModelPart} from '../models/model-part'
 import {buildBlock} from './build-block'
+import {buildCar} from './build-car'
 import {buildPillar} from './build-pillar'
 
 const FORECOURT_BUILDERS = {
-  'one-car': () => buildCar(-0.55),
-  'two-cars': () => [...buildCar(-0.55), ...buildCar(-0.05)],
+  'one-car': () => buildCar(-0.55, 0.06, 1.05),
+  'two-cars': () => [
+    ...buildCar(-0.55, 0.06, 1.05),
+    ...buildCar(-0.05, 0.06, 1.05)
+  ],
   'market-stall': buildMarketStall
 }
 
@@ -46,13 +50,6 @@ export function buildSupermarket(
   )
   parts.push(...FORECOURT_BUILDERS[forecourt]())
   return parts
-}
-
-function buildCar(x: number): ModelPart[] {
-  return [
-    ['body', buildBlock(0.38, 0.26, 0.58, x, 0.06, 1.05)],
-    ['glass', buildBlock(0.3, 0.12, 0.3, x, 0.32, 1.02)]
-  ]
 }
 
 function buildMarketStall(): ModelPart[] {

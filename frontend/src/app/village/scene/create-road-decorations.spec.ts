@@ -2,6 +2,8 @@ import {Box3, Color, InstancedMesh, Matrix4} from 'three'
 import {describe, expect, it} from 'vitest'
 import {buildTestBuilding} from '../testing/build-test-building'
 import {buildTestPlan} from '../testing/build-test-plan'
+import {listResources} from '../testing/list-resources'
+import {readInstancedMeshes} from '../testing/read-instanced-meshes'
 import {recordDisposals} from '../testing/record-disposals'
 import {createRoadDecorations} from './create-road-decorations'
 
@@ -13,14 +15,6 @@ const BUSY_PLAN = buildTestPlan({
   paths: [{from: {x: 18, z: 0}, to: {x: 0, z: 0}}],
   roadStage: 'busy-road'
 })
-
-function readMeshes({
-  group
-}: ReturnType<typeof createRoadDecorations>): InstancedMesh[] {
-  return group.children.filter(
-    (child): child is InstancedMesh => child instanceof InstancedMesh
-  )
-}
 
 function measureInstances(mesh: InstancedMesh): Box3[] {
   mesh.geometry.computeBoundingBox()
@@ -36,14 +30,14 @@ describe('createRoadDecorations', () => {
   it('draws a longer road with more instances, not with more meshes', () => {
     const decorations = createRoadDecorations(() => new Color())
     decorations.place(BUSY_PLAN)
-    const before = readMeshes(decorations)
+    const before = readInstancedMeshes(decorations)
 
     decorations.place({
       ...BUSY_PLAN,
       paths: [...BUSY_PLAN.paths, {from: {x: 36, z: 0}, to: {x: 18, z: 0}}]
     })
 
-    const after = readMeshes(decorations)
+    const after = readInstancedMeshes(decorations)
     expect(before.length).toBeGreaterThan(0)
     expect(after).toHaveLength(before.length)
     after.forEach((mesh, index) => {
@@ -58,7 +52,7 @@ describe('createRoadDecorations', () => {
       new Box3().setFromArray([x - 1.5, -1, z - 1.5, x + 1.5, 9, z + 1.5])
     )
 
-    const parts = readMeshes(decorations).flatMap(measureInstances)
+    const parts = readInstancedMeshes(decorations).flatMap(measureInstances)
 
     expect(parts.length).toBeGreaterThan(0)
     expect(
@@ -75,7 +69,9 @@ describe('createRoadDecorations', () => {
 
     decorations.paint()
 
-    const materials = readMeshes(decorations).map(({material}) => material)
+    const materials = readInstancedMeshes(decorations).map(
+      ({material}) => material
+    )
     expect(materials).toContainEqual(
       expect.objectContaining({color: new Color('green')})
     )
@@ -87,7 +83,7 @@ describe('createRoadDecorations', () => {
   it('takes the decorations away and frees them when the road is no longer decorated', () => {
     const decorations = createRoadDecorations(() => new Color())
     decorations.place(BUSY_PLAN)
-    const meshes = readMeshes(decorations)
+    const meshes = readInstancedMeshes(decorations)
     const resources = [...meshes, ...meshes.map(({geometry}) => geometry)]
     const disposed = recordDisposals(resources)
 
@@ -100,11 +96,7 @@ describe('createRoadDecorations', () => {
   it('disposes of every mesh, geometry and material at the end', () => {
     const decorations = createRoadDecorations(() => new Color())
     decorations.place(BUSY_PLAN)
-    const resources = readMeshes(decorations).flatMap((mesh) => [
-      mesh,
-      mesh.geometry,
-      ...[mesh.material].flat()
-    ])
+    const resources = listResources(readInstancedMeshes(decorations))
     const disposed = recordDisposals(resources)
 
     decorations.dispose()

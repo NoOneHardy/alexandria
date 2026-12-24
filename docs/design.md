@@ -67,6 +67,6 @@ Use these from `_base.scss` before writing new component styles: `alx-surface` (
 
 - Check every change in both modes.
 - Interactive targets are at least `--alx-target` (40px) tall, and focus rings stay visible in both modes.
-- Don't add a transition or animation that the reduced-motion rule in `_base.scss` can't turn off.
+- Don't add a transition or animation that the reduced-motion rule in `_base.scss` can't turn off. The rule covers only CSS, so an animation in the Village's scene reads `prefers-reduced-motion` itself and follows it when it changes: the cars on busy roads then stay parked where they are.
 - Add every new screen, and every new state of a screen such as an open editor or dialog, to `e2e/accessibility.spec.ts`. It scans in both colour schemes.
 - The Village is for display only and is not built for screen readers: only its way back to the list must stay accessible. Its states, such as a hovered Building, are not added to the scan.
