@@ -26,6 +26,10 @@ _Avoid_: Connection, interaction, authorization request
 A possible thing to make or do, held in the collection so it can mature over time.
 _Avoid_: Note, entry, thought
 
+**Capture**:
+Recording a new Idea in the collection, by a person or an Agent. It starts as a Spark, or outside the Lifecycle if its Idea Type is Other.
+_Avoid_: Create, add, save
+
 **Title**:
 A few words that name an Idea or a Problem, unique among Ideas or among Problems and shown wherever they are listed; people and agents can change it at any time. An Idea and a Problem may share a Title.
 _Avoid_: Name, label, heading
