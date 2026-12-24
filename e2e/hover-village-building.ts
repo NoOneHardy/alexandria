@@ -14,6 +14,9 @@ export async function hoverVillageBuilding(
       ideaId
     )
   await expect.poll(locate).not.toBeNull()
+  // The tests share one Village. Once it is crowded, the Neighbourhood names lie
+  // over the Buildings, where a person would zoom in.
+  await page.addStyleTag({content: 'alx-village-scene .names {display: none}'})
   const building = await locate()
   if (building === null) throw new Error(`Building ${ideaId} is not on screen`)
   await page.mouse.move(building.x, building.y)
