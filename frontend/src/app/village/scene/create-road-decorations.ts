@@ -5,6 +5,7 @@ import {buildModelMeshes} from './build-model-meshes'
 import {chooseRoadDecorations} from './choose-road-decorations'
 import {createSlotMaterials} from './create-slot-materials'
 import {mergeParts} from './merge-parts'
+import {removeMeshes} from './remove-meshes'
 import {ROAD_DECORATION_BUILDERS} from './road-decoration-builders'
 
 export function createRoadDecorations(readColour: ReadColour) {
@@ -13,11 +14,7 @@ export function createRoadDecorations(readColour: ReadColour) {
   let meshes: InstancedMesh[] = []
 
   function clear(): void {
-    group.remove(...meshes)
-    for (const mesh of meshes) {
-      mesh.geometry.dispose()
-      mesh.dispose()
-    }
+    removeMeshes(group, meshes)
     meshes = []
   }
 

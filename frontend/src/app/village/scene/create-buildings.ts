@@ -8,6 +8,7 @@ import {buildModelMeshes} from './build-model-meshes'
 import {chooseBuildingTurn} from './choose-building-turn'
 import {chooseBuildingVariant} from './choose-building-variant'
 import {createSlotMaterials} from './create-slot-materials'
+import {removeMeshes} from './remove-meshes'
 
 export function createBuildings(readColour: ReadColour) {
   const group = new Group()
@@ -16,11 +17,10 @@ export function createBuildings(readColour: ReadColour) {
   let tintedBuildings: BuildingInstances[] = []
 
   function clear(): void {
-    for (const {mesh} of placedBuildings) {
-      group.remove(mesh)
-      mesh.geometry.dispose()
-      mesh.dispose()
-    }
+    removeMeshes(
+      group,
+      placedBuildings.map(({mesh}) => mesh)
+    )
     placedBuildings = []
     tintedBuildings = []
   }
