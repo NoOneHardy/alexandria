@@ -13,15 +13,19 @@ import {connectAgentOverMcpInHooks} from '../../mcp/testing/connect-agent-over-m
 import {attachBuildingSetOverMcp} from '../testing/attach-building-set-over-mcp.ts'
 import {buildGlb} from '../testing/build-glb.ts'
 import {buildGlbOfSize} from '../testing/build-glb-of-size.ts'
+import {buildPositionAccessor} from '../testing/build-position-accessor.ts'
+import {buildGltfOfInstances} from '../testing/build-gltf-of-instances.ts'
+import {buildGltfOfNodes} from '../testing/build-gltf-of-nodes.ts'
+import {buildGltfOfPixels} from '../testing/build-gltf-of-pixels.ts'
+import {buildGltfOfVertices} from '../testing/build-gltf-of-vertices.ts'
 import {KETTLE_BUILDING_SET} from '../testing/kettle-building-set.ts'
+import {KETTLE_TEXTURE} from '../testing/kettle-texture.ts'
 import {listStoredModels} from '../testing/list-stored-models.ts'
 import {makeBuildingSetsDirectory} from '../testing/make-building-sets-directory.ts'
 import {REBUILT_KETTLE_BUILDING_SET} from '../testing/rebuilt-kettle-building-set.ts'
 
 const KIBIBYTE = 1024
 const MEBIBYTE = 1024 * KIBIBYTE
-const KETTLE_TEXTURE =
-  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGM4kWIEAANWAV/oF4RSAAAAAElFTkSuQmCC'
 
 const buildingSetsDirectory = makeBuildingSetsDirectory()
 const buildingSetsPath = buildingSetsDirectory.path
@@ -79,6 +83,42 @@ function buildModelWithNodeLoop(): string {
       children: [(index + 1) % length]
     }))
   })
+}
+
+// Only the header of the image says how large it is.
+function buildWebpOfPixels(width: number, height: number): string {
+  const webp = Buffer.from(
+    'UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA',
+    'base64'
+  )
+  webp.writeUInt16LE(width, 26)
+  webp.writeUInt16LE(height, 28)
+  return `data:image/webp;base64,${webp.toString('base64')}`
+}
+
+function encodeModelOfBufferViews(viewCount: number): string {
+  const byteLength = MEBIBYTE / 2
+  return buildGlb({
+    gltf: {
+      buffers: [{byteLength}],
+      bufferViews: Array(viewCount).fill({buffer: 0, byteLength})
+    },
+    binary: Buffer.alloc(byteLength)
+  }).toString('base64')
+}
+
+function encodeModelWithAvifTexture(): string {
+  const avif = Buffer.from('0000001c667479706176696600000000', 'hex')
+  return buildGlb({
+    gltf: {
+      buffers: [{byteLength: avif.length}],
+      bufferViews: [{buffer: 0, byteLength: avif.length}],
+      images: [{bufferView: 0, mimeType: 'image/avif'}],
+      textures: [{extensions: {EXT_texture_avif: {source: 0}}}],
+      extensionsUsed: ['EXT_texture_avif']
+    },
+    binary: avif
+  }).toString('base64')
 }
 
 function encodeGlbOfSize(size: number): string {
@@ -198,7 +238,11 @@ describe('attach_building_set', () => {
     [
       'that can do without the Meshopt compression it uses',
       {extensionsUsed: ['EXT_meshopt_compression']}
-    ]
+    ],
+    ['of exactly 1,000,000 accessor elements', buildGltfOfVertices(1_000_000)],
+    ['of exactly 10,000 instances', buildGltfOfInstances(5000, 2)],
+    ['of exactly 2,000 nodes and meshes', buildGltfOfNodes(1000, 1)],
+    ['of exactly 4,194,304 pixels', buildGltfOfPixels(2048, 2048)]
   ])('accepts a model %s', async (_, gltf) => {
     const {mcp} = agent
     const models = {...KETTLE_BUILDING_SET, ready: encodeGlb(gltf)}
@@ -306,6 +350,151 @@ describe('attach_building_set', () => {
       'with a model that takes too much memory to check',
       {ready: encodeGlb({accessors: Array(345_000).fill({})})},
       ['Ready model', 'makes the glTF validator fail']
+    ],
+    [
+      'with a small model that declares too many vertices',
+      {ready: encodeGlb(buildGltfOfVertices(1_000_001))},
+      ['Ready model', '1000001 accessor elements', '1000000']
+    ],
+    [
+      'with a small model that draws the same vertices in too many places',
+      {
+        ready: encodeGlb({
+          ...buildGltfOfVertices(100_001),
+          scenes: [{nodes: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]}],
+          nodes: Array(10).fill({mesh: 0})
+        })
+      },
+      ['Ready model', '1000010 accessor elements']
+    ],
+    [
+      'with a small model that uses the same vertices for too many morph targets',
+      {
+        ready: encodeGlb({
+          ...buildGltfOfVertices(100_001),
+          meshes: [
+            {
+              primitives: [
+                {
+                  attributes: {POSITION: 0},
+                  indices: 1,
+                  targets: Array(9).fill({POSITION: 0})
+                }
+              ]
+            }
+          ],
+          accessors: [
+            buildPositionAccessor(100_001),
+            {componentType: 5125, count: 3, type: 'SCALAR'}
+          ]
+        })
+      },
+      ['Ready model', '1000013 accessor elements']
+    ],
+    [
+      'with a small model that draws many vertices in many instances',
+      {
+        ready: encodeGlb({
+          ...buildGltfOfInstances(1001),
+          accessors: [
+            buildPositionAccessor(1000),
+            {componentType: 5126, count: 1001, type: 'VEC3'}
+          ]
+        })
+      },
+      ['Ready model', '1002001 accessor elements']
+    ],
+    [
+      'with a small model that uses the same indices in too many places',
+      {
+        ready: encodeGlb({
+          ...buildGltfOfNodes(10, 1),
+          meshes: [{primitives: [{attributes: {POSITION: 0}, indices: 1}]}],
+          accessors: [
+            buildPositionAccessor(1),
+            {componentType: 5125, count: 100_002, type: 'SCALAR'}
+          ]
+        })
+      },
+      ['Ready model', '1000030 accessor elements']
+    ],
+    [
+      'with a small model whose skin moves too many primitives',
+      {
+        ready: encodeGlb({
+          ...buildGltfOfVertices(1),
+          scenes: [{nodes: Array.from({length: 102}, (_, index) => index)}],
+          nodes: [
+            ...Array<object>(101).fill({mesh: 0, skin: 0}),
+            {children: Array.from({length: 100}, (_, index) => 102 + index)},
+            ...Array<object>(100).fill({})
+          ],
+          skins: [
+            {joints: Array.from({length: 100}, (_, index) => 102 + index)}
+          ],
+          meshes: [
+            {
+              primitives: [
+                {attributes: {POSITION: 0, JOINTS_0: 1, WEIGHTS_0: 2}}
+              ]
+            }
+          ],
+          accessors: [
+            buildPositionAccessor(1),
+            {componentType: 5121, count: 1, type: 'VEC4'},
+            {componentType: 5126, count: 1, type: 'VEC4'}
+          ]
+        })
+      },
+      ['Ready model', '10100 joints', '10000']
+    ],
+    [
+      'with a small model that uses a WebP image for too many textures',
+      {
+        ready: encodeGlb({
+          images: [{uri: buildWebpOfPixels(2048, 1024)}],
+          textures: Array(3).fill({
+            extensions: {EXT_texture_webp: {source: 0}}
+          }),
+          extensionsUsed: ['EXT_texture_webp']
+        })
+      },
+      ['Ready model', '6291456 image pixels']
+    ],
+    [
+      'with a small model that declares too many instances',
+      {ready: encodeGlb(buildGltfOfInstances(5001, 2))},
+      ['Ready model', '10002 instances', '10000']
+    ],
+    [
+      'with a small model that declares too many nodes',
+      {ready: encodeGlb({nodes: Array(2001).fill({})})},
+      ['Ready model', '2001 nodes', '2000']
+    ],
+    [
+      'with a small model whose nodes repeat a mesh of many primitives',
+      {ready: encodeGlb(buildGltfOfNodes(100, 20))},
+      ['Ready model', '2100 nodes']
+    ],
+    [
+      'with a small model that declares too many image pixels',
+      {ready: encodeGlb(buildGltfOfPixels(2049, 2048))},
+      ['Ready model', '4196352 image pixels', '4194304']
+    ],
+    [
+      'with a small model that uses an image for too many textures',
+      {ready: encodeGlb(buildGltfOfPixels(2048, 1024, 3))},
+      ['Ready model', '6291456 image pixels']
+    ],
+    [
+      'with a model whose texture is of unknown size',
+      {ready: encodeModelWithAvifTexture()},
+      ['Ready model', '/images/0', 'PNG, JPEG or WebP']
+    ],
+    [
+      'with a model whose buffer views repeat its content too often',
+      {ready: encodeModelOfBufferViews(33)},
+      ['Ready model', '17301504 bytes', '16777216']
     ]
   ])(
     'refuses a set %s and leaves the earlier one as it was',
