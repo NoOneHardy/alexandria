@@ -1,5 +1,7 @@
 import {expect, test} from '@playwright/test'
+import {hoverVillageBuilding} from './hover-village-building.ts'
 import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
+import {logInAndCaptureIdeaForVillage} from './log-in-and-capture-idea-for-village.ts'
 import {openNewIdea} from './open-new-idea.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
@@ -51,6 +53,35 @@ test('a person shelves an Explored Idea, finds it among the Shelved and revives 
   await expect(
     page.getByRole('button', {name: 'Shelve', exact: true})
   ).toBeVisible()
+})
+
+test('a person finds a Shelved Idea in the Village and opens it from its overgrown Building', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const title = `${KETTLE_TITLE} ${run}`
+  const ideaId = await logInAndCaptureIdeaForVillage(
+    page,
+    title,
+    `${SECOND_KETTLE_STATEMENT} ${run}`
+  )
+  await page.getByRole('button', {name: 'Shelve', exact: true}).click()
+  await expect(
+    page.getByText('Current stage: Shelved', {exact: true})
+  ).toBeVisible()
+
+  await page
+    .getByRole('navigation', {name: 'Main', exact: true})
+    .getByRole('link', {name: 'Village', exact: true})
+    .click()
+  const building = await hoverVillageBuilding(page, ideaId)
+  await expect(page.getByText(title, {exact: true})).toBeVisible()
+  await expect(
+    page.getByText('Software · Shelved from Spark', {exact: true})
+  ).toBeVisible()
+  await page.mouse.click(building.x, building.y)
+
+  await expect(page).toHaveURL(`/ideas/${ideaId}`)
 })
 
 test('the focus moves to the new stage when an Idea is shelved and revived', async ({
