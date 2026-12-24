@@ -13,6 +13,7 @@ import {eq} from 'drizzle-orm'
 import {z} from 'zod'
 import type {Database} from '../db/models/database.ts'
 import type {Ideas} from '../ideas/index.ts'
+import {createQueue} from './create-queue.ts'
 import {BuildingSetNotAllowedError} from './errors/building-set-not-allowed.error.ts'
 import type {BuildingModels} from './models/building-models.ts'
 import type {BuildingSets} from './models/building-sets.ts'
@@ -37,6 +38,9 @@ export function createBuildingSets({
   path,
   log
 }: BuildingSetsOptions): BuildingSets {
+  // Checking a model may take a whole core and much memory.
+  const checkInTurn = createQueue()
+
   function findRow(ideaId: string) {
     return db
       .select()
@@ -97,7 +101,7 @@ export function createBuildingSets({
     async attach(actor, {ideaId, version, ...encodedModels}) {
       // Also keeps an id that is no Idea's out of the paths below.
       ideas.get(ideaId)
-      const models = await readBuildingModels(encodedModels)
+      const models = await checkInTurn(() => readBuildingModels(encodedModels))
       const setId = randomUUID()
       try {
         return db.transaction(() => {

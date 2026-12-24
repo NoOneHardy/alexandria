@@ -1,3 +1,4 @@
+import {setTimeout} from 'node:timers/promises'
 import {ideaSchema} from '@alexandria/common/idea-schema'
 import {whoamiOutputSchema} from '@alexandria/common/whoami-output-schema'
 import {afterAll, describe, expect, it} from 'vitest'
@@ -41,6 +42,43 @@ function buildModelWithMissingBuffer(): string {
     gltf: {buffers: [{byteLength: 4}, {byteLength: 4}]},
     binary: Buffer.alloc(4)
   }).toString('base64')
+}
+
+// The image data starts before the header that has to come first.
+function buildModelWithBrokenTexture(): string {
+  const png = Buffer.concat([
+    Buffer.from('89504e470d0a1a0a00000000', 'hex'),
+    Buffer.from('IDAT')
+  ])
+  return buildGlb({
+    gltf: {
+      buffers: [{byteLength: png.length}],
+      bufferViews: [{buffer: 0, byteLength: png.length}],
+      images: [{bufferView: 0, mimeType: 'image/png'}]
+    },
+    binary: png
+  }).toString('base64')
+}
+
+function buildDeeplyNestedModel(): string {
+  const depth = 200_000
+  const flat = buildGlb({gltf: {extras: ' '.repeat(2 * depth - 2)}})
+  return Buffer.from(
+    flat
+      .toString('latin1')
+      .replace(/" {2,}"/, '['.repeat(depth) + ']'.repeat(depth)),
+    'latin1'
+  ).toString('base64')
+}
+
+// The validator walks the whole loop from each of its nodes.
+function buildModelWithNodeLoop(): string {
+  const length = 50_000
+  return encodeGlb({
+    nodes: Array.from({length}, (_, index) => ({
+      children: [(index + 1) % length]
+    }))
+  })
 }
 
 function encodeGlbOfSize(size: number): string {
@@ -253,6 +291,21 @@ describe('attach_building_set', () => {
       'with a model that leaves out the content of a buffer',
       {ready: buildModelWithMissingBuffer()},
       ['Ready model', '/buffers/1']
+    ],
+    [
+      'with a model whose texture makes the validator crash',
+      {ready: buildModelWithBrokenTexture()},
+      ['Ready model', 'makes the glTF validator fail']
+    ],
+    [
+      'with a model nested too deeply for the validator',
+      {ready: buildDeeplyNestedModel()},
+      ['Ready model', 'makes the glTF validator fail']
+    ],
+    [
+      'with a model that takes too much memory to check',
+      {ready: encodeGlb({accessors: Array(345_000).fill({})})},
+      ['Ready model', 'makes the glTF validator fail']
     ]
   ])(
     'refuses a set %s and leaves the earlier one as it was',
@@ -284,8 +337,43 @@ describe('attach_building_set', () => {
       expect(listStoredModels(buildingSetsPath, attached.id)).toEqual([
         KETTLE_BUILDING_SET
       ])
-    }
+    },
+    20_000
   )
+
+  it('refuses a model that takes too long to check, answers others meanwhile and then takes the next set', async () => {
+    const {app, mcp} = agent
+    const spark = await saveIdeaOverMcp(mcp, KETTLE_STATEMENT)
+    const nextSpark = await saveIdeaOverMcp(mcp, KETTLE_STATEMENT)
+    const answers: string[] = []
+
+    const attaching = mcp
+      .callTool({
+        name: 'attach_building_set',
+        arguments: {
+          ideaId: spark.id,
+          version: spark.version,
+          ...KETTLE_BUILDING_SET,
+          ready: buildModelWithNodeLoop()
+        }
+      })
+      .finally(() => answers.push('slow set'))
+    await setTimeout(1000)
+    const attachingNext = attachBuildingSetOverMcp(
+      mcp,
+      nextSpark,
+      KETTLE_BUILDING_SET
+    ).finally(() => answers.push('next set'))
+    await app.inject('/api/health')
+    answers.push('health')
+    const result = await attaching
+    await attachingNext
+
+    expect(answers).toEqual(['health', 'slow set', 'next set'])
+    expect(result.isError).toBe(true)
+    expect(JSON.stringify(result.content)).toContain('longer than 5 seconds')
+    expect(listStoredModels(buildingSetsPath, spark.id)).toEqual([])
+  }, 20_000)
 
   it('refuses a stale version and leaves the earlier set as it was', async () => {
     const {mcp} = agent
