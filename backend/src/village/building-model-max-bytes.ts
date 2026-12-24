@@ -1,0 +1,1 @@
+export const BUILDING_MODEL_MAX_BYTES = 1024 * 1024

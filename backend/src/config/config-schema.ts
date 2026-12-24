@@ -1,4 +1,5 @@
 import {createPrivateKey, type webcrypto} from 'node:crypto'
+import {dirname, join} from 'node:path'
 import {z} from 'zod'
 
 const commonSettingsSchema = z.object({
@@ -8,6 +9,7 @@ const commonSettingsSchema = z.object({
     .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
     .default('info'),
   DATABASE_PATH: z.string().min(1),
+  BUILDING_SETS_PATH: z.string().min(1).optional(),
   PUBLIC_BASE_URL: z
     .url({protocol: /^https?$/})
     .transform((url) => url.replace(/\/+$/, '')),
@@ -39,7 +41,14 @@ const authProviderSchema = z.discriminatedUnion('AUTH_PROVIDER', [
   z.object({AUTH_PROVIDER: z.literal('fake')})
 ])
 
-export const configSchema = commonSettingsSchema.and(authProviderSchema)
+export const configSchema = commonSettingsSchema
+  .transform((settings) => ({
+    ...settings,
+    BUILDING_SETS_PATH:
+      settings.BUILDING_SETS_PATH ??
+      join(dirname(settings.DATABASE_PATH), 'building-sets')
+  }))
+  .and(authProviderSchema)
 
 export type Config = z.infer<typeof configSchema>
 

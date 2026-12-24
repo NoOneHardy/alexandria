@@ -16,7 +16,8 @@ interface AgentOverMcp {
 // Ideas and Problems and expects others in the database. 'per-test' gives
 // every test an empty database.
 export function connectAgentOverMcpInHooks(
-  scope: 'per-file' | 'per-test'
+  scope: 'per-file' | 'per-test',
+  env: Parameters<typeof buildTestApp>[0] = {}
 ): AgentOverMcp {
   let app: FastifyInstance | undefined
   let connection: AgentOverMcp | undefined
@@ -24,7 +25,7 @@ export function connectAgentOverMcpInHooks(
     scope === 'per-file' ? [beforeAll, afterAll] : [beforeEach, afterEach]
 
   before(async () => {
-    app = buildTestApp()
+    app = buildTestApp(env)
     const {client, accessToken} = await connectAgent(app)
     connection = {app, client, mcp: await connectMcpClient(app, accessToken)}
   })

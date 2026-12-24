@@ -38,6 +38,10 @@ import {
   ProposalWithoutTitleError
 } from '../proposals/index.ts'
 import {
+  BuildingSetNotAllowedError,
+  BuildingSetRefusedError
+} from '../village/index.ts'
+import {
   InteractionNotFoundError,
   LoginStateInvalidError,
   NotLoggedInError,
@@ -146,6 +150,12 @@ function mapErrorToProblem(
   }
   if (error instanceof ProposalWithoutTitleError) {
     return createProblem(400, 'Proposal without a Title', error.message)
+  }
+  if (error instanceof BuildingSetNotAllowedError) {
+    return createProblem(409, 'Building set not allowed', error.message)
+  }
+  if (error instanceof BuildingSetRefusedError) {
+    return createProblem(400, 'Building set refused', error.message)
   }
   if (error instanceof UnknownProblemIdsError) {
     return createProblem(400, 'Unknown Problem', error.message)

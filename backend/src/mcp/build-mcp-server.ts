@@ -40,6 +40,7 @@ import {
   proposeCoreStatementTool,
   proposeMergeTool
 } from '../proposals/index.ts'
+import {attachBuildingSetTool, type BuildingSets} from '../village/index.ts'
 import type {AgentActor} from '../shared/models/agent-actor.ts'
 
 export function buildMcpServer(
@@ -47,8 +48,14 @@ export function buildMcpServer(
   {
     ideas,
     problems,
-    proposals
-  }: {ideas: Ideas; problems: Problems; proposals: Proposals}
+    proposals,
+    buildingSets
+  }: {
+    ideas: Ideas
+    problems: Problems
+    proposals: Proposals
+    buildingSets: BuildingSets
+  }
 ): McpServer {
   const server = new McpServer({name: 'alexandria', version: '1.0.0'})
   whoamiTool(server, actor)
@@ -65,6 +72,7 @@ export function buildMcpServer(
   reviveTool(server, actor, ideas)
   graduateTool(server, actor, ideas)
   attachHandOffBriefTool(server, actor, ideas)
+  attachBuildingSetTool(server, actor, buildingSets)
   setIdeaTypeTool(server, actor, ideas)
   setScaleTool(server, actor, ideas)
   setFirstStepTool(server, actor, ideas)

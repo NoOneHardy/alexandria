@@ -68,6 +68,21 @@ describe('/mcp', () => {
     expect(response.body).toContain('whoami')
   })
 
+  it('names the limits when a request is too large for even the tool to answer', async () => {
+    app = buildTestApp()
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/mcp',
+      headers: {'content-type': 'application/json'},
+      payload: JSON.stringify({padding: 'a'.repeat(5 * 1024 * 1024)})
+    })
+
+    expect(response.statusCode).toBe(413)
+    expect(response.body).toContain('5 MiB')
+    expect(response.body).toContain('2 MiB')
+  })
+
   it('points a request without a token at the protected resource metadata', async () => {
     app = buildTestApp()
 
