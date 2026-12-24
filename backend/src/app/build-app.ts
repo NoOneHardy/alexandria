@@ -47,6 +47,8 @@ export function buildApp(
     // Like the proxy's trusted_proxies, so the client IP is the first address
     // in X-Forwarded-For that no private proxy added.
     trustProxy: ['loopback', 'linklocal', 'uniquelocal'],
+    // For receiving a request, not for answering it.
+    requestTimeout: 60_000,
     logger: {
       level: config.LOG_LEVEL,
       ...(logStream === undefined ? {} : {stream: logStream})
