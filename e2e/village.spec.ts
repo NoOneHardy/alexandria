@@ -176,6 +176,7 @@ test('a person can hover and click trees, a statue and a lamp post alike, also b
     (variant, variationSeed) => ({
       ideaId: variant,
       form: 'scenery',
+      shelved: false,
       colourKey: 'other',
       position: {x: (variationSeed - 1) * 3, z: 0},
       variationSeed,

@@ -5,6 +5,9 @@ import {Box3, Color, Euler, Matrix4, Vector3} from 'three'
 import {describe, expect, it} from 'vitest'
 import type {BuildingInstances} from '../models/building-instances'
 import {buildTestBuilding} from '../testing/build-test-building'
+import {listOvergrowth} from '../testing/list-overgrowth'
+import {placeTestBuildings} from '../testing/place-test-buildings'
+import {readStandingGeometry} from '../testing/read-standing-geometry'
 import {recordDisposals} from '../testing/record-disposals'
 import {buildBuildingModel} from './build-building-model'
 import {buildHouse} from './build-house'
@@ -39,12 +42,9 @@ function measureStandingBuilding(
   placedBuildings: BuildingInstances[]
 ): Box3 {
   const bounds = new Box3()
-  for (const {mesh, buildings} of placedBuildings) {
-    const index = buildings.indexOf(building)
-    if (index === -1) continue
-    const matrix = new Matrix4()
-    mesh.getMatrixAt(index, matrix)
-    const geometry = mesh.geometry.clone().applyMatrix4(matrix)
+  for (const instances of placedBuildings) {
+    const geometry = readStandingGeometry(instances, building)
+    if (geometry === undefined) continue
     geometry.computeBoundingBox()
     if (geometry.boundingBox !== null) bounds.union(geometry.boundingBox)
   }
@@ -88,6 +88,47 @@ function countTintUploads(placedBuildings: BuildingInstances[]): number {
 }
 
 describe('createBuildings', () => {
+  it('lays vines and boards over a Shelved Building alone, until its Idea is revived', () => {
+    const buildings = createBuildings(() => new Color())
+    buildings.place([KETTLE, TEAPOT])
+    const meshCount = buildings.getPlacedBuildings().length
+    const shelvedTeapot = {...TEAPOT, shelved: true}
+
+    buildings.place([KETTLE, shelvedTeapot])
+
+    const overgrowth = listOvergrowth(buildings.getPlacedBuildings(), KETTLE)
+    expect(buildings.getPlacedBuildings()).toHaveLength(
+      meshCount + overgrowth.length
+    )
+    expect(overgrowth).toHaveLength(2)
+    for (const instances of overgrowth) {
+      expect(instances.buildings).toEqual([shelvedTeapot])
+    }
+
+    buildings.place([KETTLE, TEAPOT])
+
+    expect(buildings.getPlacedBuildings()).toHaveLength(meshCount)
+  })
+
+  it('sizes the vines and the boards of every variant by its Building', () => {
+    for (const active of EVERY_VARIANT_AT_ITS_WIDEST) {
+      const shelved = {...active, shelved: true}
+      const placed = placeTestBuildings([active, shelved])
+      const building = measureStandingBuilding(active, placed)
+      const buildingSize = building.getSize(new Vector3())
+      const overgrowth = listOvergrowth(placed, active)
+
+      expect(overgrowth, active.ideaId).toHaveLength(2)
+      for (const vinesOrBoards of overgrowth) {
+        const bounds = measureStandingBuilding(shelved, [vinesOrBoards])
+        const size = bounds.getSize(new Vector3())
+        expect(size.x, active.ideaId).toBeGreaterThan(buildingSize.x * 0.7)
+        expect(size.z, active.ideaId).toBeGreaterThan(buildingSize.z * 0.7)
+        expect(bounds.max.y, active.ideaId).toBeLessThan(building.max.y + 0.2)
+      }
+    }
+  })
+
   it('places an instance of its form at the position of each Building', () => {
     const buildings = createBuildings(() => new Color())
 
@@ -113,24 +154,34 @@ describe('createBuildings', () => {
     }
   })
 
-  it('stands every variant on the ground within its Plot, however far it turns', () => {
-    const buildings = createBuildings(() => new Color())
+  it.each([
+    {look: 'every variant', shelved: false},
+    {look: 'every variant with its vines and boards', shelved: true}
+  ])(
+    'stands $look on the ground within its Plot, however far it turns',
+    ({shelved}) => {
+      const buildings = createBuildings(() => new Color())
+      const everyVariant = EVERY_VARIANT_AT_ITS_WIDEST.map((building) => ({
+        ...building,
+        shelved
+      }))
 
-    buildings.place(EVERY_VARIANT_AT_ITS_WIDEST)
+      buildings.place(everyVariant)
 
-    for (const building of EVERY_VARIANT_AT_ITS_WIDEST) {
-      const {x, z} = building.position
-      const bounds = measureStandingBuilding(
-        building,
-        buildings.getPlacedBuildings()
-      )
-      expect(bounds.min.y, building.ideaId).toBeCloseTo(0)
-      expect(bounds.min.x, building.ideaId).toBeGreaterThanOrEqual(x - 1.5)
-      expect(bounds.max.x, building.ideaId).toBeLessThanOrEqual(x + 1.5)
-      expect(bounds.min.z, building.ideaId).toBeGreaterThanOrEqual(z - 1.5)
-      expect(bounds.max.z, building.ideaId).toBeLessThanOrEqual(z + 1.5)
+      for (const building of everyVariant) {
+        const {x, z} = building.position
+        const bounds = measureStandingBuilding(
+          building,
+          buildings.getPlacedBuildings()
+        )
+        expect(bounds.min.y, building.ideaId).toBeCloseTo(0)
+        expect(bounds.min.x, building.ideaId).toBeGreaterThanOrEqual(x - 1.5)
+        expect(bounds.max.x, building.ideaId).toBeLessThanOrEqual(x + 1.5)
+        expect(bounds.min.z, building.ideaId).toBeGreaterThanOrEqual(z - 1.5)
+        expect(bounds.max.z, building.ideaId).toBeLessThanOrEqual(z + 1.5)
+      }
     }
-  })
+  )
 
   it('turns Buildings of the same form differently', () => {
     const buildings = createBuildings(() => new Color())

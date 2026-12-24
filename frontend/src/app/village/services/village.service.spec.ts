@@ -14,6 +14,7 @@ const KETTLE_VILLAGE_PLAN = {
     {
       ideaId: 'idea-1',
       form: 'brick',
+      shelved: false,
       colourKey: 'software',
       position: {x: 0, z: 0},
       variationSeed: 7,

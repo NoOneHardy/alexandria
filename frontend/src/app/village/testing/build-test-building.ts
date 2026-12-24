@@ -11,6 +11,7 @@ export function buildTestBuilding(
   return {
     ideaId,
     form,
+    shelved: false,
     colourKey: 'software',
     position: {x, z},
     variationSeed,

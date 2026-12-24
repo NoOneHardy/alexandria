@@ -2,12 +2,16 @@ import type {Building} from '@alexandria/common/building-schema'
 import type {IdeaType} from '@alexandria/common/idea-type-schema'
 import {type Color, Group, Matrix4} from 'three'
 import type {BuildingInstances} from '../models/building-instances'
+import type {MergedModel} from '../models/merged-model'
 import type {ReadColour} from '../models/read-colour'
 import {buildBuildingModel} from './build-building-model'
 import {buildModelMeshes} from './build-model-meshes'
+import {buildOvergrowth} from './build-overgrowth'
 import {chooseBuildingTurn} from './choose-building-turn'
 import {chooseBuildingVariant} from './choose-building-variant'
 import {createSlotMaterials} from './create-slot-materials'
+import {measureModel} from './measure-model'
+import {mergeParts} from './merge-parts'
 import {removeMeshes} from './remove-meshes'
 
 export function createBuildings(readColour: ReadColour) {
@@ -23,6 +27,20 @@ export function createBuildings(readColour: ReadColour) {
     )
     placedBuildings = []
     tintedBuildings = []
+  }
+
+  function placeModel(model: MergedModel, buildings: Building[]): void {
+    const meshes = buildModelMeshes(
+      model,
+      materials,
+      buildings.map(locateBuilding)
+    )
+    for (const [slot, mesh] of meshes) {
+      group.add(mesh)
+      const instances = {mesh, buildings}
+      placedBuildings.push(instances)
+      if (slot === 'body') tintedBuildings.push(instances)
+    }
   }
 
   function tint(): void {
@@ -52,17 +70,16 @@ export function createBuildings(readColour: ReadColour) {
         chooseBuildingVariant(building)
       )
       for (const [buildParts, sameVariantBuildings] of buildingsByVariant) {
-        const placements = sameVariantBuildings.map(locateBuilding)
-        const meshes = buildModelMeshes(
-          buildBuildingModel(buildParts),
-          materials,
-          placements
+        const model = buildBuildingModel(buildParts)
+        placeModel(model, sameVariantBuildings)
+        const shelvedBuildings = sameVariantBuildings.filter(
+          ({shelved}) => shelved
         )
-        for (const [slot, mesh] of meshes) {
-          group.add(mesh)
-          const instances = {mesh, buildings: sameVariantBuildings}
-          placedBuildings.push(instances)
-          if (slot === 'body') tintedBuildings.push(instances)
+        if (shelvedBuildings.length > 0) {
+          placeModel(
+            mergeParts(buildOvergrowth(measureModel(model))),
+            shelvedBuildings
+          )
         }
       }
       tint()

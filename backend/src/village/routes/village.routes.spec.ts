@@ -23,6 +23,7 @@ import {linkProblemOverHttp} from '../../ideas/testing/link-problem-over-http.ts
 import {mergeIdeasOverHttp} from '../../ideas/testing/merge-ideas-over-http.ts'
 import {moveStageOverHttp} from '../../ideas/testing/move-stage-over-http.ts'
 import {renameIdeaOverHttp} from '../../ideas/testing/rename-idea-over-http.ts'
+import {reviveIdeaOverHttp} from '../../ideas/testing/revive-idea-over-http.ts'
 import {shelveIdeaOverHttp} from '../../ideas/testing/shelve-idea-over-http.ts'
 import {uniqueTitle} from '../../ideas/testing/unique-title.ts'
 import {unlinkProblemOverHttp} from '../../ideas/testing/unlink-problem-over-http.ts'
@@ -341,10 +342,33 @@ describe('GET /api/village', () => {
 
       expect(shelved.stage).toBe('shelved')
       expect(await readBuildingOf(idea)).toEqual(
-        expect.objectContaining({form})
+        expect.objectContaining({form, shelved: true})
       )
     }
   )
+
+  it('flags the Building of an Idea as Shelved only until the Idea is revived', async () => {
+    const kettle = await advanceIdeaOverHttp(
+      app,
+      cookies,
+      await captureIdea(),
+      'explored'
+    )
+    const active = await readBuildingOf(kettle)
+    const shelvedKettle = await sendIdeaWrite(
+      shelveIdeaOverHttp(app, cookies, kettle)
+    )
+    const shelved = await readBuildingOf(kettle)
+    await reviveIdeaOverHttp(app, cookies, shelvedKettle)
+
+    expect(active?.shelved).toBe(false)
+    expect(shelved).toEqual({
+      ...active,
+      shelved: true,
+      hoverDetails: 'Software · Shelved from Explored'
+    })
+    expect(await readBuildingOf(kettle)).toEqual(active)
+  })
 
   it('describes a Building by its Title, Idea Type and stage', async () => {
     const kettle = await advanceIdeaOverHttp(

@@ -1,5 +1,6 @@
 import type {Building} from '@alexandria/common/building-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
+import {ideaStageSchema} from '@alexandria/common/idea-stage-schema'
 import {isMergedOriginal} from '@alexandria/common/is-merged-original'
 import type {Neighbourhood} from '@alexandria/common/neighbourhood-schema'
 import type {VillagePlan} from '@alexandria/common/village-plan-schema'
@@ -109,6 +110,7 @@ export function planVillage({
     return {
       ideaId: idea.id,
       form: chooseBuildingForm(idea),
+      shelved: idea.stage === ideaStageSchema.enum.shelved,
       colourKey: idea.ideaType,
       position: placePlot(
         home === null ? null : findSpiralCell(findLocation(home, slot)),
