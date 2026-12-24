@@ -146,11 +146,15 @@ Motion only shows what an action changed, such as a Building growing after a mov
 
 ## Components
 
-- **Forms:** No form is open until someone asks for it. It opens where its result will stand, and an unfinished text is kept.
-- **Undo and confirmation:** Changes happen at once and offer Undo wherever the app can take them back. Final ones, such as deleting, graduating and rejecting a Proposal, ask first and say that they are final. A message closes when its Idea is left.
+- **Forms:** No form is open until someone asks for it. It opens where its result will stand, and an unfinished text is kept. Capturing is the exception: closing the form discards the text, and "Capture" always opens empty.
+- **Undo and confirmation:** Changes happen at once and offer Undo wherever the app can take them back. Final ones, such as deleting, graduating and rejecting a Proposal, ask first and say that they are final. A message closes when its Idea is left. Capturing has no Undo. Its message offers "Open the Idea" and "Capture another".
 - **Confirmation:** A final action names in its confirmation what it changes for good, including side effects elsewhere, such as Proposals that turn stale. The button that confirms says "for good".
 - **Warnings before a decision:** What deserves a second look stands beside the action in rust, with a link to each point. It is never a gate: nothing has to be resolved or ticked, and going on accepts it.
 - **Choosing Ideas:** Search comes first and is ready to type in. Below it stand the likely Ideas with the reason for each. Ideas that can't be chosen appear in the search results, greyed out and with the reason.
+- **Short tasks from anywhere:** A short task that can start on any screen, such as capturing, opens as a sheet over the current screen, on desktop as a dialog. Only Cancel, Escape or Back closes it, never a tap beside it. Afterwards the person is back where they were.
+- **Required and optional:** Required parts are visible together, and the top of the form says which ones are still missing. Everything optional waits behind one "Add more" line.
+- **Choosing one of a few:** Up to about five options are buttons that are all visible. Nothing is preselected when the choice is required.
+- **Related Ideas:** While someone writes a new Idea, up to three related Ideas are listed openly in the form. The whole row opens the Idea over the form, where it can be read and linked, and a linked row names its Link. They never block saving.
 - **Lists of decisions:** An overview such as Proposals only leads to the place where the decision is made. It has no decision forms of its own.
 - **Sections:** Parts of an Idea are closed rows with a one-line summary. The ones that need something start open. History always opens in its own panel.
 - **Documents:** A longer text made to be taken along, such as the Hand-off Brief, is shown formatted and shortened, with "Show all". Copying always takes the whole text as Markdown, and the raw Markdown is one step away. Images appear as links and HTML as plain text.
@@ -158,6 +162,8 @@ Motion only shows what an action changed, such as a Building growing after a mov
 ## Unique Idea
 
 An Idea is drawn as the Building it is now, with its next form as a dashed outline beside it. It is large only where the Idea moves on, with the stage next to it as text. In lists it is small and stands alone; screen readers still get the stage.
+
+While an Idea is captured, its Spark is laid brick by brick: each of the three required parts turns one dashed brick solid. The bricks are grey until the Idea Type gives them its color. For Other, the parts form the tree.
 
 When Ideas are merged, their Buildings stand as they are now, and the new Spark is a dashed Brick. After the Merge the Brick is solid and the merged Buildings turn grey.
 
