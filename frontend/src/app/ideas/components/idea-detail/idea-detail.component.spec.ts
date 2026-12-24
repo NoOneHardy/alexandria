@@ -9,6 +9,7 @@ import {type FieldTree, submit} from '@angular/forms/signals'
 import {MatDialog} from '@angular/material/dialog'
 import {provideRouter, Router} from '@angular/router'
 import type {ApproveProposal} from '@alexandria/common/approve-proposal-schema'
+import type {CustomBuildingSet} from '@alexandria/common/custom-building-set-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import type {IdeaType} from '@alexandria/common/idea-type-schema'
 import {IDEA_TITLE_TAKEN_TYPE} from '@alexandria/common/idea-title-taken-type'
@@ -33,6 +34,7 @@ const TEAPOT_PROPOSAL = buildProposal({id: 'proposal-2', ideaId: TEAPOT.id})
 interface IdeaDetail {
   idea: Signal<Idea | null>
   proposals: Signal<Proposal[]>
+  customBuildingSet: Signal<CustomBuildingSet | null>
   linkableIdeas: Signal<Idea[] | null>
   mergedOriginalIds: Signal<ReadonlySet<string>>
   mergedInto: Signal<Pick<Idea, 'id' | 'title'> | null>
@@ -78,10 +80,14 @@ describe('IdeaDetailComponent', () => {
   async function answerLoad(
     idea: Idea,
     proposals: Proposal[] = [],
-    ideas = [TEAPOT, KETTLE, CUP]
+    ideas = [TEAPOT, KETTLE, CUP],
+    customBuildingSet: CustomBuildingSet | null = null
   ): Promise<void> {
     flushResponse(http.expectOne(`/api/ideas/${idea.id}`), idea)
     flushResponse(http.expectOne(`/api/ideas/${idea.id}/proposals`), proposals)
+    flushResponse(http.expectOne(`/api/ideas/${idea.id}/building-set`), {
+      customBuildingSet
+    })
     for (const request of http.match('/api/problems')) {
       flushResponse(request, [])
     }
@@ -109,6 +115,15 @@ describe('IdeaDetailComponent', () => {
     await answerLoad(TEAPOT)
     expect(detail.idea()).toEqual(TEAPOT)
     expect(detail.changedElsewhere()).toBe(false)
+  })
+
+  it('leaves the Custom Building Set of one Idea behind when going to another', async () => {
+    await answerLoad(KETTLE, [], [], {agentName: 'Claude'})
+    expect(detail.customBuildingSet()).toEqual({agentName: 'Claude'})
+
+    goTo(TEAPOT)
+
+    expect(detail.customBuildingSet()).toBeNull()
   })
 
   it('offers every other Idea to link, by Title', async () => {
@@ -217,14 +232,17 @@ describe('IdeaDetailComponent', () => {
   it('keeps the newest Idea when an older load answers last', async () => {
     const kettleLoad = http.expectOne('/api/ideas/kettle')
     const kettleProposals = http.expectOne('/api/ideas/kettle/proposals')
+    const kettleBuildingSet = http.expectOne('/api/ideas/kettle/building-set')
     goTo(TEAPOT)
     await answerLoad(TEAPOT)
 
     flushResponse(kettleLoad, KETTLE)
     flushResponse(kettleProposals, [PROPOSAL])
+    flushResponse(kettleBuildingSet, {customBuildingSet: {agentName: 'Claude'}})
     await settle()
 
     expect(detail.idea()).toEqual(TEAPOT)
+    expect(detail.customBuildingSet()).toBeNull()
   })
 
   it.each([
@@ -416,6 +434,9 @@ describe('IdeaDetailComponent', () => {
     const olderIdea = http.expectOne(`/api/ideas/${KETTLE.id}`)
     const olderProblems = http.expectOne('/api/problems')
     const olderProposals = http.expectOne(`/api/ideas/${KETTLE.id}/proposals`)
+    const olderBuildingSet = http.expectOne(
+      `/api/ideas/${KETTLE.id}/building-set`
+    )
     const newerReload = detail.reload()
     await answerLoad(KETTLE, [])
     await newerReload
@@ -423,6 +444,7 @@ describe('IdeaDetailComponent', () => {
     flushResponse(olderIdea, KETTLE)
     flushResponse(olderProblems, [])
     flushResponse(olderProposals, [PROPOSAL])
+    flushResponse(olderBuildingSet, {customBuildingSet: null})
     await olderReload
 
     expect(detail.proposals()).toEqual([])

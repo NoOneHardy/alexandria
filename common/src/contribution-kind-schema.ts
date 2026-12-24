@@ -29,6 +29,7 @@ export const contributionKindSchema = z.enum([
   'first-step-cleared',
   'graduated',
   'hand-off-brief-attached',
+  'building-set-changed',
   'note'
 ])
 

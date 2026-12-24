@@ -4,7 +4,12 @@ import {createAccounts} from '../accounts/index.ts'
 import {createIdeas, ideasRoutes} from '../ideas/index.ts'
 import {createProblems, problemsRoutes} from '../problems/index.ts'
 import {createProposals, proposalsRoutes} from '../proposals/index.ts'
-import {createVillage, villageRoutes} from '../village/index.ts'
+import {
+  buildingSetsRoutes,
+  createBuildingSets,
+  createVillage,
+  villageRoutes
+} from '../village/index.ts'
 import {
   authRoutes,
   connectRoutes,
@@ -42,6 +47,8 @@ export function buildApp(
     // Like the proxy's trusted_proxies, so the client IP is the first address
     // in X-Forwarded-For that no private proxy added.
     trustProxy: ['loopback', 'linklocal', 'uniquelocal'],
+    // For receiving a request, not for answering it.
+    requestTimeout: 60_000,
     logger: {
       level: config.LOG_LEVEL,
       ...(logStream === undefined ? {} : {stream: logStream})
@@ -58,6 +65,12 @@ export function buildApp(
   const ideas = createIdeas(db, problems)
   const proposals = createProposals(db, ideas)
   const village = createVillage(db, ideas, problems)
+  const buildingSets = createBuildingSets({
+    db,
+    ideas,
+    path: config.BUILDING_SETS_PATH,
+    log: app.log
+  })
   const auth = createAuth({
     db,
     accounts,
@@ -93,13 +106,15 @@ export function buildApp(
   void app.register(problemsRoutes, {problems, ideas})
   void app.register(proposalsRoutes, {proposals})
   void app.register(villageRoutes, {village})
+  void app.register(buildingSetsRoutes, {buildingSets})
   void app.register(oauthRoutes, {authorizationServer})
   void app.register(connectRoutes, {authorizationServer})
   void app.register(mcpRoutes, {
     authorizationServer,
     ideas,
     problems,
-    proposals
+    proposals,
+    buildingSets
   })
   if (config.AUTH_PROVIDER === 'fake') void app.register(fakeLoginPageRoutes)
   return app

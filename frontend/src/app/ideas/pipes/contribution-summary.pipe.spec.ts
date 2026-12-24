@@ -345,6 +345,20 @@ const CASES: {contribution: Contribution; summary: string}[] = [
       previousBody: KETTLE_HAND_OFF_BRIEF
     }),
     summary: 'Replaced the Hand-off Brief'
+  },
+  {
+    contribution: buildContribution({
+      kind: 'building-set-changed',
+      body: 'attached'
+    }),
+    summary: 'Handed in a Custom Building Set'
+  },
+  {
+    contribution: buildContribution({
+      kind: 'building-set-changed',
+      body: 'replaced'
+    }),
+    summary: 'Replaced the Custom Building Set'
   }
 ]
 

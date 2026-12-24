@@ -168,7 +168,7 @@ function refuseUnmergeableRow(row: IdeaRow): void {
 }
 
 export function createIdeas(db: Database, problems: Problems): Ideas {
-  const subscribers: IdeaListeners[] = []
+  const subscribers: Partial<IdeaListeners>[] = []
 
   function findContributions(ideaId: string): Contribution[] {
     const rows = db
@@ -595,7 +595,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         linkRelationship: mergedInto
       }
     ])
-    for (const {afterMerge} of subscribers) afterMerge(original.id)
+    for (const {afterMerge} of subscribers) afterMerge?.(original.id)
   }
 
   function combineIdeas(
@@ -648,7 +648,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
 
   function announceUnmergeable(ideaId: string): void {
     for (const {afterBecomingUnmergeable} of subscribers) {
-      afterBecomingUnmergeable(ideaId)
+      afterBecomingUnmergeable?.(ideaId)
     }
   }
 
@@ -709,7 +709,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
       .where(eq(ideasTable.id, ideaId))
       .run()
     for (const {afterCoreStatementChange} of subscribers) {
-      afterCoreStatementChange(ideaId)
+      afterCoreStatementChange?.(ideaId)
     }
   }
 
@@ -845,6 +845,14 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
           ])
         }
       })
+    },
+    recordBuildingSetChange(actor, {ideaId, version, change}) {
+      return changeIdea(actor, ideaId, version, () => [
+        {
+          kind: contributionKindSchema.enum['building-set-changed'],
+          body: change
+        }
+      ])
     },
     subscribe(listeners) {
       subscribers.push(listeners)
@@ -1212,7 +1220,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
       db.transaction(() => {
         const {title} = findCurrentIdeaRow(ideaId, version)
         for (const {beforeDeletion} of subscribers) {
-          beforeDeletion({id: ideaId, title})
+          beforeDeletion?.({id: ideaId, title})
         }
         for (const link of findLinks(ideaId)) {
           if (isMergedOriginal(findIdeaRow(link.linkedIdea.id))) continue
@@ -1225,6 +1233,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         }
         db.delete(ideasTable).where(eq(ideasTable.id, ideaId)).run()
       })
+      for (const {afterDeletion} of subscribers) afterDeletion?.(ideaId)
     }
   }
 }

@@ -32,6 +32,7 @@ import type {ApprovedMerge} from './approved-merge.ts'
 import type {ApprovedRewrite} from './approved-rewrite.ts'
 import type {IdeaListeners} from './idea-listeners.ts'
 import type {ProblemLink} from './problem-link.ts'
+import type {RecordedBuildingSetChange} from './recorded-building-set-change.ts'
 import type {RejectedMerge} from './rejected-merge.ts'
 import type {RejectedRewrite} from './rejected-rewrite.ts'
 
@@ -61,8 +62,13 @@ export interface Ideas {
   applyApprovedMerge(actor: Actor, merge: ApprovedMerge): Idea
   /** Records the rejection on every Idea. @throws IdeaNotFoundError, IdeaMergedError */
   recordRejectedMerge(actor: Actor, rejection: RejectedMerge): void
-  /** Calls the listeners inside the transaction of the change, so one that throws undoes it. */
-  subscribe(listeners: IdeaListeners): void
+  /** Records that the Idea got a Custom Building Set or a new one, for the feature that stores it. @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError */
+  recordBuildingSetChange(
+    actor: AgentActor,
+    change: RecordedBuildingSetChange
+  ): Idea
+  /** Calls the listeners inside the transaction of the change, so one that throws undoes it. Only `afterDeletion` is called once the deletion is committed. */
+  subscribe(listeners: Partial<IdeaListeners>): void
   /** @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError, ProblemNotFoundError */
   linkProblem(actor: Actor, change: IdeaAndProblem): Idea
   /** @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError */

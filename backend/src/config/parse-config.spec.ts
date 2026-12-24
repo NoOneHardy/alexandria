@@ -78,6 +78,15 @@ describe('parseConfig', () => {
     })
   })
 
+  it('keeps the Custom Building Sets beside the database unless told otherwise', () => {
+    expect(parseConfig(validEnv)).toMatchObject({
+      BUILDING_SETS_PATH: '/data/building-sets'
+    })
+    expect(
+      parseConfig({...validEnv, BUILDING_SETS_PATH: '/models'})
+    ).toMatchObject({BUILDING_SETS_PATH: '/models'})
+  })
+
   it('reads the allow list as comma-separated numeric GitHub IDs', () => {
     expect(
       parseConfig({...validEnv, ALLOWED_GITHUB_IDS: ' 1, 583231 ,42'})

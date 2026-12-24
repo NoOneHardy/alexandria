@@ -1,6 +1,7 @@
 import {Pipe, type PipeTransform} from '@angular/core'
 import {ASSUMPTION_STATE_LABELS} from '@alexandria/common/assumption-state-labels'
 import {assumptionStateSchema} from '@alexandria/common/assumption-state-schema'
+import {buildingSetChangeSchema} from '@alexandria/common/building-set-change-schema'
 import {contributionKindSchema} from '@alexandria/common/contribution-kind-schema'
 import type {Contribution} from '@alexandria/common/contribution-schema'
 import type {DecidedMergeProposal} from '@alexandria/common/decided-merge-proposal-schema'
@@ -150,6 +151,10 @@ export class ContributionSummaryPipe implements PipeTransform {
         return previousBody === null
           ? 'Attached a Hand-off Brief'
           : 'Replaced the Hand-off Brief'
+      case contributionKindSchema.enum['building-set-changed']:
+        return body === buildingSetChangeSchema.enum.replaced
+          ? 'Replaced the Custom Building Set'
+          : 'Handed in a Custom Building Set'
     }
   }
 }

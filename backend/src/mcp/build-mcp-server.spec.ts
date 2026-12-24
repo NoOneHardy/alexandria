@@ -15,6 +15,7 @@ describe('the tools an Agent gets', () => {
       'add_note',
       'add_question',
       'answer_question',
+      'attach_building_set',
       'attach_hand_off_brief',
       'create_problem',
       'edit_assumption',

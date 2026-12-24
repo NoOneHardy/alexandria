@@ -20,6 +20,7 @@ import {Router, RouterLink} from '@angular/router'
 import type {AddLink} from '@alexandria/common/add-link-schema'
 import type {ApproveProposal} from '@alexandria/common/approve-proposal-schema'
 import type {Assumption} from '@alexandria/common/assumption-schema'
+import type {CustomBuildingSet} from '@alexandria/common/custom-building-set-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {isMergedOriginal as isIdeaMergedOriginal} from '@alexandria/common/is-merged-original'
 import {linkRelationshipSchema} from '@alexandria/common/link-relationship-schema'
@@ -115,6 +116,7 @@ export class IdeaDetailComponent {
   protected readonly scales = scaleSchema.options
   protected readonly idea = signal<Idea | null>(null)
   protected readonly proposals = signal<Proposal[]>([])
+  protected readonly customBuildingSet = signal<CustomBuildingSet | null>(null)
   protected readonly loadFailed = signal(false)
   protected readonly saveFailed = signal(false)
   protected readonly refreshFailed = signal(false)
@@ -268,6 +270,7 @@ export class IdeaDetailComponent {
   private clearPreviousIdea(): void {
     this.idea.set(null)
     this.proposals.set([])
+    this.customBuildingSet.set(null)
     this.loadFailed.set(false)
   }
 
@@ -283,18 +286,21 @@ export class IdeaDetailComponent {
     this.saveFailed.set(false)
     this.refreshFailed.set(false)
     try {
-      const [idea, problems, proposals, otherIdeasLoaded] = await Promise.all([
-        this.ideas.get(ideaId),
-        this.problemsService.list(),
-        this.proposalsService.listOpenForIdea(ideaId),
-        this.loadOtherIdeas()
-      ])
+      const [idea, problems, proposals, customBuildingSet, otherIdeasLoaded] =
+        await Promise.all([
+          this.ideas.get(ideaId),
+          this.problemsService.list(),
+          this.proposalsService.listOpenForIdea(ideaId),
+          this.ideas.getBuildingSet(ideaId),
+          this.loadOtherIdeas()
+        ])
       if (loadNumber !== this.latestLoadNumber) return
       this.idea.update((saved) =>
         saved?.id === idea.id && saved.version > idea.version ? saved : idea
       )
       this.allProblems.set(problems)
       this.proposals.set(proposals)
+      this.customBuildingSet.set(customBuildingSet)
       this.otherIdeasLoaded.set(otherIdeasLoaded)
       this.loadFailed.set(false)
     } catch {

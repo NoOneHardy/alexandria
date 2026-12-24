@@ -7,6 +7,7 @@ A feature with records of its own that concern Ideas and outlive them, like Prop
 - **A trace in the Contributions**: a copy of what a reader needs, such as `decidedProposal` with one schema per kind, because `ideas` can't reference the feature's table.
 - **Showing it on `get_idea`**: `backend/src/ideas/tools/get-idea.tool.ts` takes the feature as an `import type`. The output schema extends `ideaSchema` in a file of its own (`idea-with-open-proposals-schema.ts`).
 - **Deleting an Idea**: the spec says whether the records go with it. Proposals stay: `idea_id` is set to null on delete, and `beforeDeletion` copies the Title.
+- **Keeping files**: what no transaction can undo, such as deleting files, waits for `afterDeletion`, which is called once the deletion is committed (`deleteUnusedFiles` in `backend/src/village/create-building-sets.ts`).
 - **Concerning several Ideas**: a table with one row per Idea, such as `proposal-originals.table.ts` for a Merge Proposal (#325), which keeps the Titles of deleted Ideas the same way. The record is a union of one schema per kind (`proposal-schema.ts`).
 
 Its files are:

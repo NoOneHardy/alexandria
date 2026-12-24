@@ -162,6 +162,13 @@
       "when": 1797890688884,
       "tag": "0022_merge_proposals",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "6",
+      "when": 1798138012641,
+      "tag": "0023_custom_building_sets",
+      "breakpoints": true
     }
   ]
 }

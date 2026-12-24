@@ -1,4 +1,5 @@
 import {KETTLE_PROPOSAL_REASON} from '../../proposals/testing/kettle-proposal-reason.ts'
+import {KETTLE_BUILDING_SET} from '../../village/testing/kettle-building-set.ts'
 import {KETTLE_ASSUMPTION} from './kettle-assumption.ts'
 import {KETTLE_FIRST_STEP} from './kettle-first-step.ts'
 import {KETTLE_HAND_OFF_BRIEF} from './kettle-hand-off-brief.ts'
@@ -23,6 +24,7 @@ export const ARGUMENTS_BESIDE_THE_IDEA: Record<
   revive_idea: {},
   graduate_idea: {link: KETTLE_REPOSITORY_LINK},
   attach_hand_off_brief: {handOffBrief: KETTLE_HAND_OFF_BRIEF},
+  attach_building_set: KETTLE_BUILDING_SET,
   set_idea_type: {ideaType: 'other'},
   set_scale: {scale: 'small'},
   set_first_step: {firstStep: KETTLE_FIRST_STEP},
