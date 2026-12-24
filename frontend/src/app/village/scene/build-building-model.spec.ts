@@ -7,20 +7,12 @@ import {describe, expect, it} from 'vitest'
 import type {MergedModel} from '../models/merged-model'
 import type {ModelPart} from '../models/model-part'
 import {buildBuildingModel} from './build-building-model'
+import {measureModel} from './measure-model'
 import {VARIANT_BUILDERS} from './variant-builders'
 
 const VARIANTS = buildingFormSchema.options.flatMap((form) =>
   VARIANT_BUILDERS[form].map((buildParts, index) => ({form, index, buildParts}))
 )
-
-function measureModel(model: MergedModel): Box3 {
-  const bounds = new Box3()
-  for (const geometry of model.values()) {
-    geometry.computeBoundingBox()
-    if (geometry.boundingBox !== null) bounds.union(geometry.boundingBox)
-  }
-  return bounds
-}
 
 function measureParts(parts: ModelPart[]): Box3 {
   const bounds = new Box3()
