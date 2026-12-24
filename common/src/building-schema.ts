@@ -7,6 +7,7 @@ import {villagePositionSchema} from './village-position-schema.ts'
 export const buildingSchema = z.object({
   ideaId: z.string(),
   form: buildingFormSchema,
+  shelved: z.boolean(),
   colourKey: ideaTypeSchema,
   position: villagePositionSchema,
   // Chooses the small differences between Buildings of the same form.
