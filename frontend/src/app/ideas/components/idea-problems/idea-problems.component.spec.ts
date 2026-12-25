@@ -5,7 +5,7 @@ import {provideRouter} from '@angular/router'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {beforeEach, describe, expect, it} from 'vitest'
 import {IdeaFormsService} from '../../services/idea-forms.service'
-import {buildIdeaProblem} from '../../testing/build-idea-problem'
+import {buildIdeaProblem} from '../../../shared/testing/build-idea-problem'
 import {IdeaProblemsComponent} from './idea-problems.component'
 
 const LINKED_PROBLEM = buildIdeaProblem({id: 'cold-tea', title: 'Cold tea'})

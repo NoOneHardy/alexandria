@@ -6,7 +6,7 @@ import type {Contribution} from '@alexandria/common/contribution-schema'
 import type {DecidedCoreStatementProposal} from '@alexandria/common/decided-core-statement-proposal-schema'
 import type {DecidedMergeProposal} from '@alexandria/common/decided-merge-proposal-schema'
 import {describe, expect, it} from 'vitest'
-import {buildContribution} from '../testing/build-contribution'
+import {buildContribution} from '../../shared/testing/build-contribution'
 import {ContributionLinePipe} from './contribution-line.pipe'
 
 const LONG_TEXT = 'A kettle that remembers how each person takes tea '.repeat(

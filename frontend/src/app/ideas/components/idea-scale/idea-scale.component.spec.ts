@@ -5,7 +5,7 @@ import type {BuildingForm} from '@alexandria/common/building-form-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import type {Scale} from '@alexandria/common/scale-schema'
 import {beforeEach, describe, expect, it} from 'vitest'
-import {buildIdea} from '../../testing/build-idea'
+import {buildIdea} from '../../../shared/testing/build-idea'
 import {IdeaScaleComponent} from './idea-scale.component'
 
 interface ScalePanel {

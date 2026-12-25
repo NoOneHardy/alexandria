@@ -27,10 +27,10 @@ import type {SetScaleBody} from '@alexandria/common/set-scale-body-schema'
 import type {SetQuestionBlockingBody} from '@alexandria/common/set-question-blocking-body-schema'
 import type {VersionBody} from '@alexandria/common/version-body-schema'
 import {firstValueFrom} from 'rxjs'
-import type {WriteOutcome} from '../../shared/models/write-outcome'
-import {VersionedWriteService} from '../../shared/services/versioned-write.service'
-import type {TitleTakenOutcome} from '../../shared/models/title-taken-outcome'
-import {TitleTakenService} from '../../shared/services/title-taken.service'
+import type {WriteOutcome} from '../models/write-outcome'
+import {VersionedWriteService} from './versioned-write.service'
+import type {TitleTakenOutcome} from '../models/title-taken-outcome'
+import {TitleTakenService} from './title-taken.service'
 
 type IdeaVersion = Pick<Idea, 'id' | 'version'>
 

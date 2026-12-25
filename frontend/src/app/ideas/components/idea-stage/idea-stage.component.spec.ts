@@ -7,7 +7,7 @@ import type {IdeaStage} from '@alexandria/common/idea-stage-schema'
 import type {LifecycleStage} from '@alexandria/common/lifecycle-stage-schema'
 import type {StageRequirement} from '@alexandria/common/stage-requirement-schema'
 import {beforeEach, describe, expect, it} from 'vitest'
-import {buildIdea} from '../../testing/build-idea'
+import {buildIdea} from '../../../shared/testing/build-idea'
 import {IdeaStageComponent} from './idea-stage.component'
 
 const GRADUATION_LINK = 'https://example.com/kettle'

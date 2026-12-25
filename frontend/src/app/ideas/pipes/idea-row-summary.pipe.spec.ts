@@ -1,9 +1,9 @@
 import type {Assumption} from '@alexandria/common/assumption-schema'
 import type {Question} from '@alexandria/common/question-schema'
 import {describe, expect, it} from 'vitest'
-import {buildContribution} from '../testing/build-contribution'
-import {buildIdea} from '../testing/build-idea'
-import {buildIdeaProblem} from '../testing/build-idea-problem'
+import {buildContribution} from '../../shared/testing/build-contribution'
+import {buildIdea} from '../../shared/testing/build-idea'
+import {buildIdeaProblem} from '../../shared/testing/build-idea-problem'
 import {buildLink} from '../testing/build-link'
 import {IdeaRowSummaryPipe} from './idea-row-summary.pipe'
 

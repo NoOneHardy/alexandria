@@ -5,7 +5,7 @@ import {MAT_DIALOG_DATA} from '@angular/material/dialog'
 import type {Contribution} from '@alexandria/common/contribution-schema'
 import {beforeEach, describe, expect, it} from 'vitest'
 import type {ContributorChoice} from '../../models/contributor-choice'
-import {buildContribution} from '../../testing/build-contribution'
+import {buildContribution} from '../../../shared/testing/build-contribution'
 import {HistoryPanelComponent} from './history-panel.component'
 
 interface HistoryPanel {

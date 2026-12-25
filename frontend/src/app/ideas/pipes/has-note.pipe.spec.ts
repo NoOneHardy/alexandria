@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
-import {buildContribution} from '../testing/build-contribution'
-import {buildIdea} from '../testing/build-idea'
+import {buildContribution} from '../../shared/testing/build-contribution'
+import {buildIdea} from '../../shared/testing/build-idea'
 import {HasNotePipe} from './has-note.pipe'
 
 describe('HasNotePipe', () => {

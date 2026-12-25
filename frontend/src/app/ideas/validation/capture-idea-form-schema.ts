@@ -5,7 +5,7 @@ import {QUESTION_TEXT_MAX_LENGTH} from '@alexandria/common/question-text-max-len
 import {questionTextSchema} from '@alexandria/common/question-text-schema'
 import {validateText} from '../../shared/validation/validate-text'
 import type {CaptureIdeaDraft} from '../models/capture-idea-draft'
-import {requireIdeaType} from './require-idea-type'
+import {requireIdeaType} from '../../shared/validation/require-idea-type'
 import {validateCoreStatement} from '../../shared/validation/validate-core-statement'
 import {validateIdeaTitle} from '../../shared/validation/validate-idea-title'
 

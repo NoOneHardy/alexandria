@@ -29,7 +29,7 @@ A **part** is something an Idea holds a list of, with its own id and Contributio
 
 ## `frontend/src/app/ideas`
 
-- [ ] `services/ideas.service.ts` and its spec: one method per write.
+- [ ] `../shared/services/ideas.service.ts` and its spec: one method per write.
 - [ ] `components/idea-<part>s/`: the panel, wired into `components/idea-detail/` inside an `alx-summary-row`, with its one-line summary in `pipes/idea-row-summary.pipe.ts`, its name in `models/idea-row.ts`, which the keys of its forms start with (`buildRowKey`), and, if the row should start open when something needs the person, its rule in `listRowsToOpen` in `idea-detail`. Each entry with its menu is a component of its own, like `components/idea-question/`. A text is written in an `alx-idea-draft-form`, opened by a button with `alxFormOpener`; a button for a missing requirement opens row and form in `openRequirement`; `idea-detail` saves it and offers Undo where the backend has the opposite action. Its forms follow [Forms](../../../CODING_STANDARDS.md#forms): each write reaches the panel as a save function input, not an output. Its `readOnly` input hides every control on a merged original, where `idea-detail` leaves out an empty panel. For a list of records with a page of their own, which the Idea only links, copy `components/idea-problems/`.
 - [ ] `validation/validate-<part>-text.ts` and its spec: the field's `common/` schema applied with `validateText`, with its messages.
 - [ ] `components/idea-list/`, if the list shows something about the part.

@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest'
-import {buildIdea} from '../testing/build-idea'
+import {buildIdea} from '../../shared/testing/build-idea'
 import {GroupIdeasByStagePipe} from './group-ideas-by-stage.pipe'
 
 describe('GroupIdeasByStagePipe', () => {
