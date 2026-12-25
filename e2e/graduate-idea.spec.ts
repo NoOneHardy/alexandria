@@ -1,3 +1,4 @@
+import {getIdeaGroup} from './get-idea-group.ts'
 import {expect, test} from '@playwright/test'
 import {KETTLE_PROBLEM} from './kettle-problem.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
@@ -150,6 +151,7 @@ Ask five tea drinkers how they take their tea
 `)
 
   await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
+  await getIdeaGroup(page, 'Graduated').click()
   await expect(
     page
       .getByRole('list', {name: 'Graduated', exact: true})

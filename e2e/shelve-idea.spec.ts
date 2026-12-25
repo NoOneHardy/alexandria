@@ -1,3 +1,4 @@
+import {getIdeaGroup} from './get-idea-group.ts'
 import {expect, test} from '@playwright/test'
 import {hoverVillageBuilding} from './hover-village-building.ts'
 import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
@@ -53,6 +54,7 @@ test('a person shelves an Explored Idea, finds it among the Shelved and revives 
   ).toBeVisible()
 
   await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
+  await getIdeaGroup(page, 'Shelved').click()
   await expect(
     page
       .getByRole('list', {name: 'Shelved', exact: true})

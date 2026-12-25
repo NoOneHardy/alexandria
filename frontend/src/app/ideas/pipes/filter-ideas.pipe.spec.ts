@@ -50,6 +50,21 @@ describe('FilterIdeasPipe', () => {
     ])
   })
 
+  it('finds a Graduated Idea by its link', () => {
+    const graduated = buildIdea({
+      id: 'graduated',
+      stage: 'graduated',
+      graduationLink: 'https://github.com/ada/Tea-Timer'
+    })
+
+    expect(
+      pipe.transform([...IDEAS, graduated], {
+        ...NO_FILTER,
+        search: 'github.com/ada/tea'
+      })
+    ).toEqual([graduated])
+  })
+
   it('applies the search and filters to merged originals too', () => {
     const mergedIntoTitle = 'Warm tea set'
     const original = {...KETTLE_IN_FIRST_STEP, mergedIntoTitle}

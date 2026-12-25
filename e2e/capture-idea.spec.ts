@@ -1,3 +1,4 @@
+import {getIdeaGroup} from './get-idea-group.ts'
 import {expect, test} from '@playwright/test'
 import {expectCapturedIdea} from './expect-captured-idea.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
@@ -34,10 +35,9 @@ test('a person captures a Spark from the keyboard and sees it in the list', asyn
   await expect(
     entry.getByRole('link', {name: title, exact: true})
   ).toBeVisible()
-  await expect(entry.getByText(idea, {exact: true})).toHaveCount(0)
-  await expect(entry.getByText('Software', {exact: true})).toBeVisible()
+  await expect(entry.getByText(idea, {exact: true})).toBeVisible()
   await expect(
-    entry.getByRole('img', {name: 'Stage 1 of 5: Spark', exact: true})
+    entry.getByRole('img', {name: 'Software, Spark', exact: true})
   ).toBeVisible()
 })
 
@@ -77,12 +77,13 @@ test('a person captures an Other Idea outside the Lifecycle', async ({
   await page.getByRole('radio', {name: 'Other', exact: true}).check()
   await page.getByRole('button', {name: 'Capture', exact: true}).click()
 
+  await getIdeaGroup(page, 'Other').click()
   await expect(
     page
       .getByRole('list', {name: 'Other', exact: true})
       .getByRole('listitem')
       .filter({hasText: title})
-      .getByText('Outside the Lifecycle', {exact: true})
+      .getByRole('img', {name: 'Other', exact: true})
   ).toBeVisible()
 })
 

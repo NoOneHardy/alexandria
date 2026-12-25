@@ -1,0 +1,78 @@
+:host {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 14px;
+  block-size: 100%;
+  padding: 10px 12px;
+  border-radius: var(--alx-shape-control);
+
+  &:hover {
+    background: var(--mat-sys-surface-container);
+  }
+}
+
+alx-building {
+  flex: none;
+}
+
+.text {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+}
+
+.title {
+  font: var(--mat-sys-title-medium);
+  overflow-wrap: anywhere;
+
+  a {
+    color: var(--mat-sys-on-surface);
+    text-decoration: none;
+
+    // The whole row opens the Idea, and the link keeps its Title as its name.
+    &::after {
+      position: absolute;
+      border-radius: var(--alx-shape-control);
+      content: '';
+      inset: 0;
+    }
+
+    &:focus-visible {
+      outline: none;
+
+      &::after {
+        outline: 2px solid var(--mat-sys-primary);
+        outline-offset: 2px;
+      }
+    }
+  }
+}
+
+.new {
+  margin-inline-start: 7px;
+  color: var(--mat-sys-primary);
+  font: var(--mat-sys-body-small);
+}
+
+.about {
+  overflow: hidden;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Above the link that covers the row.
+mat-checkbox {
+  position: relative;
+  flex: none;
+}
+
+@media (width <= 760px) {
+  :host {
+    padding: 5px 4px;
+  }
+}

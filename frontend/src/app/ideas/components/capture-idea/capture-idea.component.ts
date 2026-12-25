@@ -1,4 +1,4 @@
-import {Component, inject, signal} from '@angular/core'
+import {Component, ElementRef, inject, signal} from '@angular/core'
 import {form, FormField, FormRoot} from '@angular/forms/signals'
 import {MatButton} from '@angular/material/button'
 import {MatFormField, MatHint, MatLabel} from '@angular/material/form-field'
@@ -70,6 +70,7 @@ export class CaptureIdeaComponent {
   protected readonly scaleLabels = SCALE_LABELS
   protected readonly questionTextLimit = QUESTION_TEXT_MAX_LENGTH
   protected readonly assumptionTextLimit = ASSUMPTION_TEXT_MAX_LENGTH
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef)
   protected readonly saveFailed = signal(false)
 
   protected readonly form = form(
@@ -110,6 +111,11 @@ export class CaptureIdeaComponent {
       }
     }
   )
+
+  /** For what leads to this form from elsewhere on the page. */
+  focusTitle(): void {
+    this.host.nativeElement.querySelector('input')?.focus()
+  }
 }
 
 function dropBlankEntries(entries: EntryDraft[]): string[] {

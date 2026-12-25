@@ -3,7 +3,6 @@ import {MatButton} from '@angular/material/button'
 import {RouterLink} from '@angular/router'
 import type {VillagePlan} from '@alexandria/common/village-plan-schema'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
-import {ViewPreferenceService} from '../../../shared/services/view-preference.service'
 import type {VillageState} from '../../models/village-state'
 import {supportsWebGl} from '../../scene/supports-web-gl'
 import {VillageService} from '../../services/village.service'
@@ -19,7 +18,6 @@ import {VillageSceneComponent} from '../village-scene/village-scene.component'
 })
 export class VillageComponent {
   private readonly villageService = inject(VillageService)
-  private readonly viewPreference = inject(ViewPreferenceService)
   private readonly canDraw = supportsWebGl(inject(DOCUMENT))
   protected readonly plan = signal<VillagePlan | undefined>(undefined)
   private readonly loadFailed = signal(false)
@@ -33,10 +31,6 @@ export class VillageComponent {
 
   constructor() {
     if (this.canDraw) void this.loadPlan()
-  }
-
-  protected rememberList(): void {
-    this.viewPreference.remember('list')
   }
 
   protected async loadPlan(): Promise<void> {

@@ -12,5 +12,16 @@ export default defineConfig({
     baseURL: e2eOrigin,
     trace: 'retain-on-failure'
   },
-  projects: [{name: 'chromium', use: {...devices['Desktop Chrome']}}]
+  projects: [
+    {
+      name: 'first-idea',
+      testMatch: 'first-idea.setup.ts',
+      use: {...devices['Desktop Chrome']}
+    },
+    {
+      name: 'chromium',
+      dependencies: ['first-idea'],
+      use: {...devices['Desktop Chrome']}
+    }
+  ]
 })

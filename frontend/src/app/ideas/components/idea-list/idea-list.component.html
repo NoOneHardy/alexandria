@@ -1,16 +1,70 @@
-<div class="heading">
-  <p class="alx-eyebrow">Collection · {{ ideaList().length }} Ideas</p>
-  <h1 alxPageFocus>Ideas</h1>
-</div>
-<alx-capture-idea />
-@if (loadFailed()) {
-  <p role="alert" class="alx-error">
-    The Ideas could not be loaded. Reload the page to try again.
-  </p>
-} @else if (ideaList().length === 0) {
-  <p>No Ideas yet. Capture the first one above.</p>
-} @else {
-  @let matchingIdeas = ideaList() | filterIdeas: filter();
+@switch (state()) {
+  @case ('not-loaded') {
+    <section class="alx-surface alx-solo" role="alert">
+      <h1 #heading alxPageFocus>The Ideas could not be loaded</h1>
+      <p>Alexandria can’t be reached right now. Nothing is lost.</p>
+      <button matButton="filled" type="button" (click)="retryLoading()">
+        Try again
+      </button>
+    </section>
+  }
+  @case ('first-use') {
+    <section class="alx-surface alx-solo" aria-labelledby="first-use-heading">
+      <div class="growth">
+        @for (step of firstUseGrowth; track step.form) {
+          @if (!$first) {
+            <alx-icon class="arrow" name="arrow" [size]="22" />
+          }
+          <figure>
+            <alx-building
+              ideaType="software"
+              [form]="step.form"
+              [state]="step.state"
+            />
+            <figcaption>
+              <span class="stage">{{ step.stage }}</span>
+              <span class="form">{{ buildingFormLabels[step.form] }}</span>
+            </figcaption>
+          </figure>
+        }
+      </div>
+      <h1 #heading id="first-use-heading" alxPageFocus>
+        Capture your first Idea
+      </h1>
+      <p>
+        A Title and a sentence are enough. It starts as a Spark and grows with
+        every Problem, answer and step that you or your Agents add.
+      </p>
+      <button matButton="filled" type="button" (click)="focusCaptureForm()">
+        <alx-icon matButtonIcon name="plus" />
+        Capture an Idea
+      </button>
+    </section>
+  }
+  @case ('loading') {
+    <h1 #heading alxPageFocus>Ideas</h1>
+    <div class="skeleton" aria-busy="true">
+      <p class="alx-visually-hidden" role="status">Loading the Ideas</p>
+      <span class="alx-placeholder field"></span>
+      <span class="alx-placeholder groups"></span>
+      <div class="tiles">
+        @for (tile of skeletonTiles; track tile) {
+          <span class="alx-placeholder"></span>
+        }
+      </div>
+    </div>
+  }
+  @case ('loaded') {
+    <div class="heading">
+      <p class="alx-eyebrow">Collection · {{ ideaList().length }} Ideas</p>
+      <h1 #heading alxPageFocus>Ideas</h1>
+    </div>
+  }
+}
+@if (state() === 'loaded' || state() === 'first-use') {
+  <alx-capture-idea />
+}
+@if (state() === 'loaded') {
   @let problemOptions = ideaList() | problemFilterOptions: filter().problemId;
   @if (merging()) {
     <alx-merge-ideas [originals]="originals()" (cancelled)="cancelMerge()" />
@@ -25,60 +79,136 @@
       Merge Ideas
     </button>
   }
-  <search class="filters">
-    <mat-form-field class="search">
-      <mat-label>Search Ideas</mat-label>
-      <input matInput type="search" [formField]="filterForm.search" />
-      <mat-hint>Matches the Title, Core Statement and First Step.</mat-hint>
-    </mat-form-field>
-    <mat-form-field>
-      <mat-label>Idea Type</mat-label>
-      <mat-select [formField]="filterForm.ideaType">
-        <mat-option [value]="null">Any Idea Type</mat-option>
-        @for (ideaType of ideaTypes; track ideaType) {
-          <mat-option [value]="ideaType">{{
-            ideaTypeLabels[ideaType]
-          }}</mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
-    @if (problemOptions.length > 0) {
-      <mat-form-field class="problem">
-        <mat-label>Problem</mat-label>
-        <mat-select [formField]="filterForm.problemId">
-          <mat-option [value]="null">Any Problem</mat-option>
-          @for (problem of problemOptions; track problem.id) {
-            <mat-option [value]="problem.id">{{
-              problem.title ?? 'No longer linked to any Idea'
-            }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-    }
-  </search>
   @if (openProposalsLoadFailed()) {
     <p role="alert" class="alx-error">
       The open Proposals could not be loaded, so the Ideas they concern are not
       marked. Reload the page to try again.
     </p>
   }
-  <p class="alx-meta" role="status">
-    @if (isFiltered()) {
-      {{ matchingIdeas.length }} of {{ ideaList().length }} Ideas match.
-    }
-  </p>
-  @for (group of matchingIdeas | groupIdeasByStage; track group.key) {
-    <section [attr.aria-labelledby]="group.key + '-heading'">
-      <h2 [id]="group.key + '-heading'">
-        {{ group.label }}
-        <span class="alx-meta">· {{ group.ideas.length }}</span>
-      </h2>
-      <ul [attr.aria-label]="group.label" [attr.aria-busy]="ideasLoading()">
-        @for (idea of group.ideas; track idea.id) {
+  <section aria-label="All Ideas" class="all">
+    <search class="find">
+      <button
+        matButton="outlined"
+        type="button"
+        class="group-menu"
+        [matMenuTriggerFor]="groupMenu"
+      >
+        <span class="alx-visually-hidden">Group of Ideas: </span>
+        {{ shownGroup().label }}
+        <span class="count">{{ shownGroup().ideas.length }}</span>
+        <alx-icon matButtonIcon iconPositionEnd name="chevron-down" />
+      </button>
+      <mat-menu #groupMenu="matMenu">
+        @for (group of groupOptions(); track group.key) {
+          <button
+            mat-menu-item
+            type="button"
+            role="menuitemradio"
+            [attr.aria-checked]="shownGroup().key === group.key"
+            (click)="chooseGroup(group.key)"
+          >
+            <span class="menu-group">
+              {{ group.label }}
+              <span class="count">{{ group.ideas.length }}</span>
+            </span>
+          </button>
+        }
+      </mat-menu>
+      <mat-form-field class="search" subscriptSizing="dynamic">
+        <alx-icon matPrefix name="search" />
+        <mat-label>Search<span class="rest"> Ideas</span></mat-label>
+        <input
+          #searchField
+          matInput
+          type="search"
+          aria-label="Search Ideas"
+          [formField]="filterForm.search"
+        />
+      </mat-form-field>
+      <button
+        matIconButton
+        type="button"
+        class="filters-toggle"
+        [class.active]="activeFilterCount() > 0"
+        [attr.aria-expanded]="filtersOpened() || activeFilterCount() > 0"
+        [attr.aria-label]="
+          activeFilterCount() > 0
+            ? 'Filters, ' + activeFilterCount() + ' active'
+            : 'Filters'
+        "
+        (click)="filtersOpened.set(!filtersOpened())"
+      >
+        <alx-icon name="filter" />
+      </button>
+      <div
+        class="filters"
+        [class.closed]="!filtersOpened() && activeFilterCount() === 0"
+      >
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>Idea Type</mat-label>
+          <mat-select [formField]="filterForm.ideaType">
+            <mat-option [value]="null">Any Idea Type</mat-option>
+            @for (ideaType of ideaTypes; track ideaType) {
+              <mat-option [value]="ideaType">{{
+                ideaTypeLabels[ideaType]
+              }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        @if (problemOptions.length > 0) {
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>Problem</mat-label>
+            <mat-select [formField]="filterForm.problemId">
+              <mat-option [value]="null">Any Problem</mat-option>
+              @for (problem of problemOptions; track problem.id) {
+                <mat-option [value]="problem.id">{{
+                  problem.title ?? 'No longer linked to any Idea'
+                }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+        @if (activeFilterCount() > 0) {
+          <button matButton type="button" (click)="clearFilters()">
+            Clear filters
+          </button>
+        }
+      </div>
+    </search>
+    <div class="groups" role="group" aria-label="Groups of Ideas">
+      @for (group of groupOptions(); track group.key) {
+        <button
+          matButton
+          type="button"
+          class="group"
+          [class]="'group-' + group.key"
+          [attr.aria-pressed]="shownGroup().key === group.key"
+          (click)="chooseGroup(group.key)"
+        >
+          {{ group.label }}
+          <span class="count">{{ group.ideas.length }}</span>
+        </button>
+      }
+    </div>
+    <p
+      role="status"
+      class="summary"
+      [class.alx-visually-hidden]="!isSearching()"
+    >
+      {{ resultSummary() }}
+    </p>
+    @if (shownGroup().ideas.length > 0) {
+      <ul
+        class="tiles"
+        [attr.aria-label]="shownGroup().label"
+        [attr.aria-busy]="ideasLoading()"
+      >
+        @for (idea of shownGroup().ideas; track idea.id) {
           <li>
-            <alx-idea-card
+            <alx-idea-row
               [idea]="idea"
-              [hasOpenProposal]="ideaIdsWithOpenProposals().has(idea.id)"
+              [openProposal]="openProposalKinds().get(idea.id) ?? null"
+              [changedByAgents]="ideaIdsChangedByAgents().has(idea.id)"
               [mergeSelection]="
                 merging() ? mergeSelectionForm[idea.id] : undefined
               "
@@ -86,8 +216,19 @@
           </li>
         }
       </ul>
-    </section>
-  } @empty {
-    <p>No Ideas match the search and filters.</p>
-  }
+    } @else {
+      <div class="no-result">
+        <p>{{ noResultMessage() }}</p>
+        @if (isFiltered()) {
+          <button
+            matButton="outlined"
+            type="button"
+            (click)="clearSearchAndFilters()"
+          >
+            Clear search and filters
+          </button>
+        }
+      </div>
+    }
+  </section>
 }

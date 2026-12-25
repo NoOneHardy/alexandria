@@ -8,11 +8,9 @@ import {
   RouterOutlet
 } from '@angular/router'
 import {MessageComponent} from '../message/message.component'
-import type {IdeaView} from '../../models/idea-view'
 import {PageFocusService} from '../../services/page-focus.service'
 import {SessionService} from '../../services/session.service'
 import {ThemeService} from '../../services/theme.service'
-import {ViewPreferenceService} from '../../services/view-preference.service'
 
 @Component({
   selector: 'alx-shell',
@@ -32,18 +30,12 @@ export class ShellComponent {
   private readonly session = inject(SessionService)
   private readonly router = inject(Router)
   private readonly theme = inject(ThemeService)
-  private readonly viewPreference = inject(ViewPreferenceService)
   protected readonly account = this.session.account
   protected readonly mode = this.theme.mode
-
-  protected rememberView(view: IdeaView): void {
-    this.viewPreference.remember(view)
-  }
 
   // The router leaves the focus on the link, so Tab would go through the
   // navigation that the person wants to skip.
   protected skipToList(main: HTMLElement): void {
-    this.rememberView('list')
     main.focus()
   }
 

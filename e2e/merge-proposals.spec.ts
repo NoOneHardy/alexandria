@@ -25,7 +25,7 @@ test('a person finds a proposed Merge on the Proposals page and approves it with
       page
         .getByRole('listitem')
         .filter({has: locateIdeaLink(page, title)})
-        .getByText('A Proposal waits for a decision', {exact: true})
+        .getByText('Merge to decide', {exact: true})
     ).toBeVisible()
   }
 

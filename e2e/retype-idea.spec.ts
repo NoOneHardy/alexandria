@@ -1,3 +1,4 @@
+import {getIdeaGroup} from './get-idea-group.ts'
 import {expect, type Page, test} from '@playwright/test'
 import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
 import {logInAndCaptureReadyIdea} from './log-in-and-capture-ready-idea.ts'
@@ -38,6 +39,7 @@ test('a person retypes an Explored Idea to Other and back, and it returns as a S
   await expect(page.getByRole('button', {name: /^Move/})).toHaveCount(0)
 
   await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
+  await getIdeaGroup(page, 'Other').click()
   await expect(
     page
       .getByRole('list', {name: 'Other', exact: true})

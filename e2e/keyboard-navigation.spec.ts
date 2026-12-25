@@ -186,7 +186,7 @@ test('a person takes an Idea from the list through every stage and back to the l
   await tabUntilFocused(
     page,
     page
-      .getByRole('list', {name: 'Graduated', exact: true})
+      .getByRole('list', {name: 'All groups', exact: true})
       .getByRole('link', {name: title, exact: true})
   )
 })
