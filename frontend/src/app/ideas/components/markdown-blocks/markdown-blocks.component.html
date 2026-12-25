@@ -1,0 +1,58 @@
+@for (block of blocks(); track $index) {
+  @switch (block.kind) {
+    @case ('heading') {
+      <!-- The role gives each heading its level, so that one element does for
+           all of them. -->
+      <div
+        role="heading"
+        class="heading"
+        [class.top]="block.level === 1"
+        [attr.aria-level]="findPageLevel(block.level)"
+      >
+        <alx-markdown-inlines [content]="block.content" />
+      </div>
+    }
+    @case ('paragraph') {
+      <p><alx-markdown-inlines [content]="block.content" /></p>
+    }
+    @case ('code') {
+      <pre class="alx-code-block" tabindex="0">{{ block.text }}</pre>
+    }
+    @case ('quote') {
+      <blockquote>
+        <alx-markdown-blocks
+          [blocks]="block.blocks"
+          [headingShift]="headingShift()"
+        />
+      </blockquote>
+    }
+    @case ('list') {
+      @if (block.start === null) {
+        <ul>
+          @for (item of block.items; track $index) {
+            <li>
+              <alx-markdown-blocks
+                [blocks]="item"
+                [headingShift]="headingShift()"
+              />
+            </li>
+          }
+        </ul>
+      } @else {
+        <ol [start]="block.start">
+          @for (item of block.items; track $index) {
+            <li>
+              <alx-markdown-blocks
+                [blocks]="item"
+                [headingShift]="headingShift()"
+              />
+            </li>
+          }
+        </ol>
+      }
+    }
+    @case ('rule') {
+      <hr />
+    }
+  }
+}

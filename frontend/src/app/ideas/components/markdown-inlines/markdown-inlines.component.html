@@ -1,0 +1,29 @@
+@for (inline of content(); track $index) {
+  @switch (inline.kind) {
+    @case ('text') {
+      <!-- Written as {{ … }}, it would get a space on each side. -->
+      <span [textContent]="inline.text"></span>
+    }
+    @case ('code') {
+      <code>{{ inline.text }}</code>
+    }
+    @case ('break') {
+      <br />
+    }
+    @case ('strong') {
+      <strong><alx-markdown-inlines [content]="inline.content" /></strong>
+    }
+    @case ('emphasis') {
+      <em><alx-markdown-inlines [content]="inline.content" /></em>
+    }
+    @case ('link') {
+      <a target="_blank" rel="noopener noreferrer" [href]="inline.address"
+        ><alx-markdown-inlines [content]="inline.content" /><span
+          class="alx-visually-hidden"
+        >
+          (opens in a new tab)</span
+        ></a
+      >
+    }
+  }
+}

@@ -6,7 +6,7 @@ import {PageFocusDirective} from '../../../shared/directives/page-focus.directiv
 import {AgentNameService} from '../../services/agent-name.service'
 import {BrokenConnectRequestService} from '../../services/broken-connect-request.service'
 import {ConnectRequestProgressComponent} from '../connect-request-progress/connect-request-progress.component'
-import {CopyButtonComponent} from '../copy-button/copy-button.component'
+import {CopyButtonComponent} from '../../../shared/components/copy-button/copy-button.component'
 import {OutsideAppComponent} from '../outside-app/outside-app.component'
 
 interface Detail {

@@ -1,10 +1,7 @@
 import {
-  afterNextRender,
   Component,
   computed,
   type ElementRef,
-  inject,
-  Injector,
   input,
   output,
   signal,
@@ -97,7 +94,6 @@ export class IdeaStageComponent {
   protected readonly shelvedStage = ideaStageSchema.enum.shelved
   protected readonly graduatedStage = graduated
   protected readonly formLabels = BUILDING_FORM_LABELS
-  private readonly injector = inject(Injector)
   private readonly currentStage =
     viewChild<ElementRef<HTMLParagraphElement>>('currentStage')
   private readonly stageIndex = computed(() => {
@@ -175,12 +171,7 @@ export class IdeaStageComponent {
   // The button that changed the stage may leave with the old stage, so focus
   // moves to the new stage, which a screen reader then reads out.
   focusCurrentStage(): void {
-    afterNextRender(
-      () => {
-        this.currentStage()?.nativeElement.focus()
-      },
-      {injector: this.injector}
-    )
+    this.currentStage()?.nativeElement.focus()
   }
 
   private nameMissingRequirement(requirement: StageRequirement): string {

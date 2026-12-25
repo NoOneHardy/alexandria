@@ -153,7 +153,7 @@ test('a person takes an Idea from the list through every stage and back to the l
   )
   await page.keyboard.type(KETTLE_REPOSITORY_LINK)
   await page.keyboard.press('Enter')
-  await expect(getCurrentStage('Graduated')).toBeFocused()
+  await expect(getCurrentStage('Graduated today')).toBeFocused()
   const brief = page.getByRole('region', {name: 'Hand-off Brief', exact: true})
   await tabUntilFocused(
     page,
@@ -161,7 +161,7 @@ test('a person takes an Idea from the list through every stage and back to the l
   )
   await page.keyboard.press('Enter')
   await expect(
-    brief.getByText('The Hand-off Brief is copied as Markdown.', {exact: true})
+    brief.getByRole('button', {name: 'Copied', exact: true})
   ).toBeVisible()
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
     `# Tea\\-minded kettle ${run}

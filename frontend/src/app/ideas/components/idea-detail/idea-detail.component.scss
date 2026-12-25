@@ -60,6 +60,27 @@
   margin-block-start: 20px;
 }
 
+// What went along leads the page, and the Idea as it is now stands beside it.
+:host(.graduated) {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  column-gap: 28px;
+
+  .head {
+    grid-column: 1 / -1;
+  }
+
+  .graduation {
+    grid-row: 3;
+    grid-column: 1;
+    margin-block-start: 20px;
+  }
+}
+
+.as-it-is-now {
+  margin-block-end: -10px;
+  font: var(--mat-sys-title-medium);
+}
+
 .rows {
   border-radius: var(--alx-shape-section);
   background: var(--mat-sys-surface-container);
@@ -167,7 +188,7 @@
 }
 
 @media (width <= 1080px) {
-  :host,
+  :host:not(.graduated),
   .loading {
     grid-template-columns: 320px minmax(0, 1fr);
     column-gap: 24px;

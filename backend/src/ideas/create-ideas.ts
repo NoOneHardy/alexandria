@@ -50,7 +50,7 @@ import {StageRequirementsMissingError} from './errors/stage-requirements-missing
 import {IdeaTitleTakenError} from './errors/idea-title-taken.error.ts'
 import {UnknownProblemIdsError} from './errors/unknown-problem-ids.error.ts'
 import {listMissingRequirements} from './list-missing-requirements.ts'
-import {writeHandOffBrief} from './write-hand-off-brief.ts'
+import {writeHandOffBrief} from '@alexandria/common/write-hand-off-brief'
 import type {GateFacts} from './models/gate-facts.ts'
 import type {IdeaListeners} from './models/idea-listeners.ts'
 import type {Ideas} from './models/ideas.ts'

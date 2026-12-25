@@ -25,6 +25,12 @@ $-gap: 16px;
   );
 }
 
+// Clipped rather than hidden: what is hidden can't have its buttons stay at the
+// bottom edge of the window.
+mat-expansion-panel {
+  overflow: clip;
+}
+
 // The summary lies on the header, which takes every press.
 .summary {
   display: block;

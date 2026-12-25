@@ -1,7 +1,7 @@
-import {ASSUMPTION_STATE_LABELS} from '@alexandria/common/assumption-state-labels'
-import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
-import type {Idea} from '@alexandria/common/idea-schema'
-import {SCALE_LABELS} from '@alexandria/common/scale-labels'
+import {ASSUMPTION_STATE_LABELS} from './assumption-state-labels.ts'
+import {IDEA_TYPE_LABELS} from './idea-type-labels.ts'
+import type {Idea} from './idea-schema.ts'
+import {SCALE_LABELS} from './scale-labels.ts'
 import {nestMarkdownBody} from './nest-markdown-body.ts'
 import {writePlainLine} from './write-plain-line.ts'
 

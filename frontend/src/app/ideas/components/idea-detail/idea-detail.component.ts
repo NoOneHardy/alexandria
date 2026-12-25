@@ -95,6 +95,7 @@ import {validateIdeaTitle} from '../../../shared/validation/validate-idea-title'
 import {IdeaDraftFormComponent} from '../idea-draft-form/idea-draft-form.component'
 import {IdeaAssumptionsComponent} from '../idea-assumptions/idea-assumptions.component'
 import {IdeaFirstStepComponent} from '../idea-first-step/idea-first-step.component'
+import {IdeaGraduationComponent} from '../idea-graduation/idea-graduation.component'
 import {IdeaHandOffBriefComponent} from '../idea-hand-off-brief/idea-hand-off-brief.component'
 import {IdeaHistoryComponent} from '../idea-history/idea-history.component'
 import {IdeaLinksComponent} from '../idea-links/idea-links.component'
@@ -132,6 +133,7 @@ const SAVING_TEXT = 'Saving …'
     IdeaBuildingPipe,
     IdeaAssumptionsComponent,
     IdeaFirstStepComponent,
+    IdeaGraduationComponent,
     IdeaHandOffBriefComponent,
     IdeaHistoryComponent,
     IdeaLinksComponent,
@@ -157,6 +159,7 @@ const SAVING_TEXT = 'Saving …'
   ],
   templateUrl: './idea-detail.component.html',
   styleUrl: './idea-detail.component.scss',
+  host: {'[class.graduated]': 'hasGraduated()'},
   providers: [
     IdeaFormsService,
     OvertakenProposalsService,
@@ -183,7 +186,6 @@ export class IdeaDetailComponent {
   readonly problem = input<string>()
   protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
   protected readonly ideaTypes = ideaTypeSchema.options
-  protected readonly graduated = graduated
   protected readonly otherType = other
   protected readonly moreButtonId = MORE_BUTTON_ID
   protected readonly titleLimit = TITLE_MAX_LENGTH
@@ -246,6 +248,8 @@ export class IdeaDetailComponent {
   private readonly linksPanel = viewChild(IdeaLinksComponent)
   private readonly firstStepPanel = viewChild(IdeaFirstStepComponent)
   private readonly stagePanel = viewChild(IdeaStageComponent)
+  private readonly graduationPanel = viewChild(IdeaGraduationComponent)
+  private readonly history = viewChild(IdeaHistoryComponent)
   protected readonly linkableIdeas = computed(() =>
     this.otherIdeasLoaded()
       ? this.ideas
@@ -272,6 +276,9 @@ export class IdeaDetailComponent {
     const idea = this.idea()
     return idea !== null && isIdeaMergedOriginal(idea)
   })
+  protected readonly hasGraduated = computed(
+    () => this.idea()?.stage === graduated
+  )
   protected readonly mergedInto = computed(
     () =>
       this.idea()?.links.find(
@@ -746,6 +753,10 @@ export class IdeaDetailComponent {
     })
   }
 
+  protected openHistory(returnFocusTo: HTMLElement): void {
+    this.history()?.open(returnFocusTo)
+  }
+
   protected openRequirement(requirement: StageRequirement): void {
     switch (requirement) {
       case 'problem':
@@ -1100,10 +1111,22 @@ export class IdeaDetailComponent {
     const changed = await this.save(write)
     const after = this.idea()
     if (!changed || before === null || after === null) return changed
-    this.stagePanel()?.focusCurrentStage()
+    this.focusCurrentStage()
+    if (after.handOffBrief !== null) this.setRowOpen('hand-off-brief', true)
     const form = chooseBuildingForm(after)
     if (form !== chooseBuildingForm(before)) this.grownForm.set(form)
     return changed
+  }
+
+  // Graduating replaces the panel, so the new one has to be there first.
+  private focusCurrentStage(): void {
+    afterNextRender(
+      () => {
+        const panel = this.graduationPanel() ?? this.stagePanel()
+        panel?.focusCurrentStage()
+      },
+      {injector: this.injector}
+    )
   }
 
   private async saveAndOfferUndo(
@@ -1251,6 +1274,7 @@ function listRowsToOpen(idea: Idea): ReadonlySet<IdeaRow> {
   if (isIdeaMergedOriginal(idea)) return new Set()
   const missing = new Set<StageRequirement>(idea.missingRequirements)
   const rows = new Set<IdeaRow>()
+  if (idea.handOffBrief !== null) rows.add('hand-off-brief')
   if (missing.has('problem')) rows.add('problems')
   if (missing.has('scale')) rows.add('scale')
   if (missing.has('first-step')) rows.add('first-step')

@@ -15,6 +15,8 @@ const dayLabel = new DayLabelPipe()
 export class IdeaRowSummaryPipe implements PipeTransform {
   transform(idea: Idea, row: IdeaRow): string {
     switch (row) {
+      case 'hand-off-brief':
+        return 'Ready to copy'
       case 'problems':
         return idea.problems.map(({title}) => title).join(', ') || NONE_YET
       case 'scale':

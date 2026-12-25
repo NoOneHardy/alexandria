@@ -94,8 +94,10 @@ await save('history', page.url(), async () => {
   await history.getByText('Replaced the Hand-off Brief', {exact: true}).click()
 })
 await save('graduated-idea-generated', page.url(), async () => {
-  await page.getByRole('tab', {name: 'Generated', exact: true}).click()
-  await page.getByLabel('Generated Hand-off Brief', {exact: true}).waitFor()
+  await page.getByRole('radio', {name: 'Generated', exact: true}).click()
+  await page
+    .getByRole('heading', {name: 'Core Statement', exact: true})
+    .waitFor()
 })
 
 const {merged} = await logInAndProposeMerge(page, 'to merge')

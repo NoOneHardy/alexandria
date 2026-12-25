@@ -164,7 +164,7 @@ The Village can replay how it grew, only when someone starts it or drags the tim
 - **Something new inside a form:** When a search inside a form finds nothing that fits, its last row offers to add what was typed. The new form takes the place of the search, and going back keeps the text.
 - **Lists of decisions:** An overview such as Proposals only leads to the place where the decision is made. It has no decision forms of its own.
 - **Merged originals:** They are left out of counts and Building rows. Where they still have an effect, such as keeping a Problem from being deleted, one line names them.
-- **Sections:** Parts of an Idea are closed rows with a one-line summary. The ones that need something start open. History always opens in its own panel.
+- **Sections:** Parts of an Idea are closed rows with a one-line summary. The ones that need something start open, and so does the Hand-off Brief of a Ready Idea. History always opens in its own panel.
 - **Documents:** A longer text made to be taken along, such as the Hand-off Brief, is shown formatted and shortened, with "Show all". Copying always takes the whole text as Markdown, and the raw Markdown is one step away. Images appear as links and HTML as plain text.
 - **Signs in the Village:** Neighbourhood names are see-through and turn solid on hover or the first tap. A sign never covers a Building or a pin: it moves to another side, shrinks to a small sign that shows the name when pressed, or stays hidden.
 - **Marker:** A green pin stands on a Building whose Idea needs the person. The reason is in its card, and there is no count.

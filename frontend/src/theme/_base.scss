@@ -616,6 +616,19 @@
     background: var(--mat-sys-surface-container);
   }
 
+  // A Building that just took its form: it grows into it.
+  .alx-grown {
+    transform-origin: bottom;
+    animation: alx-grow 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+  }
+
+  @keyframes alx-grow {
+    from {
+      transform: scaleY(0.55);
+      opacity: 0.3;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

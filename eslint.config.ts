@@ -45,7 +45,7 @@ const USE_CONFIG_MODULE = 'Read configuration from the backend config module.'
 const NO_DATABASE_ACCESS =
   'Adapters may not touch the database. Call a feature module instead.'
 const COMMON_STAYS_PORTABLE =
-  'common may import only Zod (and its own files via ./) so contracts stay portable.'
+  'common may import only Zod, mdast-util-from-markdown (and its own files via ./) so contracts and rules stay portable.'
 const RENDERING_BELONGS_IN_E2E =
   'Frontend unit tests cover class logic only: test a component on its componentInstance and its rendering in the Playwright e2e suite.'
 
@@ -698,14 +698,19 @@ export default defineConfig(
   }),
   restrictImports({
     files: ['common/src/**/*.ts'],
-    patterns: [{regex: '^(?!zod(/|$)|\\./)', message: COMMON_STAYS_PORTABLE}],
+    patterns: [
+      {
+        regex: '^(?!(zod|mdast-util-from-markdown)(/|$)|\\./)',
+        message: COMMON_STAYS_PORTABLE
+      }
+    ],
     ignores: ['common/src/**/*.spec.ts']
   }),
   restrictImports({
     files: ['common/src/**/*.spec.ts'],
     patterns: [
       {
-        regex: '^(?!zod(/|$)|vitest(/|$)|\\./)',
+        regex: '^(?!(zod|mdast-util-from-markdown|vitest)(/|$)|\\./)',
         message: COMMON_STAYS_PORTABLE
       }
     ]

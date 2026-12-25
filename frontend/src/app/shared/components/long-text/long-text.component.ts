@@ -1,10 +1,9 @@
 import {Component, computed, input, signal} from '@angular/core'
 import {MatButton} from '@angular/material/button'
+import {cutAtWord} from './cut-at-word'
+import {WHOLE_TEXT_FACTOR} from './whole-text-factor'
 
 const SHORTENED_MAX_LENGTH = 260
-// A text only a little over the length is shown whole: "Show all" must be
-// worth pressing.
-const WHOLE_TEXT_FACTOR = 1.25
 
 /** A text that may be very long, such as an answer: shortened, with "Show all". */
 @Component({
@@ -22,7 +21,6 @@ export class LongTextComponent {
   protected readonly shownText = computed(() => {
     const text = this.text()
     if (!this.isLong() || this.shownWhole()) return text
-    const lastSpace = text.lastIndexOf(' ', SHORTENED_MAX_LENGTH)
-    return `${text.slice(0, lastSpace === -1 ? SHORTENED_MAX_LENGTH : lastSpace)} …`
+    return cutAtWord(text, SHORTENED_MAX_LENGTH)
   })
 }

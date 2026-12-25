@@ -1,0 +1,55 @@
+@let building = idea() | ideaBuilding;
+@let link = graduationLink();
+@let host = link | linkHost;
+<section aria-labelledby="graduation-heading">
+  <h2 id="graduation-heading">What went along</h2>
+  <div class="card">
+    <div class="place">
+      <alx-building
+        [class.alx-grown]="grown()"
+        [form]="building.form"
+        [ideaType]="building.ideaType"
+        [state]="building.state"
+        [label]="building.label"
+        [address]="host"
+      />
+      <div class="where">
+        <p class="alx-meta">The work continues at</p>
+        <p class="link">
+          <a
+            target="_blank"
+            rel="noopener noreferrer"
+            [href]="link"
+            [title]="link"
+            ><b>{{ host }}</b
+            >{{ shownPath() }}<alx-icon name="external" [size]="16" /><span
+              class="alx-visually-hidden"
+            >
+              (opens in a new tab)</span
+            ></a
+          >
+        </p>
+        <p #currentStage tabindex="-1" class="alx-meta graduated">
+          <span class="alx-visually-hidden">Current stage: </span>Graduated
+          @if (graduation(); as graduation) {
+            @if (graduation.agentName; as agentName) {
+              by {{ agentName }}
+            }
+            @if (graduation.createdAt; as createdAt) {
+              {{ createdAt | dayLabel }}
+            }
+          }
+        </p>
+      </div>
+    </div>
+    <section aria-labelledby="hand-off-brief-heading" class="brief">
+      <h3 id="hand-off-brief-heading">Hand-off Brief</h3>
+      <alx-idea-hand-off-brief
+        [idea]="idea()"
+        [topHeadingLevel]="4"
+        [leads]="leads()"
+        (historyRequested)="historyRequested.emit($event)"
+      />
+    </section>
+  </div>
+</section>
