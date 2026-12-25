@@ -252,6 +252,12 @@
     font: var(--mat-sys-label-medium);
   }
 
+  // A warning with the button that deals with it at its end.
+  .alx-warning-action {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
   // The same box for what failed.
   .alx-warning-error {
     border-color: var(--mat-sys-error);
@@ -370,6 +376,63 @@
     gap: 12px;
     min-height: 48px;
     border-bottom: 1px solid var(--mat-sys-outline-variant);
+  }
+
+  // What a row says when it is more than a line, such as a Question with its
+  // answer. Its buttons then stand at its first line.
+  .alx-row:has(> .alx-row-text) {
+    align-items: flex-start;
+  }
+
+  .alx-row-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    min-inline-size: 0;
+    padding-block: 10px;
+    overflow-wrap: anywhere;
+
+    // A long word breaks instead of widening the row.
+    > * {
+      max-inline-size: 100%;
+    }
+
+    > alx-long-text {
+      align-self: stretch;
+    }
+  }
+
+  // What such a row is about, such as the Question itself.
+  .alx-row-lead {
+    font: var(--mat-sys-label-large);
+  }
+
+  // A form that stands open where its result will stand, such as the answer
+  // below its Question.
+  .alx-open-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-inline-size: 0;
+    padding: 14px;
+    border: 1px solid var(--mat-sys-outline-variant);
+    margin-block: 8px;
+    border-radius: var(--alx-shape-control);
+    background: var(--alx-surface-inset);
+  }
+
+  // The entries of one part of a record, with what adds to them below.
+  .alx-entries {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-inline-size: 0;
+
+    > button {
+      align-self: flex-start;
+    }
   }
 
   .alx-error {
