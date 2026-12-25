@@ -1,0 +1,13 @@
+<mat-expansion-panel [expanded]="open()" (expandedChange)="open.set($event)">
+  <mat-expansion-panel-header
+    [attr.aria-describedby]="open() ? null : summaryId"
+  >
+    <mat-panel-title>{{ title() }}</mat-panel-title>
+  </mat-expansion-panel-header>
+  <ng-content />
+</mat-expansion-panel>
+<!-- Beside the button, not in it: the title alone names the row, so its name
+     stays the same whatever the summary says, and the summary describes it. -->
+@if (!open()) {
+  <span class="summary" [id]="summaryId">{{ summary() }}</span>
+}
