@@ -14,6 +14,7 @@ import {ASSUMPTION_TEXT_MAX_LENGTH} from '@alexandria/common/assumption-text-max
 import type {SetAssumptionState} from '@alexandria/common/set-assumption-state-schema'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {LongTextComponent} from '../../../shared/components/long-text/long-text.component'
+import {MenuFocusDirective} from '../../../shared/directives/menu-focus.directive'
 import {FormOpenerDirective} from '../../directives/form-opener.directive'
 import {IdeaFormsService} from '../../services/idea-forms.service'
 import {validateAssumptionNote} from '../../validation/validate-assumption-note'
@@ -33,6 +34,7 @@ import {IdeaDraftFormComponent} from '../idea-draft-form/idea-draft-form.compone
     MatMenu,
     MatMenuItem,
     MatMenuTrigger,
+    MenuFocusDirective,
     MatRadioButton,
     MatRadioGroup
   ],

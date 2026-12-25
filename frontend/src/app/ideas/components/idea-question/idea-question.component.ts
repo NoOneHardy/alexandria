@@ -6,6 +6,7 @@ import type {Question} from '@alexandria/common/question-schema'
 import {QUESTION_TEXT_MAX_LENGTH} from '@alexandria/common/question-text-max-length'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {LongTextComponent} from '../../../shared/components/long-text/long-text.component'
+import {MenuFocusDirective} from '../../../shared/directives/menu-focus.directive'
 import type {QuestionAnswer} from '../../models/question-answer'
 import {FormOpenerDirective} from '../../directives/form-opener.directive'
 import {IdeaFormsService} from '../../services/idea-forms.service'
@@ -25,7 +26,8 @@ import {IdeaDraftFormComponent} from '../idea-draft-form/idea-draft-form.compone
     MatIconButton,
     MatMenu,
     MatMenuItem,
-    MatMenuTrigger
+    MatMenuTrigger,
+    MenuFocusDirective
   ],
   templateUrl: './idea-question.component.html',
   styleUrl: './idea-question.component.scss'

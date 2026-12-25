@@ -28,6 +28,7 @@ import type {StageRequirement} from '@alexandria/common/stage-requirement-schema
 import {BuildingComponent} from '../../../shared/components/building/building.component'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {ClearOfMessageDirective} from '../../../shared/directives/clear-of-message.directive'
+import {MenuFocusDirective} from '../../../shared/directives/menu-focus.directive'
 import {IdeaBuildingPipe} from '../../../shared/pipes/idea-building.pipe'
 import {StageLabelPipe} from '../../pipes/stage-label.pipe'
 import {validateGraduationLink} from '../../validation/validate-graduation-link'
@@ -70,6 +71,7 @@ interface Gate {
     MatMenu,
     MatMenuItem,
     MatMenuTrigger,
+    MenuFocusDirective,
     StageLabelPipe
   ],
   templateUrl: './idea-stage.component.html',
