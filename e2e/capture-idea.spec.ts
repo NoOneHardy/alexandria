@@ -433,7 +433,6 @@ test('a form closed while it saves says so, and then how it went', async ({
   const title = `${KETTLE_TITLE} ${run}`
   await logInAndOpenIdeas(page)
   const form = await openCapture(page)
-  // Not while the page still loads: its requests would then pass unheld.
   const saveAllowed = Promise.withResolvers<undefined>()
   await page.route(IDEAS_ROUTE, async (route) => {
     if (route.request().method() === 'POST') await saveAllowed.promise
