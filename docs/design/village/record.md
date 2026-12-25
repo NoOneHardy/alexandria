@@ -78,4 +78,4 @@ This Prototype shows look and behavior; its code is throwaway. Delete `prototype
 - In the Prototype, Graduated Ideas have a `stage-changed` entry instead of `graduated`, and changes between the first and the last stage have invented dates.
 - Buildings before their Scale was chosen are shown as Small.
 - Shelved Buildings are placed separately, so that their windows stay dark.
-- `docs/design.md` says that the scene is lit the same in both modes, and `GLOSSARY.md` calls the Village "the main view". Both change with the implementation.
+- `CODING_STANDARDS.md` (Styles) says that the scene is lit the same in both modes, and `GLOSSARY.md` calls the Village "the main view". Both change with the implementation.

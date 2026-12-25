@@ -7,10 +7,10 @@ div {
 
 span {
   height: 4px;
-  border-radius: var(--alx-shape-pill);
+  border-radius: var(--alx-shape-small);
   background: var(--mat-sys-outline-variant);
 
   &.reached {
-    background: var(--alx-primary-gradient);
+    background: var(--mat-sys-primary);
   }
 }

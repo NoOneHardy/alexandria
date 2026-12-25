@@ -13,8 +13,7 @@ form {
 .optional {
   margin-inline-start: 10px;
   color: var(--mat-sys-on-surface-variant);
-  font-size: 12px;
-  font-weight: 400;
+  font: var(--mat-sys-body-small);
 }
 
 .submit {

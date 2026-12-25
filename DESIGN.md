@@ -101,8 +101,6 @@ components:
     rounded: '{rounded.section}'
 ---
 
-> This file describes the redesign. Until it is implemented, `docs/design.md` describes the running app.
-
 ## Overview
 
 Alexandria feels friendly, steady and hopeful. A screen shows what needs the person now. Everything else is one step away.

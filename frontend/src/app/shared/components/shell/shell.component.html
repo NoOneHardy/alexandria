@@ -2,22 +2,8 @@
   >Skip to list view</a
 >
 <header>
-  <mat-toolbar>
-    <div class="brand">
-      <svg
-        width="28"
-        height="28"
-        viewBox="0 0 28 28"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.6"
-        aria-hidden="true"
-      >
-        <path d="M14 3 25 9v10l-11 6L3 19V9z" />
-        <path d="M14 3v22M3 9l11 6 11-6" />
-      </svg>
-      <h1>Alexandria</h1>
-    </div>
+  <div class="bar">
+    <h1>Alexandria</h1>
     <nav aria-label="Main">
       <a
         routerLink="/ideas"
@@ -88,7 +74,7 @@
     </button>
     <span class="account">{{ account()?.displayName }}</span>
     <button matButton type="button" (click)="logOut()">Log out</button>
-  </mat-toolbar>
+  </div>
 </header>
 <main #main tabindex="-1">
   <router-outlet (activate)="moveFocusToMain(main)" />

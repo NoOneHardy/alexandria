@@ -21,14 +21,8 @@
 
 .ideas ul,
 .title {
-  font-family: var(--alx-font-display);
-  font-size: 17px;
-  font-weight: 500;
+  font: var(--mat-sys-title-medium);
   overflow-wrap: anywhere;
-}
-
-.core-statement {
-  font-family: var(--alx-font-display);
 }
 
 .core-statement,

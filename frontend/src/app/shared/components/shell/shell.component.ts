@@ -1,6 +1,5 @@
 import {Component, inject} from '@angular/core'
 import {MatButton, MatIconButton} from '@angular/material/button'
-import {MatToolbar} from '@angular/material/toolbar'
 import {
   Router,
   RouterLink,
@@ -18,7 +17,6 @@ import {ViewPreferenceService} from '../../services/view-preference.service'
   imports: [
     MatButton,
     MatIconButton,
-    MatToolbar,
     RouterLink,
     RouterLinkActive,
     RouterOutlet

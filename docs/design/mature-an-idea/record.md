@@ -84,4 +84,4 @@ This Prototype shows look and behavior; its code is throwaway. Delete `prototype
 
 - The web list (`GET /api/ideas`) already returns every Idea with its requirements, Questions, Assumptions and Contributions, so nothing here needs a backend change.
 - "New" compares the agents' Contributions with a last visit that is stored per browser.
-- Implementation starts after the runs for Capture, Proposals with Merge, Problems and Graduating are done. `DESIGN.md` then replaces `docs/design.md`; technical rules that still apply move to `CODING_STANDARDS.md`.
+- Implementation starts after the runs for Capture, Proposals with Merge, Problems and Graduating are done. `DESIGN.md` is then the only design document; the technical rules for styles are in `CODING_STANDARDS.md`.

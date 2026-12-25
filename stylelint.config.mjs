@@ -21,6 +21,8 @@ const themeOnly = {
     'font-family': ['/^var\\(--/'],
     font: ['/var\\(--/']
   },
+  // Text takes a type role: `font: var(--mat-sys-body-large)`.
+  'property-disallowed-list': ['font-size', 'font-weight', 'line-height'],
   'selector-pseudo-element-disallowed-list': ['ng-deep'],
   'declaration-no-important': true
 }

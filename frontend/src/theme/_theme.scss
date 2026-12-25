@@ -1,10 +1,70 @@
+@use 'sass:map';
 @use 'sass:string';
 @use '@angular/material' as mat;
 @use 'theme-colors';
 
-// The design canvas (https://claude.ai/artifact/UJqKm4tV6cczzKXt2asXLm) is
-// the reference. Every value is light-dark(light, dark) so both modes come
-// from one theme, switched by color-scheme on the root element.
+$-family: string.unquote("'Figtree Variable', system-ui, sans-serif");
+$-regular: 400;
+$-semibold: 600;
+$-bold: 700;
+$-title-page-weight: 720;
+
+// The colours of DESIGN.md, each written once as light-dark(light, dark) so
+// both modes come from one theme, switched by color-scheme on the root element.
+$-primary: light-dark(#0f6b45, #6fd3a2);
+$-primary-hover: light-dark(#0b5035, #93e2bb);
+$-primary-tint: light-dark(#e0f1e8, #1e3a2d);
+$-on-primary: light-dark(#fff, #0c1a13);
+$-background: light-dark(#f3f5f3, #121212);
+$-surface: light-dark(#fff, #1f1f1f);
+$-text: light-dark(#171a18, #ededed);
+$-text-muted: light-dark(#58605a, #a8a8a8);
+$-line: light-dark(#dfe4e0, #383838);
+$-field-line: light-dark(#858d87, #7a7a7a);
+$-warning: light-dark(#a14a12, #f0a875);
+$-error: light-dark(#b3261e, #ff9d94);
+
+// Not in DESIGN.md, from its prototypes: what lies under the pointer, and what
+// is set into a surface.
+$-hover: light-dark(#e8ece9, #333);
+$-surface-inset: light-dark(#f3f5f3, #2a2a2a);
+
+// DESIGN.md knows main text (16px), supporting text (13 to 15px) and labels;
+// Material's roles are mapped onto those: name, weight, size, line height.
+$-type-roles: (
+  body-large $-regular 1rem 1.5rem,
+  body-medium $-regular 0.875rem 1.3125rem,
+  body-small $-regular 0.8125rem 1.25rem,
+  label-large $-semibold 1rem 1.3125rem,
+  label-medium $-semibold 0.875rem 1.25rem,
+  label-small $-semibold 0.8125rem 1.25rem,
+  headline-small $-bold 1.25rem 1.5625rem,
+  title-large $-bold 1.25rem 1.5625rem,
+  title-medium $-semibold 1rem 1.3125rem,
+  title-small $-semibold 0.875rem 1.25rem
+);
+
+// Each role as its shorthand and as the parts Material reads singly.
+@function -type-overrides() {
+  $overrides: ();
+
+  @each $name, $weight, $size, $line-height in $-type-roles {
+    $overrides: map.merge(
+      $overrides,
+      (
+        $name: $weight $size string.unquote('/') $line-height $-family,
+        '#{$name}-font': $-family,
+        '#{$name}-weight': $weight,
+        '#{$name}-size': $size,
+        '#{$name}-line-height': $line-height,
+        '#{$name}-tracking': 0
+      )
+    );
+  }
+
+  @return $overrides;
+}
+
 @mixin root {
   color-scheme: light dark;
 
@@ -16,59 +76,70 @@
         theme-type: color-scheme
       ),
       typography: (
-        plain-family: string.unquote('Inter, system-ui, sans-serif'),
-        brand-family: string.unquote(
-            "'Space Grotesk', Inter, system-ui, sans-serif"
-          ),
-        bold-weight: 600,
-        medium-weight: 500,
-        regular-weight: 400
+        plain-family: $-family,
+        brand-family: $-family,
+        bold-weight: $-bold,
+        medium-weight: $-semibold,
+        regular-weight: $-regular
       ),
       density: 0
     )
   );
+
+  // Material's roles take the colours of DESIGN.md, so that none of its
+  // generated ones shows: secondary and tertiary are the primary green.
   @include mat.theme-overrides(
-    (
-      background: light-dark(#f6f8fc, #0b0e14),
-      surface: light-dark(#f6f8fc, #0b0e14),
-      surface-container-lowest: light-dark(#fff, #0e1219),
-      surface-container-low: light-dark(#fff, #131820),
-      surface-container: light-dark(#fff, #131820),
-      surface-container-high: light-dark(#edf1f8, #1a202a),
-      surface-container-highest: light-dark(#e4e9f2, #222936),
-      on-surface: light-dark(#141922, #e3e6ee),
-      on-surface-variant: light-dark(#4a5363, #a9b1bf),
-      outline: light-dark(#6b7485, #7d8696),
-      outline-variant: light-dark(#c9d1dd, #2c3440),
-      primary: light-dark(#0059c7, #8ab4ff),
-      on-primary: light-dark(#fff, #06244f),
-      primary-container: light-dark(#dce7ff, #14305c),
-      on-primary-container: light-dark(#00214f, #d6e3ff),
-      error: light-dark(#ba1a1a, #ffb4ab)
+    map.merge(
+      -type-overrides(),
+      (
+        background: $-background,
+        on-background: $-text,
+        surface: $-background,
+        surface-dim: $-background,
+        surface-bright: $-surface,
+        surface-container-lowest: $-surface,
+        surface-container-low: $-surface,
+        surface-container: $-surface,
+        surface-container-high: $-hover,
+        surface-container-highest: $-hover,
+        surface-variant: $-hover,
+        surface-tint: $-primary,
+        on-surface: $-text,
+        on-surface-variant: $-text-muted,
+        inverse-surface: $-text,
+        inverse-on-surface: $-background,
+        inverse-primary: $-primary-tint,
+        outline: $-field-line,
+        outline-variant: $-line,
+        primary: $-primary,
+        on-primary: $-on-primary,
+        primary-container: $-primary-tint,
+        on-primary-container: $-primary-hover,
+        secondary: $-primary,
+        on-secondary: $-on-primary,
+        secondary-container: $-primary-tint,
+        on-secondary-container: $-primary-hover,
+        tertiary: $-primary,
+        on-tertiary: $-on-primary,
+        tertiary-container: $-primary-tint,
+        on-tertiary-container: $-primary-hover,
+        error: $-error,
+        on-error: $-on-primary,
+        error-container: $-surface,
+        on-error-container: $-error
+      )
     )
   );
 
   // Tokens Material has no slot for. Components use these and --mat-sys-*.
-  --alx-primary-2: light-dark(#0090b8, #7ce0ff);
-  --alx-primary-gradient: linear-gradient(
-    135deg,
-    var(--mat-sys-primary),
-    var(--alx-primary-2)
-  );
-  --alx-glow:
-    0 0 0 4px color-mix(in srgb, var(--mat-sys-primary) 20%, transparent),
-    0 0 14px color-mix(in srgb, var(--mat-sys-primary) 45%, transparent);
-  --alx-focus-ring: 0 0 0 3px
-    color-mix(in srgb, var(--mat-sys-primary) 18%, transparent);
-  --alx-ok: light-dark(#00613f, #7fd6b0);
-  --alx-ok-container: light-dark(#d5f5e6, #0f3326);
-  --alx-warn: light-dark(#8f3d00, #ffb68a);
-  --alx-warn-container: light-dark(#ffe6d6, #3a2414);
-  --alx-idea-software: #56b4e9;
-  --alx-idea-physical-product: #e69f00;
-  --alx-idea-business: #009e73;
-  --alx-idea-creative-work: #cc79a7;
-  --alx-idea-other: #f0e442;
+  --alx-primary-hover: #{$-primary-hover};
+  --alx-warning: #{$-warning};
+  --alx-surface-inset: #{$-surface-inset};
+  --alx-idea-software: light-dark(#3f7fae, #6ea9d4);
+  --alx-idea-physical-product: light-dark(#2f8a63, #5fb990);
+  --alx-idea-business: light-dark(#a86f14, #d9a650);
+  --alx-idea-creative-work: light-dark(#b05c80, #d58aaa);
+  --alx-idea-other: light-dark(#6d8450, #9ab37c);
   --alx-village-roof: #5a5f6e;
   --alx-village-trim: #f2ebdd;
   --alx-village-glass: #3a5068;
@@ -83,51 +154,69 @@
   --alx-village-sunlight: #ffe2bd;
   --alx-village-skylight: #e6efff;
   --alx-village-groundlight: #8f8470;
-  --alx-dialog-shadow: 0 24px 60px rgb(0 0 0 / 35%);
-  --alx-font-display: 'Space Grotesk', inter, system-ui, sans-serif;
-  --alx-font-text: inter, system-ui, sans-serif;
-  --alx-font-mono: 'JetBrains Mono', ui-monospace, monospace;
-  --alx-shape-pill: 9999px;
-  --alx-shape-page: 24px;
-  --alx-shape-card: 20px;
-  --alx-shape-entry: 14px;
-  --alx-shape-field: 12px;
-  --alx-shape-chip: 8px;
+  --alx-shadow:
+    0 1px 2px light-dark(rgb(23 34 27 / 8%), rgb(0 0 0 / 40%)),
+    0 12px 32px light-dark(rgb(23 34 27 / 6%), rgb(0 0 0 / 27%));
+  --alx-font: #{$-family};
+  --alx-title-page: #{$-title-page-weight} 34px/1.15 var(--alx-font);
+  --alx-title-lead: #{$-bold} 28px/1.2 var(--alx-font);
+  --alx-title-section: #{$-bold} 20px/1.25 var(--alx-font);
+  --alx-statement: #{$-regular} 19px/1.5 var(--alx-font);
+  --alx-shape-small: 8px;
+  --alx-shape-control: 12px;
+  --alx-shape-section: 20px;
+  --alx-shape-lead: 24px;
   --alx-target: 40px;
-  --alx-page-width: 1200px;
+  --alx-page-width: 1240px;
+  --alx-page-padding: 24px;
 
-  @include mat.toolbar-overrides(
-    (
-      container-background-color: var(--mat-sys-surface),
-      container-text-color: var(--mat-sys-on-surface),
-      standard-height: 68px
-    )
-  );
+  // The phone, as wide as in the prototypes.
+  @media (width <= 760px) {
+    --alx-title-page: #{$-title-page-weight} 27px/1.15 var(--alx-font);
+    --alx-title-lead: #{$-bold} 22px/1.2 var(--alx-font);
+    --alx-statement: #{$-regular} 17px/1.5 var(--alx-font);
+    --alx-page-padding: 16px;
+  }
+
   @include mat.form-field-overrides(
     (
-      outlined-container-shape: var(--alx-shape-field),
-      outlined-outline-color: var(--mat-sys-outline)
+      outlined-container-shape: var(--alx-shape-control),
+      outlined-outline-color: var(--mat-sys-outline),
+      outlined-hover-outline-color: var(--mat-sys-on-surface-variant)
     )
   );
   @include mat.dialog-overrides(
     (
-      container-shape: var(--alx-shape-page),
-      container-color: var(--mat-sys-surface-container-high)
+      container-shape: var(--alx-shape-lead),
+      container-color: var(--mat-sys-surface-container),
+      container-elevation-shadow: var(--alx-shadow)
+    )
+  );
+  @include mat.select-overrides(
+    (
+      container-elevation-shadow: var(--alx-shadow)
     )
   );
   @include mat.button-overrides(
     (
-      filled-container-shape: var(--alx-shape-pill),
-      outlined-container-shape: var(--alx-shape-pill),
-      text-container-shape: var(--alx-shape-pill),
+      filled-container-shape: var(--alx-shape-control),
+      outlined-container-shape: var(--alx-shape-control),
+      text-container-shape: var(--alx-shape-control),
       filled-container-height: var(--alx-target),
       outlined-container-height: var(--alx-target),
-      text-container-height: var(--alx-target)
+      text-container-height: var(--alx-target),
+      filled-horizontal-padding: 16px,
+      outlined-horizontal-padding: 16px,
+      filled-hover-state-layer-opacity: 0,
+      outlined-label-text-color: var(--mat-sys-on-surface),
+      outlined-state-layer-color: var(--mat-sys-on-surface),
+      outlined-outline-color: var(--mat-sys-outline)
     )
   );
   @include mat.icon-button-overrides(
     (
-      state-layer-size: 44px
+      state-layer-size: 44px,
+      container-shape: var(--alx-shape-control)
     )
   );
 }

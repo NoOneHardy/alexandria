@@ -12,14 +12,12 @@
 }
 
 .heading h1 {
-  font-size: 34px;
-  line-height: 1.2;
+  font: var(--alx-title-lead);
 }
 
 .statement {
   margin-top: 8px;
-  font-size: 18px;
-  line-height: 1.5;
+  font: var(--alx-statement);
 }
 
 .conflict {

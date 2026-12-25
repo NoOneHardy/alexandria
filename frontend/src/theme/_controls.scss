@@ -1,8 +1,8 @@
 @use '@angular/material' as mat;
 
-// Checkboxes and radio buttons stay Material components; these rules give
-// them the canvas's gradient and glow. Material's own DOM classes are styled
-// here only, never from a component.
+// Checkboxes and radio buttons stay Material components in the plain green of
+// DESIGN.md. Material's own DOM classes are styled here only, never from a
+// component.
 @mixin root {
   @include mat.checkbox-overrides(
     (
@@ -28,37 +28,6 @@
 }
 
 @mixin rules {
-  .mat-mdc-checkbox .mdc-checkbox__background {
-    border-radius: 6px;
-    transition:
-      background 0.18s,
-      border-color 0.18s,
-      box-shadow 0.18s;
-  }
-
-  .mat-mdc-checkbox-checked .mdc-checkbox__background {
-    border-color: transparent;
-    background-image: var(--alx-primary-gradient);
-    box-shadow: var(--alx-glow);
-  }
-
-  .mat-mdc-radio-button .mdc-radio__outer-circle {
-    transition: box-shadow 0.18s;
-  }
-
-  .mat-mdc-radio-checked .mdc-radio__outer-circle {
-    $glow: var(--alx-radio-glow-color, var(--mat-sys-primary));
-
-    box-shadow:
-      0 0 0 4px color-mix(in srgb, #{$glow} 20%, transparent),
-      0 0 14px color-mix(in srgb, #{$glow} 45%, transparent);
-  }
-
-  .mat-mdc-radio-checked .mdc-radio__inner-circle {
-    border-color: transparent;
-    background: var(--alx-radio-fill, var(--alx-primary-gradient));
-  }
-
   // A radio button shown as a tile with a hint under its label, like the
   // Idea Type choices on Capture an Idea.
   .mat-mdc-radio-button.alx-tile {
@@ -66,8 +35,8 @@
     align-items: center;
     min-height: 56px;
     padding: 4px 14px 4px 4px;
-    border: 1px solid var(--mat-sys-outline-variant);
-    border-radius: var(--alx-shape-entry);
+    border: 1px solid var(--mat-sys-outline);
+    border-radius: var(--alx-shape-control);
     transition:
       background 0.18s,
       border-color 0.18s;
@@ -90,20 +59,20 @@
 
   .alx-tile-label {
     display: block;
-    font-weight: 600;
+    font: var(--mat-sys-label-large);
   }
 
   .alx-tile-hint {
     display: block;
     color: var(--mat-sys-on-surface-variant);
-    font-size: 12px;
+    font: var(--mat-sys-body-small);
   }
 
   // The Blocking control on an answered Question: the same checkbox, shown
-  // as a pill that lights up when it is on.
-  .mat-mdc-checkbox.alx-pill {
-    border: 1px solid var(--mat-sys-outline-variant);
-    border-radius: var(--alx-shape-pill);
+  // as a bordered toggle that lights up when it is on.
+  .mat-mdc-checkbox.alx-toggle {
+    border: 1px solid var(--mat-sys-outline);
+    border-radius: var(--alx-shape-control);
     padding-inline-end: 14px;
     font: var(--mat-sys-label-large);
     transition:
