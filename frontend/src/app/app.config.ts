@@ -1,4 +1,4 @@
-import {provideHttpClient} from '@angular/common/http'
+import {provideHttpClient, withInterceptors} from '@angular/common/http'
 import {
   type ApplicationConfig,
   inject,
@@ -8,6 +8,7 @@ import {
 } from '@angular/core'
 import {provideRouter, withComponentInputBinding} from '@angular/router'
 import {routes} from './app.routes'
+import {ExpiredSessionService} from './shared/services/expired-session.service'
 import {ThemeService} from './shared/services/theme.service'
 
 export const appConfig: ApplicationConfig = {
@@ -17,7 +18,12 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => {
       inject(ThemeService)
     }),
-    provideHttpClient(),
+    provideHttpClient(
+      withInterceptors([
+        (request, next) =>
+          inject(ExpiredSessionService).watchRequest(request, next)
+      ])
+    ),
     provideRouter(routes, withComponentInputBinding())
   ]
 }

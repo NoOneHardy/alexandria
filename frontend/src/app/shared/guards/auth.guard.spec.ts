@@ -11,6 +11,7 @@ import {authGuard} from './auth.guard'
 
 describe('authGuard', () => {
   beforeEach(() => {
+    localStorage.clear()
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -51,6 +52,14 @@ describe('authGuard', () => {
   it('sends a logged-out person to login and back to the page asked for', async () => {
     expect(await navigateAnswering('/ideas/42?view=notes', null, 401)).toBe(
       '/login?returnTo=%2Fideas%2F42%3Fview%3Dnotes'
+    )
+  })
+
+  it('tells the login page when the session of a browser that was logged in ran out', async () => {
+    localStorage.setItem('alexandria-logged-in', 'true')
+
+    expect(await navigateAnswering('/ideas/42', null, 401)).toBe(
+      '/login?returnTo=%2Fideas%2F42&reason=expired'
     )
   })
 })

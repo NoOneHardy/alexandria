@@ -1,0 +1,35 @@
+.reason {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--mat-sys-on-surface-variant);
+  text-align: start;
+
+  svg {
+    flex: none;
+    margin-block-start: 2px;
+  }
+}
+
+.alx-warning {
+  box-sizing: border-box;
+  inline-size: 100%;
+  color: var(--mat-sys-error);
+
+  svg {
+    margin-block-start: 0;
+  }
+}
+
+.who-gets-in {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.github-login {
+  margin-block-start: 8px;
+
+  svg {
+    margin-inline-end: 10px;
+    vertical-align: -4px;
+  }
+}

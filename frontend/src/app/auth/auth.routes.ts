@@ -8,7 +8,7 @@ export const authRoutes: Routes = [
   {
     path: 'not-allowed',
     component: NotAllowedComponent,
-    title: 'Not allowed · Alexandria'
+    title: 'Not let in · Alexandria'
   },
   {
     path: 'connect/:interactionUid',
