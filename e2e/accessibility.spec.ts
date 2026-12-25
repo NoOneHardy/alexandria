@@ -11,6 +11,9 @@ import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts
 import {openNewIdea} from './open-new-idea.ts'
 import {expectNoAxeViolations} from './expect-no-axe-violations.ts'
 import {keepAgentFromAnswering} from './keep-agent-from-answering.ts'
+import {getIdeaGroup} from './get-idea-group.ts'
+import {getIdeaGroupMenu} from './get-idea-group-menu.ts'
+import {serveOnlyIdeasTitled} from './serve-only-ideas-titled.ts'
 import {KETTLE_ASSUMPTION} from './kettle-assumption.ts'
 import {KETTLE_HAND_OFF_BRIEF} from './kettle-hand-off-brief.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
@@ -18,9 +21,13 @@ import {KETTLE_PROPOSAL_REASON} from './kettle-proposal-reason.ts'
 import {KETTLE_QUESTION} from './kettle-question.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {buildKettle} from './build-kettle.ts'
+import {callMcpTool} from './call-mcp-tool.ts'
 import {captureIdea} from './capture-idea.ts'
 import {chooseFromProblemMenu} from './choose-from-problem-menu.ts'
 import {getShownProblem} from './get-shown-problem.ts'
+import {connectAgent} from './connect-agent.ts'
+import {KETTLE_NOTE} from './kettle-note.ts'
+import {readIdeaId} from './read-idea-id.ts'
 import {KETTLE_REPOSITORY_LINK} from './kettle-repository-link.ts'
 import {logInAndCaptureIdeaWithAgentBrief} from './log-in-and-capture-idea-with-agent-brief.ts'
 import {logInAndCaptureReadyIdea} from './log-in-and-capture-ready-idea.ts'
@@ -515,7 +522,7 @@ for (const scheme of ['dark', 'light'] as const) {
       const {kettle} = await logInAndProposeOnTwoIdeas(page, randomSuffix())
       await page.goto('/ideas')
       await expect(
-        page.getByText('A Proposal waits for a decision', {exact: true})
+        page.getByText('Proposal to decide', {exact: true})
       ).not.toHaveCount(0)
       await expectNoAxeViolations(page)
 
@@ -588,7 +595,7 @@ for (const scheme of ['dark', 'light'] as const) {
       page
     }) => {
       const releaseVillage = await holdBackFailingVillage(page)
-      await page.goto('/')
+      await page.goto('/village')
       await logInThroughFake(page)
       await expect(page.getByRole('main').getByRole('status')).toHaveText(
         'Loading the Village'
@@ -619,7 +626,7 @@ for (const scheme of ['dark', 'light'] as const) {
       page
     }) => {
       await disableWebGl(page)
-      await page.goto('/')
+      await page.goto('/village')
       await logInThroughFake(page)
       await expect(
         page.getByRole('heading', {
@@ -633,7 +640,7 @@ for (const scheme of ['dark', 'light'] as const) {
       await expectNoAxeViolations(page)
     })
 
-    test('the grouped Idea list passes the accessibility scan while searching and with no match', async ({
+    test('the Idea list passes the accessibility scan with its groups, while searching and with no result, and on the phone with the menu and the filters open', async ({
       page
     }) => {
       const run = randomSuffix()
@@ -644,18 +651,113 @@ for (const scheme of ['dark', 'light'] as const) {
         name: 'Search Ideas',
         exact: true
       })
+      await expect(getIdeaGroup(page, 'Spark')).toHaveAttribute(
+        'aria-pressed',
+        'true'
+      )
+      await expectNoAxeViolations(page)
 
       await search.fill(run)
       await expect(
         page
-          .getByRole('list', {name: 'Spark', exact: true})
+          .getByRole('list', {name: 'All groups', exact: true})
           .getByRole('link', {name: title, exact: true})
       ).toBeVisible()
       await expectNoAxeViolations(page)
 
       await search.fill(`no idea is called this ${run}`)
       await expect(
-        page.getByText('No Ideas match the search and filters.', {exact: true})
+        page.getByText('No Idea matches the search and filters.', {
+          exact: true
+        })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page.setViewportSize({width: 390, height: 800})
+      await page.getByRole('button', {name: 'Filters', exact: true}).click()
+      await expect(
+        page.getByRole('combobox', {name: 'Idea Type', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await getIdeaGroupMenu(page).click()
+      await expect(
+        page.getByRole('menuitemradio', {name: 'All groups 0', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('a group of the Idea list without Ideas passes the accessibility scan', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      const title = `${KETTLE_TITLE} ${run}`
+      await logInAndOpenIdeas(page)
+      await captureIdea(page, title, `${KETTLE_STATEMENT} ${run}`)
+      await serveOnlyIdeasTitled(page, [title])
+      await page.reload()
+      await getIdeaGroup(page, 'Ready').click()
+      await expect(
+        page.getByText('No Idea in “Ready” right now.', {exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('the Idea list passes the accessibility scan while it loads, when it could not be loaded and without Ideas', async ({
+      page
+    }) => {
+      await logInAndOpenIdeas(page)
+      await page.route('**/api/ideas', () => undefined)
+      await page.reload()
+      await expect(page.getByRole('main').getByRole('status')).toHaveText(
+        'Loading the Ideas'
+      )
+      await expectNoAxeViolations(page)
+
+      await page.unroute('**/api/ideas')
+      await page.route('**/api/ideas', (route) => route.abort())
+      await page.reload()
+      await expect(
+        page.getByRole('button', {name: 'Try again', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page.unroute('**/api/ideas')
+      await page.route('**/api/ideas', (route) => route.fulfill({json: []}))
+      await page.reload()
+      await expect(
+        page.getByRole('heading', {
+          level: 1,
+          name: 'Capture your first Idea',
+          exact: true
+        })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('an Idea marked as changed by an Agent passes the accessibility scan', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      const title = `${KETTLE_TITLE} ${run}`
+      await logInAndOpenIdeas(page)
+      await captureIdea(page, title, `${KETTLE_STATEMENT} ${run}`)
+      const ideaId = await readIdeaId(page, title)
+      const accessToken = await connectAgent(page)
+      const {version} = await callMcpTool(page, accessToken, 'get_idea', {
+        ideaId
+      })
+      await callMcpTool(page, accessToken, 'add_note', {
+        ideaId,
+        text: `${KETTLE_NOTE} ${run}`,
+        version
+      })
+
+      await page.goto('/ideas')
+      await page
+        .getByRole('searchbox', {name: 'Search Ideas', exact: true})
+        .fill(run)
+      await expect(
+        page.getByText('new, changed by an Agent', {exact: true})
       ).toBeVisible()
       await expectNoAxeViolations(page)
     })
@@ -697,6 +799,7 @@ for (const scheme of ['dark', 'light'] as const) {
       await expectNoAxeViolations(page)
 
       await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
+      await getIdeaGroup(page, 'Shelved').click()
       await expect(
         page.getByRole('list', {name: 'Shelved', exact: true})
       ).toBeVisible()
@@ -813,6 +916,7 @@ for (const scheme of ['dark', 'light'] as const) {
         coreStatement: `Tea things that stay warm ${run}`
       })
       await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
+      await getIdeaGroup(page, 'Merged').click()
       await expect(
         page
           .getByRole('list', {name: 'Merged', exact: true})

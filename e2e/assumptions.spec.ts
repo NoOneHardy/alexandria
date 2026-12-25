@@ -6,8 +6,8 @@ import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_REFUTING_NOTE} from './kettle-refuting-note.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
 
-const REFUTED_WARNING = 'Warning: an Assumption is Refuted'
-const DETAIL_WARNING = `${REFUTED_WARNING}, so this Idea may need rethinking.`
+const DETAIL_WARNING =
+  'Warning: an Assumption is Refuted, so this Idea may need rethinking.'
 
 test('a person adds an Assumption, refutes it with a note, sees the warning, rewords and confirms it', async ({
   page
@@ -52,11 +52,6 @@ test('a person adds an Assumption, refutes it with a note, sees the warning, rew
   await expect(page.getByText(DETAIL_WARNING, {exact: true})).toBeVisible()
 
   await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
-  const entry = page
-    .getByRole('list', {name: 'Spark', exact: true})
-    .getByRole('listitem')
-    .filter({has: page.getByRole('link', {name: title, exact: true})})
-  await expect(entry.getByText(REFUTED_WARNING, {exact: true})).toBeVisible()
   await page.getByRole('link', {name: title, exact: true}).click()
 
   await page

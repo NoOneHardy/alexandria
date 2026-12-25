@@ -1,3 +1,4 @@
+import {getIdeaGroup} from './get-idea-group.ts'
 import {expect, type Page, test} from '@playwright/test'
 import {addLink} from './add-link.ts'
 import {captureIdea} from './capture-idea.ts'
@@ -98,6 +99,7 @@ test('a person finds merged originals in their group, reads one and follows it t
   await page
     .getByRole('searchbox', {name: 'Search Ideas', exact: true})
     .fill(run)
+  await getIdeaGroup(page, 'Merged').click()
   await expect(originals.getByRole('link')).toHaveText([kettle, teapot])
   await expect(
     originals.getByText(`Merged into ${merged}`, {exact: true})
@@ -105,22 +107,21 @@ test('a person finds merged originals in their group, reads one and follows it t
   await expect(
     originals.getByRole('img', {name: 'Software, Merged', exact: true})
   ).toHaveCount(2)
-  await expect(
-    page.getByRole('list', {name: 'Spark', exact: true}).getByRole('link')
-  ).toHaveText([merged])
+  await expect(getIdeaGroup(page, 'Spark')).toHaveAccessibleName('Spark 1')
   for (const stage of ['Ready', 'Shelved']) {
-    await expect(
-      page.getByRole('list', {name: stage, exact: true})
-    ).toHaveCount(0)
+    await expect(getIdeaGroup(page, stage)).toHaveAccessibleName(`${stage} 0`)
   }
   await page.getByRole('button', {name: 'Merge Ideas', exact: true}).click()
+  await expect(originals.getByRole('link')).toHaveCount(2)
+  await expect(originals.getByRole('checkbox')).toHaveCount(0)
+  await getIdeaGroup(page, 'Spark').click()
   await expect(
     page.getByRole('checkbox', {
       name: `Select to merge: ${merged}`,
       exact: true
     })
   ).toBeVisible()
-  await expect(originals.getByRole('checkbox')).toHaveCount(0)
+  await getIdeaGroup(page, 'Merged').click()
 
   await openIdea(page, teapot)
   await expect(
@@ -195,6 +196,7 @@ test('a merged original says that the new Idea was deleted and stays read-only',
   const {kettle, merged} = await logInAndMergeTwoIdeas(page)
 
   await deleteShownIdea(page)
+  await getIdeaGroup(page, 'Merged').click()
   await openIdea(page, kettle)
 
   await expect(

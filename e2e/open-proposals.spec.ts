@@ -3,9 +3,9 @@ import {logInAndProposeOnTwoIdeas} from './log-in-and-propose-on-two-ideas.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {tabUntilFocused} from './tab-until-focused.ts'
 
-const OPEN_PROPOSAL_MARKER = 'A Proposal waits for a decision'
+const OPEN_PROPOSAL_MARKER = 'Proposal to decide'
 
-function locateIdeaCard(page: Page, title: string): Locator {
+function locateIdeaRow(page: Page, title: string): Locator {
   return page
     .getByRole('listitem')
     .filter({has: page.getByRole('link', {name: title, exact: true})})
@@ -26,7 +26,7 @@ test('a person finds the open Proposals of two Ideas, marked in the list, and de
   await page.goto('/ideas')
   for (const {title} of [kettle, teapot]) {
     await expect(
-      locateIdeaCard(page, title).getByText(OPEN_PROPOSAL_MARKER, {
+      locateIdeaRow(page, title).getByText(OPEN_PROPOSAL_MARKER, {
         exact: true
       })
     ).toBeVisible()
@@ -70,12 +70,12 @@ test('a person finds the open Proposals of two Ideas, marked in the list, and de
     .getByRole('link', {name: 'Ideas', exact: true})
     .click()
   await expect(
-    locateIdeaCard(page, teapot.title).getByText(OPEN_PROPOSAL_MARKER, {
+    locateIdeaRow(page, teapot.title).getByText(OPEN_PROPOSAL_MARKER, {
       exact: true
     })
   ).toBeVisible()
   await expect(
-    locateIdeaCard(page, kettle.title).getByText(OPEN_PROPOSAL_MARKER, {
+    locateIdeaRow(page, kettle.title).getByText(OPEN_PROPOSAL_MARKER, {
       exact: true
     })
   ).toBeHidden()

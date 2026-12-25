@@ -1,13 +1,43 @@
-import {expect, test} from '@playwright/test'
+import {expect, type Locator, type Page, test} from '@playwright/test'
+import {callMcpTool} from './call-mcp-tool.ts'
 import {captureIdea} from './capture-idea.ts'
 import {chooseFromKeyboard} from './choose-from-keyboard.ts'
-import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
-import {randomSuffix} from './random-suffix.ts'
+import {connectAgent} from './connect-agent.ts'
+import {expectNoSidewaysScroll} from './expect-no-sideways-scroll.ts'
+import {getIdeaGroup} from './get-idea-group.ts'
+import {getIdeaGroupMenu} from './get-idea-group-menu.ts'
+import {KETTLE_NOTE} from './kettle-note.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
+import {KETTLE_REPOSITORY_LINK} from './kettle-repository-link.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
+import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
+import {logInAndCaptureGraduatedIdea} from './log-in-and-capture-graduated-idea.ts'
+import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
+import {randomSuffix} from './random-suffix.ts'
+import {readIdeaId} from './read-idea-id.ts'
+import {serveOnlyIdeasTitled} from './serve-only-ideas-titled.ts'
+import {tabUntilFocused} from './tab-until-focused.ts'
 
-test('a person browses Ideas by stage and finds one by its Title from the keyboard', async ({
+function getSearch(page: Page): Locator {
+  return page.getByRole('searchbox', {name: 'Search Ideas', exact: true})
+}
+
+function getIdeaLink(page: Page, title: string): Locator {
+  return page.getByRole('link', {name: title, exact: true})
+}
+
+function getIdeaRow(page: Page, title: string): Locator {
+  return page.getByRole('listitem').filter({has: getIdeaLink(page, title)})
+}
+
+function getSearchSummary(page: Page): Locator {
+  return page
+    .getByRole('region', {name: 'All Ideas', exact: true})
+    .getByRole('status')
+}
+
+test('a person reaches every group from the top, and a search finds Ideas in all of them, from the keyboard', async ({
   page
 }) => {
   const run = randomSuffix()
@@ -21,67 +51,92 @@ test('a person browses Ideas by stage and finds one by its Title from the keyboa
   await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
   await captureIdea(page, spark, `A lamp that dims at bedtime ${run}`)
 
-  const search = page.getByRole('searchbox', {
-    name: 'Search Ideas',
-    exact: true
-  })
-  await search.focus()
-  await page.keyboard.type(run)
-
+  await expect(getIdeaGroup(page, 'Spark')).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  )
+  await expect(getIdeaLink(page, explored)).toBeHidden()
   await expect(
     page
-      .getByRole('list', {name: 'Spark', exact: true})
-      .getByRole('link', {name: spark, exact: true})
-  ).toBeVisible()
+      .getByRole('group', {name: 'Groups of Ideas', exact: true})
+      .getByRole('button')
+  ).toHaveText([
+    /^\s*Spark\s+\d+\s*$/,
+    /^\s*Explored\s+\d+\s*$/,
+    /^\s*Shaped\s+\d+\s*$/,
+    /^\s*Ready\s+\d+\s*$/,
+    /^\s*Other\s+\d+\s*$/,
+    /^\s*Graduated\s+\d+\s*$/,
+    /^\s*Shelved\s+\d+\s*$/,
+    /^\s*Merged\s+\d+\s*$/
+  ])
+  await getIdeaGroup(page, 'Explored').focus()
+  await page.keyboard.press('Enter')
   await expect(
     page
       .getByRole('list', {name: 'Explored', exact: true})
       .getByRole('link', {name: explored, exact: true})
   ).toBeVisible()
-  await expect(
-    page.getByRole('heading', {level: 2}).filter({hasText: /Spark|Explored/})
-  ).toHaveText([/Spark/, /Explored/])
-  await expect(
-    page
-      .getByRole('list', {name: 'Spark', exact: true})
-      .getByRole('listitem')
-      .filter({has: page.getByRole('link', {name: spark, exact: true})})
-      .getByRole('img', {name: 'Software, Spark', exact: true})
-  ).toBeVisible()
-  await expect(
-    page
-      .getByRole('list', {name: 'Explored', exact: true})
-      .getByRole('listitem')
-      .filter({has: page.getByRole('link', {name: explored, exact: true})})
-      .getByRole('img', {name: 'Software, Explored', exact: true})
-  ).toBeVisible()
+  await expect(getIdeaLink(page, spark)).toBeHidden()
 
-  await search.fill('')
+  const search = getSearch(page)
+  await search.focus()
+  await page.keyboard.type(run)
+
+  await expect(getIdeaGroup(page, 'All groups')).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  )
+  await expect(getSearchSummary(page)).toHaveText('2 found in all groups')
+  const found = page.getByRole('list', {name: 'All groups', exact: true})
+  await expect(found.getByRole('link')).toHaveText([spark, explored])
+  await expect(
+    getIdeaRow(page, spark).getByRole('img', {
+      name: 'Software, Spark',
+      exact: true
+    })
+  ).toBeVisible()
+  await expect(
+    getIdeaRow(page, explored).getByRole('img', {
+      name: 'Software, Explored',
+      exact: true
+    })
+  ).toBeVisible()
+  await expect(getIdeaGroup(page, 'Spark')).toHaveAccessibleName('Spark 1')
+  await expect(getIdeaGroup(page, 'Explored')).toHaveAccessibleName(
+    'Explored 1'
+  )
+  await expect(getIdeaGroup(page, 'Other')).toHaveAccessibleName('Other 0')
+
+  await getIdeaGroup(page, 'Other').click()
+  await expect(getSearchSummary(page)).toHaveText('0 found in Other')
+  await expect(
+    page.getByText('No Idea in “Other” matches the search and filters.', {
+      exact: true
+    })
+  ).toBeVisible()
+  await page
+    .getByRole('button', {name: 'Clear search and filters', exact: true})
+    .click()
+  await expect(search).toBeFocused()
+  await expect(search).toHaveValue('')
+  await expect(getIdeaGroup(page, 'All groups')).toBeHidden()
+  await expect(getIdeaGroup(page, 'Other')).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  )
+
   await page.keyboard.type(explored.toUpperCase())
-
-  await expect(
-    page.getByRole('status').filter({hasText: 'Ideas match.'})
-  ).toHaveText(/^\s*1 of \d+ Ideas match\.\s*$/)
-  await expect(page.getByRole('link', {name: spark, exact: true})).toBeHidden()
-  await page.keyboard.press('Tab')
-  await expect(
-    page.getByRole('combobox', {name: 'Idea Type', exact: true})
-  ).toBeFocused()
-  await page.keyboard.press('Tab')
-  await expect(
-    page.getByRole('combobox', {name: 'Problem', exact: true})
-  ).toBeFocused()
-  await page.keyboard.press('Tab')
-  await expect(
-    page.getByRole('link', {name: explored, exact: true})
-  ).toBeFocused()
+  await expect(getSearchSummary(page)).toHaveText('1 found in all groups')
+  await expect(getIdeaLink(page, spark)).toBeHidden()
+  await tabUntilFocused(page, getIdeaLink(page, explored))
   await page.keyboard.press('Enter')
   await expect(
     page.getByRole('heading', {level: 1, name: explored, exact: true})
   ).toBeVisible()
 })
 
-test('a person filters Ideas by Idea Type and Problem from the keyboard', async ({
+test('a person narrows every group by Idea Type and Problem from the keyboard', async ({
   page
 }) => {
   const run = randomSuffix()
@@ -102,11 +157,9 @@ test('a person filters Ideas by Idea Type and Problem from the keyboard', async 
     .fill(`A shop that sells warm kettles ${run}`)
   await page.getByRole('radio', {name: 'Business', exact: true}).check()
   await page.getByRole('button', {name: 'Capture', exact: true}).click()
-  await expect(
-    page.getByRole('link', {name: business, exact: true})
-  ).toBeVisible()
+  await expect(getIdeaLink(page, business)).toBeVisible()
 
-  await page.getByRole('searchbox', {name: 'Search Ideas', exact: true}).focus()
+  await getSearch(page).focus()
   await page.keyboard.type(run)
   const ideaType = page.getByRole('combobox', {name: 'Idea Type', exact: true})
   const problemFilter = page.getByRole('combobox', {
@@ -117,27 +170,311 @@ test('a person filters Ideas by Idea Type and Problem from the keyboard', async 
   await expect(ideaType).toBeFocused()
   await chooseFromKeyboard(page, ideaType, 'Business')
 
-  await expect(
-    page.getByRole('status').filter({hasText: 'Ideas match.'})
-  ).toHaveText(/^\s*1 of \d+ Ideas match\.\s*$/)
-  await expect(
-    page.getByRole('link', {name: business, exact: true})
-  ).toBeVisible()
-  await expect(page.getByRole('link', {name: spark, exact: true})).toBeHidden()
+  await expect(getSearchSummary(page)).toHaveText('1 found in all groups')
+  await expect(getIdeaLink(page, business)).toBeVisible()
+  await expect(getIdeaLink(page, spark)).toBeHidden()
+  await expect(getIdeaGroup(page, 'Spark')).toHaveAccessibleName('Spark 1')
+  await expect(getIdeaGroup(page, 'Explored')).toHaveAccessibleName(
+    'Explored 0'
+  )
 
   await chooseFromKeyboard(page, ideaType, 'Software')
   await page.keyboard.press('Tab')
   await expect(problemFilter).toBeFocused()
   await chooseFromKeyboard(page, problemFilter, problem)
 
-  await expect(
-    page.getByRole('status').filter({hasText: 'Ideas match.'})
-  ).toHaveText(/^\s*1 of \d+ Ideas match\.\s*$/)
-  await expect(
-    page.getByRole('link', {name: explored, exact: true})
-  ).toBeVisible()
-  await expect(page.getByRole('link', {name: spark, exact: true})).toBeHidden()
-  await expect(
-    page.getByRole('link', {name: business, exact: true})
-  ).toBeHidden()
+  await expect(getSearchSummary(page)).toHaveText('1 found in all groups')
+  await expect(getIdeaLink(page, explored)).toBeVisible()
+  await expect(getIdeaLink(page, spark)).toBeHidden()
+  await expect(getIdeaLink(page, business)).toBeHidden()
+  await expect(getIdeaGroup(page, 'Spark')).toHaveAccessibleName('Spark 0')
+
+  await page.getByRole('button', {name: 'Clear filters', exact: true}).click()
+  await expect(getSearchSummary(page)).toHaveText('3 found in all groups')
+  await expect(getSearch(page)).toHaveValue(run)
 })
+
+test('a search finds a Graduated Idea by its link', async ({page}) => {
+  const run = randomSuffix()
+  const title = `${KETTLE_TITLE} ${run}`
+  await logInAndCaptureGraduatedIdea(page, {
+    title,
+    idea: `${KETTLE_STATEMENT} ${run}`,
+    problem: `${KETTLE_PROBLEM_TITLE} ${run}`
+  })
+  await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
+
+  await getSearch(page).fill(`${KETTLE_REPOSITORY_LINK.toUpperCase()} `)
+  await getIdeaGroup(page, 'Graduated').click()
+
+  await expect(
+    getIdeaRow(page, title).getByText('Continues at github.com', {exact: true})
+  ).toBeVisible()
+})
+
+test('an Idea that an Agent changed carries a mark until it is opened', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const changed = `${KETTLE_TITLE} ${run}`
+  const untouched = `Bedtime lamp ${run}`
+  await logInAndOpenIdeas(page)
+  await captureIdea(page, changed, `${KETTLE_STATEMENT} ${run}`)
+  await captureIdea(page, untouched, `A lamp that dims at bedtime ${run}`)
+  const ideaId = await readIdeaId(page, changed)
+  const accessToken = await connectAgent(page)
+  const {version} = await callMcpTool(page, accessToken, 'get_idea', {ideaId})
+  await callMcpTool(page, accessToken, 'add_note', {
+    ideaId,
+    text: `${KETTLE_NOTE} ${run}`,
+    version
+  })
+
+  await page.goto('/ideas')
+  await getSearch(page).fill(run)
+  const mark = page.getByText('new, changed by an Agent', {exact: true})
+  await expect(getIdeaRow(page, changed).filter({has: mark})).toBeVisible()
+  await expect(getIdeaRow(page, untouched)).toBeVisible()
+  await expect(mark).toHaveCount(1)
+
+  await page.reload()
+  await getSearch(page).fill(run)
+  await expect(getIdeaRow(page, changed).filter({has: mark})).toBeVisible()
+
+  await getIdeaLink(page, changed).click()
+  await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
+  await expect(getIdeaLink(page, changed)).toBeVisible()
+  await expect(mark).toBeHidden()
+})
+
+test('coming back from an Idea finds group, search, filters and place as they were', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const title = `${KETTLE_TITLE} ${run}`
+  await page.setViewportSize({width: 390, height: 500})
+  await logInAndOpenIdeas(page)
+  await captureIdea(page, title, `${KETTLE_STATEMENT} ${run}`)
+  await captureIdea(page, `Bedtime lamp ${run}`, `A lamp that dims ${run}`)
+  // A form that was used is not as high as a new one, which the way back shows.
+  await page.reload()
+  await getSearch(page).fill(run)
+  await page.getByRole('button', {name: 'Filters', exact: true}).click()
+  const ideaType = page.getByRole('combobox', {name: 'Idea Type', exact: true})
+  await ideaType.click()
+  await page.getByRole('option', {name: 'Software', exact: true}).click()
+  await getIdeaGroupMenu(page).click()
+  await page.getByRole('menuitemradio', {name: 'Spark 2', exact: true}).click()
+  // Opened with Enter: a click may scroll the page once more before it lands.
+  await getIdeaLink(page, title).focus()
+  const place = await page.evaluate(() => window.scrollY)
+  expect(place).toBeGreaterThan(0)
+
+  async function expectListAsLeft(): Promise<void> {
+    await expect(getSearch(page)).toHaveValue(run)
+    await expect(ideaType).toHaveText('Software')
+    await expect(getSearchSummary(page)).toHaveText('2 found in Spark')
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(place)
+  }
+
+  await page.keyboard.press('Enter')
+  await expect(
+    page.getByRole('heading', {level: 1, name: title, exact: true})
+  ).toBeVisible()
+  await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
+  await expectListAsLeft()
+
+  await getIdeaLink(page, title).focus()
+  await expectListAsLeft()
+  await page.keyboard.press('Enter')
+  await expect(
+    page.getByRole('heading', {level: 1, name: title, exact: true})
+  ).toBeVisible()
+  await page.goBack()
+  await expectListAsLeft()
+
+  await page
+    .getByRole('navigation', {name: 'Main', exact: true})
+    .getByRole('link', {name: 'Problems', exact: true})
+    .click()
+  await expect(
+    page.getByRole('heading', {level: 1, name: 'Problems', exact: true})
+  ).toBeVisible()
+  await page
+    .getByRole('navigation', {name: 'Main', exact: true})
+    .getByRole('link', {name: 'Ideas', exact: true})
+    .click()
+  await expect(getSearch(page)).toHaveValue(run)
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+})
+
+test('on the phone the groups are a menu with the same counts, and nothing scrolls sideways', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const title = `${KETTLE_TITLE} ${run}`
+  await page.setViewportSize({width: 320, height: 640})
+  await logInAndOpenIdeas(page)
+  await captureIdea(page, title, `${KETTLE_STATEMENT} ${run}`)
+  await expect(
+    page.getByRole('group', {name: 'Groups of Ideas', exact: true})
+  ).toBeHidden()
+  await expectNoSidewaysScroll(page)
+
+  await getSearch(page).fill(run)
+  const groupMenu = getIdeaGroupMenu(page)
+  await expect(groupMenu).toHaveAccessibleName('Group of Ideas: All groups 1')
+  await groupMenu.click()
+  await expect(page.getByRole('menuitemradio')).toHaveText([
+    /^\s*All groups\s+1\s*$/,
+    /^\s*Spark\s+1\s*$/,
+    /^\s*Explored\s+0\s*$/,
+    /^\s*Shaped\s+0\s*$/,
+    /^\s*Ready\s+0\s*$/,
+    /^\s*Other\s+0\s*$/,
+    /^\s*Graduated\s+0\s*$/,
+    /^\s*Shelved\s+0\s*$/,
+    /^\s*Merged\s+0\s*$/
+  ])
+  await expect(
+    page.getByRole('menuitemradio', {name: 'All groups 1', exact: true})
+  ).toHaveAttribute('aria-checked', 'true')
+  await page.getByRole('menuitemradio', {name: 'Other 0', exact: true}).click()
+  await expect(groupMenu).toHaveAccessibleName('Group of Ideas: Other 0')
+  await expectNoSidewaysScroll(page)
+
+  const filters = page.getByRole('button', {name: 'Filters', exact: true})
+  await expect(filters).toHaveAttribute('aria-expanded', 'false')
+  const ideaType = page.getByRole('combobox', {name: 'Idea Type', exact: true})
+  await expect(ideaType).toBeHidden()
+  await filters.click()
+  await ideaType.focus()
+  await chooseFromKeyboard(page, ideaType, 'Business')
+  await expect(
+    page.getByRole('button', {name: 'Filters, 1 active', exact: true})
+  ).toHaveAttribute('aria-expanded', 'true')
+  await expectNoSidewaysScroll(page)
+
+  await page
+    .getByRole('button', {name: 'Clear search and filters', exact: true})
+    .click()
+  await expect(groupMenu).toContainText('Other')
+  await expect(ideaType).toBeVisible()
+  await expect(filters).toHaveAttribute('aria-expanded', 'true')
+})
+
+test('the list shows placeholders while it loads, and says when it could not be loaded until another try works', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const title = `${KETTLE_TITLE} ${run}`
+  await logInAndOpenIdeas(page)
+  await captureIdea(page, title, `${KETTLE_STATEMENT} ${run}`)
+  let letIdeasThrough = (): void => undefined
+  const held = new Promise<void>((resolve) => {
+    letIdeasThrough = resolve
+  })
+  await page.route('**/api/ideas', async (route) => {
+    await held
+    await route.abort()
+  })
+
+  await page.reload()
+  await expect(page.getByRole('main').getByRole('status')).toHaveText(
+    'Loading the Ideas'
+  )
+  // Nothing is said about a collection that isn't known yet.
+  await expect(page.getByRole('main').getByRole('paragraph')).toHaveCount(0)
+  await expect(getSearch(page)).toBeHidden()
+  await expect(
+    page.getByRole('region', {name: 'Capture an Idea', exact: true})
+  ).toBeHidden()
+  letIdeasThrough()
+
+  await expect(page.getByRole('alert')).toHaveText(
+    /^\s*The Ideas could not be loaded\s*Alexandria can’t be reached right now\. Nothing is lost\.\s*Try again\s*$/
+  )
+  await expect(
+    page.getByRole('region', {name: 'Capture an Idea', exact: true})
+  ).toBeHidden()
+  await page.unroute('**/api/ideas')
+  await page.getByRole('button', {name: 'Try again', exact: true}).click()
+
+  const heading = page.getByRole('heading', {name: 'Ideas', exact: true})
+  await expect(heading).toBeFocused()
+  await expect(getIdeaLink(page, title)).toBeVisible()
+})
+
+test('without Ideas the page invites to capture the first one and leads to the form', async ({
+  page
+}) => {
+  await page.setViewportSize({width: 320, height: 640})
+  await page.route('**/api/ideas', (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill({json: []})
+      : route.fallback()
+  )
+  await logInAndOpenIdeas(page)
+
+  await expect(
+    page.getByRole('heading', {
+      level: 1,
+      name: 'Capture your first Idea',
+      exact: true
+    })
+  ).toBeVisible()
+  await expect(page.getByRole('figure')).toHaveText([
+    'SparkBrick',
+    'Readyhouse'
+  ])
+  await expect(getSearch(page)).toBeHidden()
+  await expectNoSidewaysScroll(page)
+  await page.getByRole('button', {name: 'Capture an Idea', exact: true}).click()
+
+  await expect(
+    page
+      .getByRole('region', {name: 'Capture an Idea', exact: true})
+      .getByLabel('Title', {exact: true})
+  ).toBeFocused()
+})
+
+test('a group without Ideas says so, and offers nothing to clear', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const title = `${KETTLE_TITLE} ${run}`
+  await logInAndOpenIdeas(page)
+  await captureIdea(page, title, `${KETTLE_STATEMENT} ${run}`)
+  await serveOnlyIdeasTitled(page, [title])
+  await page.reload()
+
+  await expect(getIdeaGroup(page, 'Spark')).toHaveAccessibleName('Spark 1')
+  await getIdeaGroup(page, 'Ready').click()
+
+  await expect(
+    page.getByText('No Idea in “Ready” right now.', {exact: true})
+  ).toBeVisible()
+  await expect(
+    page.getByRole('button', {name: 'Clear search and filters', exact: true})
+  ).toBeHidden()
+  await expect(getIdeaLink(page, title)).toBeHidden()
+})
+
+for (const width of [320, 1280]) {
+  test(`a long Title of one word wraps inside its row at ${String(width)} px`, async ({
+    page
+  }) => {
+    const title = `Teekesselwarmhalter${randomSuffix()}`.padEnd(55, 'n')
+    await page.setViewportSize({width, height: 800})
+    await logInAndOpenIdeas(page)
+    await captureIdea(page, title, `${KETTLE_STATEMENT} ${title}`)
+
+    await expectNoSidewaysScroll(page)
+    const row = await getIdeaRow(page, title).boundingBox()
+    const link = await getIdeaLink(page, title).boundingBox()
+    expect(link?.x).toBeGreaterThanOrEqual(row?.x ?? Infinity)
+    expect((link?.x ?? 0) + (link?.width ?? Infinity)).toBeLessThanOrEqual(
+      (row?.x ?? 0) + (row?.width ?? 0)
+    )
+  })
+}

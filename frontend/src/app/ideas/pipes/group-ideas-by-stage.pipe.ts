@@ -15,9 +15,11 @@ const GROUP_LABELS: Record<IdeaGroup['key'], string> = {
   other: IDEA_TYPE_LABELS[other],
   'merged-originals': 'Merged'
 }
+const {graduated} = lifecycleStageSchema.enum
 const GROUP_ORDER: IdeaGroup['key'][] = [
-  ...lifecycleStageSchema.options,
+  ...lifecycleStageSchema.options.filter((stage) => stage !== graduated),
   other,
+  graduated,
   shelved,
   'merged-originals'
 ]
@@ -35,6 +37,6 @@ export class GroupIdeasByStagePipe implements PipeTransform {
       key,
       label: GROUP_LABELS[key],
       ideas: ideas.filter((idea) => findGroupKey(idea) === key)
-    })).filter(({ideas: grouped}) => grouped.length > 0)
+    }))
   }
 }

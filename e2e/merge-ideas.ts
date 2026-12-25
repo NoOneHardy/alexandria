@@ -1,6 +1,7 @@
 import {expect, type Page} from '@playwright/test'
 
-// Starts from the Idea list and ends on the new Idea.
+// Starts from the Idea list and ends on the new Idea. It searches for each
+// Title, since the list shows one group at a time and a search shows all.
 export async function mergeIdeas(
   page: Page,
   {
@@ -11,11 +12,17 @@ export async function mergeIdeas(
 ): Promise<void> {
   const form = page.getByRole('region', {name: 'Merge Ideas', exact: true})
   await page.getByRole('button', {name: 'Merge Ideas', exact: true}).click()
+  const search = page.getByRole('searchbox', {
+    name: 'Search Ideas',
+    exact: true
+  })
   for (const title of titles) {
+    await search.fill(title)
     await page
       .getByRole('checkbox', {name: `Select to merge: ${title}`, exact: true})
       .check()
   }
+  await search.fill('')
   await form.getByLabel('Title', {exact: true}).fill(merged)
   await form.getByLabel('Core Statement', {exact: true}).fill(coreStatement)
   await form.getByRole('combobox', {name: 'Idea Type', exact: true}).click()
