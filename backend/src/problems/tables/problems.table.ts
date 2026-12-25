@@ -11,6 +11,6 @@ export const problems = sqliteTable(
     createdAt: integer('created_at', {mode: 'timestamp_ms'})
   },
   (table) => [
-    uniqueIndex('problems_title_unique').on(sql`lower(${table.title})`)
+    uniqueIndex('problems_title_unique').on(sql`fold_title(${table.title})`)
   ]
 )

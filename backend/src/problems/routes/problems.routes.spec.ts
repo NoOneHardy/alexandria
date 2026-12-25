@@ -128,6 +128,30 @@ describe('POST /api/problems', () => {
     expect(problemSchema.array().parse(listed.json())).toEqual([holder])
   })
 
+  it.each(['Äpfel', 'äpfel'])(
+    'refuses the Title %s when another Problem holds Äpfel',
+    async (title) => {
+      const holder = await createProblemOverHttp(
+        app,
+        cookies,
+        KETTLE_PROBLEM,
+        'Äpfel'
+      )
+
+      const response = await app.inject({
+        method: 'POST',
+        url: '/api/problems',
+        cookies,
+        payload: {title, statement: SECOND_PROBLEM}
+      })
+
+      expect(response.statusCode).toBe(409)
+      expect(problemTitleTakenSchema.parse(response.json()).problemId).toBe(
+        holder.id
+      )
+    }
+  )
+
   it('creates a Problem with the Title of an Idea', async () => {
     const kettle = await captureIdeaOverHttp(app, cookies, KETTLE_STATEMENT)
 
@@ -411,6 +435,23 @@ describe('PUT /api/problems/:problemId/title', () => {
       title: problem.title,
       version: 1
     })
+  })
+
+  it('refuses a Title another Problem holds with an umlaut in the other case', async () => {
+    const holder = await createProblemOverHttp(
+      app,
+      cookies,
+      KETTLE_PROBLEM,
+      'Äpfel'
+    )
+    const problem = await createProblem(SECOND_PROBLEM)
+
+    const response = await renameProblemOverHttp(app, cookies, problem, 'äpfel')
+
+    expect(response.statusCode).toBe(409)
+    expect(problemTitleTakenSchema.parse(response.json()).problemId).toBe(
+      holder.id
+    )
   })
 
   it('refuses a rename of a version that is no longer current', async () => {

@@ -25,5 +25,7 @@ export const ideas = sqliteTable(
     mergedIntoTitle: text('merged_into_title'),
     version: integer('version').notNull()
   },
-  (table) => [uniqueIndex('ideas_title_unique').on(sql`lower(${table.title})`)]
+  (table) => [
+    uniqueIndex('ideas_title_unique').on(sql`fold_title(${table.title})`)
+  ]
 )

@@ -1,4 +1,4 @@
-import BetterSqlite3 from 'better-sqlite3'
+import {openClient} from '../../db/open-client.ts'
 
 // Returns the rows a reading statement finds, and none for a writing one.
 export function queryDatabaseFile(
@@ -6,7 +6,7 @@ export function queryDatabaseFile(
   query: string,
   ...parameters: unknown[]
 ): unknown[] {
-  const client = new BetterSqlite3(databasePath)
+  const client = openClient(databasePath)
   try {
     const statement = client.prepare(query)
     if (statement.reader) return statement.all(...parameters)

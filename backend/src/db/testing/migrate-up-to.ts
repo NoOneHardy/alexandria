@@ -1,10 +1,10 @@
 import {cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import BetterSqlite3 from 'better-sqlite3'
 import {drizzle} from 'drizzle-orm/better-sqlite3'
 import {migrate} from 'drizzle-orm/better-sqlite3/migrator'
 import {migrationsFolder} from '../migrations-folder.ts'
+import {openClient} from '../open-client.ts'
 
 interface Journal {
   entries: {tag: string}[]
@@ -21,7 +21,7 @@ export function migrateUpTo(databasePath: string, lastTag: string): void {
     if (lastIndex === -1) throw new Error(`No migration is tagged ${lastTag}`)
     journal.entries = journal.entries.slice(0, lastIndex + 1)
     writeFileSync(journalPath, JSON.stringify(journal))
-    const db = drizzle(new BetterSqlite3(databasePath))
+    const db = drizzle(openClient(databasePath))
     try {
       migrate(db, {migrationsFolder: folder})
     } finally {
