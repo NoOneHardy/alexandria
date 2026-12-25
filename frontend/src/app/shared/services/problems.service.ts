@@ -3,10 +3,6 @@ import {Injectable, inject} from '@angular/core'
 import type {CreateProblem} from '@alexandria/common/create-problem-schema'
 import {type Problem, problemSchema} from '@alexandria/common/problem-schema'
 import {problemTitleTakenSchema} from '@alexandria/common/problem-title-taken-schema'
-import {
-  type ProblemWithLinkedIdeas,
-  problemWithLinkedIdeasSchema
-} from '@alexandria/common/problem-with-linked-ideas-schema'
 import type {RenameProblemBody} from '@alexandria/common/rename-problem-body-schema'
 import {firstValueFrom} from 'rxjs'
 import type {TitleTakenOutcome} from '../models/title-taken-outcome'
@@ -20,35 +16,26 @@ export class ProblemsService {
   private readonly versionedWrite = inject(VersionedWriteService)
   private readonly titleTaken = inject(TitleTakenService)
 
-  async list(search = ''): Promise<Problem[]> {
-    const trimmed = search.trim()
-    const params: Record<string, string> =
-      trimmed === '' ? {} : {search: trimmed}
+  async list(): Promise<Problem[]> {
     return problemSchema
       .array()
-      .parse(await firstValueFrom(this.http.get('/api/problems', {params})))
+      .parse(await firstValueFrom(this.http.get('/api/problems')))
   }
 
   async create(
     input: CreateProblem
-  ): Promise<{status: 'created'} | TitleTakenOutcome> {
+  ): Promise<{status: 'created'; value: Problem} | TitleTakenOutcome> {
     try {
-      problemSchema.parse(
+      const value = problemSchema.parse(
         await firstValueFrom(this.http.post('/api/problems', input))
       )
-      return {status: 'created'}
+      return {status: 'created', value}
     } catch (error) {
       return this.titleTaken.parseTitleTakenOutcome(
         error,
         readProblemTitleHolder
       )
     }
-  }
-
-  async get(problemId: string): Promise<ProblemWithLinkedIdeas> {
-    return problemWithLinkedIdeasSchema.parse(
-      await firstValueFrom(this.http.get(`/api/problems/${problemId}`))
-    )
   }
 
   rewrite(

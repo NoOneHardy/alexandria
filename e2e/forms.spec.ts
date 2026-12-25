@@ -40,9 +40,10 @@ test('a person sees outlined fields on the Ideas and the Problems pages', async 
   ).toHaveClass(outlined)
 
   await page.getByRole('link', {name: 'Problems', exact: true}).click()
+  await page.getByRole('button', {name: 'Add a Problem', exact: true}).click()
   await expect(
     page.locator('mat-form-field', {
-      has: page.getByLabel('Search Problems', {exact: true})
+      has: page.getByLabel('Problem statement', {exact: true})
     })
   ).toHaveClass(outlined)
 })
@@ -96,6 +97,7 @@ test('a person is told on the field to write the Problem statement', async ({
     .getByRole('navigation', {name: 'Main', exact: true})
     .getByRole('link', {name: 'Problems', exact: true})
     .click()
+  await page.getByRole('button', {name: 'Add a Problem', exact: true}).click()
 
   await page.getByRole('button', {name: 'Add Problem', exact: true}).click()
 
@@ -107,7 +109,7 @@ test('a person is told on the field to write the Problem statement', async ({
   ).toBeHidden()
 })
 
-test('a person finds the Problem form cleared once the Problem is added', async ({
+test('a person finds the Problem form closed once the Problem is added, and empty when they add another', async ({
   page
 }) => {
   const problemTitle = `${KETTLE_PROBLEM_TITLE} ${randomSuffix()}`
@@ -124,8 +126,17 @@ test('a person finds the Problem form cleared once the Problem is added', async 
       .getByRole('list', {name: 'Problems', exact: true})
       .getByRole('link', {name: problemTitle, exact: true})
   ).toBeVisible()
-  await expect(page.getByLabel('Title', {exact: true})).toHaveValue('')
-  await expect(page.getByLabel('Problem statement', {exact: true})).toHaveValue(
+  const form = page.getByRole('form', {name: 'Add a Problem', exact: true})
+  await expect(form).toBeHidden()
+  const addButton = page.getByRole('button', {
+    name: 'Add a Problem',
+    exact: true
+  })
+  await expect(addButton).toBeFocused()
+
+  await addButton.click()
+  await expect(form.getByLabel('Title', {exact: true})).toHaveValue('')
+  await expect(form.getByLabel('Problem statement', {exact: true})).toHaveValue(
     ''
   )
 })

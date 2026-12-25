@@ -1,43 +1,100 @@
-<p class="back"><a routerLink="/problems">All Problems</a></p>
-@if (loadFailed()) {
-  <p alxPageFocus role="alert" class="alx-error">
-    The Problem could not be loaded. It may have been deleted.
-  </p>
-} @else {
-  @if (problem(); as problem) {
-    <div class="heading">
-      <p class="alx-eyebrow">Problem</p>
-      <h1 alxPageFocus>{{ problem.title }}</h1>
-      <p class="statement">{{ problem.statement }}</p>
+@let street = this.street();
+@let problem = street.problem;
+<button
+  matButton
+  type="button"
+  class="to-list"
+  (click)="backToListRequested.emit()"
+>
+  Back to the list
+</button>
+<p class="back"><a routerLink="/problems">Problems</a></p>
+<div class="heading">
+  <div class="text">
+    @if (opened()) {
+      <h1 #title alxPageFocus class="title">{{ problem.title }}</h1>
+    } @else {
+      <h2 #title tabindex="-1" class="title">{{ problem.title }}</h2>
+    }
+    <p class="statement">{{ problem.statement }}</p>
+  </div>
+  <button
+    #more
+    matIconButton
+    type="button"
+    class="more"
+    aria-label="More for this Problem"
+    [matMenuTriggerFor]="moreMenu"
+  >
+    <alx-icon name="more" [size]="20" />
+  </button>
+  <mat-menu #moreMenu="matMenu" xPosition="before">
+    <button mat-menu-item type="button" (click)="partInChange.set('title')">
+      Rename
+    </button>
+    <button mat-menu-item type="button" (click)="partInChange.set('statement')">
+      Rewrite the statement
+    </button>
+    <button
+      mat-menu-item
+      type="button"
+      class="delete"
+      (click)="requestDelete()"
+    >
+      Delete …
+    </button>
+  </mat-menu>
+</div>
+
+@switch (notice()) {
+  @case ('changed-elsewhere') {
+    <div role="alert" class="alx-warning notice">
+      <p>This Problem changed since you opened it. Nothing was saved.</p>
+      <button
+        matButton="outlined"
+        type="button"
+        (click)="reloadRequested.emit()"
+      >
+        Reload the Problem
+      </button>
     </div>
+  }
+  @case ('linked-meanwhile') {
+    <div role="alert" class="alx-warning notice">
+      <p>
+        An Idea was linked to this Problem since you opened it, so it was not
+        deleted.
+      </p>
+      <button
+        matButton="outlined"
+        type="button"
+        (click)="reloadRequested.emit()"
+      >
+        Reload the Problem
+      </button>
+    </div>
+  }
+  @case ('ideas-linked') {
+    <p role="alert" class="alx-warning notice">
+      Unlink every Idea before deleting this Problem. Merged Ideas can only be
+      deleted.
+    </p>
+  }
+  @case ('not-saved') {
+    <p role="alert" class="alx-error">The change was not saved. Try again.</p>
+  }
+}
 
-    @if (changedElsewhere()) {
-      <div role="alert" class="alx-warning conflict">
-        <p>This Problem changed since you opened it. Nothing was saved.</p>
-        <button matButton="outlined" type="button" (click)="reload()">
-          Reload the Problem
-        </button>
-      </div>
-    }
-    @if (linkedElsewhere()) {
-      <div role="alert" class="alx-warning conflict">
-        <p>
-          An Idea was linked to this Problem since you opened it, so it was not
-          deleted.
-        </p>
-        <button matButton="outlined" type="button" (click)="reload()">
-          Reload the Problem
-        </button>
-      </div>
-    }
-    @if (saveFailed()) {
-      <p role="alert" class="alx-error">The change was not saved. Try again.</p>
-    }
-
-    <section aria-labelledby="title-heading" class="alx-surface">
-      <h2 id="title-heading">Title</h2>
-      <form [formRoot]="titleForm" class="alx-inline-form">
-        <alx-title-field [field]="titleForm.title" />
+@switch (partInChange()) {
+  @case ('title') {
+    <form
+      class="change"
+      aria-label="Rename the Problem"
+      [formRoot]="titleForm"
+      (keydown.escape)="cancelChange()"
+    >
+      <alx-title-field [autofocused]="true" [field]="titleForm.title" />
+      <div class="alx-actions">
         <button
           matButton="filled"
           type="submit"
@@ -46,44 +103,81 @@
         >
           Rename
         </button>
-      </form>
-    </section>
-
-    <section aria-labelledby="rewrite-heading" class="alx-surface">
-      <h2 id="rewrite-heading">Rewrite the statement</h2>
+        <button matButton="outlined" type="button" (click)="cancelChange()">
+          Cancel
+        </button>
+      </div>
+    </form>
+  }
+  @case ('statement') {
+    <div class="change">
       <alx-problem-statement-form
         [statement]="problem.statement"
-        [save]="rewrite"
+        [save]="rewriteAndClose"
+        (keydown.escape)="cancelChange()"
       />
-    </section>
-
-    <section aria-labelledby="linked-ideas-heading" class="alx-surface">
-      <h2 id="linked-ideas-heading">Linked Ideas</h2>
-      @if (problem.linkedIdeas.length === 0) {
-        <p>No Idea is linked to this Problem yet.</p>
-      } @else {
-        <ul aria-labelledby="linked-ideas-heading">
-          @for (idea of problem.linkedIdeas; track idea.id) {
-            <li>
-              <a [routerLink]="['/ideas', idea.id]">{{ idea.title }}</a>
-            </li>
-          }
-        </ul>
-      }
-    </section>
-
-    <section aria-labelledby="delete-heading" class="alx-surface">
-      <h2 id="delete-heading">Delete</h2>
-      @if (problem.linkedIdeas.length === 0) {
-        <button matButton="outlined" type="button" (click)="delete(problem)">
-          Delete Problem
-        </button>
-      } @else {
-        <p>
-          Unlink every Idea before deleting this Problem. Merged Ideas can only
-          be deleted.
-        </p>
-      }
-    </section>
+      <button matButton="outlined" type="button" (click)="cancelChange()">
+        Cancel
+      </button>
+    </div>
   }
+}
+
+@if (street.ideas.length > 0) {
+  @let countId = 'ideas-of-' + problem.id;
+  <h3 class="alx-visually-hidden" [id]="countId">
+    {{ street.ideas.length | ideaCount }}
+  </h3>
+  <ul class="street" [attr.aria-labelledby]="countId">
+    @for (idea of street.ideas; track idea.id) {
+      @let building = idea | ideaBuilding;
+      @let buildingId = 'street-building-' + idea.id;
+      <li>
+        <alx-building
+          [form]="building.form"
+          [ideaType]="building.ideaType"
+          [state]="building.state"
+        />
+        <a
+          class="idea-title alx-stretched-link"
+          [routerLink]="['/ideas', idea.id]"
+          [queryParams]="{problem: problem.id}"
+          [attr.aria-describedby]="buildingId"
+          >{{ idea.title }}</a
+        >
+        <span class="stage" aria-hidden="true">{{
+          idea.stage === null
+            ? ideaTypeLabels[idea.ideaType]
+            : stageLabels[idea.stage]
+        }}</span>
+        <span class="alx-visually-hidden" [id]="buildingId">{{
+          building.label
+        }}</span>
+      </li>
+    }
+  </ul>
+} @else {
+  <div class="empty-street">
+    <alx-building form="brick" ideaType="other" state="dashed" />
+    <p>
+      {{
+        street.mergedOriginals.length > 0
+          ? 'Only merged Ideas are linked.'
+          : 'No Ideas yet. The first one starts this street.'
+      }}
+    </p>
+  </div>
+}
+@if (street.mergedOriginals.length > 0) {
+  <p class="merged-originals">
+    Also linked:
+    @for (idea of street.mergedOriginals; track idea.id) {
+      <a
+        [routerLink]="['/ideas', idea.id]"
+        [queryParams]="{problem: problem.id}"
+        >{{ idea.title }}</a>, merged into “{{ idea.mergedIntoTitle }}”{{
+        $last ? '' : ', '
+      }}
+    }
+  </p>
 }

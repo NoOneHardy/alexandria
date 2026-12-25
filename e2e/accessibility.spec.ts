@@ -19,6 +19,8 @@ import {KETTLE_QUESTION} from './kettle-question.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {buildKettle} from './build-kettle.ts'
 import {captureIdea} from './capture-idea.ts'
+import {chooseFromProblemMenu} from './choose-from-problem-menu.ts'
+import {getShownProblem} from './get-shown-problem.ts'
 import {KETTLE_REPOSITORY_LINK} from './kettle-repository-link.ts'
 import {logInAndCaptureIdeaWithAgentBrief} from './log-in-and-capture-idea-with-agent-brief.ts'
 import {logInAndCaptureReadyIdea} from './log-in-and-capture-ready-idea.ts'
@@ -992,25 +994,335 @@ for (const scheme of ['dark', 'light'] as const) {
       await expectNoAxeViolations(page)
     })
 
-    test('the Problems screens and the delete dialog pass the accessibility scan', async ({
+    test('the Problems list with a Problem beside it, its groups, the form to add one and a search without a result pass the accessibility scan', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      const linked = `${KETTLE_PROBLEM_TITLE} ${run}`
+      const unlinked = `Loud kitchen ${run}`
+      await logInAndCaptureExploredIdea(page, {
+        title: `${KETTLE_TITLE} ${run}`,
+        idea: `${KETTLE_STATEMENT} ${run}`,
+        problem: linked
+      })
+      await page.goto('/problems')
+      await addProblem(page, unlinked, 'Nobody hears the kettle')
+      await expect(getShownProblem(page, unlinked)).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page
+        .getByRole('button', {name: 'Add a Problem', exact: true})
+        .click()
+      await expect(
+        page.getByRole('form', {name: 'Add a Problem', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.getByRole('button', {name: 'Cancel', exact: true}).click()
+
+      const search = page.getByLabel('Search Problems', {exact: true})
+      await search.fill(`${run} drinks`)
+      await page
+        .getByRole('button', {name: 'No Ideas yet 0', exact: true})
+        .click()
+      await expect(
+        page.getByRole('button', {
+          name: 'Show the match in All Problems',
+          exact: true
+        })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await search.fill(`${run} nothing like this`)
+      await expect(
+        page.getByRole('button', {name: 'Clear search', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page.route('**/api/problems', async (route) => {
+        const response = await route.fetch()
+        const problems = (await response.json()) as {title: string}[]
+        await route.fulfill({
+          response,
+          json: problems.filter(({title}) => title === linked)
+        })
+      })
+      await page.reload()
+      await page
+        .getByRole('button', {name: 'No Ideas yet 0', exact: true})
+        .click()
+      await expect(
+        page.getByText('Every Problem has at least one Idea.', {exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('an opened Problem with its street and merged originals, its menu, its forms, the notice that Ideas are linked, an empty street and the delete dialog pass the accessibility scan', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      const problem = `${KETTLE_PROBLEM_TITLE} ${run}`
+      const kettle = `${KETTLE_TITLE} ${run}`
+      const teapot = `Self-warming teapot ${run}`
+      const merged = `Warm tea set ${run}`
+      const empty = `Loud kitchen ${run}`
+      await logInAndCaptureExploredIdea(page, {
+        title: kettle,
+        idea: `${KETTLE_STATEMENT} ${run}`,
+        problem
+      })
+      await page.goto('/ideas')
+      await captureIdea(page, teapot, `${KETTLE_STATEMENT} again ${run}`)
+      await mergeIdeas(page, {
+        titles: [kettle, teapot],
+        merged,
+        coreStatement: `Tea things that stay warm ${run}`
+      })
+      await page.goto('/problems')
+      const rows = page.getByRole('list', {name: 'Problems', exact: true})
+      await rows.getByRole('link', {name: problem, exact: true}).click()
+      await expect(
+        getShownProblem(page, problem).getByRole('list', {
+          name: '1 Idea',
+          exact: true
+        })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page
+        .getByRole('button', {name: 'More for this Problem', exact: true})
+        .click()
+      await expect(page.getByRole('menu')).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.getByRole('menuitem', {name: 'Rename', exact: true}).click()
+      await expect(
+        page.getByRole('form', {name: 'Rename the Problem', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.getByRole('button', {name: 'Cancel', exact: true}).click()
+
+      await chooseFromProblemMenu(page, 'Rewrite the statement')
+      await expect(
+        page.getByRole('button', {name: 'Save statement', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.getByRole('button', {name: 'Cancel', exact: true}).click()
+
+      await chooseFromProblemMenu(page, 'Delete …')
+      await expect(page.getByRole('alert')).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await getShownProblem(page, problem)
+        .getByRole('link', {name: merged, exact: true})
+        .click()
+      await expect(
+        page.getByRole('link', {
+          name: `Back to the Problem: ${problem}`,
+          exact: true
+        })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page
+        .getByRole('button', {name: `Unlink ${problem}`, exact: true})
+        .click()
+      await expect(
+        page.getByText('No Problem is linked yet.', {exact: true})
+      ).toBeVisible()
+      await page.goBack()
+      await page.reload()
+      await expect(
+        getShownProblem(page, problem).getByText(
+          'Only merged Ideas are linked.',
+          {exact: true}
+        )
+      ).toBeVisible()
+      await expect(
+        rows.getByRole('link', {name: problem, exact: true})
+      ).toHaveAccessibleDescription('Only merged Ideas')
+      await expectNoAxeViolations(page)
+
+      await addProblem(page, empty)
+      await rows.getByRole('link', {name: empty, exact: true}).click()
+      await expect(
+        getShownProblem(page, empty).getByText(
+          'No Ideas yet. The first one starts this street.',
+          {exact: true}
+        )
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await chooseFromProblemMenu(page, 'Delete …')
+      await expect(page.getByRole('dialog')).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('a Problem that changed elsewhere, a change that was not saved, an Idea linked meanwhile and Problems that could not be loaded again pass the accessibility scan', async ({
       page
     }) => {
       const problem = `${KETTLE_PROBLEM_TITLE} ${randomSuffix()}`
       await logInAndOpenIdeas(page)
       await page.goto('/problems')
       await addProblem(page, problem)
-      await expectNoAxeViolations(page)
+      await page
+        .getByRole('list', {name: 'Problems', exact: true})
+        .getByRole('link', {name: problem, exact: true})
+        .click()
+      const shown = getShownProblem(page, problem)
+      const saveButton = page.getByRole('button', {
+        name: 'Save statement',
+        exact: true
+      })
 
-      await page.getByRole('link', {name: problem, exact: true}).click()
+      await page.route('**/api/problems/*', (route) =>
+        route.fulfill({
+          status: 409,
+          contentType: 'application/problem+json',
+          json: {type: 'about:blank', title: 'Version conflict', status: 409}
+        })
+      )
+      await chooseFromProblemMenu(page, 'Rewrite the statement')
+      await page
+        .getByLabel('Problem statement', {exact: true})
+        .fill('Tea is lukewarm at best')
+      await saveButton.click()
       await expect(
-        page.getByRole('heading', {name: problem, exact: true})
+        shown.getByText(
+          'This Problem changed since you opened it. Nothing was saved.',
+          {exact: true}
+        )
       ).toBeVisible()
       await expectNoAxeViolations(page)
 
+      await page.unroute('**/api/problems/*')
+      await page.route('**/api/problems/*', (route) => route.abort())
+      await saveButton.click()
+      await expect(
+        shown.getByText('The change was not saved. Try again.', {exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await shown.getByRole('button', {name: 'Cancel', exact: true}).click()
+
+      await page.unroute('**/api/problems/*')
+      await page.route('**/api/problems/*', (route) =>
+        route.fulfill({
+          status: 409,
+          contentType: 'application/problem+json',
+          json: {type: 'about:blank', title: 'Still linked', status: 409}
+        })
+      )
+      await chooseFromProblemMenu(page, 'Delete …')
       await page
-        .getByRole('button', {name: 'Delete Problem', exact: true})
+        .getByRole('dialog')
+        .getByRole('button', {name: 'Delete for good', exact: true})
         .click()
-      await expect(page.getByRole('dialog')).toBeVisible()
+      await expect(
+        shown.getByText(
+          'An Idea was linked to this Problem since you opened it, so it was not deleted.',
+          {exact: true}
+        )
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page.unroute('**/api/problems/*')
+      await page.route('**/api/problems', (route) => route.abort())
+      await chooseFromProblemMenu(page, 'Rewrite the statement')
+      await page
+        .getByLabel('Problem statement', {exact: true})
+        .fill('Tea is lukewarm at best')
+      await saveButton.click()
+      await expect(
+        page.getByText('The Problems could not be loaded again.', {
+          exact: true
+        })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('a Problem on a page of its own on the phone, and the list there, pass the accessibility scan', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      const problem = `${KETTLE_PROBLEM_TITLE} ${run}`
+      await page.setViewportSize({width: 360, height: 640})
+      await logInAndCaptureExploredIdea(page, {
+        title: `${KETTLE_TITLE} ${run}`,
+        idea: `${KETTLE_STATEMENT} ${run}`,
+        problem
+      })
+      await page.goto('/problems')
+      const row = page
+        .getByRole('list', {name: 'Problems', exact: true})
+        .getByRole('link', {name: problem, exact: true})
+      await expect(row).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await row.click()
+      await expect(
+        page.getByRole('heading', {level: 1, name: problem, exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('Problems while they load, when they can’t be loaded, before the first one and a Problem that is gone pass the accessibility scan', async ({
+      page
+    }) => {
+      await logInAndOpenIdeas(page)
+      let answerLoad = (): void => undefined
+      const loadHeld = new Promise<void>((resolve) => {
+        answerLoad = resolve
+      })
+      await page.route('**/api/problems', async (route) => {
+        await loadHeld
+        await route.fulfill({json: []})
+      })
+      await page.goto('/problems')
+      await expect(page.getByText('Loading', {exact: true})).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      answerLoad()
+      await expect(
+        page.getByRole('heading', {
+          level: 1,
+          name: 'Add your first Problem',
+          exact: true
+        })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page
+        .getByRole('button', {name: 'Add a Problem', exact: true})
+        .click()
+      await expect(
+        page.getByRole('form', {name: 'Add a Problem', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page.unroute('**/api/problems')
+      await page.route('**/api/problems', (route) => route.abort())
+      await page.reload()
+      await expect(
+        page.getByRole('heading', {
+          level: 1,
+          name: 'The Problems could not be loaded',
+          exact: true
+        })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page
+        .getByRole('button', {name: 'Add a Problem', exact: true})
+        .click()
+      await expect(
+        page.getByRole('form', {name: 'Add a Problem', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page.unroute('**/api/problems')
+      await page.goto('/problems/no-such-problem')
+      await expect(
+        page.getByRole('heading', {
+          level: 1,
+          name: 'This Problem is gone',
+          exact: true
+        })
+      ).toBeVisible()
       await expectNoAxeViolations(page)
     })
   })

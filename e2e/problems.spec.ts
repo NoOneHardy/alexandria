@@ -1,128 +1,369 @@
 import {expect, test} from '@playwright/test'
 import {addProblem} from './add-problem.ts'
+import {captureIdea} from './capture-idea.ts'
+import {chooseFromProblemMenu} from './choose-from-problem-menu.ts'
+import {expectListedProblems} from './expect-listed-problems.ts'
 import {expectNoAxeViolations} from './expect-no-axe-violations.ts'
+import {expectNoSidewaysScroll} from './expect-no-sideways-scroll.ts'
+import {getMessage} from './get-message.ts'
+import {getShownProblem} from './get-shown-problem.ts'
 import {KETTLE_PROBLEM} from './kettle-problem.ts'
-import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
-import {randomSuffix} from './random-suffix.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
-import {SECOND_KETTLE_STATEMENT} from './second-kettle-statement.ts'
+import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
+import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
+import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
+import {mergeIdeas} from './merge-ideas.ts'
+import {randomSuffix} from './random-suffix.ts'
+import {SECOND_KETTLE_STATEMENT} from './second-kettle-statement.ts'
 
-test('a person links an Idea to a Problem, unlinks it and then deletes the Problem', async ({
+const PHONE = {width: 360, height: 640}
+const NARROWEST_PHONE = {width: 320, height: 640}
+const EMPTY_STREET = 'No Ideas yet. The first one starts this street.'
+
+test('a person links an Idea to a Problem, goes from its street to the Idea and back, unlinks it and then deletes the Problem', async ({
   page
 }) => {
   const run = randomSuffix()
   const problemTitle = `${KETTLE_PROBLEM_TITLE} ${run}`
-  const idea = `${SECOND_KETTLE_STATEMENT} ${run}`
   const title = `${KETTLE_TITLE} ${run}`
-  await logInAndOpenIdeas(page)
-
-  await page.getByLabel('Title', {exact: true}).fill(title)
-
-  await page.getByLabel('Core Statement', {exact: true}).fill(idea)
-  await page.getByRole('radio', {name: 'Software', exact: true}).check()
-  await page.getByRole('button', {name: 'Capture', exact: true}).click()
+  await logInAndCaptureExploredIdea(page, {
+    title,
+    idea: `${SECOND_KETTLE_STATEMENT} ${run}`,
+    problem: problemTitle
+  })
 
   await page
-    .getByRole('navigation', {name: 'Main', exact: true})
-    .getByRole('link', {name: 'Problems', exact: true})
-    .click()
-  await addProblem(page, problemTitle)
-  await page.getByLabel('Search Problems', {exact: true}).fill(run)
-  await expect(
-    page.getByRole('list', {name: 'Problems', exact: true}).getByRole('link')
-  ).toHaveText([problemTitle])
-
-  await page
-    .getByRole('navigation', {name: 'Main', exact: true})
-    .getByRole('link', {name: 'Ideas', exact: true})
-    .click()
-  await page.getByRole('link', {name: title, exact: true}).click()
-  await page
-    .getByRole('combobox', {name: 'Problem to link', exact: true})
-    .click()
-  await page.getByRole('option', {name: problemTitle, exact: true}).click()
-  await page.getByRole('button', {name: 'Link Problem', exact: true}).click()
-  const linkedProblems = page.getByRole('list', {name: 'Problems', exact: true})
-  await expect(
-    linkedProblems.getByRole('link', {name: problemTitle, exact: true})
-  ).toBeVisible()
-
-  await linkedProblems
+    .getByRole('list', {name: 'Problems', exact: true})
     .getByRole('link', {name: problemTitle, exact: true})
     .click()
   await expect(
-    page.getByRole('heading', {name: problemTitle, exact: true})
+    page.getByRole('heading', {level: 1, name: problemTitle, exact: true})
   ).toBeVisible()
+  const street = page.getByRole('list', {name: '1 Idea', exact: true})
+  await expect(street.getByRole('link')).toHaveAccessibleName(title)
+  await expect(street.getByRole('link')).toHaveAccessibleDescription(
+    'Software, Explored'
+  )
+
+  await chooseFromProblemMenu(page, 'Delete …')
+  await expect(page.getByRole('alert')).toHaveText(
+    'Unlink every Idea before deleting this Problem. Merged Ideas can only be deleted.'
+  )
+  await expect(page.getByRole('dialog')).toBeHidden()
+
+  await street.getByRole('link', {name: title, exact: true}).click()
   await expect(
-    page
-      .getByRole('list', {name: 'Linked Ideas', exact: true})
-      .getByRole('link')
-  ).toHaveText([title])
+    page.getByRole('heading', {level: 1, name: title, exact: true})
+  ).toBeVisible()
+  await page
+    .getByRole('link', {
+      name: `Back to the Problem: ${problemTitle}`,
+      exact: true
+    })
+    .click()
   await expect(
-    page.getByText(
-      'Unlink every Idea before deleting this Problem. Merged Ideas can only be deleted.',
-      {
-        exact: true
-      }
-    )
+    page.getByRole('heading', {level: 1, name: problemTitle, exact: true})
   ).toBeVisible()
 
-  await page.getByRole('link', {name: title, exact: true}).click()
+  await street.getByRole('link', {name: title, exact: true}).click()
   await page
     .getByRole('button', {name: `Unlink ${problemTitle}`, exact: true})
     .click()
   await expect(
     page.getByText('No Problem is linked yet.', {exact: true})
   ).toBeVisible()
+  await expect(
+    page.getByRole('link', {name: 'All Ideas', exact: true})
+  ).toBeVisible()
 
   await page.goBack()
   await page.reload()
-  await page.getByRole('button', {name: 'Delete Problem', exact: true}).click()
+  await expect(page.getByText(EMPTY_STREET, {exact: true})).toBeVisible()
+  await chooseFromProblemMenu(page, 'Delete …')
   await page
     .getByRole('dialog', {name: `Delete “${problemTitle}”?`, exact: true})
     .getByRole('button', {name: 'Delete for good', exact: true})
     .click()
+  await expect(page).toHaveURL('/problems')
   await expect(
-    page.getByRole('heading', {name: 'Problems', exact: true})
-  ).toBeVisible()
-  await page.getByLabel('Search Problems', {exact: true}).fill(run)
-  await expect(
-    page.getByText('No Problem matches the search.', {exact: true})
-  ).toBeVisible()
+    page.getByRole('link', {name: problemTitle, exact: true})
+  ).toHaveCount(0)
 })
 
-test('a person sees the Title as the heading of a Problem, with its statement underneath, and renames it', async ({
+test('a person adds a Problem, sees it beside the list, opens it, renames it and rewrites its statement', async ({
   page
 }) => {
   const run = randomSuffix()
   const title = `${KETTLE_PROBLEM_TITLE} ${run}`
   const statement = `${KETTLE_PROBLEM} ${run}`
   const renamed = `Lukewarm tea ${run}`
+  const rewritten = `Tea is lukewarm at best ${run}`
   await logInAndOpenIdeas(page)
   await page.goto('/problems')
-  await addProblem(page, title, statement)
-  await page.getByLabel('Search Problems', {exact: true}).fill(run)
-  await expect(
-    page.getByRole('list', {name: 'Problems', exact: true}).getByRole('link')
-  ).toHaveText([title])
 
-  await page.getByRole('link', {name: title, exact: true}).click()
+  await addProblem(page, title, statement)
+  await expect(getMessage(page, `“${title}” was added`)).toBeVisible()
+  const shown = getShownProblem(page, title)
+  await expect(
+    shown.getByRole('heading', {level: 2, name: title, exact: true})
+  ).toBeVisible()
+  await expect(shown.getByText(statement, {exact: true})).toBeVisible()
+  await expect(shown.getByText(EMPTY_STREET, {exact: true})).toBeVisible()
+  const row = page
+    .getByRole('list', {name: 'Problems', exact: true})
+    .getByRole('link', {name: title, exact: true})
+  await expect(row).toHaveAttribute('aria-current', 'true')
+  await expect(row).toHaveAccessibleDescription('No Ideas yet')
+
+  await row.click()
+  await expect(page).toHaveURL(/\/problems\/[^/]+$/)
   await expect(
     page.getByRole('heading', {level: 1, name: title, exact: true})
-  ).toBeVisible()
-  await expect(page.getByText(statement, {exact: true})).toBeVisible()
+  ).toBeFocused()
 
-  await page.getByRole('textbox', {name: 'Title', exact: true}).fill(renamed)
+  await chooseFromProblemMenu(page, 'Rename')
+  const titleField = page.getByRole('textbox', {name: 'Title', exact: true})
+  await expect(titleField).toBeFocused()
+  await titleField.fill(renamed)
   await page.getByRole('button', {name: 'Rename', exact: true}).click()
   await expect(
     page.getByRole('heading', {level: 1, name: renamed, exact: true})
   ).toBeVisible()
-  await page.getByRole('link', {name: 'All Problems', exact: true}).click()
+  await expect(titleField).toBeHidden()
   await page.getByLabel('Search Problems', {exact: true}).fill(run)
+  await expectListedProblems(page, [renamed])
+
+  await chooseFromProblemMenu(page, 'Rewrite the statement')
+  await page.getByLabel('Problem statement', {exact: true}).fill(rewritten)
+  await page.getByRole('button', {name: 'Save statement', exact: true}).click()
   await expect(
-    page.getByRole('list', {name: 'Problems', exact: true}).getByRole('link')
-  ).toHaveText([renamed])
+    getShownProblem(page, renamed).getByText(rewritten, {exact: true})
+  ).toBeVisible()
+  await expect(
+    page.getByRole('button', {name: 'Save statement', exact: true})
+  ).toBeHidden()
+})
+
+test('a person finds Problems by words in any order and without accents, in both groups, and is led to matches outside the group', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const linked = `${KETTLE_PROBLEM_TITLE} ${run}`
+  const unlinked = `Café queues ${run}`
+  await logInAndCaptureExploredIdea(page, {
+    title: `${KETTLE_TITLE} ${run}`,
+    idea: `${SECOND_KETTLE_STATEMENT} ${run}`,
+    problem: linked
+  })
+  await page.goto('/problems')
+  await addProblem(page, unlinked, 'The line at the café is too long')
+  const search = page.getByLabel('Search Problems', {exact: true})
+  const groups = page.getByRole('group', {
+    name: 'Groups of Problems',
+    exact: true
+  })
+
+  await search.fill(run)
+  await expectListedProblems(page, [unlinked, linked])
+  await expect(getShownProblem(page, unlinked)).toBeVisible()
+  await expect(groups.getByRole('button')).toHaveText([
+    'All Problems 2',
+    'No Ideas yet 1'
+  ])
+
+  await search.fill(`${run} long cafe`)
+  await expectListedProblems(page, [unlinked])
+  await expect(page.getByText('1 found', {exact: true})).toBeVisible()
+
+  await groups
+    .getByRole('button', {name: 'No Ideas yet 1', exact: true})
+    .click()
+  await expectListedProblems(page, [unlinked])
+  await search.fill(`drinks ${run}`)
+  await expect(
+    page.getByText(`No Problem without Ideas matches “drinks ${run}”.`, {
+      exact: true
+    })
+  ).toBeVisible()
+  await page
+    .getByRole('button', {name: 'Show the match in All Problems', exact: true})
+    .click()
+  await expectListedProblems(page, [linked])
+  await expect(
+    groups.getByRole('button', {name: 'All Problems 1', exact: true})
+  ).toHaveAttribute('aria-pressed', 'true')
+
+  const missing = `Squeaky door ${run}`
+  await search.fill(missing)
+  await expect(
+    page.getByText(`No Problem matches “${missing}”.`, {exact: true})
+  ).toBeVisible()
+  await page
+    .getByRole('button', {name: `Add “${missing}”`, exact: true})
+    .click()
+  const form = page.getByRole('form', {name: 'Add a Problem', exact: true})
+  await expect(form.getByLabel('Title', {exact: true})).toHaveValue(missing)
+  await form.getByRole('button', {name: 'Cancel', exact: true}).click()
+  await page.getByRole('button', {name: 'Clear search', exact: true}).click()
+  await expect(search).toHaveValue('')
+  await expect(
+    page
+      .getByRole('list', {name: 'Problems', exact: true})
+      .getByRole('link', {name: linked, exact: true})
+  ).toBeVisible()
+})
+
+test('a person sees that merged originals don’t count as Ideas of a Problem, and one line names them', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const problem = `${KETTLE_PROBLEM_TITLE} ${run}`
+  const kettle = `${KETTLE_TITLE} ${run}`
+  const teapot = `Self-warming teapot ${run}`
+  const merged = `Warm tea set ${run}`
+  await logInAndCaptureExploredIdea(page, {
+    title: kettle,
+    idea: `${SECOND_KETTLE_STATEMENT} ${run}`,
+    problem
+  })
+  await page.goto('/ideas')
+  await captureIdea(page, teapot, `${KETTLE_STATEMENT} ${run}`)
+  await mergeIdeas(page, {
+    titles: [kettle, teapot],
+    merged,
+    coreStatement: `Tea things that stay warm ${run}`
+  })
+
+  await page.goto('/problems')
+  const row = page
+    .getByRole('list', {name: 'Problems', exact: true})
+    .getByRole('link', {name: problem, exact: true})
+  await expect(row).toHaveAccessibleDescription('1 Idea')
+  await row.click()
+  const shown = getShownProblem(page, problem)
+  await expect(
+    shown.getByRole('list', {name: '1 Idea', exact: true}).getByRole('link')
+  ).toHaveAccessibleName(merged)
+  await expect(
+    shown.getByText(`Also linked: ${kettle}, merged into “${merged}”`, {
+      exact: true
+    })
+  ).toBeVisible()
+
+  await shown.getByRole('link', {name: merged, exact: true}).click()
+  await page
+    .getByRole('button', {name: `Unlink ${problem}`, exact: true})
+    .click()
+  await page.goBack()
+  await page.reload()
+  await expect(
+    shown.getByText('Only merged Ideas are linked.', {exact: true})
+  ).toBeVisible()
+  await expect(
+    page
+      .getByRole('list', {name: 'Problems', exact: true})
+      .getByRole('link', {name: problem, exact: true})
+  ).toHaveAccessibleDescription('Only merged Ideas')
+})
+
+test('on the phone a person opens a Problem on a page of its own and goes back to the list, and nothing scrolls sideways', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const title = `${KETTLE_PROBLEM_TITLE} ${run}`
+  await page.setViewportSize(PHONE)
+  await logInAndOpenIdeas(page)
+  await page.goto('/problems')
+  await addProblem(page, title)
+  const search = page.getByLabel('Search Problems', {exact: true})
+  await search.fill(run)
+  await expectListedProblems(page, [title])
+  await expect(getShownProblem(page, title)).toBeHidden()
+
+  await page.setViewportSize(NARROWEST_PHONE)
+  await expectNoSidewaysScroll(page)
+  await page.getByRole('button', {name: 'Add a Problem', exact: true}).click()
+  await expect(
+    page.getByRole('form', {name: 'Add a Problem', exact: true})
+  ).toBeVisible()
+  await expectNoSidewaysScroll(page)
+  await page.getByRole('button', {name: 'Cancel', exact: true}).click()
+  await page.setViewportSize(PHONE)
+
+  await page.getByRole('link', {name: title, exact: true}).click()
+  await expect(
+    page.getByRole('heading', {level: 1, name: title, exact: true})
+  ).toBeFocused()
+  await expect(search).toBeHidden()
+  await chooseFromProblemMenu(page, 'Rename')
+  await page.setViewportSize(NARROWEST_PHONE)
+  await expectNoSidewaysScroll(page)
+  await page.setViewportSize(PHONE)
+
+  await page
+    .getByRole('main')
+    .getByRole('link', {name: 'Problems', exact: true})
+    .click()
+  await expect(page).toHaveURL('/problems')
+  await expect(search).toHaveValue(run)
+  await expectListedProblems(page, [title])
+})
+
+test('a long word in an Idea’s Title stays in its place on the street, on the desktop and on a 320 px wide phone', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const problem = `${KETTLE_PROBLEM_TITLE} ${run}`
+  const longTitle = `Gebrauchsanweisungssammelstelle für Haushalt ${run}`
+  await logInAndCaptureExploredIdea(page, {
+    title: longTitle,
+    idea: `${SECOND_KETTLE_STATEMENT} ${run}`,
+    problem
+  })
+  await page.goto('/ideas')
+  await captureIdea(
+    page,
+    `${KETTLE_TITLE} ${run}`,
+    `${KETTLE_STATEMENT} ${run}`
+  )
+  await page
+    .getByRole('link', {name: `${KETTLE_TITLE} ${run}`, exact: true})
+    .click()
+  await page
+    .getByRole('combobox', {name: 'Problem to link', exact: true})
+    .click()
+  await page.getByRole('option', {name: problem, exact: true}).click()
+  await page.getByRole('button', {name: 'Link Problem', exact: true}).click()
+  await page
+    .getByRole('list', {name: 'Problems', exact: true})
+    .getByRole('link', {name: problem, exact: true})
+    .click()
+  const title = page
+    .getByRole('list', {name: '2 Ideas', exact: true})
+    .getByRole('link', {name: longTitle, exact: true})
+  const expectTitleInsideItsPlace = async (): Promise<void> => {
+    await expect(title).toBeVisible()
+    await expect
+      .poll(() =>
+        title.evaluate((link) => {
+          const place = link.closest('li')?.getBoundingClientRect()
+          const text = link.getBoundingClientRect()
+          return (
+            place !== undefined &&
+            text.left >= place.left &&
+            text.right <= place.right
+          )
+        })
+      )
+      .toBe(true)
+  }
+
+  await expectTitleInsideItsPlace()
+
+  await page.setViewportSize(NARROWEST_PHONE)
+  await expectTitleInsideItsPlace()
+  await expectNoSidewaysScroll(page)
 })
 
 test('a person is told when another Problem already has the Title', async ({
@@ -135,7 +376,8 @@ test('a person is told when another Problem already has the Title', async ({
   await logInAndOpenIdeas(page)
   await page.goto('/problems')
   await addProblem(page, title)
-  await expect(page.getByRole('link', {name: title, exact: true})).toBeVisible()
+  const rows = page.getByRole('list', {name: 'Problems', exact: true})
+  await expect(rows.getByRole('link', {name: title, exact: true})).toBeVisible()
 
   await addProblem(page, title.toUpperCase())
   await expect(
@@ -150,7 +392,8 @@ test('a person is told when another Problem already has the Title', async ({
   await expectNoAxeViolations(page)
 
   await addProblem(page, other)
-  await page.getByRole('link', {name: other, exact: true}).click()
+  await rows.getByRole('link', {name: other, exact: true}).click()
+  await chooseFromProblemMenu(page, 'Rename')
   await page.getByRole('textbox', {name: 'Title', exact: true}).fill(title)
   await page.getByRole('button', {name: 'Rename', exact: true}).click()
   await expect(
@@ -167,6 +410,7 @@ test('a person sees how much of the Problem Title they used and is told when it 
 }) => {
   await logInAndOpenIdeas(page)
   await page.goto('/problems')
+  await page.getByRole('button', {name: 'Add a Problem', exact: true}).click()
 
   await page.getByLabel('Title', {exact: true}).fill(KETTLE_PROBLEM_TITLE)
   await expect(
@@ -185,4 +429,85 @@ test('a person sees how much of the Problem Title they used and is told when it 
   await expect(
     page.getByText('Keep it to 60 characters or fewer.', {exact: true})
   ).toBeVisible()
+})
+
+test('a person is told when the Problems are not loaded, still adds one, tries again, and is led back from a Problem that is gone', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const title = `${KETTLE_PROBLEM_TITLE} ${run}`
+  const addedMeanwhile = `Loud kitchen ${run}`
+  await logInAndOpenIdeas(page)
+  await page.goto('/problems')
+  await addProblem(page, title)
+  await expect(getShownProblem(page, title)).toBeVisible()
+
+  await page.route('**/api/problems', (route) =>
+    route.request().method() === 'GET' ? route.abort() : route.continue()
+  )
+  await page.reload()
+  const notLoaded = page.getByRole('heading', {
+    level: 1,
+    name: 'The Problems could not be loaded',
+    exact: true
+  })
+  await expect(notLoaded).toBeVisible()
+  await addProblem(page, addedMeanwhile)
+  await expect(getMessage(page, `“${addedMeanwhile}” was added`)).toBeVisible()
+  await expect(notLoaded).toBeVisible()
+
+  await page.unroute('**/api/problems')
+  await page.getByRole('button', {name: 'Try again', exact: true}).click()
+  const rows = page.getByRole('list', {name: 'Problems', exact: true})
+  await expect(rows.getByRole('link', {name: title, exact: true})).toBeVisible()
+  await expect(
+    rows.getByRole('link', {name: addedMeanwhile, exact: true})
+  ).toBeVisible()
+
+  await page.goto('/problems/no-such-problem')
+  await expect(
+    page.getByRole('heading', {
+      level: 1,
+      name: 'This Problem is gone',
+      exact: true
+    })
+  ).toBeVisible()
+  await page
+    .getByRole('link', {name: 'Back to the Problems', exact: true})
+    .click()
+  await expect(page).toHaveURL('/problems')
+  await expect(
+    page.getByRole('heading', {level: 1, name: 'Problems', exact: true})
+  ).toBeFocused()
+})
+
+test('a person without Problems reads what a Problem is and adds the first one', async ({
+  page
+}) => {
+  const title = `${KETTLE_PROBLEM_TITLE} ${randomSuffix()}`
+  await logInAndOpenIdeas(page)
+  await page.route('**/api/problems', (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill({json: []})
+      : route.continue()
+  )
+  await page.goto('/problems')
+  await expect(
+    page.getByRole('heading', {
+      level: 1,
+      name: 'Add your first Problem',
+      exact: true
+    })
+  ).toBeVisible()
+  await expect(
+    page.getByText(
+      'A Problem is a need, a frustration or something you noticed. Ideas can then address it, and an Idea needs one before it can be Explored.',
+      {exact: true}
+    )
+  ).toBeVisible()
+
+  await page.unroute('**/api/problems')
+  await addProblem(page, title)
+
+  await expect(getShownProblem(page, title)).toBeVisible()
 })

@@ -58,7 +58,9 @@ test('a person cancels deleting an Idea, then deletes it and its Problem is left
     .click()
   await page.getByRole('link', {name: problem, exact: true}).click()
   await expect(
-    page.getByRole('button', {name: 'Delete Problem', exact: true})
+    page.getByText('No Ideas yet. The first one starts this street.', {
+      exact: true
+    })
   ).toBeVisible()
 })
 

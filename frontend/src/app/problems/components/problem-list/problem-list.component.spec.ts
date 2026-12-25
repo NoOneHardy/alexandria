@@ -4,38 +4,105 @@ import {
   provideHttpClientTesting
 } from '@angular/common/http/testing'
 import type {Signal} from '@angular/core'
-import {TestBed} from '@angular/core/testing'
+import {type ComponentFixture, TestBed} from '@angular/core/testing'
 import {type FieldTree, submit} from '@angular/forms/signals'
-import {provideRouter} from '@angular/router'
+import {MatDialog, type MatDialogRef} from '@angular/material/dialog'
+import {provideRouter, Router} from '@angular/router'
 import type {Problem} from '@alexandria/common/problem-schema'
-import {beforeEach, describe, expect, it} from 'vitest'
+import type {StreetIdea} from '@alexandria/common/street-idea-schema'
+import {beforeEach, describe, expect, it, vi} from 'vitest'
+import type {SaveResult} from '../../../shared/models/save-result'
+import {ConfirmDialogComponent} from '../../../shared/components/confirm-dialog/confirm-dialog.component'
 import {flushResponse} from '../../../shared/testing/flush-response'
 import {settle} from '../../../shared/testing/settle'
+import type {ProblemGroup} from '../../models/problem-group'
+import type {GroupOfProblems} from '../../models/group-of-problems'
+import type {ProblemNotice} from '../../models/problem-notice'
+import type {ProblemStreet} from '../../models/problem-street'
+import {buildProblem} from '../../testing/build-problem'
+import {buildStreetIdea} from '../../testing/build-street-idea'
 import {ProblemListComponent} from './problem-list.component'
 
-const KETTLE_PROBLEM = {
-  id: 'problem-1',
+const ATTIC = buildProblem({
+  id: 'attic',
+  title: 'Attic is damp',
+  statement: 'Boxes in the attic go mouldy'
+})
+const LAMP = buildProblem({
+  id: 'lamp',
+  title: 'Bright lamp',
+  statement: 'The lamp is too bright at bedtime'
+})
+const TEA = buildProblem({
+  id: 'tea',
   title: 'Cold tea',
-  statement: 'Tea goes cold before anyone drinks it',
-  version: 1
-}
-
-const LAMP_PROBLEM = {
-  id: 'problem-2',
-  title: 'Cold lamp',
-  statement: 'The lamp is too bright at bedtime',
-  version: 1
+  statement: 'Tea goes cold before anyone drinks it'
+})
+const LINKED_TEA = {id: TEA.id, title: TEA.title, statement: TEA.statement}
+const LINKED_LAMP = {id: LAMP.id, title: LAMP.title, statement: LAMP.statement}
+const KETTLE = buildStreetIdea({id: 'kettle', problems: [LINKED_TEA]})
+const MERGED_DIMMER = buildStreetIdea({
+  id: 'dimmer',
+  mergedIntoTitle: 'Night light',
+  problems: [LINKED_LAMP]
+})
+const VERSION_CONFLICT = {
+  type: 'about:blank',
+  title: 'Version conflict',
+  status: 409
 }
 
 interface ProblemList {
-  problems: Signal<Problem[]>
+  streets: Signal<ProblemStreet[] | null>
+  loadFailed: Signal<boolean>
   search: FieldTree<string>
+  group: Signal<ProblemGroup>
+  groups: Signal<GroupOfProblems[]>
+  listedStreets: Signal<ProblemStreet[]>
+  matchCountOutsideGroup: Signal<number>
+  shownStreet: Signal<ProblemStreet | undefined>
+  problemGone: Signal<boolean>
+  notice: Signal<ProblemNotice | null>
+  adding: Signal<boolean>
   createForm: FieldTree<{title: string; statement: string}>
+  loadStreets: () => Promise<void>
+  showGroup: (group: ProblemGroup) => void
+  clearSearch: () => void
+  startAdding: (title?: string) => void
+  pinShownProblem: () => void
+  rename: (title: string) => Promise<SaveResult>
+  rewrite: (statement: string) => Promise<boolean>
+  delete: (returnFocusTo: HTMLElement) => Promise<void>
 }
 
 describe('ProblemListComponent', () => {
+  let fixture: ComponentFixture<ProblemListComponent>
   let list: ProblemList
   let http: HttpTestingController
+  let router: Router
+
+  const answerLoad = async (
+    problems: Problem[] = [TEA, ATTIC, LAMP],
+    ideas: StreetIdea[] = [KETTLE, MERGED_DIMMER]
+  ): Promise<void> => {
+    flushResponse(http.expectOne('/api/problems'), problems)
+    flushResponse(http.expectOne('/api/ideas'), ideas)
+    await settle()
+    TestBed.tick()
+  }
+
+  const open = (problemId: string | undefined): void => {
+    fixture.componentRef.setInput('problemId', problemId)
+    TestBed.tick()
+  }
+
+  const searchFor = (text: string): void => {
+    list.search().value.set(text)
+    TestBed.tick()
+  }
+
+  const listTitles = (streets: ProblemStreet[]): string[] =>
+    streets.map(({problem}) => problem.title)
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -45,49 +112,532 @@ describe('ProblemListComponent', () => {
         provideRouter([])
       ]
     })
-    const fixture = TestBed.createComponent(ProblemListComponent)
+    fixture = TestBed.createComponent(ProblemListComponent)
     list = fixture.componentInstance as unknown as ProblemList
     http = TestBed.inject(HttpTestingController)
+    router = TestBed.inject(Router)
     TestBed.tick()
   })
 
-  it('keeps an added Problem when the first load answers after the reload', async () => {
-    const firstLoad = http.expectOne('/api/problems')
-    list.createForm.title().value.set(KETTLE_PROBLEM.title)
-    list.createForm.statement().value.set(KETTLE_PROBLEM.statement)
-    const submitting = submit(list.createForm)
-    flushResponse(
-      http.expectOne({method: 'POST', url: '/api/problems'}),
-      KETTLE_PROBLEM,
-      201
-    )
-    await settle()
-    flushResponse(http.expectOne('/api/problems'), [KETTLE_PROBLEM])
-    await submitting
-    flushResponse(firstLoad, [])
-    await settle()
+  describe('loading', () => {
+    it('has no Problems until the first load answers', async () => {
+      expect(list.streets()).toBeNull()
 
-    expect(list.problems()).toEqual([KETTLE_PROBLEM])
+      await answerLoad()
+
+      expect(listTitles(list.listedStreets())).toEqual([
+        'Attic is damp',
+        'Bright lamp',
+        'Cold tea'
+      ])
+    })
+
+    it('says that the Problems are not loaded, and loads them on another try', async () => {
+      flushResponse(http.expectOne('/api/problems'), null, 500)
+      http.expectOne('/api/ideas').flush([])
+      await settle()
+      expect(list.loadFailed()).toBe(true)
+      expect(list.streets()).toBeNull()
+
+      const loading = list.loadStreets()
+      expect(list.loadFailed()).toBe(false)
+      await answerLoad([TEA], [])
+      await loading
+
+      expect(listTitles(list.listedStreets())).toEqual(['Cold tea'])
+    })
+
+    it('adds a Problem while the Problems are not loaded, and lists none until they are', async () => {
+      const added = buildProblem({id: 'new', title: 'Zips get stuck'})
+      flushResponse(http.expectOne('/api/problems'), null, 500)
+      http.expectOne('/api/ideas').flush([])
+      await settle()
+      list.startAdding()
+      list.createForm.title().value.set(added.title)
+      list.createForm.statement().value.set(added.statement)
+
+      const submitting = submit(list.createForm)
+      flushResponse(
+        http.expectOne({method: 'POST', url: '/api/problems'}),
+        added,
+        201
+      )
+      await settle()
+      flushResponse(http.expectOne('/api/problems'), null, 500)
+      http.expectOne('/api/ideas').flush([])
+      await submitting
+
+      expect(list.adding()).toBe(false)
+      expect(list.streets()).toBeNull()
+      expect(list.loadFailed()).toBe(true)
+
+      const loading = list.loadStreets()
+      await answerLoad([TEA, added], [])
+      await loading
+
+      expect(list.shownStreet()?.problem).toEqual(added)
+    })
+
+    it('keeps the newest load when an older one answers last', async () => {
+      const olderProblems = http.expectOne('/api/problems')
+      const olderIdeas = http.expectOne('/api/ideas')
+      void list.loadStreets()
+      await answerLoad([TEA, LAMP], [])
+      flushResponse(olderProblems, [TEA])
+      flushResponse(olderIdeas, [])
+      await settle()
+
+      expect(listTitles(list.listedStreets())).toEqual([
+        'Bright lamp',
+        'Cold tea'
+      ])
+    })
   })
 
-  it('shows the newest search when an older one answers last', async () => {
-    flushResponse(http.expectOne('/api/problems'), [
-      KETTLE_PROBLEM,
-      LAMP_PROBLEM
-    ])
-    await settle()
-    list.search().value.set('cold')
-    TestBed.tick()
-    const olderSearch = http.expectOne('/api/problems?search=cold')
-    list.search().value.set('cold tea')
-    TestBed.tick()
-    flushResponse(http.expectOne('/api/problems?search=cold%20tea'), [
-      KETTLE_PROBLEM
-    ])
-    await settle()
-    flushResponse(olderSearch, [KETTLE_PROBLEM, LAMP_PROBLEM])
-    await settle()
+  describe('groups and search', () => {
+    beforeEach(async () => {
+      await answerLoad()
+    })
 
-    expect(list.problems()).toEqual([KETTLE_PROBLEM])
+    it('counts all Problems and those with no Ideas yet, merged originals not counting as Ideas', () => {
+      expect(
+        list.groups().map(({label, streets}) => [label, streets.length])
+      ).toEqual([
+        ['All Problems', 3],
+        ['No Ideas yet', 2]
+      ])
+
+      list.showGroup('no-ideas')
+
+      expect(listTitles(list.listedStreets())).toEqual([
+        'Attic is damp',
+        'Bright lamp'
+      ])
+    })
+
+    it('searches both groups and keeps their counts', () => {
+      searchFor('go')
+
+      expect(list.groups().map(({streets}) => listTitles(streets))).toEqual([
+        ['Attic is damp', 'Cold tea'],
+        ['Attic is damp']
+      ])
+    })
+
+    it('counts the matches outside the group only when the group holds none of them', () => {
+      list.showGroup('no-ideas')
+      searchFor('go')
+      expect(list.matchCountOutsideGroup()).toBe(0)
+
+      searchFor('cold')
+      expect(list.listedStreets()).toEqual([])
+      expect(list.matchCountOutsideGroup()).toBe(1)
+
+      searchFor('nothing like this')
+      expect(list.matchCountOutsideGroup()).toBe(0)
+    })
+
+    it('goes back to all Problems when the search is cleared', () => {
+      list.showGroup('no-ideas')
+      searchFor('cold')
+
+      list.clearSearch()
+
+      expect(list.search().value()).toBe('')
+      expect(list.group()).toBe('all')
+      expect(listTitles(list.listedStreets())).toEqual([
+        'Attic is damp',
+        'Bright lamp',
+        'Cold tea'
+      ])
+    })
+
+    it('has no matches outside the group while nothing is searched', async () => {
+      list.showGroup('no-ideas')
+      void list.loadStreets()
+      await answerLoad([TEA], [KETTLE])
+
+      expect(list.listedStreets()).toEqual([])
+      expect(list.matchCountOutsideGroup()).toBe(0)
+    })
+  })
+
+  describe('the shown Problem', () => {
+    beforeEach(async () => {
+      await answerLoad()
+    })
+
+    it('is the first of the list until one is opened', () => {
+      expect(list.shownStreet()?.problem).toEqual(ATTIC)
+
+      searchFor('lamp')
+      expect(list.shownStreet()?.problem).toEqual(LAMP)
+
+      open(TEA.id)
+      expect(list.shownStreet()?.problem).toEqual(TEA)
+    })
+
+    it('stays the opened one when the address names none any more', () => {
+      open(TEA.id)
+      open(undefined)
+
+      expect(list.shownStreet()?.problem).toEqual(TEA)
+    })
+
+    it('stays the one someone acted on when it is no longer the first of the list', async () => {
+      list.pinShownProblem()
+      void list.loadStreets()
+      await answerLoad([{...ATTIC, title: 'Wet attic'}, LAMP, TEA])
+
+      expect(list.listedStreets().at(0)?.problem).toEqual(LAMP)
+      expect(list.shownStreet()?.problem.title).toBe('Wet attic')
+    })
+
+    it('gives way to the first of the list when the search no longer lists it', () => {
+      list.pinShownProblem()
+
+      searchFor('lamp')
+
+      expect(list.shownStreet()?.problem).toEqual(LAMP)
+    })
+
+    it('leaves the address of an opened Problem that the group no longer lists', () => {
+      const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true)
+      open(TEA.id)
+
+      searchFor('tea')
+      expect(navigate).not.toHaveBeenCalled()
+
+      searchFor('')
+      list.showGroup('no-ideas')
+      TestBed.tick()
+
+      expect(navigate).toHaveBeenCalledWith('/problems', {replaceUrl: true})
+    })
+
+    it('keeps the address of an opened Problem while the list is empty', () => {
+      const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true)
+      open(TEA.id)
+
+      searchFor('nothing like this')
+
+      expect(navigate).not.toHaveBeenCalled()
+    })
+
+    it('is gone when the address names a Problem that is not there', () => {
+      expect(list.problemGone()).toBe(false)
+
+      open('deleted-problem')
+
+      expect(list.problemGone()).toBe(true)
+    })
+
+    it('is not gone while the Problems are still loading', () => {
+      void list.loadStreets()
+      const reloading = TestBed.createComponent(ProblemListComponent)
+      reloading.componentRef.setInput('problemId', 'deleted-problem')
+      TestBed.tick()
+
+      expect(
+        (reloading.componentInstance as unknown as ProblemList).problemGone()
+      ).toBe(false)
+    })
+  })
+
+  describe('adding', () => {
+    beforeEach(async () => {
+      await answerLoad()
+    })
+
+    it('shows the added Problem and closes the form', async () => {
+      const added = buildProblem({id: 'new', title: 'Zips get stuck'})
+      list.startAdding()
+      list.createForm.title().value.set(` ${added.title} `)
+      list.createForm.statement().value.set(added.statement)
+      const submitting = submit(list.createForm)
+      const request = http.expectOne({method: 'POST', url: '/api/problems'})
+      expect(request.request.body).toEqual({
+        title: added.title,
+        statement: added.statement
+      })
+      flushResponse(request, added, 201)
+      await settle()
+      await answerLoad([TEA, ATTIC, LAMP, added])
+      await submitting
+
+      expect(list.adding()).toBe(false)
+      expect(list.shownStreet()?.problem).toEqual(added)
+      expect(listTitles(list.listedStreets()).at(-1)).toBe('Zips get stuck')
+    })
+
+    it('keeps the added Problem when a load from before answers after the reload', async () => {
+      const added = buildProblem({id: 'new', title: 'Zips get stuck'})
+      void list.loadStreets()
+      const olderProblems = http.expectOne('/api/problems')
+      const olderIdeas = http.expectOne('/api/ideas')
+      list.startAdding()
+      list.createForm.title().value.set(added.title)
+      list.createForm.statement().value.set(added.statement)
+      const submitting = submit(list.createForm)
+      flushResponse(
+        http.expectOne({method: 'POST', url: '/api/problems'}),
+        added,
+        201
+      )
+      await settle()
+      await answerLoad([TEA, ATTIC, LAMP, added])
+      await submitting
+      flushResponse(olderProblems, [TEA, ATTIC, LAMP])
+      flushResponse(olderIdeas, [KETTLE, MERGED_DIMMER])
+      await settle()
+
+      expect(listTitles(list.listedStreets())).toContain('Zips get stuck')
+    })
+
+    it('keeps the form open with the reason when the Title is taken', async () => {
+      list.startAdding()
+      list.createForm.title().value.set('COLD TEA')
+      list.createForm.statement().value.set('Tea is cold')
+      const submitting = submit(list.createForm)
+      flushResponse(
+        http.expectOne({method: 'POST', url: '/api/problems'}),
+        {
+          type: '/problems/problem-title-taken',
+          title: 'Problem Title taken',
+          status: 409,
+          problemId: TEA.id
+        },
+        409
+      )
+      await submitting
+
+      expect(list.adding()).toBe(true)
+      expect(
+        list.createForm
+          .title()
+          .errors()
+          .map(({message}) => message)
+      ).toEqual(['Another Problem already has this Title.'])
+    })
+
+    it('starts with the Title that was searched for, and keeps a draft when asked again', () => {
+      list.startAdding('Squeaky door')
+      expect(list.createForm().value()).toEqual({
+        title: 'Squeaky door',
+        statement: ''
+      })
+
+      list.createForm.statement().value.set('It wakes the baby')
+      list.startAdding()
+
+      expect(list.createForm().value()).toEqual({
+        title: 'Squeaky door',
+        statement: 'It wakes the baby'
+      })
+    })
+  })
+
+  describe('changing the shown Problem', () => {
+    beforeEach(async () => {
+      await answerLoad()
+    })
+
+    it('shows the new Title at once and keeps the renamed Problem shown', async () => {
+      const renamed = {...ATTIC, title: 'Wet attic', version: 2}
+      const renaming = list.rename(renamed.title)
+      flushResponse(http.expectOne('/api/problems/attic/title'), renamed)
+
+      expect(await renaming).toBe('saved')
+      expect(list.shownStreet()?.problem).toEqual(renamed)
+      await answerLoad([renamed, LAMP, TEA])
+      expect(listTitles(list.listedStreets())).toEqual([
+        'Bright lamp',
+        'Cold tea',
+        'Wet attic'
+      ])
+      expect(list.shownStreet()?.problem).toEqual(renamed)
+    })
+
+    it('says that the Problem changed elsewhere when a save is refused for its version', async () => {
+      const rewriting = list.rewrite('Boxes go mouldy')
+      flushResponse(
+        http.expectOne('/api/problems/attic'),
+        VERSION_CONFLICT,
+        409
+      )
+
+      expect(await rewriting).toBe(false)
+      expect(list.notice()).toBe('changed-elsewhere')
+    })
+
+    it('says that a change was not saved when the save fails', async () => {
+      const rewriting = list.rewrite('Boxes go mouldy')
+      flushResponse(http.expectOne('/api/problems/attic'), null, 500)
+
+      expect(await rewriting).toBe(false)
+      expect(list.notice()).toBe('not-saved')
+    })
+
+    it('drops the answer to a save once another Problem is shown', async () => {
+      const rewriting = list.rewrite('Boxes go mouldy')
+      open(TEA.id)
+      flushResponse(
+        http.expectOne('/api/problems/attic'),
+        VERSION_CONFLICT,
+        409
+      )
+
+      expect(await rewriting).toBe(false)
+      expect(list.notice()).toBeNull()
+    })
+
+    it('leaves the notice of one Problem behind when another is shown', async () => {
+      const rewriting = list.rewrite('Boxes go mouldy')
+      flushResponse(http.expectOne('/api/problems/attic'), null, 500)
+      await rewriting
+
+      open(TEA.id)
+
+      expect(list.notice()).toBeNull()
+    })
+  })
+
+  describe('deleting the shown Problem', () => {
+    const button = document.createElement('button')
+
+    const startDeleting = (): {
+      deleting: Promise<void>
+      confirmation: MatDialogRef<ConfirmDialogComponent> | undefined
+    } => {
+      const deleting = list.delete(button)
+      const [confirmation] = TestBed.inject(MatDialog)
+        .openDialogs as MatDialogRef<ConfirmDialogComponent>[]
+      return {deleting, confirmation}
+    }
+
+    const confirmAndAnswer = async (
+      confirmation: MatDialogRef<ConfirmDialogComponent> | undefined,
+      body: object | null,
+      status: number
+    ): Promise<void> => {
+      confirmation?.close(true)
+      flushResponse(
+        await vi.waitFor(() =>
+          http.expectOne({method: 'DELETE', url: '/api/problems/attic'})
+        ),
+        body,
+        status
+      )
+    }
+
+    beforeEach(async () => {
+      await answerLoad()
+    })
+
+    it('asks nothing and deletes nothing while an Idea is linked', async () => {
+      open(TEA.id)
+
+      const {deleting, confirmation} = startDeleting()
+      await deleting
+
+      expect(confirmation).toBeUndefined()
+      expect(list.notice()).toBe('ideas-linked')
+    })
+
+    it('deletes nothing while only a merged original is linked', async () => {
+      open(LAMP.id)
+
+      const {deleting, confirmation} = startDeleting()
+      await deleting
+
+      expect(confirmation).toBeUndefined()
+      expect(list.notice()).toBe('ideas-linked')
+    })
+
+    it('asks before deleting, says that it is final, and hands the focus back to where deleting was asked for', () => {
+      const {confirmation} = startDeleting()
+
+      expect(confirmation?.componentInstance).toMatchObject({
+        confirmation: {
+          title: 'Delete “Attic is damp”?',
+          message:
+            'It is removed from the collection for good. This can’t be undone.',
+          confirmLabel: 'Delete for good',
+          cancelLabel: 'Keep it',
+          deletes: true,
+          returnFocusTo: button
+        }
+      })
+      confirmation?.close()
+    })
+
+    it('deletes nothing when the person keeps the Problem', async () => {
+      const {deleting, confirmation} = startDeleting()
+      confirmation?.close()
+      await deleting
+
+      http.expectNone({method: 'DELETE', url: '/api/problems/attic'})
+      expect(listTitles(list.listedStreets())).toContain('Attic is damp')
+    })
+
+    it('takes the deleted Problem off the list and shows the next first one', async () => {
+      const navigate = vi.spyOn(router, 'navigateByUrl')
+
+      const {deleting, confirmation} = startDeleting()
+      await confirmAndAnswer(confirmation, null, 204)
+      await deleting
+
+      expect(list.shownStreet()?.problem).toEqual(LAMP)
+      expect(navigate).not.toHaveBeenCalled()
+    })
+
+    it('takes a Problem off the list that was deleted while another came to be shown', async () => {
+      const {deleting, confirmation} = startDeleting()
+      confirmation?.close(true)
+      const request = await vi.waitFor(() =>
+        http.expectOne({method: 'DELETE', url: '/api/problems/attic'})
+      )
+      open(TEA.id)
+      flushResponse(request, null, 204)
+      await deleting
+
+      expect(listTitles(list.listedStreets())).not.toContain('Attic is damp')
+      expect(list.shownStreet()?.problem).toEqual(TEA)
+    })
+
+    it('keeps the deleted Problem off the list when a load from before answers afterwards', async () => {
+      void list.loadStreets()
+      const olderProblems = http.expectOne('/api/problems')
+      const olderIdeas = http.expectOne('/api/ideas')
+
+      const {deleting, confirmation} = startDeleting()
+      await confirmAndAnswer(confirmation, null, 204)
+      await deleting
+      flushResponse(olderProblems, [TEA, ATTIC, LAMP])
+      flushResponse(olderIdeas, [KETTLE, MERGED_DIMMER])
+      await settle()
+
+      expect(listTitles(list.listedStreets())).not.toContain('Attic is damp')
+    })
+
+    it('leaves the address of a deleted Problem', async () => {
+      const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true)
+      open(ATTIC.id)
+
+      const {deleting, confirmation} = startDeleting()
+      await confirmAndAnswer(confirmation, null, 204)
+      await deleting
+
+      expect(navigate).toHaveBeenCalledWith('/problems')
+    })
+
+    it('says that an Idea was linked meanwhile when the backend refuses', async () => {
+      const {deleting, confirmation} = startDeleting()
+      await confirmAndAnswer(confirmation, VERSION_CONFLICT, 409)
+      await deleting
+
+      expect(list.notice()).toBe('linked-meanwhile')
+      expect(list.shownStreet()?.problem).toEqual(ATTIC)
+    })
   })
 })

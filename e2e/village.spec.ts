@@ -151,7 +151,7 @@ test('a person finds the Ideas that address a Problem in its named Neighbourhood
   await expect(page).toHaveURL(/\/problems\/[^/]+$/)
   await expect(
     page
-      .getByRole('list', {name: 'Linked Ideas', exact: true})
+      .getByRole('list', {name: '1 Idea', exact: true})
       .getByRole('link', {name: `${KETTLE_TITLE} ${run}`, exact: true})
   ).toBeVisible()
 })

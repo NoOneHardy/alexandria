@@ -1,86 +1,155 @@
-import {provideHttpClient} from '@angular/common/http'
-import {
-  HttpTestingController,
-  provideHttpClientTesting
-} from '@angular/common/http/testing'
-import type {Signal} from '@angular/core'
+import type {Signal, WritableSignal} from '@angular/core'
 import {type ComponentFixture, TestBed} from '@angular/core/testing'
+import {type FieldTree, submit} from '@angular/forms/signals'
 import {provideRouter} from '@angular/router'
-import type {ProblemWithLinkedIdeas} from '@alexandria/common/problem-with-linked-ideas-schema'
 import {beforeEach, describe, expect, it} from 'vitest'
-import {flushResponse} from '../../../shared/testing/flush-response'
-import {settle} from '../../../shared/testing/settle'
+import type {SaveResult} from '../../../shared/models/save-result'
+import type {ProblemStreet} from '../../models/problem-street'
+import {buildProblem} from '../../testing/build-problem'
 import {ProblemDetailComponent} from './problem-detail.component'
 
-const KETTLE_PROBLEM: ProblemWithLinkedIdeas = {
-  id: 'problem-1',
-  title: 'Cold tea',
-  statement: 'Tea goes cold before anyone drinks it',
-  version: 1,
-  linkedIdeas: []
+const TEA_STREET: ProblemStreet = {
+  problem: buildProblem({id: 'tea', title: 'Cold tea'}),
+  ideas: [],
+  mergedOriginals: []
 }
-
-const LAMP_PROBLEM: ProblemWithLinkedIdeas = {
-  id: 'problem-2',
-  title: 'Bright lamp',
-  statement: 'The lamp is too bright at bedtime',
-  version: 1,
-  linkedIdeas: []
+const LAMP_STREET: ProblemStreet = {
+  problem: buildProblem({id: 'lamp', title: 'Bright lamp'}),
+  ideas: [],
+  mergedOriginals: []
 }
 
 interface ProblemDetail {
-  problem: Signal<ProblemWithLinkedIdeas | null>
-  loadFailed: Signal<boolean>
+  partInChange: WritableSignal<'title' | 'statement' | null>
+  titleForm: FieldTree<{title: string}>
+  rewriteAndClose: (statement: string) => Promise<boolean>
+  cancelChange: () => void
+  problem: Signal<ProblemStreet['problem']>
 }
 
 describe('ProblemDetailComponent', () => {
   let fixture: ComponentFixture<ProblemDetailComponent>
   let detail: ProblemDetail
-  let http: HttpTestingController
+  let renamedTo: string[]
 
-  const showProblem = (problemId: string) => {
-    fixture.componentRef.setInput('problemId', problemId)
+  const show = (street: ProblemStreet): void => {
+    fixture.componentRef.setInput('street', street)
     TestBed.tick()
-    return http.expectOne(`/api/problems/${problemId}`)
+  }
+
+  const answerRenameWith = (result: SaveResult | Promise<SaveResult>): void => {
+    fixture.componentRef.setInput('rename', (title: string) => {
+      renamedTo.push(title)
+      return Promise.resolve(result)
+    })
+  }
+
+  const answerRewriteWith = (saved: boolean | Promise<boolean>): void => {
+    fixture.componentRef.setInput('rewrite', () => Promise.resolve(saved))
   }
 
   beforeEach(() => {
-    TestBed.configureTestingModule({
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        provideRouter([])
-      ]
-    })
+    TestBed.configureTestingModule({providers: [provideRouter([])]})
     fixture = TestBed.createComponent(ProblemDetailComponent)
     detail = fixture.componentInstance as unknown as ProblemDetail
-    http = TestBed.inject(HttpTestingController)
+    renamedTo = []
+    fixture.componentRef.setInput('opened', false)
+    fixture.componentRef.setInput('notice', null)
+    answerRenameWith('saved')
+    answerRewriteWith(true)
+    show(TEA_STREET)
   })
 
-  it('keeps the newest Problem when an older load answers last', async () => {
-    const olderLoad = showProblem(KETTLE_PROBLEM.id)
-    flushResponse(showProblem(LAMP_PROBLEM.id), LAMP_PROBLEM)
-    await settle()
-    flushResponse(olderLoad, KETTLE_PROBLEM)
-    await settle()
-
-    expect(detail.problem()).toEqual(LAMP_PROBLEM)
+  it('has no form open until someone asks for one', () => {
+    expect(detail.partInChange()).toBeNull()
   })
 
-  it('keeps the newest Problem when an older load fails last', async () => {
-    const olderLoad = showProblem(KETTLE_PROBLEM.id)
-    flushResponse(showProblem(LAMP_PROBLEM.id), LAMP_PROBLEM)
-    await settle()
-    flushResponse(olderLoad, null, 500)
-    await settle()
+  it('starts renaming from the saved Title, renames to the trimmed text and closes the form', async () => {
+    detail.partInChange.set('title')
+    expect(detail.titleForm.title().value()).toBe('Cold tea')
 
-    expect(detail.loadFailed()).toBe(false)
+    detail.titleForm.title().value.set('  Lukewarm tea ')
+    await submit(detail.titleForm)
+
+    expect(renamedTo).toEqual(['Lukewarm tea'])
+    expect(detail.partInChange()).toBeNull()
   })
 
-  it('reports a failed load', async () => {
-    flushResponse(showProblem(KETTLE_PROBLEM.id), null, 500)
-    await settle()
+  it('keeps the form open with the reason when the Title is taken', async () => {
+    answerRenameWith('title-taken')
+    detail.partInChange.set('title')
+    detail.titleForm.title().value.set('Bright lamp')
 
-    expect(detail.loadFailed()).toBe(true)
+    await submit(detail.titleForm)
+
+    expect(detail.partInChange()).toBe('title')
+    expect(
+      detail.titleForm
+        .title()
+        .errors()
+        .map(({message}) => message)
+    ).toEqual(['Another Problem already has this Title.'])
+  })
+
+  it('keeps the form open with its text when the Title is not saved', async () => {
+    answerRenameWith('not-saved')
+    detail.partInChange.set('title')
+    detail.titleForm.title().value.set('Lukewarm tea')
+
+    await submit(detail.titleForm)
+
+    expect(detail.partInChange()).toBe('title')
+    expect(detail.titleForm.title().value()).toBe('Lukewarm tea')
+  })
+
+  it('closes the form once the statement is rewritten, and keeps it open when it is not', async () => {
+    detail.partInChange.set('statement')
+    answerRewriteWith(false)
+    TestBed.tick()
+    expect(await detail.rewriteAndClose('Tea is cold')).toBe(false)
+    expect(detail.partInChange()).toBe('statement')
+
+    answerRewriteWith(true)
+    TestBed.tick()
+    expect(await detail.rewriteAndClose('Tea is cold')).toBe(true)
+    expect(detail.partInChange()).toBeNull()
+  })
+
+  it('drops the typed Title when the change is cancelled', () => {
+    detail.partInChange.set('title')
+    detail.titleForm.title().value.set('Lukewarm tea')
+
+    detail.cancelChange()
+
+    expect(detail.partInChange()).toBeNull()
+    expect(detail.titleForm.title().value()).toBe('Cold tea')
+  })
+
+  it('closes the form when another Problem is shown', () => {
+    detail.partInChange.set('statement')
+
+    show(LAMP_STREET)
+
+    expect(detail.partInChange()).toBeNull()
+    expect(detail.titleForm.title().value()).toBe('Bright lamp')
+  })
+
+  it('leaves the form of another Problem open when a save answers late', async () => {
+    let answer: (saved: boolean) => void = () => undefined
+    answerRewriteWith(
+      new Promise<boolean>((resolve) => {
+        answer = resolve
+      })
+    )
+    TestBed.tick()
+    detail.partInChange.set('statement')
+    const rewriting = detail.rewriteAndClose('Tea is cold')
+    show(LAMP_STREET)
+    detail.partInChange.set('title')
+
+    answer(true)
+    await rewriting
+
+    expect(detail.partInChange()).toBe('title')
   })
 })

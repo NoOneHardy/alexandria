@@ -1,31 +1,194 @@
 :host {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
-  gap: 20px;
-  align-items: start;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
 }
 
-.back,
-.heading,
-[role='alert'] {
-  grid-column: 1 / -1;
+:host(.beside) {
+  padding: 26px 28px 0;
 }
 
-.heading h1 {
+// Only for the keyboard: the way from the opened Problem back to its row.
+.to-list {
+  position: absolute;
+  inset-inline-start: -9999px;
+
+  &:focus {
+    position: static;
+    align-self: flex-start;
+    margin-block: -10px 8px;
+  }
+}
+
+:host(:not(.beside)) .to-list,
+:host(.beside) .back {
+  display: none;
+}
+
+.back {
+  margin-block-end: 8px;
+}
+
+.heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.text {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.title {
   font: var(--alx-title-lead);
+
+  &:focus {
+    outline: none;
+  }
 }
 
 .statement {
-  margin-top: 8px;
+  max-inline-size: 62ch;
+  margin-block-start: 8px;
   font: var(--alx-statement);
+  text-wrap: pretty;
 }
 
-.conflict {
+.more {
+  flex: none;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.delete {
+  color: var(--mat-sys-error);
+}
+
+.notice,
+.alx-error {
+  margin-block-start: 16px;
+}
+
+.notice {
   flex-wrap: wrap;
   justify-content: space-between;
 }
 
-li {
-  padding: 10px 0;
-  border-bottom: 1px solid var(--mat-sys-outline-variant);
+.change {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-block-start: 16px;
+  padding: 14px;
+  border-radius: var(--alx-shape-control);
+  background: var(--alx-surface-inset);
+
+  alx-title-field,
+  alx-problem-statement-form {
+    align-self: stretch;
+  }
+}
+
+.street,
+.empty-street {
+  --alx-building-size: 92px;
+}
+
+// The street reaches the edges of the surface it lies on.
+.street,
+.empty-street,
+.merged-originals {
+  margin-inline: -28px;
+  background: var(--alx-building-panel);
+}
+
+.street,
+.empty-street {
+  flex: 1;
+  margin-block-start: 24px;
+  padding: 22px 20px 24px;
+}
+
+.street {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: 22px 0;
+  align-content: start;
+
+  // The Title is the link, and reaches over the Building and the stage.
+  li {
+    position: relative;
+    min-inline-size: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 8px 6px;
+    text-align: center;
+
+    // The ground of a Building drawing, drawn on from one to the next.
+    &::before {
+      content: '';
+      position: absolute;
+      inset-block-start: calc(var(--alx-building-size) * 0.925 - 1px);
+      inset-inline: 0;
+      block-size: 2px;
+      background: var(--alx-building-ground);
+    }
+
+    &:hover .idea-title {
+      text-decoration: underline;
+    }
+  }
+
+  alx-building {
+    position: relative;
+    margin-block-end: 8px;
+  }
+}
+
+.idea-title {
+  max-inline-size: 100%;
+}
+
+.stage {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+.empty-street {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.merged-originals {
+  padding: 0 28px 20px;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+// On a page of its own the street reaches the edges of the page.
+:host(:not(.beside)) {
+  .street,
+  .empty-street,
+  .merged-originals {
+    margin-inline: calc(-1 * var(--alx-page-padding));
+  }
+
+  .street,
+  .empty-street {
+    margin-block-start: 20px;
+    padding: 18px 10px;
+  }
+
+  .street {
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  }
+
+  .merged-originals {
+    padding: 0 var(--alx-page-padding) 16px;
+  }
 }
