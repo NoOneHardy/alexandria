@@ -59,6 +59,13 @@ test('a person takes an Idea from the list through every stage and back to the l
     })
   ).toBeFocused()
   await page.keyboard.type(problem)
+  // A Tab before the search shows its result focuses a Problem that is about
+  // to vanish.
+  await expect(
+    problems
+      .getByRole('group', {name: 'Problems to link', exact: true})
+      .getByRole('button')
+  ).toHaveCount(1)
   await page.keyboard.press('Tab')
   await expect(
     problems
