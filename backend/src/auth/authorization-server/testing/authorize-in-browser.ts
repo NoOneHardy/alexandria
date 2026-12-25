@@ -45,14 +45,18 @@ export async function authorizeInBrowser(
       connectRedirectSchema.parse(answer.json()).redirectTo,
       TEST_ORIGIN
     )
-    if (redirect.pathname === '/api/auth/login') {
+    // The login page, whose button starts the upstream login.
+    if (redirect.pathname === '/login') {
       if (fakeLogin === undefined) {
         throw new Error('The flow asked for an upstream login')
       }
       next = await browser.follow(
         await submitFakeLogin(
           browser,
-          await startWebLogin(browser, redirect.href),
+          await startWebLogin(
+            browser,
+            `/api/auth/login?${redirect.searchParams.toString()}`
+          ),
           fakeLogin
         ),
         leavesTheApp

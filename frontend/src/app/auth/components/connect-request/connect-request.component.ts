@@ -15,9 +15,9 @@ import {BuildingComponent} from '../../../shared/components/building/building.co
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
 import {AgentNameService} from '../../services/agent-name.service'
 import {ConnectRequestService} from '../../services/connect-request.service'
+import {ConnectRequestProgressComponent} from '../connect-request-progress/connect-request-progress.component'
 import {WarningSignComponent} from '../warning-sign/warning-sign.component'
 
-const LONGEST_NAME_ON_BUTTON = 24
 const LONGEST_NAME_IN_FULL_HEADING = 40
 // The bar with the buttons sticks to the phone's bottom edge only while it
 // leaves most of the screen free.
@@ -27,6 +27,7 @@ const LARGEST_STICKY_SHARE_OF_HEIGHT = 0.4
   selector: 'alx-connect-request',
   imports: [
     BuildingComponent,
+    ConnectRequestProgressComponent,
     MatButton,
     NgTemplateOutlet,
     PageFocusDirective,
@@ -34,7 +35,11 @@ const LARGEST_STICKY_SHARE_OF_HEIGHT = 0.4
   ],
   templateUrl: './connect-request.component.html',
   styleUrl: './connect-request.component.scss',
-  host: {class: 'alx-outside', '(window:resize)': 'measureAnswerBar()'}
+  host: {
+    // Every other state brings the frame of a screen outside the app along.
+    '[class.alx-outside]': 'consent() !== null',
+    '(window:resize)': 'measureAnswerBar()'
+  }
 })
 export class ConnectRequestComponent {
   readonly interactionUid = input.required<string>()
@@ -66,6 +71,11 @@ export class ConnectRequestComponent {
     return state.step === 'consent' ? state : null
   })
 
+  protected readonly progress = computed(() => {
+    const state = this.state()
+    return state.step === 'consent' ? null : state
+  })
+
   protected readonly nameDoubt = computed(() => {
     const consent = this.consent()
     return consent === null
@@ -83,10 +93,9 @@ export class ConnectRequestComponent {
   )
 
   // A longer name is left out of the button and the warning, which stay short.
-  protected readonly nameFitsButton = computed(() => {
-    const name = this.consent()?.agentName ?? null
-    return name !== null && name.length <= LONGEST_NAME_ON_BUTTON
-  })
+  protected readonly nameFitsButton = computed(() =>
+    this.agentName.fitsOnButton(this.consent()?.agentName ?? null)
+  )
 
   protected readonly connectLabel = computed(() =>
     this.nameFitsButton()
@@ -117,6 +126,18 @@ export class ConnectRequestComponent {
 
   protected decide(decision: ConsentChoice): void {
     void this.connectRequest.decide(this.interactionUid(), decision)
+  }
+
+  protected retry(): void {
+    void this.connectRequest.start(this.interactionUid())
+  }
+
+  protected goBackAgain(): void {
+    void this.connectRequest.goBackAgain()
+  }
+
+  protected openDestinationAgain(): void {
+    this.connectRequest.openDestinationAgain()
   }
 
   protected measureAnswerBar(): void {

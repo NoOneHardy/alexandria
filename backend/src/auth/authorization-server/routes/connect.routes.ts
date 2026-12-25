@@ -1,8 +1,10 @@
+import {BROKEN_CONNECT_REQUEST_PATH} from '@alexandria/common/broken-connect-request-path'
 import type {ConnectInteraction} from '@alexandria/common/connect-interaction-schema'
 import type {ConnectRedirect} from '@alexandria/common/connect-redirect-schema'
 import {consentDecisionSchema} from '@alexandria/common/consent-decision-schema'
 import type {FastifyPluginCallback} from 'fastify'
 import {z} from 'zod'
+import {readBrokenConnectRequestCookie} from '../read-broken-connect-request-cookie.ts'
 import {SESSION_COOKIE_NAME} from '../../session-cookie-name.ts'
 import type {AuthorizationServer} from '../models/authorization-server.ts'
 
@@ -19,7 +21,8 @@ export const connectRoutes: FastifyPluginCallback<{
     (request, reply): Promise<ConnectInteraction> =>
       authorizationServer.getConnectInteraction(
         {req: request.raw, res: reply.raw},
-        paramsSchema.parse(request.params).uid
+        paramsSchema.parse(request.params).uid,
+        request.cookies[SESSION_COOKIE_NAME]
       )
   )
 
@@ -44,5 +47,12 @@ export const connectRoutes: FastifyPluginCallback<{
       )
     })
   )
+
+  app.get(BROKEN_CONNECT_REQUEST_PATH, (request, reply) => {
+    const brokenRequest = readBrokenConnectRequestCookie(request)
+    return brokenRequest === null
+      ? reply.status(204).send()
+      : reply.send(brokenRequest)
+  })
   done()
 }

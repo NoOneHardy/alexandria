@@ -10,6 +10,7 @@ import {chooseScale} from './choose-scale.ts'
 import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
 import {openNewIdea} from './open-new-idea.ts'
 import {expectNoAxeViolations} from './expect-no-axe-violations.ts'
+import {keepAgentFromAnswering} from './keep-agent-from-answering.ts'
 import {KETTLE_ASSUMPTION} from './kettle-assumption.ts'
 import {KETTLE_HAND_OFF_BRIEF} from './kettle-hand-off-brief.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
@@ -28,9 +29,9 @@ import {logInAndProposeOnTwoIdeas} from './log-in-and-propose-on-two-ideas.ts'
 import {buildVillageBuilding} from './build-village-building.ts'
 import {holdBackFailingVillage} from './hold-back-failing-village.ts'
 import {logInThroughFake} from './log-in.ts'
-import {submitLoginForm} from './submit-login-form.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {mergeIdeas} from './merge-ideas.ts'
+import {openRequestWithWrongReturnAddress} from './open-request-with-wrong-return-address.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {serveVillage} from './serve-village.ts'
 import {REWRITTEN_KETTLE_HAND_OFF_BRIEF} from './rewritten-kettle-hand-off-brief.ts'
@@ -99,7 +100,7 @@ for (const scheme of ['dark', 'light'] as const) {
           })
         ).url
       )
-      await submitLoginForm(page)
+      await logInThroughFake(page)
       await expect(
         page.getByRole('heading', {name: 'Connect Example Agent?', exact: true})
       ).toBeVisible()
@@ -162,6 +163,268 @@ for (const scheme of ['dark', 'light'] as const) {
       await expect(page.getByRole('alert')).toHaveText(
         'Your answer couldn’t be sent. Check your connection and answer again.'
       )
+      await expectNoAxeViolations(page)
+    })
+
+    test('every end of a Connect Request passes the accessibility scan', async ({
+      page,
+      request,
+      context
+    }) => {
+      await page.goto(
+        (
+          await createAuthorizationRequest(request, {
+            agentName: 'Example Agent',
+            redirectUri: 'https://agents.example.co.uk/callback'
+          })
+        ).url
+      )
+      await expect(
+        page.getByText(
+          'An Agent that calls itself “Example Agent” wants to connect, from example.co.uk. Log in first, then you decide.',
+          {exact: true}
+        )
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page.goto(
+        (
+          await createAuthorizationRequest(request, {
+            agentName: 'Claude',
+            redirectUri: 'https://claude-ai.login-helper.example/callback'
+          })
+        ).url
+      )
+      await expect(
+        page.getByText(
+          'An Agent that calls itself “Claude” wants to connect, from login-helper.example. That doesn’t fit the name. Log in first, then you decide.',
+          {exact: true}
+        )
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      // The same waiting Agent beside a second message.
+      await page.goto(`${page.url()}&reason=cancelled`)
+      await expect(page.getByRole('status')).toHaveText(
+        'You cancelled at GitHub. Nothing has changed.'
+      )
+      await expect(
+        page.getByText(
+          'An Agent that calls itself “Claude” wants to connect, from login-helper.example. That doesn’t fit the name. Log in first, then you decide.',
+          {exact: true}
+        )
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.goto(page.url().replace('cancelled', 'other-browser'))
+      await expect(page.getByRole('alert')).toHaveText(
+        'That login was started in another browser. Log in again here.'
+      )
+      await expectNoAxeViolations(page)
+
+      await page.goto(
+        (await createAuthorizationRequest(request, {agentName: null})).url
+      )
+      await expect(
+        page.getByText(
+          'An Agent without a name wants to connect, from this device. Log in first, then you decide.',
+          {exact: true}
+        )
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page.goto('/login?reason=too-late&returnTo=%2Fconnect%2Flong-gone')
+      await expect(page.getByRole('alert')).toHaveText(
+        'That login took longer than 10 minutes, and the Agent’s request has run out too. Log in, then start again from the Agent.'
+      )
+      await expectNoAxeViolations(page)
+
+      await page.goto('/connect/long-gone')
+      await expect(
+        page.getByRole('heading', {
+          name: 'This Connect Request is no longer open',
+          exact: true
+        })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page.goto('/oauth/authorize?client_id=long-removed')
+      await expect(
+        page.getByRole('button', {name: 'Copy details', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.getByText('Technical details', {exact: true}).click()
+      await expect(
+        page.getByText('invalid_client', {exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await openRequestWithWrongReturnAddress(
+        page,
+        request,
+        'Claude',
+        'http://localhost:6274/oauth/callback'
+      )
+      await expect(
+        page.getByText('Address it asked for', {exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page.goto('/broken-request?made=up')
+      await expect(
+        page.getByRole('link', {name: 'Open Alexandria', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      // Opening, held open.
+      const interactionAllowed = Promise.withResolvers<undefined>()
+      await page.route('**/api/interaction', async (route) => {
+        await interactionAllowed.promise
+        await route.abort()
+      })
+      await page.goto('/connect/long-gone')
+      await expect(
+        page.getByRole('heading', {
+          name: 'Opening the Connect Request',
+          exact: true
+        })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      interactionAllowed.resolve(undefined)
+      await expect(
+        page.getByRole('button', {name: 'Try again', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.unroute('**/api/interaction')
+
+      // Going back, held until it takes long.
+      await page.goto((await createAuthorizationRequest(request)).url)
+      await logInThroughFake(page)
+      await expect(
+        page.getByRole('heading', {name: 'Connect E2E Agent?', exact: true})
+      ).toBeVisible()
+      const consentUrl = page.url()
+      await keepAgentFromAnswering(page)
+      await page
+        .getByRole('button', {name: 'Don’t connect', exact: true})
+        .click()
+      await expect(
+        page.getByRole('heading', {
+          name: '“E2E Agent” was not connected',
+          exact: true
+        })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await expect(
+        page.getByRole('button', {name: 'Continue to the Agent', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.unroute('**/e2e-agent-callback?**')
+
+      await page.goto(consentUrl)
+      await expect(
+        page.getByRole('heading', {
+          name: 'You already answered this request',
+          exact: true
+        })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page.clock.install()
+      await page.goto(
+        (
+          await createAuthorizationRequest(request, {
+            agentName: 'Fernschreiber',
+            redirectUri: 'com.example.fernschreiber:/connected'
+          })
+        ).url
+      )
+      await page
+        .getByRole('button', {name: 'Connect Fernschreiber', exact: true})
+        .click()
+      await expect(
+        page.getByRole('button', {
+          name: 'Open Fernschreiber again',
+          exact: true
+        })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      // The code in the app's link lasts 60 seconds.
+      await page.clock.fastForward(60_000)
+      await expect(
+        page.getByText(
+          'Did it not open? Its link lasted 60 seconds and no longer works. Start again from the Agent.',
+          {exact: true}
+        )
+      ).toBeVisible()
+      await expect(
+        page.getByRole('button', {
+          name: 'Open Fernschreiber again',
+          exact: true
+        })
+      ).toHaveCount(0)
+      await expectNoAxeViolations(page)
+
+      // Already connected: only the login to Alexandria is left, as on a
+      // later day.
+      const agent = await createAuthorizationRequest(request)
+      await page.goto(agent.url)
+      await page.unroute('**/e2e-agent-callback?**')
+      await page
+        .getByRole('button', {name: 'Connect E2E Agent', exact: true})
+        .click()
+      await page.waitForURL(({pathname}) =>
+        ['/village', '/ideas'].includes(pathname)
+      )
+      const cookies = await context.cookies()
+      await context.clearCookies()
+      await context.addCookies(
+        cookies.filter(({name}) => !name.startsWith('_'))
+      )
+      await keepAgentFromAnswering(page)
+      await page.goto(
+        (await createAuthorizationRequest(request, {clientId: agent.clientId}))
+          .url
+      )
+      await expect(
+        page.getByRole('heading', {
+          name: '“E2E Agent” is already connected',
+          exact: true
+        })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      // The answer is saved, but the way back doesn't open.
+      await page.goto((await createAuthorizationRequest(request)).url)
+      await page.route('**/oauth/authorize/*', (route) => route.abort())
+      await page
+        .getByRole('button', {name: 'Don’t connect', exact: true})
+        .click()
+      await expect(
+        page.getByRole('heading', {name: 'Your answer is saved', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.unroute('**/oauth/authorize/*')
+
+      await page.goto((await createAuthorizationRequest(request)).url)
+      await expect(
+        page.getByRole('heading', {name: 'Connect E2E Agent?', exact: true})
+      ).toBeVisible()
+      await page.route('**/connect/*/api/**', (route) =>
+        route.fulfill({
+          status: 400,
+          contentType: 'application/problem+json',
+          json: {title: 'Authorization not found', status: 400}
+        })
+      )
+      await page
+        .getByRole('button', {name: 'Connect E2E Agent', exact: true})
+        .click()
+      await expect(
+        page.getByText(
+          '“E2E Agent” waited longer than 10 minutes for your answer. Nothing has been connected. Start again from the Agent.',
+          {exact: true}
+        )
+      ).toBeVisible()
       await expectNoAxeViolations(page)
     })
 

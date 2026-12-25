@@ -210,19 +210,13 @@
       </div>
     </section>
   </main>
-} @else {
-  <main class="alx-surface alx-solo">
-    @if (state().step === 'failed') {
-      <h1 alxPageFocus>Connect Request not found</h1>
-      <p>
-        This Connect Request expired or was started in another browser. Start
-        connecting again from the Agent.
-      </p>
-    } @else {
-      <h1 alxPageFocus>Connecting an Agent</h1>
-      <p aria-live="polite" class="waiting">Just a moment…</p>
-    }
-  </main>
+} @else if (progress(); as progress) {
+  <alx-connect-request-progress
+    [state]="progress"
+    (retried)="retry()"
+    (wentBackAgain)="goBackAgain()"
+    (destinationOpenedAgain)="openDestinationAgain()"
+  />
 }
 
 <ng-template #becomes>

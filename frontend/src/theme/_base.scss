@@ -1,7 +1,12 @@
+@use '@angular/cdk' as cdk;
 @use '@angular/material' as mat;
 
 // Page-wide rules and the shared surfaces components build on.
 @mixin rules {
+  // What the CDK only tells screen readers, such as the live announcer's
+  // text, takes no room on the page.
+  @include cdk.a11y-visually-hidden;
+
   body {
     margin: 0;
     min-height: 100vh;
@@ -145,6 +150,25 @@
     );
   }
 
+  // What every screen built with alx-outside-app shares under its heading.
+  alx-outside-app {
+    // They repeat names from outside, which may be one long word.
+    h1,
+    p {
+      max-inline-size: 100%;
+      overflow-wrap: anywhere;
+    }
+
+    .alx-actions {
+      justify-content: center;
+    }
+
+    // The buttons that lead on stand a little apart from the message.
+    .alx-next-step {
+      margin-block-start: 8px;
+    }
+  }
+
   // The name Alexandria, all that such a screen has of the app.
   .alx-app-name {
     box-sizing: border-box;
@@ -244,6 +268,16 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+
+  // A value someone reads off or copies, under its label in an outlined box.
+  .alx-value-box {
+    box-sizing: border-box;
+    inline-size: 100%;
+    padding: 12px 16px;
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: var(--alx-shape-control);
+    text-align: start;
   }
 
   .alx-actions {

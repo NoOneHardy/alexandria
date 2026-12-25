@@ -1,6 +1,6 @@
 # Record: Log in and connect an Agent
 
-The approved goals are in [brief.md](brief.md), the design is in [prototype.html](prototype.html), and the rules every screen shares are in [DESIGN.md](../../../DESIGN.md). It extends the look of the earlier runs, the last of them [Problems](../problems/record.md).
+The approved goals are in [brief.md](brief.md), and the rules every screen shares are in [DESIGN.md](../../../DESIGN.md). The Prototype that showed the design was deleted once the screens were built; the app now shows it. It extends the look of the earlier runs, the last of them [Problems](../problems/record.md).
 
 ## Why this one won
 
@@ -89,8 +89,6 @@ Independent reviewers did three detailed reviews. The first two each led to a ro
 **Unverified:** a real phone, a real screen reader, and the real redirects of GitHub and of Agents.
 
 ## For the implementer
-
-This Prototype shows look and behavior; its code is throwaway. Delete `prototype.html` as the last step of the implementation, and keep the Brief and this record.
 
 These need more information from the backend, but no change to who gets in:
 

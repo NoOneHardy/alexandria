@@ -11,6 +11,7 @@ interface BrowserRequest {
   method?: 'GET' | 'POST'
   json?: unknown
   form?: Record<string, string>
+  accept?: string
 }
 
 /**
@@ -29,7 +30,7 @@ export function createBrowser(app: FastifyInstance) {
 
   async function request(
     url: string,
-    {method = 'GET', json, form}: BrowserRequest = {}
+    {method = 'GET', json, form, accept}: BrowserRequest = {}
   ): Promise<LightMyRequestResponse> {
     const target = new URL(url, TEST_ORIGIN)
     if (target.origin !== TEST_ORIGIN) {
@@ -40,6 +41,7 @@ export function createBrowser(app: FastifyInstance) {
       url: target.pathname + target.search,
       headers: {
         cookie: buildCookieHeader(target.pathname),
+        ...(accept === undefined ? {} : {accept}),
         ...(form === undefined
           ? {}
           : {'content-type': 'application/x-www-form-urlencoded'})
