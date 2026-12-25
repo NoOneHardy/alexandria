@@ -9,6 +9,7 @@ import {
   Mesh,
   MeshLambertMaterial,
   PlaneGeometry,
+  ShadowMaterial,
   Vector3
 } from 'three'
 import type {ReadColour} from '../models/read-colour'
@@ -19,7 +20,9 @@ const GROUND_MARGIN = 4
 
 export function createGround(readColour: ReadColour) {
   const group = new Group()
-  const groundMaterial = new MeshLambertMaterial()
+  // The ground itself is the page behind the canvas, so that it has no edge:
+  // the scene only lays the shadows on it.
+  const groundMaterial = new ShadowMaterial()
   const pathMaterial = new MeshLambertMaterial()
   let meshes: Mesh[] = []
   let roadStage: RoadStage = roadStageSchema.enum.dirt
@@ -36,12 +39,14 @@ export function createGround(readColour: ReadColour) {
 
   return {
     group,
-    lay(plan: VillagePlan): Box3 {
+    // Every pixel of the ground costs a look at the shadows, so it reaches only
+    // as far as the longest shadow falls.
+    lay(plan: VillagePlan, longestShadow: number): Box3 {
       clear()
       roadStage = plan.roadStage
       paintPaths()
       const bounds = measureGround(plan)
-      const size = bounds.getSize(new Vector3())
+      const size = bounds.getSize(new Vector3()).addScalar(longestShadow * 2)
       const ground = new Mesh(
         new PlaneGeometry(size.x, size.z).rotateX(-Math.PI / 2),
         groundMaterial
@@ -56,8 +61,8 @@ export function createGround(readColour: ReadColour) {
       group.add(...meshes)
       return bounds
     },
-    paint(): void {
-      groundMaterial.color = readColour('--mat-sys-surface-container-highest')
+    paint(shadowOpacity: number): void {
+      groundMaterial.opacity = shadowOpacity
       paintPaths()
     },
     dispose(): void {

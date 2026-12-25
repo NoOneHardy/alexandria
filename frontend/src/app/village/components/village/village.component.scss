@@ -1,5 +1,49 @@
+@use 'sass:list';
+
+// The grey blocks that stand in for the Village while it loads.
+$skyline-heights: 30%, 52%, 38%, 78%, 46%, 64%, 34%;
+
 :host {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 0 var(--alx-page-padding);
+  overflow: auto;
+  background: var(--alx-village-ground);
+}
+
+alx-village-scene {
+  position: absolute;
+  inset: 0;
+}
+
+.skyline {
+  position: absolute;
+  bottom: 30%;
+  left: 50%;
   display: flex;
-  flex-direction: column;
-  gap: 24px;
+  align-items: flex-end;
+  gap: 14px;
+  height: 34%;
+  translate: -50% 0;
+
+  span {
+    width: clamp(28px, 6vw, 64px);
+    border-radius: var(--alx-shape-control);
+    background: var(--alx-village-skyline);
+    animation: pulse 1.4s infinite alternate;
+  }
+
+  @each $height in $skyline-heights {
+    span:nth-child(#{list.index($skyline-heights, $height)}) {
+      height: $height;
+    }
+  }
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.45;
+  }
 }

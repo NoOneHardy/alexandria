@@ -2,7 +2,6 @@ import {
   afterNextRender,
   Component,
   computed,
-  DestroyRef,
   inject,
   Injector,
   linkedSignal,
@@ -22,7 +21,6 @@ import type {Proposal} from '@alexandria/common/proposal-schema'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
 import {ProposalIdeasPipe} from '../../../shared/pipes/proposal-ideas.pipe'
 import {ProposalsService} from '../../../shared/services/proposals.service'
-import {VillageFallbackService} from '../../../shared/services/village-fallback.service'
 import type {IdeaListFilter} from '../../models/idea-list-filter'
 import {FilterIdeasPipe} from '../../pipes/filter-ideas.pipe'
 import {GroupIdeasByStagePipe} from '../../pipes/group-ideas-by-stage.pipe'
@@ -57,11 +55,8 @@ import {MergeIdeasComponent} from '../merge-ideas/merge-ideas.component'
 })
 export class IdeaListComponent {
   private readonly ideas = inject(IdeasService)
-  private readonly villageFallback = inject(VillageFallbackService)
   private readonly proposals = inject(ProposalsService)
   private readonly proposalIdeas = inject(ProposalIdeasPipe)
-  protected readonly villageUnavailable =
-    this.villageFallback.villageUnavailable
   protected readonly ideaList = this.ideas.ideas
   protected readonly ideasLoading = this.ideas.loading
   protected readonly ideaTypes = ideaTypeSchema.options
@@ -117,9 +112,6 @@ export class IdeaListComponent {
         this.openProposalsLoadFailed.set(true)
       }
     )
-    inject(DestroyRef).onDestroy(() => {
-      this.villageFallback.dismissNotice()
-    })
   }
   protected cancelMerge(): void {
     this.merging.set(false)

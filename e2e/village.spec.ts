@@ -2,31 +2,28 @@ import {type Page, expect, test} from '@playwright/test'
 import type {RoadStage} from '../common/src/road-stage-schema.ts'
 import {TITLE_MAX_LENGTH} from '../common/src/title-max-length.ts'
 import {villagePlanSchema} from '../common/src/village-plan-schema.ts'
-import {captureIdea} from './capture-idea.ts'
 import {hoverVillageBuilding} from './hover-village-building.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
 import {logInAndCaptureIdeaForVillage} from './log-in-and-capture-idea-for-village.ts'
 import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
+import {buildVillageBuilding} from './build-village-building.ts'
+import {holdBackFailingVillage} from './hold-back-failing-village.ts'
 import {logInThroughFake} from './log-in.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {openVillage} from './open-village.ts'
 import {randomSuffix} from './random-suffix.ts'
+import {serveVillage} from './serve-village.ts'
 import {trackVillageDrawing} from './track-village-drawing.ts'
 import {trackWebGlResources} from './track-web-gl-resources.ts'
 import {chooseMoveBackOrShelve} from './choose-move-back-or-shelve.ts'
 
-test('a person opens the Village and finds the way back to the list of Ideas', async ({
+test('a person opens the Village, which fills the screen below the header, and finds the way back to the list of Ideas', async ({
   page
 }) => {
-  const run = randomSuffix()
+  await serveVillage(page, {buildings: [buildVillageBuilding()]})
   await logInAndOpenIdeas(page)
-  await captureIdea(
-    page,
-    `${KETTLE_TITLE} ${run}`,
-    `${KETTLE_STATEMENT} ${run}`
-  )
 
   await page
     .getByRole('navigation', {name: 'Main', exact: true})
@@ -48,12 +45,84 @@ test('a person opens the Village and finds the way back to the list of Ideas', a
       return context === null ? 0 : context.drawingBufferWidth
     })
   ).toBeGreaterThan(0)
+  const header = await page.getByRole('banner').boundingBox()
+  const viewport = page.viewportSize()
+  await expect
+    .poll(() => canvas.boundingBox())
+    .toEqual({
+      x: 0,
+      y: header?.height,
+      width: viewport?.width,
+      height: (viewport?.height ?? 0) - (header?.height ?? 0)
+    })
+  await expect(
+    page.getByText('Every Idea as a Building', {exact: true})
+  ).toHaveCount(0)
+  await expect(page.getByRole('main').getByRole('link')).toHaveCount(0)
 
   await page
-    .getByRole('main')
-    .getByRole('link', {name: 'list of Ideas', exact: true})
+    .getByRole('navigation', {name: 'Main', exact: true})
+    .getByRole('link', {name: 'Ideas', exact: true})
     .click()
   await expect(page).toHaveURL('/ideas')
+})
+
+test('a person drags, scrolls and presses the buttons to move and zoom the Village, and gets the whole of it back', async ({
+  page
+}) => {
+  await page.emulateMedia({reducedMotion: 'reduce'})
+  const {canvas, waitForFrames} = await openVillageWithRoad(page, 'busy-road')
+  const whole = await canvas.screenshot()
+  const box = (await canvas.boundingBox()) ?? {x: 0, y: 0, width: 0, height: 0}
+  const middle = {x: box.x + box.width / 2, y: box.y + box.height / 2}
+  const showWhole = page.getByRole('button', {
+    name: 'Show the whole Village',
+    exact: true
+  })
+  const expectWholeVillageAfter = async (
+    moveOrZoom: () => Promise<void>
+  ): Promise<void> => {
+    await moveOrZoom()
+    await waitForFrames()
+    expect((await canvas.screenshot()).equals(whole)).toBe(false)
+    await showWhole.click()
+    await page.mouse.move(middle.x, middle.y)
+    await waitForFrames()
+    expect((await canvas.screenshot()).equals(whole)).toBe(true)
+  }
+
+  await page.mouse.move(middle.x, middle.y)
+  await expectWholeVillageAfter(async () => {
+    await page.mouse.down()
+    await page.mouse.move(middle.x + 150, middle.y + 60, {steps: 4})
+    await page.mouse.up()
+  })
+  await expectWholeVillageAfter(() => page.mouse.wheel(0, -300))
+  await expectWholeVillageAfter(() =>
+    page.getByRole('button', {name: 'Zoom in', exact: true}).click()
+  )
+  await expectWholeVillageAfter(() =>
+    page.getByRole('button', {name: 'Zoom out', exact: true}).click()
+  )
+})
+
+test('a Village dragged as far as it goes stays in sight', async ({page}) => {
+  await page.emulateMedia({reducedMotion: 'reduce'})
+  const {canvas} = await openVillageWithRoad(page, 'busy-road')
+  const box = (await canvas.boundingBox()) ?? {x: 0, y: 0, width: 0, height: 0}
+  const middle = {x: box.x + box.width / 2, y: box.y + box.height / 2}
+
+  for (let drag = 0; drag < 6; drag++) {
+    await page.mouse.move(middle.x, middle.y)
+    await page.mouse.down()
+    await page.mouse.move(box.x + 20, box.y + 20, {steps: 4})
+    await page.mouse.up()
+  }
+
+  await hoverVillageBuilding(page, ROADSIDE_BUILDING.ideaId)
+  await expect(
+    page.getByText(ROADSIDE_BUILDING.title, {exact: true})
+  ).toBeVisible()
 })
 
 test('a person finds the Ideas that address a Problem in its named Neighbourhood', async ({
@@ -168,30 +237,22 @@ test('a person can hover and click trees, a statue and a lamp post alike, also b
   page
 }) => {
   const scenery = ['trees', 'statue', 'lamp-post'].map(
-    (variant, variationSeed) => ({
-      ideaId: variant,
-      form: 'scenery',
-      modelHash: null,
-      shelved: false,
-      colourKey: 'other',
-      position: {x: (variationSeed - 1) * 3, z: 0},
-      variationSeed,
-      homeProblemId: null,
-      title: `${KETTLE_TITLE} ${variant}`,
-      hoverDetails: 'Other'
-    })
+    (variant, variationSeed) =>
+      buildVillageBuilding({
+        ideaId: variant,
+        form: 'scenery',
+        colourKey: 'other',
+        position: {x: (variationSeed - 1) * 3, z: 0},
+        variationSeed,
+        title: `${KETTLE_TITLE} ${variant}`,
+        hoverDetails: 'Other'
+      })
   )
-  await page.route('**/api/village', (route) =>
-    route.fulfill({
-      json: {
-        neighbourhoods: [],
-        buildings: scenery,
-        scenery: [],
-        paths: [{from: {x: -9, z: 2.5}, to: {x: 9, z: 2.5}}],
-        roadStage: 'busy-road'
-      }
-    })
-  )
+  await serveVillage(page, {
+    buildings: scenery,
+    paths: [{from: {x: -9, z: 2.5}, to: {x: 9, z: 2.5}}],
+    roadStage: 'busy-road'
+  })
   const countDraws = await trackVillageDrawing(page)
   await logInAndOpenIdeas(page)
 
@@ -270,7 +331,7 @@ test('a person who prefers reduced motion finds the cars of a busy road parked',
   expect((await canvas.screenshot()).equals(parked)).toBe(true)
 })
 
-test('a Village without a busy road has no cars and is drawn again only when something changes', async ({
+test('a Village without a busy road is drawn again only when something changes', async ({
   page
 }) => {
   const {canvas, countDraws, waitForFrames} = await openVillageWithRoad(
@@ -278,10 +339,9 @@ test('a Village without a busy road has no cars and is drawn again only when som
     'decorated-road'
   )
 
-  const {draws, instancedDraws} = await countDraws()
+  const {draws} = await countDraws()
   await waitForFrames()
   expect(draws).toBeGreaterThan(0)
-  expect(instancedDraws).toBe(0)
   expect((await countDraws()).draws).toBe(draws)
 
   await canvas.hover()
@@ -322,24 +382,23 @@ test('leaving a Village with decorated roads and cars frees the geometries and m
     .toEqual({geometryBuffers: 0, materialPrograms: 0})
 })
 
-test('an empty collection shows bare ground and the way to the first Idea, which leaves the Village the chosen view', async ({
+test('an empty collection says what a Building is and shows the way to the first Idea, which leaves the Village the chosen view', async ({
   page
 }) => {
-  await page.route('**/api/village', (route) =>
-    route.fulfill({
-      json: {
-        neighbourhoods: [],
-        buildings: [],
-        scenery: [],
-        paths: [],
-        roadStage: 'dirt'
-      }
-    })
-  )
+  await serveVillage(page)
   await page.goto('/')
   await logInThroughFake(page)
 
-  await expect(page.locator('canvas[aria-hidden="true"]')).toBeVisible()
+  await expect(
+    page.getByRole('heading', {name: 'Nothing stands here yet', exact: true})
+  ).toBeVisible()
+  await expect(
+    page.getByText(
+      'Every Idea you capture becomes a Building. It starts as a Brick and grows with the Idea.',
+      {exact: true}
+    )
+  ).toBeVisible()
+  await expect(page.locator('canvas')).toHaveCount(0)
   await page
     .getByRole('link', {name: 'Capture your first Idea', exact: true})
     .click()
@@ -351,20 +410,86 @@ test('an empty collection shows bare ground and the way to the first Idea, which
   await expect(page).toHaveURL('/village')
 })
 
-// The road is too short for decorations and has no Buildings, so its cars are
-// the only instanced meshes.
-async function openVillageWithRoad(page: Page, roadStage: RoadStage) {
-  await page.route('**/api/village', (route) =>
-    route.fulfill({
-      json: {
-        neighbourhoods: [],
-        buildings: [],
-        scenery: [],
-        paths: [{from: {x: -1.75, z: 0}, to: {x: 1.75, z: 0}}],
-        roadStage
-      }
-    })
+test('a person is told that the Village is loading and, when it could not be loaded, tries again', async ({
+  page
+}) => {
+  const releaseVillage = await holdBackFailingVillage(page)
+  await page.goto('/')
+  await logInThroughFake(page)
+
+  await expect(page.getByRole('main').getByRole('status')).toHaveText(
+    'Loading the Village'
   )
+  await expect(page.locator('alx-village .skyline')).toBeVisible()
+  releaseVillage()
+
+  await expect(
+    page.getByRole('heading', {
+      name: 'The Village could not be loaded',
+      exact: true
+    })
+  ).toBeVisible()
+  await expect(
+    page.getByText('Alexandria can’t be reached right now. Nothing is lost.', {
+      exact: true
+    })
+  ).toBeVisible()
+  await serveVillage(page, {buildings: [ROADSIDE_BUILDING]})
+  await page.getByRole('button', {name: 'Try again', exact: true}).click()
+
+  await expect(page.locator('canvas[aria-hidden="true"]')).toBeVisible()
+  await expect(
+    page.getByRole('heading', {name: 'Village', exact: true})
+  ).toBeVisible()
+})
+
+test('nothing scrolls sideways in the Village and its messages on a 320 px wide phone', async ({
+  page
+}) => {
+  await page.setViewportSize({width: 320, height: 640})
+  const {canvas} = await openVillageWithRoad(page, 'busy-road')
+  const expectNoSidewaysScroll = () =>
+    expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth
+        )
+      )
+      .toBe(0)
+
+  await expect(canvas).toBeVisible()
+  await expectNoSidewaysScroll()
+  await expect(
+    page.getByRole('button', {name: 'Show the whole Village', exact: true})
+  ).toBeInViewport({ratio: 1})
+
+  const letVillageFail = await holdBackFailingVillage(page)
+  letVillageFail()
+  await page.reload()
+  await expect(
+    page.getByRole('heading', {
+      name: 'The Village could not be loaded',
+      exact: true
+    })
+  ).toBeVisible()
+  await expectNoSidewaysScroll()
+})
+
+const ROADSIDE_BUILDING = buildVillageBuilding({
+  ideaId: 'roadside',
+  position: {x: 0, z: -3},
+  title: `${KETTLE_TITLE} by the road`
+})
+
+// The road is too short for decorations.
+async function openVillageWithRoad(page: Page, roadStage: RoadStage) {
+  await serveVillage(page, {
+    buildings: [ROADSIDE_BUILDING],
+    paths: [{from: {x: -1.75, z: 0}, to: {x: 1.75, z: 0}}],
+    roadStage
+  })
   const countDraws = await trackVillageDrawing(page)
   await page.goto('/')
   await logInThroughFake(page)

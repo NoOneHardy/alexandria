@@ -101,6 +101,25 @@ main {
   }
 }
 
+// A screen that fills everything below the header, such as the Village.
+:host:has(.alx-fills-screen) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+
+  header {
+    flex: none;
+  }
+
+  main {
+    flex: 1;
+    width: 100%;
+    max-width: none;
+    min-height: 0;
+    padding: 0;
+  }
+}
+
 @media (width <= 760px) {
   h1 {
     margin-inline-end: 8px;

@@ -158,20 +158,25 @@ $-type-roles: (
   );
   --alx-building-panel: light-dark(#e6efe9, #292929);
   --alx-building-size: 40px;
-  --alx-village-roof: #5a5f6e;
-  --alx-village-trim: #f2ebdd;
-  --alx-village-glass: #3a5068;
-  --alx-village-wood: #8a6446;
-  --alx-village-stone: #b3ada3;
-  --alx-village-foliage: #6b9a52;
-  --alx-village-dirt: #a8875e;
-  --alx-village-gravel: #aeb2b8;
-  --alx-village-small-road: #7b7f8a;
-  --alx-village-decorated-road: #a5604f;
-  --alx-village-busy-road: #545966;
-  --alx-village-sunlight: #ffe2bd;
-  --alx-village-skylight: #e6efff;
-  --alx-village-groundlight: #8f8470;
+
+  // The window light is what a lit window gives off: nothing by day.
+  --alx-village-roof: light-dark(#4d5650, #8c948f);
+  --alx-village-trim: light-dark(#fbf3e4, #d9d2c4);
+  --alx-village-glass: light-dark(#5b7186, #3a3428);
+  --alx-village-window-light: light-dark(#000, #ffc766);
+  --alx-village-wood: light-dark(#8a6446, #8a6446);
+  --alx-village-stone: light-dark(#b4bbb5, #9a9f9b);
+  --alx-village-foliage: light-dark(#6f9a5c, #5c7f50);
+  --alx-village-dirt: light-dark(#b59d78, #6b5d49);
+  --alx-village-gravel: light-dark(#b3b9b4, #5a5c5a);
+  --alx-village-small-road: light-dark(#8d958f, #515351);
+  --alx-village-decorated-road: light-dark(#c3a18c, #75604f);
+  --alx-village-busy-road: light-dark(#6a726d, #484a48);
+  --alx-village-sunlight: light-dark(#ffeccf, #a9b9e6);
+  --alx-village-skylight: light-dark(#f2f7ff, #8f9ab8);
+  --alx-village-groundlight: light-dark(#9ba596, #3c3a38);
+  --alx-village-ground: light-dark(#dde6dc, #1c1c1c);
+  --alx-village-skyline: light-dark(#c5d1c4, #2c2c2c);
   --alx-shadow:
     0 1px 2px light-dark(rgb(23 34 27 / 8%), rgb(0 0 0 / 40%)),
     0 12px 32px light-dark(rgb(23 34 27 / 6%), rgb(0 0 0 / 27%));

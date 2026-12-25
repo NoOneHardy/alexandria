@@ -3,17 +3,43 @@
 }
 
 .village {
-  position: relative;
+  position: absolute;
+  inset: 0;
   overflow: hidden;
-  border-radius: var(--alx-shape-section);
 }
 
+// The ground is the page behind it.
 canvas {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
-  height: min(70vh, 640px);
-  background: var(--mat-sys-surface-container);
+  height: 100%;
+  cursor: grab;
   touch-action: none;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.tools {
+  position: absolute;
+  right: 24px;
+  bottom: 20px;
+  display: grid;
+  padding: 4px;
+  border-radius: var(--alx-shape-control);
+  background: var(--mat-sys-surface-container);
+  box-shadow: var(--alx-shadow);
+  color: var(--mat-sys-on-surface);
+
+  @media (width <= 760px) {
+    top: 10px;
+    right: 12px;
+    bottom: auto;
+    grid-auto-flow: column;
+  }
 }
 
 // The camera's events must reach the canvas between the names; a name itself

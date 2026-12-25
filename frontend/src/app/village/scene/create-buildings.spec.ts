@@ -115,8 +115,10 @@ describe('createBuildings', () => {
       buildings.getPlacedBuildings().instances,
       KETTLE
     )
+    // The Shelved Building stands apart from the others, so that its windows
+    // can stay dark.
     expect(buildings.getPlacedBuildings().instances).toHaveLength(
-      meshCount + overgrowth.length
+      meshCount * 2 + overgrowth.length
     )
     expect(overgrowth).toHaveLength(2)
     for (const instances of overgrowth) {
@@ -321,6 +323,29 @@ describe('createBuildings', () => {
         tinted: slot === 'body'
       }))
     )
+  })
+
+  it('lights the windows of every Building but the Shelved ones', () => {
+    const windowLight = new Color('gold')
+    const buildings = createTestBuildings({
+      readColour: (token) =>
+        token === '--alx-village-window-light' ? windowLight : new Color()
+    })
+    const shelvedTeapot = {...TEAPOT, shelved: true}
+    buildings.place([KETTLE, shelvedTeapot])
+
+    buildings.paint()
+
+    const listLights = (building: Building): Color[] =>
+      buildings
+        .getPlacedBuildings()
+        .instances.filter((instances) => instances.buildings.includes(building))
+        .flatMap(({mesh}) => mesh.material)
+        .filter((material) => material instanceof MeshStandardMaterial)
+        .map(({emissive}) => emissive)
+        .filter((light) => light.getHex() !== 0)
+    expect(listLights(KETTLE)).toEqual([windowLight])
+    expect(listLights(shelvedTeapot)).toEqual([])
   })
 
   it('measures the tallest Building, and nothing in an empty Village', () => {

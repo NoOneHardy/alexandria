@@ -159,8 +159,9 @@
     }
   }
 
-  // A screen outside the shell that still stands on a surface, such as a
-  // Connect Request. Log in and its kind are built with alx-outside-app.
+  // A screen that is one message on a surface: outside the shell, such as a
+  // Connect Request, or in it, such as a Village that could not be loaded. Log
+  // in and its kind are built with alx-outside-app.
   .alx-solo {
     box-sizing: border-box;
     align-items: flex-start;
@@ -234,7 +235,8 @@
   }
 
   // Text for screen readers only, such as "Current stage:" before a stage
-  // that sighted people read off its place.
+  // that sighted people read off its place, or the heading of a screen that
+  // is all picture.
   .alx-visually-hidden {
     position: absolute;
     inline-size: 1px;

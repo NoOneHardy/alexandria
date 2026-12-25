@@ -1,4 +1,4 @@
-import {Box3, Color, Mesh, Vector3} from 'three'
+import {Box3, Color, Mesh, ShadowMaterial, Vector3} from 'three'
 import {describe, expect, it} from 'vitest'
 import {buildTestBuilding} from '../testing/build-test-building'
 import {buildTestPlan} from '../testing/build-test-plan'
@@ -16,44 +16,44 @@ function readMeshes({group}: ReturnType<typeof createGround>): Mesh[] {
 }
 
 describe('createGround', () => {
-  it('lays ground that reaches past every Building and path', () => {
+  it('measures the Village past every Building and path, and lays ground for the shadows beyond it', () => {
     const ground = createGround(() => new Color())
 
-    const bounds = ground.lay(PLAN_WITH_PATH)
+    const bounds = ground.lay(PLAN_WITH_PATH, 6)
 
     expect(bounds.min).toMatchObject({x: -4, z: -10})
     expect(bounds.max).toMatchObject({x: 14, z: 22})
     const [groundMesh] = readMeshes(ground)
     const drawn = new Box3().setFromObject(groundMesh ?? new Mesh())
-    expect(drawn.min.x).toBeCloseTo(-4)
-    expect(drawn.min.z).toBeCloseTo(-10)
-    expect(drawn.max.x).toBeCloseTo(14)
+    expect(drawn.min.x).toBeCloseTo(-10)
+    expect(drawn.min.z).toBeCloseTo(-16)
+    expect(drawn.max.x).toBeCloseTo(20)
     expect(drawn.max.y).toBeCloseTo(0)
-    expect(drawn.max.z).toBeCloseTo(22)
+    expect(drawn.max.z).toBeCloseTo(28)
   })
 
   it('lays bare ground around the centre of an empty Village', () => {
     const ground = createGround(() => new Color())
 
-    const bounds = ground.lay(EMPTY_PLAN)
+    const bounds = ground.lay(EMPTY_PLAN, 0)
 
     expect(bounds.min).toMatchObject({x: -4, z: -4})
     expect(bounds.max).toMatchObject({x: 4, z: 4})
     expect(readMeshes(ground)).toHaveLength(1)
   })
 
-  it('paints the ground and the paths in their own colours', () => {
+  it('paints the paths in their colour, and only shadows on the ground, which the page shows through', () => {
     const ground = createGround(
       (token) => new Color(token === '--alx-village-dirt' ? 'tan' : 'green')
     )
-    ground.lay(PLAN_WITH_PATH)
+    ground.lay(PLAN_WITH_PATH, 0)
 
-    ground.paint()
+    ground.paint(0.45)
 
-    expect(readMeshes(ground).map(({material}) => material)).toMatchObject([
-      {color: new Color('green')},
-      {color: new Color('tan')}
-    ])
+    const [groundMesh, path] = readMeshes(ground)
+    expect(groundMesh?.material).toBeInstanceOf(ShadowMaterial)
+    expect(groundMesh?.material).toMatchObject({opacity: 0.45})
+    expect(path?.material).toMatchObject({color: new Color('tan')})
   })
 
   it.each(['decorated-road', 'busy-road'] as const)(
@@ -68,11 +68,11 @@ describe('createGround', () => {
         const width = new Box3().setFromObject(path).getSize(new Vector3()).x
         return {material: path.material, width}
       }
-      ground.lay(PLAN_WITH_PATH)
-      ground.paint()
+      ground.lay(PLAN_WITH_PATH, 0)
+      ground.paint(0.2)
       const dirtWidth = readPath().width
 
-      ground.lay({...PLAN_WITH_PATH, roadStage})
+      ground.lay({...PLAN_WITH_PATH, roadStage}, 0)
 
       expect(readPath().material).toMatchObject({color: new Color('gray')})
       expect(readPath().width).toBeGreaterThan(dirtWidth)
@@ -81,7 +81,7 @@ describe('createGround', () => {
 
   it('replaces and disposes of what it laid before, but keeps the materials', () => {
     const ground = createGround(() => new Color())
-    ground.lay(PLAN_WITH_PATH)
+    ground.lay(PLAN_WITH_PATH, 0)
     const before = readMeshes(ground)
     const geometries = before.map(({geometry}) => geometry)
     const disposedGeometries = recordDisposals(geometries)
@@ -89,7 +89,7 @@ describe('createGround', () => {
       before.flatMap(({material}) => material)
     )
 
-    ground.lay(EMPTY_PLAN)
+    ground.lay(EMPTY_PLAN, 0)
 
     expect(readMeshes(ground)).toHaveLength(1)
     expect(before).not.toContain(readMeshes(ground)[0])
@@ -99,7 +99,7 @@ describe('createGround', () => {
 
   it('disposes of every geometry and material at the end', () => {
     const ground = createGround(() => new Color())
-    ground.lay(PLAN_WITH_PATH)
+    ground.lay(PLAN_WITH_PATH, 0)
     const resources = readMeshes(ground).flatMap(({geometry, material}) => [
       geometry,
       ...[material].flat()
