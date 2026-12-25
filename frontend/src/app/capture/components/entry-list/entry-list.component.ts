@@ -6,14 +6,16 @@ import {
   computed,
   inject,
   input,
+  signal,
   viewChild,
   viewChildren
 } from '@angular/core'
 import {CdkTextareaAutosize} from '@angular/cdk/text-field'
 import {type FieldTree, FormField} from '@angular/forms/signals'
 import {MatButton, MatIconButton} from '@angular/material/button'
+import type {EntryDraft} from '@alexandria/common/entry-draft-schema'
 import {AutofocusDirective} from '../../../shared/directives/autofocus.directive'
-import type {EntryDraft} from '../../models/entry-draft'
+import {IconComponent} from '../../../shared/components/icon/icon.component'
 
 // One field per Question or Assumption on Capture an Idea, so long text wraps
 // inside its entry instead of turning into a second one. It edits the
@@ -25,6 +27,7 @@ import type {EntryDraft} from '../../models/entry-draft'
     AutofocusDirective,
     CdkTextareaAutosize,
     FormField,
+    IconComponent,
     MatButton,
     MatIconButton
   ],
@@ -45,6 +48,8 @@ export class EntryListComponent {
     string,
     ElementRef<HTMLElement>
   >('addButton', {read: ElementRef})
+  // Only a new entry takes the focus, not those of a list shown again.
+  protected readonly addedIndex = signal<number | null>(null)
   protected readonly hintId = `entry-hint-${crypto.randomUUID()}`
   protected readonly longest = computed(() =>
     this.entries()()
@@ -62,6 +67,7 @@ export class EntryListComponent {
   })
 
   protected add(after = this.entries().length - 1): void {
+    this.addedIndex.set(after + 1)
     this.entries()().value.update((entries) =>
       entries.toSpliced(after + 1, 0, {text: ''})
     )
@@ -79,7 +85,8 @@ export class EntryListComponent {
   }
 
   protected addOrRemoveOnKey(event: KeyboardEvent, index: number): void {
-    if (event.key === 'Enter') {
+    // Ctrl or Cmd with Enter submits the form.
+    if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey) {
       event.preventDefault()
       this.add(index)
     } else if (

@@ -34,7 +34,9 @@
         Every Idea you capture becomes a Building. It starts as a Brick and
         grows with the Idea.
       </p>
-      <a matButton="filled" routerLink="/ideas">Capture your first Idea</a>
+      <button matButton="filled" type="button" (click)="openCapture()">
+        Capture your first Idea
+      </button>
     </section>
   }
   @case ('loaded') {

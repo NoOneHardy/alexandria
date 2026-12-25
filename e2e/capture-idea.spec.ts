@@ -1,68 +1,165 @@
-import {getIdeaGroup} from './get-idea-group.ts'
-import {openRow} from './open-row.ts'
-import {expect, test} from '@playwright/test'
+import {expect, type Page, test} from '@playwright/test'
+import {addProblem} from './add-problem.ts'
+import {captureIdea} from './capture-idea.ts'
 import {expectCapturedIdea} from './expect-captured-idea.ts'
-import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
-import {randomSuffix} from './random-suffix.ts'
+import {fillCaptureForm} from './fill-capture-form.ts'
+import {getIdeaGroup} from './get-idea-group.ts'
+import {getMessage} from './get-message.ts'
+import {getScaleChoice} from './get-scale-choice.ts'
 import {KETTLE_ASSUMPTION} from './kettle-assumption.ts'
+import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {KETTLE_QUESTION} from './kettle-question.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
+import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
+import {logInThroughFake} from './log-in.ts'
 import {LONG_KETTLE_QUESTION} from './long-kettle-question.ts'
-import {getScaleChoice} from './get-scale-choice.ts'
+import {openCapture} from './open-capture.ts'
+import {openRow} from './open-row.ts'
+import {randomSuffix} from './random-suffix.ts'
 
-test('a person captures a Spark from the keyboard and sees it in the list', async ({
+const IDEAS_ROUTE = '**/api/ideas'
+const PHONE = {width: 390, height: 780}
+const KEYBOARD_HEIGHT = 330
+
+const getCaptureButton = (page: Page) =>
+  page.getByRole('banner').getByRole('button', {name: 'Capture', exact: true})
+const getCaptureForm = (page: Page) =>
+  page.getByRole('dialog', {name: 'Capture an Idea', exact: true})
+
+test('a person captures a Spark from the keyboard and is back where they were', async ({
   page
 }) => {
   const run = randomSuffix()
   const idea = `${KETTLE_STATEMENT} ${run}`
   const title = `${KETTLE_TITLE} ${run}`
   await logInAndOpenIdeas(page)
-  await expect(
-    page.getByRole('heading', {name: 'Ideas', exact: true})
-  ).toBeVisible()
 
-  await page.getByLabel('Title', {exact: true}).fill(title)
-  await page.getByLabel('Core Statement', {exact: true}).fill(idea)
-  await page.getByRole('radio', {name: 'Software', exact: true}).focus()
-  await page.keyboard.press('Space')
-  await page.getByRole('button', {name: 'Capture', exact: true}).focus()
+  await getCaptureButton(page).press('Enter')
+  const form = getCaptureForm(page)
+  await expect(form).toHaveAccessibleDescription(
+    'Needs Title, Core Statement, Idea Type'
+  )
+  await expect(form.getByLabel('Title', {exact: true})).toBeFocused()
+  await page.keyboard.type(title)
   await page.keyboard.press('Enter')
+  await expect(form.getByLabel('Core Statement', {exact: true})).toBeFocused()
+  await page.keyboard.type(idea)
+  await expect(form).toHaveAccessibleDescription('Needs Idea Type')
+  await expect(form.getByRole('radio', {checked: true})).toHaveCount(0)
+  await page.keyboard.press('Tab')
+  await expect(
+    form.getByRole('radio', {name: 'Software', exact: true})
+  ).toBeFocused()
+  await page.keyboard.press('Space')
+  await expect(form).toHaveAccessibleDescription('Ready to capture')
+  await page.keyboard.press('Control+Enter')
 
+  await expect(form).toBeHidden()
+  await expect(getCaptureButton(page)).toBeFocused()
+  await expect(
+    getMessage(page, `“${title}” is captured as a Spark`)
+  ).toBeVisible()
   const entry = page
     .getByRole('list', {name: 'Spark', exact: true})
     .getByRole('listitem')
     .filter({hasText: title})
-  await expect(
-    entry.getByRole('link', {name: title, exact: true})
-  ).toBeVisible()
   await expect(entry.getByText(idea, {exact: true})).toBeVisible()
   await expect(
     entry.getByRole('img', {name: 'Software, Spark', exact: true})
   ).toBeVisible()
 })
 
-test('a person captures a Spark with its Scale', async ({page}) => {
+test('a person captures over another screen, opens the Idea and captures another', async ({
+  page
+}) => {
   const run = randomSuffix()
   const title = `${KETTLE_TITLE} ${run}`
+  const second = `Bedtime lamp ${run}`
   await logInAndOpenIdeas(page)
+  await page.goto('/problems')
+  const form = await openCapture(page)
+  await expect(page).toHaveURL('/problems(sheet:capture)')
+  await fillCaptureForm(form, {title, coreStatement: KETTLE_STATEMENT})
+  await form.getByRole('button', {name: 'Capture', exact: true}).click()
 
-  await page.getByLabel('Title', {exact: true}).fill(title)
-  await page
-    .getByLabel('Core Statement', {exact: true})
-    .fill(`${KETTLE_STATEMENT} ${run}`)
-  await page.getByRole('radio', {name: 'Software', exact: true}).check()
-  await page.getByRole('combobox', {name: 'Scale', exact: true}).click()
-  await page.getByRole('option', {name: 'Large', exact: true}).click()
-  await page.getByRole('button', {name: 'Capture', exact: true}).click()
-  await expectCapturedIdea(page, title)
-  await page
-    .getByRole('list', {name: 'Spark', exact: true})
-    .getByRole('link', {name: title, exact: true})
+  await expect(form).toBeHidden()
+  await expect(page).toHaveURL('/problems')
+  await getMessage(page, `“${title}” is captured as a Spark`)
+    .getByRole('button', {name: 'Capture another', exact: true})
     .click()
+  await expect(form.getByLabel('Title', {exact: true})).toBeFocused()
+  await expect(form.getByLabel('Title', {exact: true})).toHaveValue('')
+  await fillCaptureForm(form, {
+    title: second,
+    coreStatement: `A lamp that dims at bedtime ${run}`
+  })
+  await form.getByRole('button', {name: 'Capture', exact: true}).click()
 
+  await getMessage(page, `“${second}” is captured as a Spark`)
+    .getByRole('button', {name: 'Open the Idea', exact: true})
+    .click()
+  await expect(
+    page.getByRole('heading', {level: 1, name: second, exact: true})
+  ).toBeVisible()
+  await expect(
+    getMessage(page, `“${second}” is captured as a Spark`)
+  ).toBeHidden()
+})
+
+test('a person captures a Spark with its Scale and a Problem', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const title = `${KETTLE_TITLE} ${run}`
+  const problem = `${KETTLE_PROBLEM_TITLE} ${run}`
+  await logInAndOpenIdeas(page)
+  await page.goto('/problems')
+  await addProblem(page, problem)
+  await page.goto('/ideas')
+  const form = await openCapture(page)
+  await fillCaptureForm(form, {
+    title,
+    coreStatement: `${KETTLE_STATEMENT} ${run}`
+  })
+
+  const more = form.getByRole('button', {name: 'Add more', exact: true})
+  await more.click()
+  await form.getByRole('radio', {name: 'Large', exact: true}).check()
+  const linkProblem = form.getByRole('button', {
+    name: 'Link a Problem',
+    exact: true
+  })
+  await linkProblem.click()
+  const search = form.getByRole('searchbox', {
+    name: 'Which Problem does it address?',
+    exact: true
+  })
+  await expect(search).toBeFocused()
+  await search.press('Escape')
+  await expect(search).toBeHidden()
+  await expect(linkProblem).toBeFocused()
+  await linkProblem.click()
+  await search.fill(problem)
+  await form
+    .getByRole('button')
+    .filter({has: page.getByText(problem, {exact: true})})
+    .click()
+  await expect(
+    form.getByRole('button', {name: 'Link another Problem', exact: true})
+  ).toBeFocused()
+  await more.click()
+  await expect(more).toHaveAccessibleDescription('Scale Large, 1 Problem')
+  await form.getByRole('button', {name: 'Capture', exact: true}).click()
+
+  await expectCapturedIdea(page, title)
+  await page.getByRole('link', {name: title, exact: true}).click()
   await openRow(page, 'Scale')
   await expect(getScaleChoice(page, 'Large')).toBeChecked()
+  await openRow(page, 'Problems')
+  await expect(
+    page.getByRole('link', {name: problem, exact: true})
+  ).toBeVisible()
 })
 
 test('a person captures an Other Idea outside the Lifecycle', async ({
@@ -71,14 +168,17 @@ test('a person captures an Other Idea outside the Lifecycle', async ({
   const run = randomSuffix()
   const title = `Rain ${run}`
   await logInAndOpenIdeas(page)
+  const form = await openCapture(page)
+  await fillCaptureForm(form, {
+    title,
+    coreStatement: `A stray thought about rain ${run}`,
+    ideaType: 'Other'
+  })
+  await form.getByRole('button', {name: 'Capture', exact: true}).click()
 
-  await page.getByLabel('Title', {exact: true}).fill(title)
-  await page
-    .getByLabel('Core Statement', {exact: true})
-    .fill(`A stray thought about rain ${run}`)
-  await page.getByRole('radio', {name: 'Other', exact: true}).check()
-  await page.getByRole('button', {name: 'Capture', exact: true}).click()
-
+  await expect(
+    getMessage(page, `“${title}” is captured outside the Lifecycle`)
+  ).toBeVisible()
   await getIdeaGroup(page, 'Other').click()
   await expect(
     page
@@ -89,18 +189,319 @@ test('a person captures an Other Idea outside the Lifecycle', async ({
   ).toBeVisible()
 })
 
-test('a person is told to choose an Idea Type before capturing', async ({
+test('only Cancel, Escape and Back close the form, and each discards its text', async ({
   page
 }) => {
   await logInAndOpenIdeas(page)
+  const closeForm = [
+    () =>
+      getCaptureForm(page)
+        .getByRole('button', {name: 'Cancel', exact: true})
+        .click(),
+    () => page.keyboard.press('Escape'),
+    () => page.goBack()
+  ]
+  for (const close of closeForm) {
+    const form = await openCapture(page)
+    const title = form.getByLabel('Title', {exact: true})
+    await expect(title).toHaveValue('')
+    await title.fill(KETTLE_TITLE)
+    await page.mouse.click(5, 400)
+    await expect(form).toBeVisible()
 
-  await page.getByLabel('Title', {exact: true}).fill('Untyped')
-  await page
-    .getByLabel('Core Statement', {exact: true})
-    .fill('Missing its type')
-  await page.getByRole('button', {name: 'Capture', exact: true}).click()
+    await close()
 
-  await expect(page.getByRole('alert')).toHaveText('Choose an Idea Type.')
+    await expect(form).toBeHidden()
+    await expect(page).toHaveURL('/ideas')
+    await expect(getCaptureButton(page)).toBeFocused()
+  }
+  await expect(
+    page.getByRole('button', {name: 'Undo', exact: true})
+  ).toHaveCount(0)
+})
+
+test('the form opens by its address, over the Ideas', async ({page}) => {
+  await page.goto('/capture')
+  await logInThroughFake(page)
+  const form = getCaptureForm(page)
+  await expect(form.getByLabel('Title', {exact: true})).toBeFocused()
+
+  await page.keyboard.press('Escape')
+
+  await expect(form).toBeHidden()
+  await expect(page).toHaveURL('/ideas')
+})
+
+test('a person is told what is missing, with the focus on the first of it', async ({
+  page
+}) => {
+  await logInAndOpenIdeas(page)
+  const form = await openCapture(page)
+  const capture = form.getByRole('button', {name: 'Capture', exact: true})
+  await form.getByLabel('Title', {exact: true}).fill('Untyped')
+
+  await capture.click()
+  await expect(form.getByLabel('Core Statement', {exact: true})).toBeFocused()
+  await page.keyboard.type('Missing its type')
+  await capture.click()
+
+  await expect(form.getByRole('alert')).toHaveText('Choose an Idea Type.')
+  await expect(
+    form.getByRole('radio', {name: 'Software', exact: true})
+  ).toBeFocused()
+})
+
+test('a Question that is too long takes the focus, also when "Add more" is closed', async ({
+  page
+}) => {
+  await logInAndOpenIdeas(page)
+  const form = await openCapture(page)
+  await fillCaptureForm(form, {
+    title: KETTLE_TITLE,
+    coreStatement: KETTLE_STATEMENT
+  })
+  const more = form.getByRole('button', {name: 'Add more', exact: true})
+  await more.click()
+  await form.getByRole('button', {name: 'Add a Question', exact: true}).click()
+  const question = form.getByLabel('Question 1', {exact: true})
+  await question.fill(LONG_KETTLE_QUESTION.repeat(2))
+  await more.click()
+
+  await form.getByRole('button', {name: 'Capture', exact: true}).click()
+
+  await expect(question).toBeFocused()
+})
+
+test('a person learns after a pause in typing that a Title is taken, and gets to that Idea without losing text', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const title = `${KETTLE_TITLE} ${run}`
+  await logInAndOpenIdeas(page)
+  await captureIdea(page, title, `${KETTLE_STATEMENT} ${run}`)
+  const form = await openCapture(page)
+  const titleField = form.getByLabel('Title', {exact: true})
+  await titleField.pressSequentially(title.toUpperCase())
+
+  const taken = form.getByText('Another Idea already has this Title.', {
+    exact: true
+  })
+  await expect(taken).toBeVisible()
+  await expect(titleField).toBeFocused()
+  await expect(titleField).toHaveAttribute('aria-invalid', 'false')
+  await expect(form).toHaveAccessibleDescription(
+    'Needs another Title, Core Statement, Idea Type'
+  )
+  const opened = page.waitForEvent('popup')
+  await form
+    .getByRole('link', {name: 'Look at it in a new tab', exact: true})
+    .click()
+  await expect(
+    (await opened).getByRole('heading', {level: 1, name: title, exact: true})
+  ).toBeVisible()
+
+  await expect(titleField).toHaveValue(title.toUpperCase())
+  await fillCaptureForm(form, {
+    title: title.toUpperCase(),
+    coreStatement: `A second kettle ${run}`
+  })
+  await expect(titleField).toHaveAttribute('aria-invalid', 'true')
+  await form.getByRole('button', {name: 'Capture', exact: true}).click()
+  await expect(titleField).toBeFocused()
+  await expect(taken).toBeVisible()
+})
+
+test('a Title that an Agent took meanwhile is explained at its field', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const title = `${KETTLE_TITLE} ${run}`
+  await logInAndOpenIdeas(page)
+  await captureIdea(page, title, `${KETTLE_STATEMENT} ${run}`)
+  // The form was opened before the other Idea was there.
+  await page.route(IDEAS_ROUTE, (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill({json: []})
+      : route.fallback()
+  )
+  const form = await openCapture(page)
+  await fillCaptureForm(form, {title, coreStatement: `A second kettle ${run}`})
+  await form.getByRole('button', {name: 'Capture', exact: true}).click()
+
+  await expect(
+    form.getByText('Another Idea already has this Title.', {exact: true})
+  ).toBeVisible()
+  await expect(form.getByLabel('Title', {exact: true})).toBeFocused()
+  await expect(
+    form.getByRole('link', {name: 'Look at it in a new tab', exact: true})
+  ).toHaveAttribute('href', /^\/ideas\/.+/)
+  await expect(form.getByLabel('Core Statement', {exact: true})).toHaveValue(
+    `A second kettle ${run}`
+  )
+})
+
+test('a failed capture keeps everything typed and is tried again', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const title = `${KETTLE_TITLE} ${run}`
+  await logInAndOpenIdeas(page)
+  const form = await openCapture(page)
+  await fillCaptureForm(form, {title, coreStatement: KETTLE_STATEMENT})
+  await page.route(IDEAS_ROUTE, (route) => route.abort())
+  await form.getByRole('button', {name: 'Capture', exact: true}).click()
+
+  await expect(form.getByRole('alert')).toHaveText(
+    'Alexandria didn’t answer, so the Idea may not be captured. Everything you typed is still here, and trying again never captures it twice.'
+  )
+  await expect(form.getByLabel('Title', {exact: true})).toHaveValue(title)
+  await page.unroute(IDEAS_ROUTE)
+  await form.getByRole('button', {name: 'Try again', exact: true}).click()
+
+  await expect(form).toBeHidden()
+  await expectCapturedIdea(page, title)
+})
+
+test('an Idea whose answer was lost is not captured twice', async ({page}) => {
+  const run = randomSuffix()
+  const title = `${KETTLE_TITLE} ${run}`
+  await logInAndOpenIdeas(page)
+  const form = await openCapture(page)
+  await fillCaptureForm(form, {title, coreStatement: KETTLE_STATEMENT})
+  let captures = 0
+  await page.route(IDEAS_ROUTE, async (route) => {
+    if (route.request().method() === 'POST') {
+      captures++
+      await route.fetch()
+    }
+    await route.abort()
+  })
+  await form.getByRole('button', {name: 'Capture', exact: true}).click()
+  await expect(form.getByRole('alert')).toBeVisible()
+  await page.unroute(IDEAS_ROUTE)
+  await form.getByRole('button', {name: 'Try again', exact: true}).click()
+
+  await expect(form).toBeHidden()
+  await expect(
+    getMessage(page, `“${title}” is captured as a Spark`)
+  ).toBeVisible()
+  await expectCapturedIdea(page, title)
+  expect(captures).toBe(1)
+})
+
+test('the text of an open form outlives a session that ended', async ({
+  page,
+  context
+}) => {
+  const run = randomSuffix()
+  const title = `${KETTLE_TITLE} ${run}`
+  await logInAndOpenIdeas(page)
+  await page.goto('/problems')
+  const form = await openCapture(page)
+  await fillCaptureForm(form, {title, coreStatement: KETTLE_STATEMENT})
+  // Every answer to a logged-in request sets the session cookie again.
+  await page.waitForLoadState('networkidle')
+  await context.clearCookies()
+  await form.getByRole('button', {name: 'Capture', exact: true}).click()
+
+  await expect(page.getByRole('status')).toHaveText(
+    'You were logged out. Log in again to go back to where you were.'
+  )
+  await logInThroughFake(page)
+  await expect(form.getByRole('alert')).toHaveText(
+    'The Idea was not captured, because you were logged out. Everything you typed is still here.'
+  )
+  await expect(form.getByLabel('Title', {exact: true})).toHaveValue(title)
+  await form.getByRole('button', {name: 'Capture', exact: true}).click()
+
+  await expect(form).toBeHidden()
+  await expect(page).toHaveURL('/problems')
+  await expect(
+    getMessage(page, `“${title}” is captured as a Spark`)
+  ).toBeVisible()
+})
+
+test('a form closed while it saves says so, and then how it went', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const title = `${KETTLE_TITLE} ${run}`
+  await logInAndOpenIdeas(page)
+  const saveAllowed = Promise.withResolvers<undefined>()
+  await page.route(IDEAS_ROUTE, async (route) => {
+    if (route.request().method() === 'POST') await saveAllowed.promise
+    await route.continue()
+  })
+  const form = await openCapture(page)
+  await fillCaptureForm(form, {title, coreStatement: KETTLE_STATEMENT})
+  await form.getByRole('button', {name: 'Capture', exact: true}).click()
+  await expect(
+    form.getByRole('button', {name: 'Capturing …', exact: true})
+  ).toBeFocused()
+  await form.getByRole('button', {name: 'Close', exact: true}).click()
+
+  await expect(form).toBeHidden()
+  await expect(getMessage(page, `Still capturing “${title}” …`)).toBeVisible()
+  // The answer comes while another form lies over the message.
+  await openCapture(page)
+  const answered = page.waitForResponse(
+    (response) => response.request().method() === 'POST'
+  )
+  saveAllowed.resolve(undefined)
+  await answered
+  await page.keyboard.press('Escape')
+  await expect(form).toBeHidden()
+  await expect(
+    getMessage(page, `“${title}” is captured as a Spark`)
+  ).toBeVisible()
+  await expectCapturedIdea(page, title)
+})
+
+test('on the phone a person captures an Idea with "Capture" above the on-screen keyboard', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const title = `${KETTLE_TITLE} ${run}`
+  await page.setViewportSize(PHONE)
+  // Safari lays its keyboard over the page: only the visual viewport shrinks,
+  // and it moves down to the field with the focus.
+  await page.addInitScript(({width, height}) => {
+    const viewport = Object.assign(new EventTarget(), {
+      width,
+      height,
+      offsetTop: 0,
+      scale: 1
+    })
+    Object.defineProperty(window, 'visualViewport', {value: viewport})
+  }, PHONE)
+  await logInAndOpenIdeas(page)
+  const form = await openCapture(page)
+  const capture = form.getByRole('button', {name: 'Capture', exact: true})
+  const findBottom = async () => {
+    const box = await capture.boundingBox()
+    return (box?.y ?? Infinity) + (box?.height ?? 0)
+  }
+  expect(await findBottom()).toBeGreaterThan(PHONE.height - KEYBOARD_HEIGHT)
+
+  await page.evaluate(
+    ({height, offsetTop}) => {
+      Object.assign(window.visualViewport ?? {}, {height, offsetTop})
+      window.visualViewport?.dispatchEvent(new Event('resize'))
+    },
+    {height: PHONE.height - KEYBOARD_HEIGHT, offsetTop: 40}
+  )
+
+  await expect
+    .poll(findBottom)
+    .toBeLessThanOrEqual(PHONE.height - KEYBOARD_HEIGHT + 40)
+  const heading = await form
+    .getByRole('heading', {name: 'Capture an Idea', exact: true})
+    .boundingBox()
+  expect(heading?.y).toBeGreaterThanOrEqual(40)
+  await fillCaptureForm(form, {title, coreStatement: KETTLE_STATEMENT})
+  await capture.click()
+  await expect(form).toBeHidden()
+  await expectCapturedIdea(page, title)
 })
 
 test('a person lists Questions and Assumptions one per entry from the keyboard', async ({
@@ -113,9 +514,9 @@ test('a person lists Questions and Assumptions one per entry from the keyboard',
   const assumption = `${KETTLE_ASSUMPTION} ${run}`
   const title = `${KETTLE_TITLE} ${run}`
   await logInAndOpenIdeas(page)
-  await page.getByLabel('Title', {exact: true}).fill(title)
-  await page.getByLabel('Core Statement', {exact: true}).fill(idea)
-  await page.getByRole('radio', {name: 'Software', exact: true}).check()
+  const form = await openCapture(page)
+  await fillCaptureForm(form, {title, coreStatement: idea})
+  await form.getByRole('button', {name: 'Add more', exact: true}).click()
 
   await page.getByRole('button', {name: 'Add a Question', exact: true}).click()
   await expect(page.getByLabel('Question 1', {exact: true})).toBeFocused()
@@ -140,7 +541,7 @@ test('a person lists Questions and Assumptions one per entry from the keyboard',
   await expect(page.getByLabel('Assumption 1', {exact: true})).toHaveValue(
     assumption
   )
-  await page.getByRole('button', {name: 'Capture', exact: true}).click()
+  await form.getByRole('button', {name: 'Capture', exact: true}).click()
   await expectCapturedIdea(page, title)
   await page.getByRole('link', {name: title, exact: true}).click()
 
@@ -160,6 +561,8 @@ test('a person removes a listed Question with its remove button', async ({
   page
 }) => {
   await logInAndOpenIdeas(page)
+  const form = await openCapture(page)
+  await form.getByRole('button', {name: 'Add more', exact: true}).click()
   await page.getByRole('button', {name: 'Add a Question', exact: true}).click()
   await expect(page.getByLabel('Question 1', {exact: true})).toBeFocused()
   await page.keyboard.type(KETTLE_QUESTION)
@@ -180,6 +583,8 @@ test('a person removes a listed Question with its remove button', async ({
 
 test('a person is told which Question is over the limit', async ({page}) => {
   await logInAndOpenIdeas(page)
+  const form = await openCapture(page)
+  await form.getByRole('button', {name: 'Add more', exact: true}).click()
   await page.getByRole('button', {name: 'Add a Question', exact: true}).click()
   await expect(page.getByLabel('Question 1', {exact: true})).toBeFocused()
   await page.keyboard.type(KETTLE_QUESTION)

@@ -1,3 +1,4 @@
+import {fillCaptureForm} from './fill-capture-form.ts'
 import {chooseForIdea} from './choose-for-idea.ts'
 import {type Page, expect, test} from '@playwright/test'
 import type {RoadStage} from '../common/src/road-stage-schema.ts'
@@ -396,12 +397,25 @@ test('an empty collection says what a Building is and shows the way to the first
   ).toBeVisible()
   await expect(page.locator('canvas')).toHaveCount(0)
   await page
-    .getByRole('link', {name: 'Capture your first Idea', exact: true})
+    .getByRole('button', {name: 'Capture your first Idea', exact: true})
     .click()
 
-  await expect(
-    page.getByRole('region', {name: 'Capture an Idea', exact: true})
-  ).toBeVisible()
+  const form = page.getByRole('dialog', {
+    name: 'Capture an Idea',
+    exact: true
+  })
+  await expect(form).toBeVisible()
+  await expect(page).toHaveURL('/village(sheet:capture)')
+  await serveVillage(page, {buildings: [buildVillageBuilding()]})
+  await fillCaptureForm(form, {
+    title: `First Building ${randomSuffix()}`,
+    coreStatement: 'What stands here first'
+  })
+  await form.getByRole('button', {name: 'Capture', exact: true}).click()
+
+  await expect(form).toBeHidden()
+  await expect(page).toHaveURL('/village')
+  await expect(page.locator('canvas')).toBeVisible()
 })
 
 test('a person is told that the Village is loading and, when it could not be loaded, tries again', async ({

@@ -35,7 +35,7 @@
         A Title and a sentence are enough. It starts as a Spark and grows with
         every Problem, answer and step that you or your Agents add.
       </p>
-      <button matButton="filled" type="button" (click)="focusCaptureForm()">
+      <button matButton="filled" type="button" (click)="openCapture()">
         <alx-icon matButtonIcon name="plus" />
         Capture an Idea
       </button>
@@ -60,9 +60,6 @@
       <h1 #heading alxPageFocus>Ideas</h1>
     </div>
   }
-}
-@if (state() === 'loaded' || state() === 'first-use') {
-  <alx-capture-idea />
 }
 @if (state() === 'loaded') {
   @let problemOptions = ideaList() | problemFilterOptions: filter().problemId;

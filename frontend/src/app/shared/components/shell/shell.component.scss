@@ -1,3 +1,5 @@
+@use '@angular/material' as mat;
+
 .skip {
   position: absolute;
   z-index: 1;
@@ -78,6 +80,10 @@ nav {
   flex: 1 1 0;
 }
 
+.capture-label {
+  margin-inline-start: 6px;
+}
+
 .mode {
   color: var(--mat-sys-on-surface-variant);
 }
@@ -122,7 +128,31 @@ main {
 
 @media (width <= 760px) {
   h1 {
-    margin-inline-end: 8px;
+    margin-inline-end: 0;
+  }
+
+  // The plus alone, dark so that it is found at once. Its aria-label
+  // still names it.
+  .capture {
+    min-inline-size: 0;
+    inline-size: 44px;
+    padding: 0;
+    border-color: transparent;
+
+    @include mat.button-overrides(
+      (
+        outlined-label-text-color: var(--mat-sys-inverse-on-surface),
+        outlined-state-layer-color: var(--mat-sys-inverse-on-surface)
+      )
+    );
+
+    &:not(:disabled) {
+      background: var(--mat-sys-inverse-surface);
+    }
+  }
+
+  .capture-label {
+    display: none;
   }
 
   // Two rows instead of three: the name of the app with the mode and the

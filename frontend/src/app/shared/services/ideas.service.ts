@@ -43,6 +43,9 @@ export class IdeasService {
   readonly ideas = this.writableIdeas.asReadonly()
   private readonly writableLoading = signal(false)
   readonly loading = this.writableLoading.asReadonly()
+  private readonly writableLastCapturedId = signal<string | null>(null)
+  /** Tells the screen below the form that there is a new Idea. */
+  readonly lastCapturedId = this.writableLastCapturedId.asReadonly()
   private latestLoadNumber = 0
   private latestLoad: Promise<void> = Promise.resolve()
 
@@ -55,28 +58,40 @@ export class IdeasService {
 
   async capture(
     input: CaptureIdea
-  ): Promise<{status: 'captured'} | TitleTakenOutcome> {
+  ): Promise<{status: 'captured'; idea: Idea} | TitleTakenOutcome> {
     try {
       const idea = ideaSchema.parse(
         await firstValueFrom(this.http.post('/api/ideas', input))
       )
       this.writableIdeas.update((ideas) => [...ideas, idea])
+      this.writableLastCapturedId.set(idea.id)
       // Whoever awaits a load this reload replaced sees its failure, so it is
       // dropped here.
       this.load().catch(() => undefined)
-      return {status: 'captured'}
+      return {status: 'captured', idea}
     } catch (error) {
       return this.titleTaken.parseIdeaTitleTakenOutcome(error)
     }
+  }
+
+  /** For an Idea that turned out to be captured although the answer was lost. */
+  acknowledgeCapture(ideaId: string): void {
+    this.writableLastCapturedId.set(ideaId)
+    this.load().catch(() => undefined)
+  }
+
+  /** All Ideas as they are now, without changing the list the pages show. */
+  async list(): Promise<Idea[]> {
+    return ideaSchema
+      .array()
+      .parse(await firstValueFrom(this.http.get('/api/ideas')))
   }
 
   // Loads can answer out of order, so only the newest one sets the list and
   // ends the loading, and an older one settles the way the newest one does.
   private async loadIdeas(loadNumber: number): Promise<void> {
     try {
-      const ideas = ideaSchema
-        .array()
-        .parse(await firstValueFrom(this.http.get('/api/ideas')))
+      const ideas = await this.list()
       if (loadNumber === this.latestLoadNumber) {
         this.writableIdeas.set(ideas)
         return

@@ -151,12 +151,12 @@ test('a person narrows every group by Idea Type and Problem from the keyboard', 
   })
   await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
   await captureIdea(page, spark, `A lamp that dims at bedtime ${run}`)
-  await page.getByLabel('Title', {exact: true}).fill(business)
-  await page
-    .getByLabel('Core Statement', {exact: true})
-    .fill(`A shop that sells warm kettles ${run}`)
-  await page.getByRole('radio', {name: 'Business', exact: true}).check()
-  await page.getByRole('button', {name: 'Capture', exact: true}).click()
+  await captureIdea(
+    page,
+    business,
+    `A shop that sells warm kettles ${run}`,
+    'Business'
+  )
   await expect(getIdeaLink(page, business)).toBeVisible()
 
   await getSearch(page).focus()
@@ -386,17 +386,11 @@ test('the list shows placeholders while it loads, and says when it could not be 
   // Nothing is said about a collection that isn't known yet.
   await expect(page.getByRole('main').getByRole('paragraph')).toHaveCount(0)
   await expect(getSearch(page)).toBeHidden()
-  await expect(
-    page.getByRole('region', {name: 'Capture an Idea', exact: true})
-  ).toBeHidden()
   letIdeasThrough()
 
   await expect(page.getByRole('alert')).toHaveText(
     /^\s*The Ideas could not be loaded\s*Alexandria can’t be reached right now\. Nothing is lost\.\s*Try again\s*$/
   )
-  await expect(
-    page.getByRole('region', {name: 'Capture an Idea', exact: true})
-  ).toBeHidden()
   await page.unroute('**/api/ideas')
   await page.getByRole('button', {name: 'Try again', exact: true}).click()
 
@@ -433,7 +427,7 @@ test('without Ideas the page invites to capture the first one and leads to the f
 
   await expect(
     page
-      .getByRole('region', {name: 'Capture an Idea', exact: true})
+      .getByRole('dialog', {name: 'Capture an Idea', exact: true})
       .getByLabel('Title', {exact: true})
   ).toBeFocused()
 })

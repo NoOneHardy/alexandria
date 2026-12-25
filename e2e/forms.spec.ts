@@ -10,6 +10,7 @@ import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
+import {openCapture} from './open-capture.ts'
 import {openNewIdea} from './open-new-idea.ts'
 import {openRow} from './open-row.ts'
 import {writeNote} from './write-note.ts'
@@ -21,6 +22,7 @@ test('a person sees no error on an untouched form, and every error once they sub
   page
 }) => {
   await logInAndOpenIdeas(page)
+  const form = await openCapture(page)
   const errors = [
     page.getByText('Name the Idea in a few words.', {exact: true}),
     page.getByText('Write what the Idea is.', {exact: true}),
@@ -28,7 +30,7 @@ test('a person sees no error on an untouched form, and every error once they sub
   ]
   for (const error of errors) await expect(error).toBeHidden()
 
-  await page.getByRole('button', {name: 'Capture', exact: true}).click()
+  await form.getByRole('button', {name: 'Capture', exact: true}).click()
 
   for (const error of errors) await expect(error).toBeVisible()
 })
@@ -38,11 +40,13 @@ test('a person sees outlined fields on the Ideas and the Problems pages', async 
 }) => {
   const outlined = /mat-form-field-appearance-outline/
   await logInAndOpenIdeas(page)
+  const form = await openCapture(page)
   await expect(
     page.locator('mat-form-field', {
       has: page.getByLabel('Title', {exact: true})
     })
   ).toHaveClass(outlined)
+  await form.getByRole('button', {name: 'Cancel', exact: true}).click()
 
   await page.getByRole('link', {name: 'Problems', exact: true}).click()
   await page.getByRole('button', {name: 'Add a Problem', exact: true}).click()
@@ -57,6 +61,7 @@ test('a person has the spaces around a Title left out of its count and limit', a
   page
 }) => {
   await logInAndOpenIdeas(page)
+  await openCapture(page)
   const title = page.getByLabel('Title', {exact: true})
 
   await title.fill(`  ${KETTLE_TITLE}  `)

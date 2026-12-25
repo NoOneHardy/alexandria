@@ -10,10 +10,19 @@ export const BUILDING_SHAPES: {
 } = {
   viewBox: '0 0 120 114',
   forms: {
+    // Bottom left, bottom right, top: the order in which capturing lays them.
     brick: [
       {
         part: 'wall',
-        path: 'M36 98h21a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-21a2 2 0 0 1 -2 -2v-8a2 2 0 0 1 2 -2zM64 98h21a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-21a2 2 0 0 1 -2 -2v-8a2 2 0 0 1 2 -2zM50 83h21a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-21a2 2 0 0 1 -2 -2v-8a2 2 0 0 1 2 -2z'
+        path: 'M36 98h21a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-21a2 2 0 0 1 -2 -2v-8a2 2 0 0 1 2 -2z'
+      },
+      {
+        part: 'wall',
+        path: 'M64 98h21a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-21a2 2 0 0 1 -2 -2v-8a2 2 0 0 1 2 -2z'
+      },
+      {
+        part: 'wall',
+        path: 'M50 83h21a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-21a2 2 0 0 1 -2 -2v-8a2 2 0 0 1 2 -2z'
       }
     ],
     'construction-site': [

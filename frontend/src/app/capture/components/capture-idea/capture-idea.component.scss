@@ -1,0 +1,85 @@
+@use '@angular/material' as mat;
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+#capture-missing {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+
+  &.ready {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--mat-sys-on-primary-container);
+    font: var(--mat-sys-label-medium);
+  }
+}
+
+.holder:not(:empty) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  padding-inline: 16px;
+  font: var(--mat-sys-body-medium);
+  overflow-wrap: anywhere;
+
+  a {
+    min-block-size: var(--alx-target);
+    align-content: center;
+  }
+
+  span {
+    align-content: center;
+  }
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hint {
+  margin-block-start: 6px;
+}
+
+.more {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.more-button {
+  @include mat.button-overrides(
+    (
+      text-horizontal-padding: 0
+    )
+  );
+}
+
+.more-label {
+  margin-inline-start: 10px;
+}
+
+// Level with the words of the button, after its icon.
+.more-summary {
+  padding-inline-start: 28px;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+.scales {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 8px;
+}

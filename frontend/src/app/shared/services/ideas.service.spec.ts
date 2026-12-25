@@ -175,7 +175,10 @@ describe('IdeasService', () => {
       assumptions: []
     })
     flushResponse(request, {...SAVED_IDEA, id: 'idea-2', stage: null})
-    expect(await capturing).toEqual({status: 'captured'})
+    expect(await capturing).toMatchObject({
+      status: 'captured',
+      idea: {id: 'idea-2'}
+    })
 
     expect(ideas.ideas().map((idea) => idea.id)).toEqual(['idea-1', 'idea-2'])
   })

@@ -1,6 +1,7 @@
 import type {Routes} from '@angular/router'
 import {ShellComponent} from './shared/components/shell/shell.component'
 import {authGuard} from './shared/guards/auth.guard'
+import {SHEET_OUTLET} from './shared/services/sheet-outlet'
 
 const START_URL = '/ideas'
 
@@ -41,7 +42,17 @@ export const routes: Routes = [
         path: 'ideas',
         loadChildren: () =>
           import('./ideas/ideas.routes').then(({ideasRoutes}) => ideasRoutes)
-      }
+      },
+      {
+        path: 'capture',
+        outlet: SHEET_OUTLET,
+        loadChildren: () =>
+          import('./capture/capture.routes').then(
+            ({captureRoutes}) => captureRoutes
+          )
+      },
+      // The short address, for the home screen.
+      {path: 'capture', redirectTo: `${START_URL}(${SHEET_OUTLET}:capture)`}
     ]
   },
   {
