@@ -7,7 +7,7 @@ import {
   MatDialogContent,
   MatDialogTitle
 } from '@angular/material/dialog'
-import type {ConfirmDialogData} from '../../models/confirm-dialog-data'
+import type {Confirmation} from '../../models/confirmation'
 
 @Component({
   selector: 'alx-confirm-dialog',
@@ -21,5 +21,5 @@ import type {ConfirmDialogData} from '../../models/confirm-dialog-data'
   templateUrl: './confirm-dialog.component.html'
 })
 export class ConfirmDialogComponent {
-  protected readonly data = inject<ConfirmDialogData>(MAT_DIALOG_DATA)
+  protected readonly confirmation = inject<Confirmation>(MAT_DIALOG_DATA)
 }

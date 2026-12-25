@@ -1,17 +1,14 @@
 import {Component, computed, effect, inject, input, signal} from '@angular/core'
 import {form, FormRoot} from '@angular/forms/signals'
 import {MatButton} from '@angular/material/button'
-import {MatDialog, MatDialogConfig} from '@angular/material/dialog'
 import {Router, RouterLink} from '@angular/router'
 import type {Problem} from '@alexandria/common/problem-schema'
 import type {ProblemWithLinkedIdeas} from '@alexandria/common/problem-with-linked-ideas-schema'
-import {firstValueFrom} from 'rxjs'
-import {ConfirmDialogComponent} from '../../../shared/components/confirm-dialog/confirm-dialog.component'
 import {TitleFieldComponent} from '../../../shared/components/title-field/title-field.component'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
-import type {ConfirmDialogData} from '../../../shared/models/confirm-dialog-data'
 import type {TitleTakenOutcome} from '../../../shared/models/title-taken-outcome'
 import type {WriteOutcome} from '../../../shared/models/write-outcome'
+import {ConfirmationService} from '../../../shared/services/confirmation.service'
 import {ProblemsService} from '../../../shared/services/problems.service'
 import {buildProblemTitleTakenError} from '../../validation/build-problem-title-taken-error'
 import {validateProblemTitle} from '../../validation/validate-problem-title'
@@ -34,7 +31,7 @@ type SaveResult = 'saved' | 'title-taken' | 'not-saved'
 })
 export class ProblemDetailComponent {
   private readonly problemsService = inject(ProblemsService)
-  private readonly dialog = inject(MatDialog)
+  private readonly confirmations = inject(ConfirmationService)
   private readonly router = inject(Router)
   readonly problemId = input.required<string>()
   protected readonly problem = signal<ProblemWithLinkedIdeas | null>(null)
@@ -95,16 +92,15 @@ export class ProblemDetailComponent {
     )) === 'saved'
 
   protected async delete(problem: ProblemWithLinkedIdeas): Promise<void> {
-    const config = new MatDialogConfig<ConfirmDialogData>()
-    config.data = {
-      title: 'Delete this Problem?',
-      message: `“${problem.title}” will be removed from the collection.`,
-      confirmLabel: 'Delete'
-    }
-    const confirmed: unknown = await firstValueFrom(
-      this.dialog.open(ConfirmDialogComponent, config).afterClosed()
-    )
-    if (confirmed !== true) return
+    const confirmed = await this.confirmations.confirm({
+      title: `Delete “${problem.title}”?`,
+      message:
+        'It is removed from the collection for good. This can’t be undone.',
+      confirmLabel: 'Delete for good',
+      cancelLabel: 'Keep it',
+      deletes: true
+    })
+    if (!confirmed) return
     try {
       if ((await this.problemsService.delete(problem.id)) === 'still-linked') {
         this.linkedElsewhere.set(true)

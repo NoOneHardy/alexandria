@@ -80,8 +80,8 @@ test('a person links an Idea to a Problem, unlinks it and then deletes the Probl
   await page.reload()
   await page.getByRole('button', {name: 'Delete Problem', exact: true}).click()
   await page
-    .getByRole('dialog', {name: 'Delete this Problem?', exact: true})
-    .getByRole('button', {name: 'Delete', exact: true})
+    .getByRole('dialog', {name: `Delete “${problemTitle}”?`, exact: true})
+    .getByRole('button', {name: 'Delete for good', exact: true})
     .click()
   await expect(
     page.getByRole('heading', {name: 'Problems', exact: true})
