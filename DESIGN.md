@@ -125,6 +125,7 @@ Figtree is the only typeface, regular for reading and semibold for what someone 
 - Groups are buttons with counts above the list, so nobody scrolls past one group to reach another. On the phone they are a menu with the same counts. Two groups that fit side by side stay buttons on the phone.
 - A decision about several Ideas gets a view of its own: the Ideas on the left, the result on the right in the only raised card, with the action in it. On the phone the action stays at the bottom edge.
 - Once an Idea is Graduated, its page leads with what went along: the link and the Hand-off Brief in the raised card. The Idea as it is now stands beside it as closed rows, on the phone below it.
+- Screens outside the app, such as logging in, have no header, only the name Alexandria. They show one message and at most one filled button, centred above a street of Buildings.
 
 ## Elevation & Depth
 
@@ -163,6 +164,8 @@ Motion only shows what an action changed, such as a Building growing after a mov
 - **Merged originals:** They are left out of counts and Building rows. Where they still have an effect, such as keeping a Problem from being deleted, one line names them.
 - **Sections:** Parts of an Idea are closed rows with a one-line summary. The ones that need something start open. History always opens in its own panel.
 - **Documents:** A longer text made to be taken along, such as the Hand-off Brief, is shown formatted and shortened, with "Show all". Copying always takes the whole text as Markdown, and the raw Markdown is one step away. Images appear as links and HTML as plain text.
+- **Granting access:** Say what is allowed and also what stays with the person. Name anything final.
+- **Unverified names:** A name that someone outside chose is marked as unchecked. Beside it stands what can be checked, such as the address, with its main domain in bold. If the two don't fit, a rust warning stands beside the action. It never blocks.
 
 ## Unique Idea
 
@@ -175,3 +178,7 @@ When Ideas are merged, their Buildings stand as they are now, and the new Spark 
 The Graduation Link is the address of the Building: its host stands on a plate below the drawing, on the dashed outline before graduating and on the finished Building afterwards. Lists show it as text.
 
 A Problem is a street: its Ideas stand along it as Buildings, the furthest first, and an empty street shows a dashed Brick. While a Problem is added, the Title makes the street sign and the statement lays the ground.
+
+What an Agent may do is shown on Buildings, before and after: a dashed Brick turns solid, a Construction Site becomes a hut, a house becomes a mansion. What it can't do has no green ground behind it.
+
+Before someone is logged in, Buildings are invented. They never show real Ideas or how many there are.
