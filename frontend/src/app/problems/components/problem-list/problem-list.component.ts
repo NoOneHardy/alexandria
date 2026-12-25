@@ -1,4 +1,3 @@
-import {BreakpointObserver} from '@angular/cdk/layout'
 import {DOCUMENT, NgTemplateOutlet} from '@angular/common'
 import {
   afterNextRender,
@@ -12,14 +11,12 @@ import {
   untracked,
   viewChild
 } from '@angular/core'
-import {toSignal} from '@angular/core/rxjs-interop'
 import {form, FormField, FormRoot} from '@angular/forms/signals'
 import {MatButton} from '@angular/material/button'
 import {MatFormField, MatLabel} from '@angular/material/form-field'
 import {MatInput} from '@angular/material/input'
 import {Router, RouterLink} from '@angular/router'
 import type {Problem} from '@alexandria/common/problem-schema'
-import {map} from 'rxjs'
 import {BuildingComponent} from '../../../shared/components/building/building.component'
 import {TitleFieldComponent} from '../../../shared/components/title-field/title-field.component'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
@@ -30,6 +27,7 @@ import {IdeaBuildingPipe} from '../../../shared/pipes/idea-building.pipe'
 import {ConfirmationService} from '../../../shared/services/confirmation.service'
 import {MessageService} from '../../../shared/services/message.service'
 import {ProblemsService} from '../../../shared/services/problems.service'
+import {ScreenSizeService} from '../../../shared/services/screen-size.service'
 import type {ProblemGroup} from '../../models/problem-group'
 import type {GroupOfProblems} from '../../models/group-of-problems'
 import type {ProblemNotice} from '../../models/problem-notice'
@@ -44,7 +42,6 @@ import {ProblemDetailComponent} from '../problem-detail/problem-detail.component
 import {ProblemStatementFieldComponent} from '../problem-statement-field/problem-statement-field.component'
 
 const EMPTY_DRAFT = {title: '', statement: ''}
-const PHONE_QUERY = '(width <= 760px)'
 const BUILDINGS_IN_A_ROW = 3
 
 /**
@@ -84,13 +81,9 @@ export class ProblemListComponent {
   private readonly router = inject(Router)
   private readonly document = inject(DOCUMENT)
   private readonly injector = inject(Injector)
-  private readonly breakpoints = inject(BreakpointObserver)
   /** The Problem the address names. Without it, the desktop shows the first of the list. */
   readonly problemId = input<string>()
-  protected readonly onPhone = toSignal(
-    this.breakpoints.observe(PHONE_QUERY).pipe(map(({matches}) => matches)),
-    {initialValue: this.breakpoints.isMatched(PHONE_QUERY)}
-  )
+  protected readonly onPhone = inject(ScreenSizeService).onPhone
   // Null until the first load has answered.
   protected readonly streets = signal<ProblemStreet[] | null>(null)
   protected readonly loadFailed = signal(false)
