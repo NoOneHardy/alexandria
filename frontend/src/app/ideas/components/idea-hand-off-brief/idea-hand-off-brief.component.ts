@@ -1,9 +1,9 @@
-import {Clipboard} from '@angular/cdk/clipboard'
 import {NgTemplateOutlet} from '@angular/common'
 import {Component, computed, inject, input, linkedSignal} from '@angular/core'
 import {MatButton} from '@angular/material/button'
 import {MatTab, MatTabGroup} from '@angular/material/tabs'
 import type {AgentHandOffBrief} from '@alexandria/common/agent-hand-off-brief-schema'
+import {CopyService} from '../../../shared/services/copy.service'
 
 type BriefChoice = 'agent' | 'generated'
 
@@ -28,7 +28,7 @@ export class IdeaHandOffBriefComponent {
     }),
     computation: () => null
   })
-  private readonly clipboard = inject(Clipboard)
+  private readonly copyService = inject(CopyService)
 
   protected readonly copyOutcome = computed(() => {
     const attempt = this.copyAttempt()
@@ -41,7 +41,7 @@ export class IdeaHandOffBriefComponent {
       brief === 'agent' ? this.agentHandOffBrief()?.text : this.handOffBrief()
     this.copyAttempt.set({
       brief,
-      copied: text !== undefined && this.clipboard.copy(text)
+      copied: text !== undefined && this.copyService.copy(text) === 'copied'
     })
   }
 

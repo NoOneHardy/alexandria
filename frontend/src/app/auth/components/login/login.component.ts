@@ -1,15 +1,58 @@
 import {Component, computed, input} from '@angular/core'
 import {MatButton} from '@angular/material/button'
+import {
+  type LoginReason,
+  loginReasonSchema
+} from '@alexandria/common/login-reason-schema'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
+import {OutsideAppComponent} from '../outside-app/outside-app.component'
+
+interface LoginMessage {
+  text: string
+  tone: 'note' | 'done' | 'failed'
+}
+
+const LOGIN_MESSAGES: Record<LoginReason, LoginMessage> = {
+  expired: {
+    text: 'You were logged out. Log in again to go back to where you were.',
+    tone: 'note'
+  },
+  'logged-out': {text: 'You’re logged out.', tone: 'done'},
+  cancelled: {
+    text: 'You cancelled at GitHub. Nothing has changed.',
+    tone: 'note'
+  },
+  'too-late': {
+    text: 'That login took longer than 10 minutes, so it no longer counts. Log in again.',
+    tone: 'failed'
+  },
+  'other-browser': {
+    text: 'That login was started in another browser. Log in again here.',
+    tone: 'failed'
+  },
+  'github-unreachable': {
+    text: 'GitHub can’t be reached right now. Try again in a moment.',
+    tone: 'failed'
+  }
+}
 
 @Component({
   selector: 'alx-login',
-  imports: [MatButton, PageFocusDirective],
-  templateUrl: './login.component.html'
+  imports: [MatButton, OutsideAppComponent, PageFocusDirective],
+  templateUrl: './login.component.html',
+  styleUrl: './login.component.scss'
 })
 export class LoginComponent {
-  // Bound from the query string by withComponentInputBinding.
+  // Both bound from the query string by withComponentInputBinding.
   readonly returnTo = input<string>()
+  readonly reason = input<string>()
+  // Anyone can write the address, so only a known reason gets a message, and
+  // the message is never the address's own text.
+  protected readonly message = computed(() => {
+    const reason = loginReasonSchema.safeParse(this.reason())
+    return reason.success ? LOGIN_MESSAGES[reason.data] : null
+  })
+  protected readonly failed = computed(() => this.message()?.tone === 'failed')
   protected readonly loginUrl = computed(
     () =>
       `/api/auth/login?returnTo=${encodeURIComponent(this.returnTo() ?? '/')}`

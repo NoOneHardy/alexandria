@@ -1,3 +1,4 @@
+import {loginReasonSchema} from '@alexandria/common/login-reason-schema'
 import {Component, inject} from '@angular/core'
 import {MatButton, MatIconButton} from '@angular/material/button'
 import {
@@ -56,6 +57,8 @@ export class ShellComponent {
 
   protected async logOut(): Promise<void> {
     await this.session.logOut()
-    await this.router.navigateByUrl('/login')
+    await this.router.navigate(['/login'], {
+      queryParams: {reason: loginReasonSchema.enum['logged-out']}
+    })
   }
 }

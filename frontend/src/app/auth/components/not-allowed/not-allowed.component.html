@@ -1,21 +1,68 @@
-<main class="alx-surface alx-solo">
-  <svg
-    class="mark"
-    width="40"
-    height="40"
-    viewBox="0 0 28 28"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="1.6"
-    aria-hidden="true"
-  >
-    <path d="M14 3 25 9v10l-11 6L3 19V9z" />
-    <path d="M14 3v22M3 9l11 6 11-6" />
-  </svg>
-  <h1 alxPageFocus>Not allowed</h1>
-  <p>
-    Your account is not allowed into this Alexandria instance. Ask its owner to
-    add your numeric GitHub user ID to the allow list.
+<alx-outside-app deadEnd>
+  <h1 alxPageFocus>This account isn’t let in</h1>
+  @if (refusedLogin(); as refusedLogin) {
+    <p>
+      You logged in at GitHub as <strong>{{ refusedLogin.login }}</strong>, but
+      the owner of this Alexandria hasn’t let that account in. If you know them,
+      send them this ID.
+    </p>
+    <div class="github-id">
+      <p>
+        <span class="alx-meta">GitHub user ID</span>
+        <strong>{{ refusedLogin.githubId }}</strong>
+      </p>
+      <button
+        matButton="outlined"
+        type="button"
+        (click)="copyId(refusedLogin.githubId)"
+      >
+        @if (copyOutcome(); as copyOutcome) {
+          @if (copyOutcome === 'copied') {
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.9"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+          }
+          {{ copyOutcomeLabels[copyOutcome] }}
+        } @else {
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.9"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect width="14" height="14" x="8" y="8" rx="2" />
+            <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+          </svg>
+          Copy ID
+        }
+      </button>
+    </div>
+  } @else if (refusedLogin() === null) {
+    <p>The owner of this Alexandria hasn’t let that account in.</p>
+  }
+  <p class="alx-meta">
+    To use another account,
+    <a href="https://github.com/" target="_blank" rel="noopener"
+      >switch to it at GitHub</a
+    >
+    first.
   </p>
-  <a matButton routerLink="/login">Log in with another account</a>
-</main>
+  <a matButton="outlined" class="back-to-login" routerLink="/login"
+    >Back to login</a
+  >
+</alx-outside-app>

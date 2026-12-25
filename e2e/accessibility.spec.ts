@@ -38,14 +38,44 @@ for (const scheme of ['dark', 'light'] as const) {
       await page.emulateMedia({colorScheme: scheme, reducedMotion: 'reduce'})
     })
 
-    test('Log in and Not allowed pass the accessibility scan', async ({
+    test('Log in, with each kind of reason, and Not let in pass the accessibility scan', async ({
       page
     }) => {
       await page.goto('/login')
+      await expect(
+        page.getByRole('link', {name: 'Log in with GitHub', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.goto('/login?reason=logged-out')
+      await expect(page.getByRole('status')).toHaveText('You’re logged out.')
+      await expectNoAxeViolations(page)
+      await page.goto('/login?reason=expired')
+      await expect(page.getByRole('status')).toHaveText(
+        'You were logged out. Log in again to go back to where you were.'
+      )
+      await expectNoAxeViolations(page)
+      await page.goto('/login?reason=github-unreachable')
+      await expect(
+        page.getByRole('link', {name: 'Try again with GitHub', exact: true})
+      ).toBeVisible()
       await expectNoAxeViolations(page)
       await page.goto('/not-allowed')
       await expect(
-        page.getByRole('heading', {name: 'Not allowed', exact: true})
+        page.getByText(
+          'The owner of this Alexandria hasn’t let that account in.',
+          {exact: true}
+        )
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.goto('/login')
+      await logInThroughFake(page, {id: '20514'})
+      await expect(
+        page.getByRole('button', {name: 'Copy ID', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.getByRole('button', {name: 'Copy ID', exact: true}).click()
+      await expect(
+        page.getByRole('button', {name: 'Copied', exact: true})
       ).toBeVisible()
       await expectNoAxeViolations(page)
     })

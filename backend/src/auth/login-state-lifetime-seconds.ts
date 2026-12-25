@@ -1,0 +1,1 @@
+export const LOGIN_STATE_LIFETIME_SECONDS = 10 * 60

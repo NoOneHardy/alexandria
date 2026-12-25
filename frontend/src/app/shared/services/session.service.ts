@@ -1,11 +1,14 @@
 import {HttpClient, HttpErrorResponse} from '@angular/common/http'
-import {Injectable, inject, signal} from '@angular/core'
+import {DOCUMENT, Injectable, inject, signal} from '@angular/core'
 import {type Account, accountSchema} from '@alexandria/common/account-schema'
 import {firstValueFrom} from 'rxjs'
+
+const LOGGED_IN_STORAGE_KEY = 'alexandria-logged-in'
 
 @Injectable({providedIn: 'root'})
 export class SessionService {
   private readonly http = inject(HttpClient)
+  private readonly storage = inject(DOCUMENT).defaultView?.localStorage
   private readonly current = signal<Account | null>(null)
   readonly account = this.current.asReadonly()
 
@@ -17,6 +20,7 @@ export class SessionService {
         await firstValueFrom(this.http.get('/api/me'))
       )
       this.current.set(account)
+      this.storage?.setItem(LOGGED_IN_STORAGE_KEY, 'true')
       return account
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 401) {
@@ -29,5 +33,21 @@ export class SessionService {
   async logOut(): Promise<void> {
     await firstValueFrom(this.http.post('/api/auth/logout', null))
     this.current.set(null)
+    this.storage?.removeItem(LOGGED_IN_STORAGE_KEY)
+  }
+
+  // The server no longer knows the session. The mark that this browser was
+  // logged in stays, so that the login page can say why the person is there.
+  end(): void {
+    this.current.set(null)
+  }
+
+  // Whether this browser was logged in and nobody pressed "Log out" since: the
+  // session ran out or was ended elsewhere.
+  endedWithoutLogOut(): boolean {
+    return (
+      this.current() === null &&
+      this.storage?.getItem(LOGGED_IN_STORAGE_KEY) === 'true'
+    )
   }
 }

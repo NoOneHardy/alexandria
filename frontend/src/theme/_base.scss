@@ -111,7 +111,8 @@
     background: var(--mat-sys-surface-container);
   }
 
-  // A screen of its own outside the shell, such as Log in.
+  // A screen outside the shell that still stands on a surface, such as a
+  // Connect Request. Log in and its kind are built with alx-outside-app.
   .alx-solo {
     box-sizing: border-box;
     align-items: flex-start;
@@ -176,6 +177,12 @@
     border-radius: var(--alx-shape-control);
     color: var(--alx-warning);
     font: var(--mat-sys-label-medium);
+  }
+
+  // The same box for what failed.
+  .alx-warning-error {
+    border-color: var(--mat-sys-error);
+    color: var(--mat-sys-error);
   }
 
   .alx-actions {

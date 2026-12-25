@@ -14,12 +14,18 @@ describe('SessionService', () => {
   let session: SessionService
   let http: HttpTestingController
 
-  beforeEach(() => {
+  function openBrowserTab(): void {
+    TestBed.resetTestingModule()
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()]
     })
     session = TestBed.inject(SessionService)
     http = TestBed.inject(HttpTestingController)
+  }
+
+  beforeEach(() => {
+    localStorage.clear()
+    openBrowserTab()
   })
 
   function loadAnswering(body: object | null, status = 200): Promise<unknown> {
@@ -59,5 +65,44 @@ describe('SessionService', () => {
 
     expect(request.request.method).toBe('POST')
     expect(session.account()).toBeNull()
+  })
+
+  async function logOut(): Promise<void> {
+    const loggedOut = session.logOut()
+    flushResponse(http.expectOne('/api/auth/logout'), null, 204)
+    await loggedOut
+  }
+
+  describe('a session that ended without logging out', () => {
+    it('is noticed when the server rejects a browser that was logged in', async () => {
+      await loadAnswering(ada)
+      openBrowserTab()
+
+      await loadAnswering(null, 401)
+
+      expect(session.endedWithoutLogOut()).toBe(true)
+    })
+
+    it('is not claimed on a first visit', async () => {
+      await loadAnswering(null, 401)
+
+      expect(session.endedWithoutLogOut()).toBe(false)
+    })
+
+    it('is not claimed while logged in', async () => {
+      await loadAnswering(ada)
+
+      expect(session.endedWithoutLogOut()).toBe(false)
+    })
+
+    it('is not claimed after logging out', async () => {
+      await loadAnswering(ada)
+      await logOut()
+      openBrowserTab()
+
+      await loadAnswering(null, 401)
+
+      expect(session.endedWithoutLogOut()).toBe(false)
+    })
   })
 })
