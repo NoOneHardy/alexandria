@@ -65,6 +65,11 @@ export class MessageComponent {
     void this.messages.undo()
   }
 
+  protected takeAction(run: () => void): void {
+    this.messages.dismiss()
+    run()
+  }
+
   // The message stays open while the pointer or the focus is on it.
   protected holdOrRelease({type}: Event): void {
     switch (type) {
