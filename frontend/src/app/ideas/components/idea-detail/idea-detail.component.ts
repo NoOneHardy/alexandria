@@ -74,6 +74,7 @@ import {SCALE_LABELS} from '@alexandria/common/scale-labels'
 import type {IdeaRow} from '../../models/idea-row'
 import type {SaveRefusal} from '../../models/save-refusal'
 import {ContributionSummaryPipe} from '../../pipes/contribution-summary.pipe'
+import {HasNotePipe} from '../../pipes/has-note.pipe'
 import {HasRefutedAssumptionPipe} from '../../pipes/has-refuted-assumption.pipe'
 import {IdeaRowSummaryPipe} from '../../pipes/idea-row-summary.pipe'
 import {IdeaFormsService} from '../../services/idea-forms.service'
@@ -87,10 +88,11 @@ import {validateCoreStatement} from '../../../shared/validation/validate-core-st
 import {validateIdeaTitle} from '../../../shared/validation/validate-idea-title'
 import {IdeaDraftFormComponent} from '../idea-draft-form/idea-draft-form.component'
 import {IdeaAssumptionsComponent} from '../idea-assumptions/idea-assumptions.component'
-import {IdeaContributionsComponent} from '../idea-contributions/idea-contributions.component'
 import {IdeaFirstStepComponent} from '../idea-first-step/idea-first-step.component'
 import {IdeaHandOffBriefComponent} from '../idea-hand-off-brief/idea-hand-off-brief.component'
+import {IdeaHistoryComponent} from '../idea-history/idea-history.component'
 import {IdeaLinksComponent} from '../idea-links/idea-links.component'
+import {IdeaNotesComponent} from '../idea-notes/idea-notes.component'
 import {IdeaProblemsComponent} from '../idea-problems/idea-problems.component'
 import {IdeaProposalsComponent} from '../idea-proposals/idea-proposals.component'
 import {IdeaQuestionsComponent} from '../idea-questions/idea-questions.component'
@@ -117,14 +119,16 @@ const SAVING_TEXT = 'Saving …'
     FormField,
     FormOpenerDirective,
     FormRoot,
+    HasNotePipe,
     HasRefutedAssumptionPipe,
     IconComponent,
     IdeaBuildingPipe,
     IdeaAssumptionsComponent,
-    IdeaContributionsComponent,
     IdeaFirstStepComponent,
     IdeaHandOffBriefComponent,
+    IdeaHistoryComponent,
     IdeaLinksComponent,
+    IdeaNotesComponent,
     IdeaProblemsComponent,
     IdeaProposalsComponent,
     IdeaQuestionsComponent,
@@ -697,7 +701,7 @@ export class IdeaDetailComponent {
     const moreButton = this.moreButton()?.nativeElement
     const confirmed = await this.confirmations.confirm({
       title: `Delete “${idea.title}”?`,
-      message: `Its Questions, Assumptions, Notes and history go with it. ${this.nameStaleProposals()}This can’t be undone.`,
+      message: `Its Questions, Assumptions, Notes and History go with it. ${this.nameStaleProposals()}This can’t be undone.`,
       confirmLabel: 'Delete for good',
       cancelLabel: 'Keep it',
       deletes: true,
@@ -794,8 +798,12 @@ export class IdeaDetailComponent {
     return this.idea()?.questions.find(({id}) => id === questionId)
   }
 
+  // The backend keeps every Note, so adding one offers no Undo.
   protected readonly addNote = (text: string): Promise<boolean> =>
-    this.save((idea) => this.ideas.addNote(idea, text))
+    this.saveAndOfferUndo(
+      (idea) => this.ideas.addNote(idea, text),
+      'Note added'
+    )
 
   protected readonly addAssumption = (text: string): Promise<boolean> =>
     this.saveAndOfferUndo(

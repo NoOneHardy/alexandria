@@ -457,6 +457,28 @@
     border: 1px solid var(--mat-sys-outline-variant);
   }
 
+  // A dialog as a panel along the right edge, as high as the window, such as
+  // the History of an Idea. The dialog is opened with this as its panelClass.
+  .alx-side-panel {
+    @include mat.dialog-overrides(
+      (
+        container-shape: var(--alx-shape-section) 0 0 var(--alx-shape-section)
+      )
+    );
+
+    .mat-mdc-dialog-surface {
+      border-width: 0 0 0 1px;
+    }
+
+    @media (width <= 760px) {
+      @include mat.dialog-overrides(
+        (
+          container-shape: 0
+        )
+      );
+    }
+  }
+
   // The filled button darkens as a whole instead of getting a state layer.
   .mat-mdc-unelevated-button:not(:disabled, .mat-mdc-button-disabled):hover {
     --mat-button-filled-container-color: var(--alx-primary-hover);

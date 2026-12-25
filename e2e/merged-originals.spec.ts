@@ -16,6 +16,7 @@ import {logInAndCaptureRichIdea} from './log-in-and-capture-rich-idea.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {LONG_KETTLE_QUESTION} from './long-kettle-question.ts'
 import {mergeIdeas} from './merge-ideas.ts'
+import {expectInHistory} from './expect-in-history.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {getStage} from './get-stage.ts'
 
@@ -61,11 +62,12 @@ const ROWS = [
   'Questions',
   'Assumptions',
   'First Step',
+  'Notes',
   'Links'
 ]
 
 // Opens every row the Idea has, so that nothing a row holds is left out.
-async function expectNoControlsExceptMenu(page: Page): Promise<void> {
+async function expectNoControlsExceptMenuAndHistory(page: Page): Promise<void> {
   const main = page.getByRole('main')
   await expect(
     main.getByRole('button', {name: 'More for this Idea', exact: true})
@@ -77,9 +79,14 @@ async function expectNoControlsExceptMenu(page: Page): Promise<void> {
     rowCount++
     await openRow(page, title)
   }
-  await expect(main.getByRole('button')).toHaveCount(rowCount + 1)
+  await expect(main.getByRole('button')).toHaveCount(rowCount + 2)
   await expect(
     main.getByRole('button', {name: 'More for this Idea', exact: true})
+  ).toBeVisible()
+  await expect(
+    main
+      .getByRole('button')
+      .filter({has: page.getByText('History', {exact: true})})
   ).toBeVisible()
   for (const role of ['textbox', 'combobox', 'checkbox', 'radio'] as const) {
     await expect(main.getByRole(role)).toHaveCount(0)
@@ -153,7 +160,7 @@ test('a person finds merged originals in their group, reads one and follows it t
   await expect(
     getStage(page).getByRole('img', {name: 'Software, Merged', exact: true})
   ).toBeVisible()
-  await expectNoControlsExceptMenu(page)
+  await expectNoControlsExceptMenuAndHistory(page)
   await page
     .getByRole('button', {name: 'More for this Idea', exact: true})
     .click()
@@ -171,7 +178,7 @@ test('a person finds merged originals in their group, reads one and follows it t
     page.getByRole('button', {name: 'First Step', exact: true})
   ).toHaveAccessibleDescription(KETTLE_FIRST_STEP)
   await expect(getStage(page).getByText('house', {exact: true})).toBeVisible()
-  await expectNoControlsExceptMenu(page)
+  await expectNoControlsExceptMenuAndHistory(page)
   await expect(
     page.getByRole('link', {name: problem, exact: true})
   ).toBeVisible()
@@ -234,7 +241,7 @@ test('a merged original says that the new Idea was deleted and stays read-only',
       {exact: true}
     )
   ).toBeVisible()
-  await expectNoControlsExceptMenu(page)
+  await expectNoControlsExceptMenuAndHistory(page)
 })
 
 test('a person deletes a merged original and the new Idea says that it is gone', async ({
@@ -250,11 +257,7 @@ test('a person deletes a merged original and the new Idea says that it is gone',
   await deleteShownIdea(page)
   await openIdea(page, merged)
 
-  await expect(
-    page
-      .getByRole('list', {name: 'Notes and history', exact: true})
-      .getByText(`Deleted the merged original "${kettle}"`, {exact: true})
-  ).toBeVisible()
+  await expectInHistory(page, `Deleted the merged original "${kettle}"`)
   await openRow(page, 'Links')
   await expect(
     page.getByRole('list', {name: 'Merged From', exact: true}).getByRole('link')

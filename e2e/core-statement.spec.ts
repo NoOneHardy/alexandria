@@ -5,6 +5,7 @@ import {getMessage} from './get-message.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
+import {expectInHistory} from './expect-in-history.ts'
 import {randomSuffix} from './random-suffix.ts'
 
 test('a person rewrites the Core Statement and reads the old and new wording in the history', async ({
@@ -31,19 +32,11 @@ test('a person rewrites the Core Statement and reads the old and new wording in 
 
   await expect(coreStatement).toHaveCount(0)
   await expect(getMessage(page, 'Core Statement rewritten')).toBeVisible()
-  const entries = page
-    .getByRole('list', {name: 'Notes and history', exact: true})
-    .getByRole('listitem')
-  await expect(entries).toHaveCount(2)
-  await expect(
-    entries
-      .nth(1)
-      .getByText(
-        `Rewrote the Core Statement from "${idea}" to "${rewritten}"`,
-        {exact: true}
-      )
-  ).toBeVisible()
-  await expect(entries.nth(1)).toContainText('Ada Lovelace')
+  await expectInHistory(
+    page,
+    `Rewrote the Core Statement from "${idea}" to "${rewritten}"`,
+    {line: 'Rewrote the Core Statement'}
+  )
 
   await page.reload()
   await expect(

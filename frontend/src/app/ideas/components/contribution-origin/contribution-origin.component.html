@@ -1,0 +1,14 @@
+@let made = contribution();
+{{ made.accountName }}
+@if (made.agentName !== null) {
+  through {{ made.agentName }}
+}
+@if (made.createdAt !== null) {
+  ·
+  @let exactTime = made.createdAt | date: 'medium';
+  <time
+    [attr.datetime]="made.createdAt"
+    [attr.title]="exact() ? null : exactTime"
+    >{{ exact() ? exactTime : (made.createdAt | dayLabel) }}</time
+  >
+}

@@ -1,0 +1,38 @@
+@if (!readOnly()) {
+  @if (forms.isOpen(formKey())) {
+    <alx-idea-draft-form
+      label="New Note"
+      saveLabel="Add Note"
+      hint="A Note can’t be edited or deleted once it is added."
+      [formKey]="formKey()"
+      [limit]="textLimit"
+      [validateText]="validateText"
+      [save]="addNote()"
+    />
+  } @else {
+    <button matButton type="button" [alxFormOpener]="formKey()">
+      <alx-icon matButtonIcon name="plus" />
+      Write a Note
+    </button>
+  }
+}
+@if (shownNotes().length > 0) {
+  <ul aria-label="Notes">
+    @for (shown of shownNotes(); track shown.number) {
+      @let note = shown.note;
+      <li #entry class="alx-row" tabindex="-1">
+        <div class="alx-row-text">
+          <alx-long-text [text]="note.body" />
+          <alx-contribution-origin [contribution]="note" />
+        </div>
+      </li>
+    }
+  </ul>
+} @else {
+  <p class="alx-meta">No Note is written yet.</p>
+}
+@if (nextCount() > 0) {
+  <button matButton type="button" (click)="showOlder()">
+    Show {{ nextCount() }} older {{ nextCount() === 1 ? 'Note' : 'Notes' }}
+  </button>
+}

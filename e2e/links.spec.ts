@@ -8,6 +8,8 @@ import {KETTLE_FIRST_STEP} from './kettle-first-step.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
+import {expectInHistory} from './expect-in-history.ts'
+import {writeNote} from './write-note.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {SECOND_KETTLE_STATEMENT} from './second-kettle-statement.ts'
 import {tabUntilFocused} from './tab-until-focused.ts'
@@ -47,32 +49,26 @@ test('a person links two Ideas, moves between them and removes the Link', async 
   page
 }) => {
   const {kettle, teapot} = await logInAndOpenFirstOfTwoIdeas(page)
-  const history = page.getByRole('list', {
-    name: 'Notes and history',
-    exact: true
-  })
-  await page
-    .getByLabel('New note', {exact: true})
-    .fill('A draft about the kettle')
+  await writeNote(page, 'A draft about the kettle')
 
   await addLink(page, 'Builds On', teapot)
   await expect(getLink(page, 'Builds On', teapot)).toBeVisible()
-  await expect(
-    history.getByText(`Added a Link: Builds On "${teapot}"`, {exact: true})
-  ).toBeVisible()
+  await expectInHistory(page, `Added a Link: Builds On "${teapot}"`)
   await expect(page.getByText(CONFLICT_WARNING, {exact: true})).toBeHidden()
 
   await getLink(page, 'Builds On', teapot).click()
   await expectIdeaOpen(page, teapot)
-  await expect(page.getByLabel('New note', {exact: true})).toHaveValue('')
+  const notes = await openRow(page, 'Notes')
+  await notes.getByRole('button', {name: 'Write a Note', exact: true}).click()
+  await expect(
+    notes.getByRole('textbox', {name: 'New Note', exact: true})
+  ).toHaveValue('')
   await expect(
     page.getByRole('button', {name: 'Links', exact: true})
   ).toHaveAccessibleDescription(kettle)
   await openRow(page, 'Links')
   await expect(getLink(page, 'Built On By', kettle)).toBeVisible()
-  await expect(
-    history.getByText(`Added a Link: Built On By "${kettle}"`, {exact: true})
-  ).toBeVisible()
+  await expectInHistory(page, `Added a Link: Built On By "${kettle}"`)
 
   await addLink(page, 'Conflicts With', kettle)
   await expect(page.getByText(CONFLICT_WARNING, {exact: true})).toBeVisible()
@@ -91,11 +87,7 @@ test('a person links two Ideas, moves between them and removes the Link', async 
   await expect(getLink(page, 'Conflicts With', teapot)).toBeHidden()
   await expect(page.getByText(CONFLICT_WARNING, {exact: true})).toBeHidden()
   await expect(getLink(page, 'Builds On', teapot)).toBeVisible()
-  await expect(
-    history.getByText(`Removed a Link: Conflicts With "${teapot}"`, {
-      exact: true
-    })
-  ).toBeVisible()
+  await expectInHistory(page, `Removed a Link: Conflicts With "${teapot}"`)
 
   await getMessage(page, 'Link removed')
     .getByRole('button', {name: 'Undo', exact: true})

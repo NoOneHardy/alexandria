@@ -642,7 +642,7 @@ describe('IdeaDetailComponent', () => {
       confirmation: {
         title: 'Delete “Idea kettle”?',
         message:
-          'Its Questions, Assumptions, Notes and history go with it. This can’t be undone.',
+          'Its Questions, Assumptions, Notes and History go with it. This can’t be undone.',
         confirmLabel: 'Delete for good',
         cancelLabel: 'Keep it',
         deletes: true
@@ -677,7 +677,7 @@ describe('IdeaDetailComponent', () => {
 
       expect(confirmation?.componentInstance).toMatchObject({
         confirmation: {
-          message: `Its Questions, Assumptions, Notes and history go with it. ${sideEffect} This can’t be undone.`
+          message: `Its Questions, Assumptions, Notes and History go with it. ${sideEffect} This can’t be undone.`
         }
       })
       confirmation?.close(false)
@@ -1411,6 +1411,15 @@ describe('IdeaDetailComponent', () => {
       await adding
 
       expect(messages.message()?.text).toBe('Question added')
+      expect(messages.message()?.undo).toBeUndefined()
+    })
+
+    it('adds a Note without Undo, since the backend keeps every Note', async () => {
+      const adding = detail.addNote('A kettle that sings')
+      answerWrite('/api/ideas/kettle/notes', {})
+      await adding
+
+      expect(messages.message()?.text).toBe('Note added')
       expect(messages.message()?.undo).toBeUndefined()
     })
 

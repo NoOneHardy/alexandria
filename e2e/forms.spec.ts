@@ -11,6 +11,8 @@ import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {openNewIdea} from './open-new-idea.ts'
+import {openRow} from './open-row.ts'
+import {writeNote} from './write-note.ts'
 import {randomSuffix} from './random-suffix.ts'
 
 const NOTES_ROUTE = '**/api/ideas/*/notes'
@@ -155,23 +157,26 @@ test('a person submitting a note twice while it saves adds it once, and the butt
     await saveHeld
     await route.continue()
   })
-  const addNote = page.getByRole('button', {name: 'Add note', exact: true})
+  const notes = await openRow(page, 'Notes')
+  const writeButton = notes.getByRole('button', {
+    name: 'Write a Note',
+    exact: true
+  })
+  const savingButton = notes.getByRole('button', {
+    name: 'Saving …',
+    exact: true
+  })
 
-  await page.getByLabel('New note', {exact: true}).fill(note)
-  await addNote.focus()
+  await writeNote(page, note)
+  await notes.getByRole('button', {name: 'Add Note', exact: true}).focus()
   await page.keyboard.press('Enter')
-  await expect(addNote).toHaveAttribute('aria-disabled', 'true')
-  await expect(addNote).toBeFocused()
+  await expect(savingButton).toHaveAttribute('aria-disabled', 'true')
+  await expect(savingButton).toBeFocused()
   await page.keyboard.press('Enter')
   releaseSave()
 
-  const history = page.getByRole('list', {
-    name: 'Notes and history',
-    exact: true
-  })
-  await expect(history.getByText(note, {exact: true})).toHaveCount(1)
-  await expect(page.getByLabel('New note', {exact: true})).toHaveValue('')
-  await expect(addNote).not.toHaveAttribute('aria-disabled', 'true')
+  await expect(notes.getByText(note, {exact: true})).toHaveCount(1)
+  await expect(writeButton).toBeFocused()
 })
 
 test('a person keeps their note when it could not be saved', async ({page}) => {
@@ -180,13 +185,16 @@ test('a person keeps their note when it could not be saved', async ({page}) => {
   await openNewIdea(page, run)
   await page.route(NOTES_ROUTE, (route: Route) => route.abort())
 
-  await page.getByLabel('New note', {exact: true}).fill(note)
-  await page.getByRole('button', {name: 'Add note', exact: true}).click()
+  const notes = await openRow(page, 'Notes')
+  const text = await writeNote(page, note)
+  await notes.getByRole('button', {name: 'Add Note', exact: true}).click()
 
   await expect(
-    page.getByText('The change was not saved. Try again.', {exact: true})
+    notes.getByText('The change was not saved. What you wrote is still here.', {
+      exact: true
+    })
   ).toBeVisible()
-  await expect(page.getByLabel('New note', {exact: true})).toHaveValue(note)
+  await expect(text).toHaveValue(note)
 })
 
 test('a person renaming to a taken Title is told on the Title field until they change it', async ({

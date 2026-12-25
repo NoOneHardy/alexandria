@@ -1,0 +1,68 @@
+<header>
+  <h2 mat-dialog-title>History</h2>
+  <button
+    matIconButton
+    type="button"
+    aria-label="Close History"
+    [mat-dialog-close]="null"
+  >
+    <alx-icon name="close" [size]="20" />
+  </button>
+</header>
+<div class="log" role="region" aria-label="Changes, newest first" tabindex="0">
+  <p class="alx-meta">
+    Notes are not listed here. They stand on the Idea itself.
+  </p>
+  @if (hasPeopleAndAgents()) {
+    <mat-button-toggle-group
+      aria-label="Changes by"
+      hideSingleSelectionIndicator
+      [formField]="filterForm.contributor"
+    >
+      <mat-button-toggle value="everyone">Everyone</mat-button-toggle>
+      <mat-button-toggle value="people">People</mat-button-toggle>
+      <mat-button-toggle value="agents">Agents</mat-button-toggle>
+    </mat-button-toggle-group>
+  }
+  @for (day of days(); track day.label) {
+    @let dayId = 'history-day-' + $index;
+    <h3 [id]="dayId">{{ day.label }}</h3>
+    <ul [attr.aria-labelledby]="dayId">
+      @for (entry of day.entries; track entry.number) {
+        @let change = entry.change;
+        @let line = change | contributionLine;
+        @let summary = change | contributionSummary;
+        <li #entry tabindex="-1">
+          <details>
+            <summary>
+              <alx-icon name="chevron-down" [size]="16" />
+              <span class="line">{{ line }}</span>
+              <span class="alx-tag">{{
+                change.agentName ?? change.accountName
+              }}</span>
+            </summary>
+            <div class="more">
+              @if (summary !== line) {
+                <alx-long-text [text]="summary" />
+              }
+              @if (
+                change.kind === 'hand-off-brief-attached' &&
+                change.previousBody !== null
+              ) {
+                <p class="alx-eyebrow">The replaced Hand-off Brief</p>
+                <alx-long-text [text]="change.previousBody" />
+              }
+              <alx-contribution-origin [contribution]="change" [exact]="true" />
+            </div>
+          </details>
+        </li>
+      }
+    </ul>
+  }
+  @if (nextCount() > 0) {
+    <button matButton="outlined" type="button" (click)="showOlder()">
+      Show {{ nextCount() }} older
+      {{ nextCount() === 1 ? 'change' : 'changes' }}
+    </button>
+  }
+</div>

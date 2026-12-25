@@ -1,3 +1,4 @@
+import {openHistory} from './open-history.ts'
 import {expect, type Locator, type Page, test} from '@playwright/test'
 import {attachHandOffBrief} from './attach-hand-off-brief.ts'
 import {KETTLE_HAND_OFF_BRIEF} from './kettle-hand-off-brief.ts'
@@ -73,16 +74,13 @@ test("a person finds an Agent's replaced Hand-off Brief in the history", async (
   await expect(
     locateBrief(page).getByLabel('Hand-off Brief by E2E Agent', {exact: true})
   ).toHaveText(REWRITTEN_KETTLE_HAND_OFF_BRIEF)
-  const history = page.getByRole('list', {
-    name: 'Notes and history',
-    exact: true
-  })
+  const history = await openHistory(page)
   await expect(
     history.getByText('Attached a Hand-off Brief', {exact: true})
   ).toBeVisible()
-  await history.getByText('The replaced Hand-off Brief', {exact: true}).click()
+  await history.getByText('Replaced the Hand-off Brief', {exact: true}).click()
   await expect(
-    history.getByText('Replaced the Hand-off Brief', {exact: true})
+    history.getByText('The replaced Hand-off Brief', {exact: true})
   ).toBeVisible()
   await expect(
     history.getByText(KETTLE_HAND_OFF_BRIEF, {exact: true})

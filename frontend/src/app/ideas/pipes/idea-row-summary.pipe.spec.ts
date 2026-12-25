@@ -1,6 +1,7 @@
 import type {Assumption} from '@alexandria/common/assumption-schema'
 import type {Question} from '@alexandria/common/question-schema'
 import {describe, expect, it} from 'vitest'
+import {buildContribution} from '../testing/build-contribution'
 import {buildIdea} from '../testing/build-idea'
 import {buildIdeaProblem} from '../testing/build-idea-problem'
 import {buildLink} from '../testing/build-link'
@@ -24,6 +25,7 @@ describe('IdeaRowSummaryPipe', () => {
     expect(pipe.transform(EMPTY_IDEA, 'questions')).toBe('None yet')
     expect(pipe.transform(EMPTY_IDEA, 'assumptions')).toBe('None yet')
     expect(pipe.transform(EMPTY_IDEA, 'first-step')).toBe('Not written yet')
+    expect(pipe.transform(EMPTY_IDEA, 'notes')).toBe('None yet')
     expect(pipe.transform(EMPTY_IDEA, 'links')).toBe('None yet')
   })
 
@@ -78,6 +80,42 @@ describe('IdeaRowSummaryPipe', () => {
         'first-step'
       )
     ).toBe('Ask five tea drinkers')
+  })
+
+  it('counts the Notes and says when the last one was added', () => {
+    const idea = buildIdea({
+      id: 'kettle',
+      contributions: [
+        buildContribution({
+          kind: 'note',
+          body: 'It whistles',
+          createdAt: '2025-03-01T12:00:00.000Z'
+        }),
+        buildContribution({
+          kind: 'note',
+          body: 'It sings',
+          createdAt: '2025-03-04T12:00:00.000Z'
+        }),
+        buildContribution({
+          kind: 'first-step-set',
+          body: 'Ask five tea drinkers',
+          createdAt: '2025-03-05T12:00:00.000Z'
+        })
+      ]
+    })
+
+    expect(pipe.transform(idea, 'notes')).toBe('2, last Mar 4, 2025')
+  })
+
+  it('only counts the Notes when the last one has no date', () => {
+    const idea = buildIdea({
+      id: 'kettle',
+      contributions: [
+        buildContribution({kind: 'note', body: 'It sings', createdAt: null})
+      ]
+    })
+
+    expect(pipe.transform(idea, 'notes')).toBe('1')
   })
 
   it('names the linked Ideas by their Titles', () => {

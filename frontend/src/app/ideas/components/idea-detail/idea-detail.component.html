@@ -30,6 +30,10 @@
           <span [class]="'alx-swatch alx-swatch-' + idea.ideaType"></span>
           {{ ideaTypeLabels[idea.ideaType] }}
         </p>
+        <alx-idea-history
+          class="history"
+          [contributions]="idea.contributions"
+        />
         <button
           #more
           matIconButton
@@ -345,6 +349,21 @@
           </alx-summary-row>
         }
 
+        @if (!readOnly || (idea | hasNote)) {
+          <alx-summary-row
+            title="Notes"
+            [summary]="idea | ideaRowSummary: 'notes'"
+            [open]="openRows().has('notes')"
+            (openChange)="setRowOpen('notes', $event)"
+          >
+            <alx-idea-notes
+              [readOnly]="readOnly"
+              [contributions]="idea.contributions"
+              [addNote]="addNote"
+            />
+          </alx-summary-row>
+        }
+
         @if (!readOnly || idea.links.length > 0) {
           <alx-summary-row
             title="Links"
@@ -388,12 +407,6 @@
           [agentHandOffBrief]="idea.agentHandOffBrief"
         />
       }
-
-      <alx-idea-contributions
-        [readOnly]="readOnly"
-        [contributions]="idea.contributions"
-        [addNote]="addNote"
-      />
     </div>
   } @else {
     <div class="loading" aria-busy="true">

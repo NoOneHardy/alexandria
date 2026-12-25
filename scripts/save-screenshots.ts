@@ -12,6 +12,7 @@ import {KETTLE_PROPOSED_STATEMENT} from '../e2e/kettle-proposed-statement.ts'
 import {logInAndCaptureGraduatedIdea} from '../e2e/log-in-and-capture-graduated-idea.ts'
 import {logInAndCaptureRichIdea} from '../e2e/log-in-and-capture-rich-idea.ts'
 import {logInAndProposeMerge} from '../e2e/log-in-and-propose-merge.ts'
+import {openHistory} from '../e2e/open-history.ts'
 import {proposeCoreStatement} from '../e2e/propose-core-statement.ts'
 import {REWRITTEN_KETTLE_HAND_OFF_BRIEF} from '../e2e/rewritten-kettle-hand-off-brief.ts'
 import {startFreshStack} from './start-fresh-stack.ts'
@@ -87,8 +88,10 @@ await logInAndCaptureGraduatedIdea(page, {
 })
 await attachHandOffBrief(page, KETTLE_HAND_OFF_BRIEF)
 await attachHandOffBrief(page, REWRITTEN_KETTLE_HAND_OFF_BRIEF)
-await save('graduated-idea', page.url(), async () => {
-  await page.getByText('The replaced Hand-off Brief', {exact: true}).click()
+await save('graduated-idea', page.url())
+await save('history', page.url(), async () => {
+  const history = await openHistory(page)
+  await history.getByText('Replaced the Hand-off Brief', {exact: true}).click()
 })
 await save('graduated-idea-generated', page.url(), async () => {
   await page.getByRole('tab', {name: 'Generated', exact: true}).click()

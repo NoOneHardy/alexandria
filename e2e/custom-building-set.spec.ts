@@ -6,6 +6,7 @@ import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {mergeIdeas} from './merge-ideas.ts'
+import {expectInHistory} from './expect-in-history.ts'
 import {randomSuffix} from './random-suffix.ts'
 
 test('a person sees that an Idea has a Custom Building Set, which Agent built it, and finds it in the history', async ({
@@ -18,10 +19,6 @@ test('a person sees that an Idea has a Custom Building Set, which Agent built it
   await page.getByRole('link', {name: title, exact: true}).click()
   const buildingSet = page.getByRole('region', {
     name: 'Custom Building Set',
-    exact: true
-  })
-  const history = page.getByRole('list', {
-    name: 'Notes and history',
     exact: true
   })
   await expect(
@@ -38,15 +35,11 @@ test('a person sees that an Idea has a Custom Building Set, which Agent built it
       {exact: true}
     )
   ).toBeVisible()
-  await expect(
-    history.getByText('Handed in a Custom Building Set', {exact: true})
-  ).toBeVisible()
+  await expectInHistory(page, 'Handed in a Custom Building Set')
 
   await attachBuildingSet(page)
 
-  await expect(
-    history.getByText('Replaced the Custom Building Set', {exact: true})
-  ).toBeVisible()
+  await expectInHistory(page, 'Replaced the Custom Building Set')
 })
 
 test('a merged original shows its Custom Building Set and leaves the section out without one', async ({
