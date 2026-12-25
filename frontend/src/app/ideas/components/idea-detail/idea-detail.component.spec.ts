@@ -203,6 +203,18 @@ describe('IdeaDetailComponent', () => {
     expect(detail.mergedInto()).toBeNull()
   })
 
+  it('remembers the visit of an Idea once it is loaded, and none of an Idea that is gone', async () => {
+    localStorage.clear()
+    await answerLoad(KETTLE)
+    expect(localStorage.getItem('alexandria-idea-visit:kettle')).not.toBeNull()
+
+    goTo(TEAPOT)
+    flushResponse(http.expectOne('/api/ideas/teapot'), null, 404)
+    await settle()
+
+    expect(localStorage.getItem('alexandria-idea-visit:teapot')).toBeNull()
+  })
+
   it('says that the Idea is gone when the backend no longer has it', async () => {
     flushResponse(http.expectOne('/api/ideas/kettle'), null, 404)
     await settle()

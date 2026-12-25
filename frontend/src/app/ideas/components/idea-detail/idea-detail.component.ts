@@ -57,6 +57,7 @@ import {HasRefutedAssumptionPipe} from '../../pipes/has-refuted-assumption.pipe'
 import type {QuestionAnswer} from '../../models/question-answer'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
 import type {TitleTakenOutcome} from '../../../shared/models/title-taken-outcome'
+import {IdeaVisitsService} from '../../services/idea-visits.service'
 import {IdeasService} from '../../services/ideas.service'
 import {ProposalsService} from '../../../shared/services/proposals.service'
 import {buildIdeaTitleTakenError} from '../../../shared/validation/build-idea-title-taken-error'
@@ -117,6 +118,7 @@ const {other} = ideaTypeSchema.enum
 })
 export class IdeaDetailComponent {
   private readonly ideas = inject(IdeasService)
+  private readonly visits = inject(IdeaVisitsService)
   private readonly problemsService = inject(ProblemsService)
   private readonly proposalsService = inject(ProposalsService)
   private readonly confirmations = inject(ConfirmationService)
@@ -333,6 +335,7 @@ export class IdeaDetailComponent {
       this.idea.update((saved) =>
         saved?.id === idea.id && saved.version > idea.version ? saved : idea
       )
+      this.visits.rememberVisit(idea.id)
       this.allProblems.set(problems)
       this.proposals.set(proposals)
       this.customBuildingSet.set(customBuildingSet)
