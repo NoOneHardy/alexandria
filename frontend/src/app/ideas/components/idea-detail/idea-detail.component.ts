@@ -86,6 +86,7 @@ import {IdeaFormsService} from '../../services/idea-forms.service'
 import {OvertakenProposalsService} from '../../services/overtaken-proposals.service'
 import type {QuestionAnswer} from '../../models/question-answer'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
+import {MenuFocusDirective} from '../../../shared/directives/menu-focus.directive'
 import type {TitleTakenOutcome} from '../../../shared/models/title-taken-outcome'
 import {IdeaVisitsService} from '../../services/idea-visits.service'
 import {IdeasService} from '../../../shared/services/ideas.service'
@@ -150,6 +151,7 @@ const SAVING_TEXT = 'Saving …'
     MatMenu,
     MatMenuItem,
     MatMenuTrigger,
+    MenuFocusDirective,
     MatRadioButton,
     MatRadioGroup,
     OpenFormDirective,

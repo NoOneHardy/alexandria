@@ -33,6 +33,7 @@ import {STAGE_LABELS} from '@alexandria/common/stage-labels'
 import {BuildingComponent} from '../../../shared/components/building/building.component'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
+import {MenuFocusDirective} from '../../../shared/directives/menu-focus.directive'
 import {ProposalIdeasPipe} from '../../../shared/pipes/proposal-ideas.pipe'
 import {ProposalsService} from '../../../shared/services/proposals.service'
 import {SheetService} from '../../../shared/services/sheet.service'
@@ -69,6 +70,7 @@ const CORE_STATEMENT_REWRITE = proposalKindSchema.enum['core-statement-rewrite']
     MatMenu,
     MatMenuItem,
     MatMenuTrigger,
+    MenuFocusDirective,
     MatOption,
     MatPrefix,
     MatSelect,

@@ -21,6 +21,7 @@ import {BuildingComponent} from '../../../shared/components/building/building.co
 import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {TitleFieldComponent} from '../../../shared/components/title-field/title-field.component'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
+import {MenuFocusDirective} from '../../../shared/directives/menu-focus.directive'
 import type {SaveResult} from '../../../shared/models/save-result'
 import {IdeaBuildingPipe} from '../../../shared/pipes/idea-building.pipe'
 import type {ProblemNotice} from '../../models/problem-notice'
@@ -46,6 +47,7 @@ type ProblemPart = 'title' | 'statement'
     MatMenu,
     MatMenuItem,
     MatMenuTrigger,
+    MenuFocusDirective,
     PageFocusDirective,
     ProblemStatementFormComponent,
     RouterLink,
