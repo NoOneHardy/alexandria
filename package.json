@@ -26,6 +26,7 @@
     "replace:text": "node scripts/replace-text.ts",
     "break:rules": "node scripts/break-rules.ts",
     "merge:pr": "node scripts/merge-pull-request.ts",
+    "merge:cleanup": "node scripts/clean-up-after-merge.ts",
     "check": "node scripts/run-check-in-turn.ts",
     "check:without-lock": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run test"
   },

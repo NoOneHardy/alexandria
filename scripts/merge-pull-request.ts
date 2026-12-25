@@ -171,4 +171,6 @@ const mergedState = (await readPullRequest()).state
 if (mergedState !== 'MERGED') {
   stopWith(`GitHub reports #${number} as ${mergedState}.`)
 }
-process.stdout.write(`Merged: ${subject}\n`)
+process.stdout.write(
+  `Merged: ${subject}\nNext, from the main checkout: pnpm merge:cleanup ${number}\n`
+)
