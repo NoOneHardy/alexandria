@@ -18,6 +18,11 @@ describe('SheetService', () => {
       providers: [
         provideRouter([
           {path: 'capture', outlet: 'sheet', component: EmptyPageComponent},
+          {
+            path: 'capture/ideas/:ideaId',
+            outlet: 'sheet',
+            component: EmptyPageComponent
+          },
           {path: '**', component: EmptyPageComponent}
         ])
       ]
@@ -59,7 +64,7 @@ describe('SheetService', () => {
     await RouterTestingHarness.create('/problems')
     await router.navigateByUrl('/ideas')
     await sheets.open('capture')
-    const back = vi.spyOn(TestBed.inject(Location), 'back')
+    const back = vi.spyOn(TestBed.inject(Location), 'historyGo')
 
     await Promise.all([sheets.close(), sheets.close()])
 
@@ -72,6 +77,57 @@ describe('SheetService', () => {
 
     await sheets.close()
 
+    expect(router.url).toBe('/ideas')
+  })
+
+  it('goes from an Idea inside the sheet back to the sheet, and then to the screen', async () => {
+    await RouterTestingHarness.create('/problems?view=street')
+    await sheets.open('capture')
+
+    await sheets.openInside('capture', ['ideas', 'kettle'])
+    expect(router.url).toBe('/problems(sheet:capture/ideas/kettle)?view=street')
+
+    await sheets.closeInside('capture')
+    expect(router.url).toBe('/problems(sheet:capture)?view=street')
+
+    await sheets.close()
+    expect(router.url).toBe('/problems?view=street')
+  })
+
+  it('closes the whole sheet at once, also with an Idea open inside it', async () => {
+    await RouterTestingHarness.create('/problems')
+    await sheets.open('capture')
+    await sheets.openInside('capture', ['ideas', 'kettle'])
+
+    await sheets.close()
+
+    expect(router.url).toBe('/problems')
+  })
+
+  it('goes back once from an Idea inside the sheet, however often it is told to', async () => {
+    await RouterTestingHarness.create('/problems')
+    await sheets.open('capture')
+    await sheets.openInside('capture', ['ideas', 'kettle'])
+
+    await Promise.all([
+      sheets.closeInside('capture'),
+      sheets.closeInside('capture')
+    ])
+
+    expect(router.url).toBe('/problems(sheet:capture)')
+  })
+
+  it('leaves an Idea that was opened by its address for the sheet, and that without a step back', async () => {
+    await RouterTestingHarness.create('/ideas(sheet:capture/ideas/kettle)')
+
+    await sheets.closeInside('capture')
+    expect(router.url).toBe('/ideas(sheet:capture)')
+
+    await sheets.openInside('capture', ['ideas', 'kettle'])
+    await sheets.closeInside('capture')
+    expect(router.url).toBe('/ideas(sheet:capture)')
+
+    await sheets.close()
     expect(router.url).toBe('/ideas')
   })
 
