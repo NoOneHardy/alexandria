@@ -29,6 +29,9 @@ import {getIdeaGroup} from './get-idea-group.ts'
 import {getIdeaGroupMenu} from './get-idea-group-menu.ts'
 import {serveOnlyIdeasTitled} from './serve-only-ideas-titled.ts'
 import {KETTLE_ASSUMPTION} from './kettle-assumption.ts'
+import {blockCopying} from './block-copying.ts'
+import {LONG_KETTLE_HAND_OFF_BRIEF} from './long-kettle-hand-off-brief.ts'
+import {renameShownIdea} from './rename-shown-idea.ts'
 import {KETTLE_HAND_OFF_BRIEF} from './kettle-hand-off-brief.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {KETTLE_PROPOSAL_REASON} from './kettle-proposal-reason.ts'
@@ -1915,7 +1918,7 @@ for (const scheme of ['dark', 'light'] as const) {
         .fill(KETTLE_REPOSITORY_LINK)
       await page.getByRole('button', {name: 'Graduate', exact: true}).click()
       await expect(
-        page.getByText('Current stage: Graduated', {exact: true})
+        page.getByText('Current stage: Graduated today', {exact: true})
       ).toBeVisible()
       await expect(
         page.getByRole('region', {name: 'Hand-off Brief', exact: true})
@@ -1938,9 +1941,48 @@ for (const scheme of ['dark', 'light'] as const) {
       await expectNoAxeViolations(page)
       await page.keyboard.press('Escape')
       await expect(history).toBeHidden()
-      await page.getByRole('tab', {name: 'Generated', exact: true}).click()
+      await renameShownIdea(page, `${KETTLE_TITLE} ${randomSuffix()}`)
+      await page.getByRole('radio', {name: 'Generated', exact: true}).click()
       await expect(
-        page.getByLabel('Generated Hand-off Brief', {exact: true})
+        page.getByRole('button', {name: 'Open the History', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('a long Hand-off Brief, shortened, open, as Markdown and with copying blocked, passes the accessibility scan', async ({
+      page
+    }) => {
+      await logInAndCaptureIdeaWithAgentBrief(page, LONG_KETTLE_HAND_OFF_BRIEF)
+      const showAll = page.getByRole('button', {
+        name: 'Show all, about 350 words',
+        exact: true
+      })
+      await expect(showAll).toBeVisible()
+      await expectNoAxeViolations(page)
+      await showAll.click()
+      await expect(
+        page.getByRole('button', {name: 'Show less', exact: true})
+      ).toBeFocused()
+      await expectNoAxeViolations(page)
+      await page
+        .getByRole('button', {name: 'Show the Markdown', exact: true})
+        .click()
+      await expect(
+        page.getByRole('group', {
+          name: 'Hand-off Brief as Markdown',
+          exact: true
+        })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await blockCopying(page)
+      await page
+        .getByRole('button', {name: 'Copy as Markdown', exact: true})
+        .click()
+      await expect(
+        page.getByText(
+          'Copying is blocked. The Markdown is selected, so you can copy it yourself.',
+          {exact: true}
+        )
       ).toBeVisible()
       await expectNoAxeViolations(page)
     })

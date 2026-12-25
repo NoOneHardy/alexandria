@@ -15,6 +15,6 @@ export async function logInAndCaptureGraduatedIdea(
     .fill(KETTLE_REPOSITORY_LINK)
   await page.getByRole('button', {name: 'Graduate', exact: true}).click()
   await expect(
-    page.getByText('Current stage: Graduated', {exact: true})
+    page.getByText('Current stage: Graduated today', {exact: true})
   ).toBeVisible()
 }

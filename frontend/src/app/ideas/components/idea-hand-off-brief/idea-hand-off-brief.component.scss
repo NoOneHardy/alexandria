@@ -1,7 +1,77 @@
-pre {
-  margin-block: 12px;
+@use '@angular/material' as mat;
+
+:host {
+  display: block;
+  min-inline-size: 0;
 }
 
-.generated-note {
-  margin-block-start: 12px;
+.versions {
+  max-inline-size: 100%;
+  margin-block-end: 12px;
+
+  @include mat.button-toggle-overrides(
+    (
+      height: var(--alx-target)
+    )
+  );
+}
+
+// An Agent chooses its name, which may be of any length.
+// Clipped rather than hidden, which would move the text off the middle.
+.agent {
+  display: block;
+  max-inline-size: min(280px, 38vw);
+  overflow: clip;
+  text-overflow: ellipsis;
+}
+
+.changes {
+  display: flex;
+  gap: 8px;
+  max-inline-size: 70ch;
+  margin-block-end: 6px;
+
+  alx-icon {
+    flex: none;
+    margin-block-start: 2px;
+  }
+}
+
+.fades {
+  mask-image: linear-gradient(
+    var(--mat-sys-on-surface) calc(100% - 56px),
+    transparent
+  );
+}
+
+.open-history,
+.show-all {
+  margin-inline-start: -12px;
+}
+
+.raw {
+  max-block-size: 420px;
+  margin: 0;
+  overflow-y: auto;
+}
+
+.tools {
+  margin-block-start: 16px;
+}
+
+// While the whole document is open, its end is far away.
+.at-edge {
+  position: sticky;
+  z-index: 1;
+  inset-block-end: 0;
+  margin-block-start: 8px;
+  padding-block: 12px;
+  border-block-start: 1px solid var(--mat-sys-outline-variant);
+  background: var(--mat-sys-surface-container);
+}
+
+@media (width <= 760px) {
+  .at-edge .format {
+    display: none;
+  }
 }

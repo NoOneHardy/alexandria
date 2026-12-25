@@ -6,7 +6,7 @@
       <!-- A loop over the one form, so that a new form gets a new element and
            grows: an animation doesn't start again on an element that stays. -->
       @for (form of [building.form]; track form) {
-        <div class="now" [class.grown]="grown()">
+        <div class="now" [class.alx-grown]="grown()">
           <alx-building
             [form]="form"
             [ideaType]="building.ideaType"
@@ -123,12 +123,7 @@
         </button>
       }
     }
-    @if (shown.stage === graduatedStage) {
-      <p class="continues">
-        The work continues at
-        <a [href]="shown.graduationLink">{{ shown.graduationLink }}</a>.
-      </p>
-    } @else if (shown.stage !== shelvedStage && nextStage() !== undefined) {
+    @if (shown.stage !== shelvedStage && nextStage() !== undefined) {
       @if (earlierStages().length === 0) {
         <button
           matButton

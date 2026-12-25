@@ -356,6 +356,25 @@ describe('IdeaDetailComponent', () => {
       expect(messages.message()?.undo).toBeDefined()
     })
 
+    it('opens the Hand-off Brief that a move to Ready gives the Idea', async () => {
+      const shaped = {
+        ...KETTLE,
+        stage: 'shaped' as const,
+        scale: 'small' as const
+      }
+      await answerLoad(shaped)
+      expect(detail.openRows().has('hand-off-brief')).toBe(false)
+
+      await move(shaped, {
+        ...shaped,
+        stage: 'ready',
+        handOffBrief: '# Kettle',
+        version: 2
+      })
+
+      expect(detail.openRows().has('hand-off-brief')).toBe(true)
+    })
+
     it('moves the Idea back to where it was on Undo', async () => {
       await answerLoad(KETTLE)
       await move(KETTLE, EXPLORED)
@@ -1508,6 +1527,16 @@ describe('IdeaDetailComponent', () => {
           questions: [OPEN_QUESTION]
         })
       ).toEqual([])
+    })
+
+    it('is the Hand-off Brief on an Idea that has one', async () => {
+      expect(
+        await listRowsOpenOn({
+          stage: 'ready',
+          scale: 'small',
+          handOffBrief: '# Kettle'
+        })
+      ).toEqual(['hand-off-brief'])
     })
 
     it('are not the Questions on a Graduated Idea', async () => {

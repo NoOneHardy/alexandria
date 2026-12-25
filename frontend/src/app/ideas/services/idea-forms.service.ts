@@ -13,6 +13,7 @@ import type {SaveRefusal} from '../models/save-refusal'
 
 // Names every row, so that a new one can't be left out.
 const ROWS: Record<IdeaRow, true> = {
+  'hand-off-brief': true,
   problems: true,
   scale: true,
   questions: true,

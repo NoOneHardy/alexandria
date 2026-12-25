@@ -1,0 +1,79 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+
+  --alx-building-size: 104px;
+}
+
+h2 {
+  margin-block-end: 10px;
+  font: var(--mat-sys-title-medium);
+}
+
+// Clipped rather than hidden: what is hidden can't have its buttons stay at
+// the bottom edge of the window.
+.card {
+  overflow: clip;
+  border-radius: var(--alx-shape-lead);
+  background: var(--mat-sys-surface-container);
+  box-shadow: var(--alx-shadow);
+}
+
+.place {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 16px 24px;
+  background: var(--alx-building-panel);
+}
+
+alx-building {
+  flex: none;
+}
+
+.where {
+  min-inline-size: 0;
+}
+
+.link {
+  overflow-wrap: anywhere;
+  font: var(--mat-sys-body-large);
+
+  alx-icon {
+    margin-inline-start: 5px;
+    vertical-align: -2px;
+  }
+}
+
+.graduated:focus {
+  outline: none;
+}
+
+.graduated:focus-visible {
+  border-radius: var(--alx-shape-small);
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: 2px;
+}
+
+.brief {
+  padding: 18px 24px 24px;
+}
+
+h3 {
+  margin-block-end: 10px;
+}
+
+@media (width <= 760px) {
+  :host {
+    --alx-building-size: 76px;
+  }
+
+  .place {
+    gap: 14px;
+    padding: 12px 16px;
+  }
+
+  .brief {
+    padding: 14px 18px 18px;
+  }
+}

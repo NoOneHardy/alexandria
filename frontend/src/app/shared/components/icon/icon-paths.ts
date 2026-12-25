@@ -6,6 +6,8 @@ export const ICON_PATHS = {
   'chevron-down': 'M6 9l6 6 6-6',
   'chevron-right': 'M9 6l6 6-6 6',
   close: 'M6 6l12 12M18 6 6 18',
+  external:
+    'M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6',
   filter: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
   history:
     'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5M12 7v5l4 2',

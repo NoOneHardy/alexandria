@@ -63,7 +63,7 @@
             >
               Rewrite the Core Statement
             </button>
-            @if (idea.stage !== graduated) {
+            @if (!hasGraduated()) {
               <button
                 mat-menu-item
                 type="button"
@@ -114,9 +114,7 @@
       } @else {
         <p class="core-statement">{{ idea.coreStatement }}</p>
       }
-      @if (
-        editable && idea.stage !== graduated && forms.isOpen(ideaTypeKey())
-      ) {
+      @if (editable && !hasGraduated() && forms.isOpen(ideaTypeKey())) {
         @let chosenType = ideaTypeForm.ideaType().value();
         <form [alxOpenForm]="ideaTypeKey()" [formRoot]="ideaTypeForm">
           <fieldset>
@@ -172,7 +170,7 @@
           </div>
         </form>
       }
-      @if (editable && idea.stage === graduated) {
+      @if (editable && hasGraduated()) {
         <p class="alx-meta">A Graduated Idea keeps its Idea Type.</p>
       }
       @if (isMergedOriginal()) {
@@ -261,7 +259,7 @@
         [proposals]="proposals()"
         [overtakenProposals]="overtakenProposals()"
         [coreStatement]="idea.coreStatement"
-        [graduated]="idea.stage === graduated"
+        [graduated]="hasGraduated()"
         [approveProposal]="approveProposal"
         [rejectProposal]="rejectProposal"
         [useWrittenText]="useWrittenText"
@@ -269,22 +267,51 @@
       />
     </div>
 
-    <alx-idea-stage
-      class="stage"
-      [idea]="idea"
-      [readOnly]="isMergedOriginal()"
-      [grown]="grown()"
-      [leads]="proposals().length === 0"
-      [graduate]="graduate"
-      (moved)="moveTo(idea, $event)"
-      (shelved)="shelve(idea)"
-      (revived)="revive(idea)"
-      (requirementOpened)="openRequirement($event)"
-    />
+    @if (idea.graduationLink; as link) {
+      <alx-idea-graduation
+        class="graduation"
+        [idea]="idea"
+        [graduationLink]="link"
+        [grown]="grown()"
+        [leads]="proposals().length === 0"
+        (historyRequested)="openHistory($event)"
+      />
+    } @else {
+      <alx-idea-stage
+        class="stage"
+        [idea]="idea"
+        [readOnly]="isMergedOriginal()"
+        [grown]="grown()"
+        [leads]="proposals().length === 0"
+        [graduate]="graduate"
+        (moved)="moveTo(idea, $event)"
+        (shelved)="shelve(idea)"
+        (revived)="revive(idea)"
+        (requirementOpened)="openRequirement($event)"
+      />
+    }
 
     <div class="sections">
+      @if (hasGraduated()) {
+        <h2 class="as-it-is-now">The Idea as it is now</h2>
+      }
       @let readOnly = isMergedOriginal();
       <div class="rows">
+        @if (idea.handOffBrief !== null && !hasGraduated()) {
+          <alx-summary-row
+            title="Hand-off Brief"
+            [summary]="idea | ideaRowSummary: 'hand-off-brief'"
+            [open]="openRows().has('hand-off-brief')"
+            (openChange)="setRowOpen('hand-off-brief', $event)"
+          >
+            <alx-idea-hand-off-brief
+              [idea]="idea"
+              [topHeadingLevel]="3"
+              [leads]="false"
+            />
+          </alx-summary-row>
+        }
+
         @if (!readOnly || idea.problems.length > 0) {
           <alx-summary-row
             title="Problems"
@@ -416,15 +443,6 @@
             }
           </p>
         </section>
-      }
-
-      @if (idea.handOffBrief; as handOffBrief) {
-        <alx-idea-hand-off-brief
-          class="brief"
-          [graduated]="idea.stage === graduated"
-          [handOffBrief]="handOffBrief"
-          [agentHandOffBrief]="idea.agentHandOffBrief"
-        />
       }
     </div>
   } @else {

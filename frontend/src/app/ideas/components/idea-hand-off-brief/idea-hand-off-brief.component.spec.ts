@@ -1,102 +1,144 @@
-import {Clipboard} from '@angular/cdk/clipboard'
-import type {Signal} from '@angular/core'
+import type {Signal, WritableSignal} from '@angular/core'
 import {type ComponentFixture, TestBed} from '@angular/core/testing'
-import type {AgentHandOffBrief} from '@alexandria/common/agent-hand-off-brief-schema'
+import type {Idea} from '@alexandria/common/idea-schema'
+import {writeHandOffBrief} from '@alexandria/common/write-hand-off-brief'
 import {beforeEach, describe, expect, it} from 'vitest'
+import {buildIdea} from '../../../shared/testing/build-idea'
+import type {MarkdownBlock} from '../../models/markdown-block'
 import {IdeaHandOffBriefComponent} from './idea-hand-off-brief.component'
 
-const GENERATED_KETTLE_BRIEF = '# Kettle\n\n## Core Statement\n\nA kettle'
-const AGENT_KETTLE_BRIEF: AgentHandOffBrief = {
-  text: '# Kettle\n\nBuild the temperature control first.',
+const GRADUATED_KETTLE = buildIdea({
+  id: 'kettle',
+  title: 'Tea-minded kettle',
+  stage: 'graduated',
+  graduationLink: 'https://github.com/example/kettle'
+})
+const KETTLE: Idea = {
+  ...GRADUATED_KETTLE,
+  handOffBrief: writeHandOffBrief(GRADUATED_KETTLE)
+}
+const AGENT_BRIEF = {
+  text: '# Building the kettle\n\nStart with a hot plate.',
   agentName: 'Claude'
 }
+const LONG_AGENT_BRIEF = {...AGENT_BRIEF, text: 'boil '.repeat(1010)}
 
 interface IdeaHandOffBrief {
-  copyBrief(brief: 'agent' | 'generated'): void
-  copyOutcome: Signal<{briefName: string; copied: boolean} | null>
+  version: WritableSignal<'agent' | 'generated'>
+  markdown: Signal<string>
+  shownBlocks: Signal<MarkdownBlock[]>
+  headingShift: Signal<number>
+  isLong: Signal<boolean>
+  shownWhole: Signal<boolean>
+  wordCount: Signal<number>
+  showsMarkdown: Signal<boolean>
+  copyBlocked: Signal<boolean>
+  changesSinceGraduation: Signal<string | null>
+  showWhole(): void
+  switchFormat(): void
+  showCopyOutcome(outcome: 'copied' | 'failed'): void
 }
 
 describe('IdeaHandOffBriefComponent', () => {
   let fixture: ComponentFixture<IdeaHandOffBriefComponent>
-  let panel: IdeaHandOffBrief
-  let copiedTexts: string[]
-  let copySucceeds: boolean
+  let brief: IdeaHandOffBrief
 
   beforeEach(() => {
-    copiedTexts = []
-    copySucceeds = true
-    TestBed.configureTestingModule({
-      providers: [
-        {
-          provide: Clipboard,
-          useValue: {
-            copy: (text: string) => {
-              copiedTexts.push(text)
-              return copySucceeds
-            }
-          }
-        }
-      ]
-    })
     fixture = TestBed.createComponent(IdeaHandOffBriefComponent)
-    panel = fixture.componentInstance as unknown as IdeaHandOffBrief
-    showBriefs(null)
+    brief = fixture.componentInstance as unknown as IdeaHandOffBrief
+    fixture.componentRef.setInput('topHeadingLevel', 4)
+    fixture.componentRef.setInput('leads', true)
+    show(KETTLE)
   })
 
-  function showBriefs(
-    agentHandOffBrief: AgentHandOffBrief | null,
-    handOffBrief = GENERATED_KETTLE_BRIEF
-  ): void {
-    fixture.componentRef.setInput('graduated', true)
-    fixture.componentRef.setInput('handOffBrief', handOffBrief)
-    fixture.componentRef.setInput('agentHandOffBrief', agentHandOffBrief)
-    TestBed.tick()
+  function show(idea: Idea): void {
+    fixture.componentRef.setInput('idea', idea)
   }
 
-  it('copies the generated Hand-off Brief and calls it the Hand-off Brief when no Agent attached one', () => {
-    panel.copyBrief('generated')
+  it("shows an Agent's version first, with the generated one a switch away", () => {
+    show({...KETTLE, agentHandOffBrief: AGENT_BRIEF})
 
-    expect(copiedTexts).toEqual([GENERATED_KETTLE_BRIEF])
-    expect(panel.copyOutcome()).toEqual({
-      briefName: 'Hand-off Brief',
-      copied: true
+    expect(brief.markdown()).toBe(AGENT_BRIEF.text)
+    brief.version.set('generated')
+    expect(brief.markdown()).toBe(KETTLE.handOffBrief)
+  })
+
+  it('keeps the version chosen while other parts of the Idea change', () => {
+    show({...KETTLE, agentHandOffBrief: AGENT_BRIEF})
+    brief.version.set('generated')
+
+    show({...KETTLE, agentHandOffBrief: {...AGENT_BRIEF}, version: 2})
+
+    expect(brief.version()).toBe('generated')
+  })
+
+  it('leaves out the Title that the page already shows, and only that one', () => {
+    expect(brief.shownBlocks()[0]).toMatchObject({
+      kind: 'heading',
+      content: [{text: 'Core Statement'}]
     })
-  })
+    expect(brief.headingShift()).toBe(2)
 
-  it("copies the Agent's Hand-off Brief and names its Agent", () => {
-    showBriefs(AGENT_KETTLE_BRIEF)
+    show({...KETTLE, agentHandOffBrief: AGENT_BRIEF})
 
-    panel.copyBrief('agent')
-
-    expect(copiedTexts).toEqual([AGENT_KETTLE_BRIEF.text])
-    expect(panel.copyOutcome()).toEqual({
-      briefName: 'Hand-off Brief by Claude',
-      copied: true
+    expect(brief.shownBlocks()[0]).toMatchObject({
+      kind: 'heading',
+      content: [{text: 'Building the kettle'}]
     })
+    expect(brief.headingShift()).toBe(3)
   })
 
-  it("calls the generated one the generated Hand-off Brief beside an Agent's", () => {
-    showBriefs(AGENT_KETTLE_BRIEF)
+  it('shortens a long version until all of it is asked for, and again after a switch', () => {
+    show({...KETTLE, agentHandOffBrief: LONG_AGENT_BRIEF})
+    expect(brief.isLong()).toBe(true)
+    expect(brief.wordCount()).toBe(1000)
+    const shortened = JSON.stringify(brief.shownBlocks())
+    expect(shortened.length).toBeLessThan(800)
 
-    panel.copyBrief('generated')
+    brief.showWhole()
+    expect(JSON.stringify(brief.shownBlocks()).length).toBeGreaterThan(5000)
 
-    expect(copiedTexts).toEqual([GENERATED_KETTLE_BRIEF])
-    expect(panel.copyOutcome()?.briefName).toBe('generated Hand-off Brief')
+    brief.version.set('generated')
+    brief.version.set('agent')
+    expect(brief.shownWhole()).toBe(false)
   })
 
-  it('reports a copy the clipboard refused', () => {
-    copySucceeds = false
+  it('shows the Markdown to copy by hand when copying is blocked', () => {
+    brief.showCopyOutcome('failed')
 
-    panel.copyBrief('generated')
+    expect(brief.showsMarkdown()).toBe(true)
+    expect(brief.copyBlocked()).toBe(true)
 
-    expect(panel.copyOutcome()?.copied).toBe(false)
+    brief.switchFormat()
+    expect(brief.showsMarkdown()).toBe(false)
+    expect(brief.copyBlocked()).toBe(false)
   })
 
-  it('forgets the copy once another Hand-off Brief is shown', () => {
-    panel.copyBrief('generated')
+  it('no longer says that copying is blocked once the other version is shown', () => {
+    show({...KETTLE, agentHandOffBrief: AGENT_BRIEF})
+    brief.showCopyOutcome('failed')
 
-    showBriefs(AGENT_KETTLE_BRIEF)
+    brief.version.set('generated')
 
-    expect(panel.copyOutcome()).toBeNull()
+    expect(brief.copyBlocked()).toBe(false)
+  })
+
+  it('stays formatted when the copy worked', () => {
+    brief.showCopyOutcome('copied')
+
+    expect(brief.showsMarkdown()).toBe(false)
+    expect(brief.copyBlocked()).toBe(false)
+  })
+
+  it('names what changed since Graduation beside the generated version only', () => {
+    const changed = {...KETTLE, title: 'Kettle', firstStep: 'Boil water'}
+    show(changed)
+    expect(brief.changesSinceGraduation()).toBe('Title and First Step')
+
+    show({...changed, agentHandOffBrief: AGENT_BRIEF})
+    expect(brief.changesSinceGraduation()).toBeNull()
+
+    show(KETTLE)
+    expect(brief.changesSinceGraduation()).toBeNull()
   })
 })

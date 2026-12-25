@@ -31,7 +31,7 @@ export class IdeaHistoryComponent {
     ElementRef<HTMLButtonElement>
   >('opener', {read: ElementRef})
 
-  protected open(): void {
+  open(returnFocusTo: HTMLElement = this.opener().nativeElement): void {
     this.dialog.open(HistoryPanelComponent, {
       data: this.contributions,
       panelClass: 'alx-side-panel',
@@ -40,7 +40,7 @@ export class IdeaHistoryComponent {
       maxWidth: '100vw',
       height: '100dvh',
       // Safari doesn't focus a button that is clicked, so it is named here.
-      restoreFocus: this.opener().nativeElement
+      restoreFocus: returnFocusTo
     })
   }
 }
