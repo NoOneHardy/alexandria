@@ -10,6 +10,7 @@ import {
 import {availableParallelism} from 'node:os'
 import {dirname, join, resolve} from 'node:path'
 import {copyRepository} from './copy-repository.ts'
+import {stopWith} from './stop-with.ts'
 
 interface Break {
   file: string
@@ -35,11 +36,6 @@ const RUN_LIMIT_MS = 60_000
 const MAX_LANES = 4
 const CORES_PER_LANE = 2
 const MAX_ERROR_LINES = 6
-
-const stopWith = (message: string): never => {
-  process.stderr.write(`${message}\n`)
-  process.exit(1)
-}
 
 const [breaksPath = '', commit] = process.argv.slice(2)
 if (breaksPath === '') {

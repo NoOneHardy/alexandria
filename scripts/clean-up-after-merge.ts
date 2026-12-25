@@ -1,15 +1,11 @@
 import {execFileSync} from 'node:child_process'
 import {existsSync, readFileSync} from 'node:fs'
 import {dirname, resolve} from 'node:path'
+import {stopWith} from './stop-with.ts'
 
 const [number = ''] = process.argv.slice(2)
 if (!/^\d+$/.test(number)) {
   process.stderr.write('Usage: pnpm merge:cleanup <number>\n')
-  process.exit(1)
-}
-
-const stopWith = (message: string): never => {
-  process.stderr.write(`${message}\n`)
   process.exit(1)
 }
 

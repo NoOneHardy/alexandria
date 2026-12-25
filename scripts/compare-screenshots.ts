@@ -13,6 +13,7 @@ import {
 import {createServer} from 'node:net'
 import {dirname, join, resolve} from 'node:path'
 import {copyRepository} from './copy-repository.ts'
+import {stopWith} from './stop-with.ts'
 
 interface Side {
   name: 'before' | 'after'
@@ -21,11 +22,6 @@ interface Side {
   pictures: string
   log: string
   environment: NodeJS.ProcessEnv
-}
-
-const stopWith = (message: string): never => {
-  process.stderr.write(`${message}\n`)
-  process.exit(1)
 }
 
 const [directory = ''] = process.argv.slice(2)
