@@ -168,7 +168,7 @@ The Village can replay how it grew, only when someone starts it or drags the tim
 - **Merged originals:** They are left out of counts and Building rows. Where they still have an effect, such as keeping a Problem from being deleted, one line names them.
 - **Sections:** Parts of an Idea are closed rows with a one-line summary. The ones that need something start open. History always opens in its own panel.
 - **Documents:** A longer text made to be taken along, such as the Hand-off Brief, is shown formatted and shortened, with "Show all". Copying always takes the whole text as Markdown, and the raw Markdown is one step away. Images appear as links and HTML as plain text.
-- **Signs in the Village:** Neighbourhood names are see-through and turn solid on hover or the first tap. A sign never covers a Building: it moves to another side or stays hidden.
+- **Signs in the Village:** Neighbourhood names are see-through and turn solid on hover or the first tap. A sign never covers a Building or a pin: it moves to another side, shrinks to a small sign that shows the name when pressed, or stays hidden.
 - **Marker:** A green pin stands on a Building whose Idea needs the person. The reason is in its card, and there is no count.
 - **Granting access:** Say what is allowed and also what stays with the person. Name anything final.
 - **Unverified names:** A name that someone outside chose is marked as unchecked. Beside it stands what can be checked, such as the address, with its main domain in bold. If the two don't fit, a rust warning stands beside the action. It never blocks.
