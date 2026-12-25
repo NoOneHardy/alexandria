@@ -1,0 +1,46 @@
+@if (brokenRequest()?.kind === 'no-longer-open') {
+  <alx-connect-request-progress [state]="{step: 'no-longer-open'}" />
+} @else if (brokenRequest() !== undefined) {
+  <alx-outside-app deadEnd>
+    <h1 alxPageFocus>The Agent’s request doesn’t work</h1>
+    @if (texts(); as texts) {
+      <p>{{ texts.explanation }} Nothing has been connected.</p>
+      @if (texts.askedAddress; as askedAddress) {
+        <p class="alx-value-box asked-address">
+          <span class="alx-meta">Address it asked for</span>
+          <strong>{{ askedAddress }}</strong>
+        </p>
+      }
+      @if (texts.nameItChose; as nameItChose) {
+        <p class="alx-meta">
+          The Agent chose the name “{{ nameItChose }}” itself. Alexandria can’t
+          check it.
+        </p>
+      }
+      <p><strong>What you can do:</strong> {{ texts.advice }}</p>
+    } @else {
+      <p>{{ nothingKnown }}</p>
+    }
+    <div class="alx-actions alx-next-step">
+      @if (texts() !== null) {
+        <alx-copy-button
+          appearance="filled"
+          label="Copy details"
+          [text]="detailsToCopy()"
+        />
+      }
+      <a matButton="outlined" routerLink="/">Open Alexandria</a>
+    </div>
+    @if (texts() !== null) {
+      <details>
+        <summary>Technical details</summary>
+        <dl>
+          @for (detail of details(); track detail.name) {
+            <dt>{{ detail.name }}</dt>
+            <dd>{{ detail.value }}</dd>
+          }
+        </dl>
+      </details>
+    }
+  </alx-outside-app>
+}

@@ -2,7 +2,8 @@ import {expect, test, type Page} from '@playwright/test'
 import {answerConnectRequest} from './answer-connect-request.ts'
 import {e2eOrigin} from './e2e-origin.ts'
 import {createAuthorizationRequest} from './create-authorization-request.ts'
-import {submitLoginForm} from './submit-login-form.ts'
+import {expectNoSidewaysScroll} from './expect-no-sideways-scroll.ts'
+import {logInThroughFake} from './log-in.ts'
 
 const LONG_AGENT_NAME =
   'Donaudampfschifffahrtsgesellschaftskapitän Research Companion for Idea Collections (Preview)'
@@ -22,7 +23,13 @@ function getRefuseButton(page: Page) {
 test('a person logs in and connects an Agent', async ({page, request}) => {
   await page.goto((await createAuthorizationRequest(request)).url)
 
-  await submitLoginForm(page)
+  await expect(
+    page.getByText(
+      'An Agent that calls itself “E2E Agent” wants to connect, from this device. Log in first, then you decide.',
+      {exact: true}
+    )
+  ).toBeVisible()
+  await logInThroughFake(page)
 
   await expect(
     page.getByRole('heading', {name: 'Connect E2E Agent?', exact: true})
@@ -51,7 +58,7 @@ test('a person refuses an Agent and it gets an error', async ({
   request
 }) => {
   await page.goto((await createAuthorizationRequest(request)).url)
-  await submitLoginForm(page)
+  await logInThroughFake(page)
 
   const callback = await answerConnectRequest(page, 'Don’t connect')
 
@@ -70,7 +77,7 @@ test('the consent screen shows everything needed for the decision without scroll
       })
     ).url
   )
-  await submitLoginForm(page)
+  await logInThroughFake(page)
 
   await expect(page.getByText('agents.', {exact: true})).toBeVisible()
   await expect(page.getByText('example.co.uk', {exact: true})).toHaveCSS(
@@ -122,7 +129,7 @@ test('a name that doesn’t fit the address gets a warning that doesn’t block'
       })
     ).url
   )
-  await submitLoginForm(page)
+  await logInThroughFake(page)
 
   await expect(
     page.getByText(
@@ -146,7 +153,7 @@ test('an Agent without a name gets a warning and can still be connected', async 
   await page.goto(
     (await createAuthorizationRequest(request, {agentName: null})).url
   )
-  await submitLoginForm(page)
+  await logInThroughFake(page)
 
   await expect(
     page.getByRole('heading', {
@@ -170,7 +177,7 @@ test('an answer that fails to send says so and can be sent again', async ({
   request
 }) => {
   await page.goto((await createAuthorizationRequest(request)).url)
-  await submitLoginForm(page)
+  await logInThroughFake(page)
   await page.route('**/api/consent', (route) => route.abort())
 
   await getConnectButton(page).click()
@@ -190,7 +197,7 @@ test('both buttons do nothing while the answer is on its way', async ({
   request
 }) => {
   await page.goto((await createAuthorizationRequest(request)).url)
-  await submitLoginForm(page)
+  await logInThroughFake(page)
   const answerAllowed = Promise.withResolvers<undefined>()
   let answersSent = 0
   await page.route('**/api/consent', async (route) => {
@@ -226,7 +233,7 @@ test('the consent screen keeps both buttons on the desktop screen for a very lon
       })
     ).url
   )
-  await submitLoginForm(page)
+  await logInThroughFake(page)
 
   await expect(
     page.getByText(
@@ -253,7 +260,7 @@ test('on the narrowest phone nothing of the consent screen is cut off when the w
       })
     ).url
   )
-  await submitLoginForm(page)
+  await logInThroughFake(page)
 
   // With this warning the bar is too tall to stick.
   await getRefuseButton(page).scrollIntoViewIfNeeded()
@@ -299,7 +306,7 @@ test('on a phone the consent screen never scrolls sideways and keeps the buttons
       })
     ).url
   )
-  await submitLoginForm(page)
+  await logInThroughFake(page)
 
   await expect(
     page.getByRole('heading', {
@@ -335,22 +342,10 @@ test('on a phone too short for it, the bar with the buttons scrolls with the pag
       })
     ).url
   )
-  await submitLoginForm(page)
+  await logInThroughFake(page)
 
   await expect(
     page.getByRole('heading', {name: 'Connect Claude?', exact: true})
   ).toBeVisible()
   await expect(getConnectButton(page, 'Connect Claude')).not.toBeInViewport()
 })
-
-async function expectNoSidewaysScroll(page: Page): Promise<void> {
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          document.documentElement.scrollWidth -
-          document.documentElement.clientWidth
-      )
-    )
-    .toBe(0)
-}

@@ -8,10 +8,14 @@ import Provider, {
   type KoaContextWithOIDC
 } from 'oidc-provider'
 import {z} from 'zod'
+import {BROKEN_CONNECT_REQUEST_PAGE_PATH} from '@alexandria/common/broken-connect-request-page-path'
+import type {ConnectResume} from '@alexandria/common/connect-resume-schema'
+import {consentChoiceSchema} from '@alexandria/common/consent-choice-schema'
 import type {Database} from '../../db/models/database.ts'
 import {parsePath} from '../../shared/parse-path.ts'
 import type {Auth} from '../models/auth.ts'
 import {createOidcAdapter} from './create-oidc-adapter.ts'
+import {describeBrokenConnectRequest} from './describe-broken-connect-request.ts'
 import {describeReturnAddress} from './describe-return-address.ts'
 import {dropImpliedClientScopes} from './drop-implied-client-scopes.ts'
 import {InteractionNotFoundError} from './errors/interaction-not-found.error.ts'
@@ -20,6 +24,7 @@ import {MCP_SCOPE} from './mcp-scope.ts'
 import type {AuthorizationServer} from './models/authorization-server.ts'
 import type {RawHttp} from './models/raw-http.ts'
 import {REGISTRATION_PATH} from './registration-path.ts'
+import {serializeBrokenConnectRequestCookie} from './serialize-broken-connect-request-cookie.ts'
 import {oidcModels} from './tables/oidc-models.table.ts'
 
 const UNNAMED_AGENT = 'Unnamed agent'
@@ -36,6 +41,19 @@ const INTERACTION_LIFETIME = 10 * MINUTE
 // oidc-provider's own browser session only carries an interaction; the web
 // session says who is logged in.
 const OIDC_SESSION_LIFETIME = 10 * MINUTE
+// How long a tab left open still says what was answered. It changes nothing
+// about the request itself, which is gone once it is answered.
+const ANSWER_LIFETIME = DAY
+const ANSWERED_CONNECT_REQUEST_MODEL = 'AnsweredConnectRequest'
+
+const answeredConnectRequestSchema = z.object({
+  answer: consentChoiceSchema,
+  agentName: z.string().nullable(),
+  accountId: z.string(),
+  // The Grant that allowing this request created, which a later refusal of
+  // the same request takes back.
+  createdGrantId: z.string().nullable()
+})
 
 const missingResourceScopesSchema = z
   .record(z.string(), z.array(z.string()))
@@ -72,6 +90,10 @@ export function createAuthorizationServer({
 }: AuthorizationServerOptions): AuthorizationServer {
   const publicUrl = new URL(publicBaseUrl)
   const mcpResource = `${publicBaseUrl}/mcp`
+  const answeredConnectRequests = createOidcAdapter(
+    db,
+    ANSWERED_CONNECT_REQUEST_MODEL
+  )
 
   const policy = interactionPolicy.base()
   const loginChecks = policy.get('login')?.checks
@@ -214,6 +236,38 @@ export function createAuthorizationServer({
       policy,
       url: (_ctx, interaction) => `/connect/${interaction.uid}`
     },
+    // A request that can't go back to the Agent ends on a page of the app. What
+    // it shows travels in a cookie, never in the address, which anyone could
+    // write.
+    renderError: (ctx, out, error) => {
+      if (isAskedByConnectPage(ctx)) {
+        ctx.status = 'statusCode' in error ? error.statusCode : 500
+        ctx.body = {
+          error: out.error,
+          error_description: out.error_description
+        }
+        return
+      }
+      ctx.append(
+        'set-cookie',
+        serializeBrokenConnectRequestCookie(
+          describeBrokenConnectRequest({
+            error: out.error,
+            description: out.error_description,
+            sessionNotFound: error instanceof errors.SessionNotFound,
+            agentName:
+              ctx.oidc.client === undefined
+                ? undefined
+                : findGivenName(ctx.oidc.client.clientName),
+            redirectUri:
+              ctx.oidc.params?.['redirect_uri'] ?? ctx.query['redirect_uri']
+          }),
+          {secret: cookieSecret, secure: publicUrl.protocol === 'https:'}
+        )
+      )
+      ctx.status = 303
+      ctx.redirect(BROKEN_CONNECT_REQUEST_PAGE_PATH)
+    },
     findAccount: (_ctx, accountId) =>
       auth.findAllowedAccount(accountId) === undefined
         ? undefined
@@ -250,11 +304,42 @@ export function createAuthorizationServer({
       'Refused a client registration'
     )
   })
+  // How each resumed request went on, when it wasn't back to the Agent with a
+  // refusal. Never read from the Agent's address, which the Agent writes.
+  const resumeOutcomes = new WeakMap<
+    IncomingMessage,
+    ConnectResume['outcome']
+  >()
+  provider.on('interaction.started', (ctx) => {
+    resumeOutcomes.set(ctx.req, 'asks')
+  })
+  provider.on('authorization.success', (ctx) => {
+    resumeOutcomes.set(ctx.req, 'connected')
+  })
   provider.use(async (ctx, next) => {
     await next()
     const oidc: unknown = ctx['oidc']
-    if (isRecord(oidc) && oidc['route'] === 'discovery' && isRecord(ctx.body)) {
+    if (!isRecord(oidc)) return
+    if (oidc['route'] === 'discovery' && isRecord(ctx.body)) {
       ctx.body['scopes_supported'] = [MCP_SCOPE]
+    }
+    // The connect page asks where an answered request goes on instead of
+    // following it there, so that it can say where the browser is going and
+    // open an app's own link again.
+    // Koa's types promise a string, but a header that isn't set is undefined.
+    const redirectTo: unknown = ctx.response.get('location')
+    if (
+      oidc['route'] === 'resume' &&
+      typeof redirectTo === 'string' &&
+      isAskedByConnectPage(ctx)
+    ) {
+      const resume: ConnectResume = {
+        redirectTo,
+        outcome: resumeOutcomes.get(ctx.req) ?? 'refused'
+      }
+      ctx.remove('location')
+      ctx.status = 200
+      ctx.body = resume
     }
   })
 
@@ -279,6 +364,28 @@ export function createAuthorizationServer({
       )
     }
     return interaction
+  }
+
+  async function findAgentName(interaction: {
+    params: Record<string, unknown>
+  }): Promise<string | null> {
+    const client = await provider.Client.find(
+      String(interaction.params['client_id'])
+    )
+    return findGivenName(client?.clientName)
+  }
+
+  async function findAnswer(uid: string) {
+    return answeredConnectRequestSchema.safeParse(
+      await answeredConnectRequests.find(uid)
+    ).data
+  }
+
+  async function rememberAnswer(
+    uid: string,
+    answer: z.infer<typeof answeredConnectRequestSchema>
+  ): Promise<void> {
+    await answeredConnectRequests.upsert(uid, answer, ANSWER_LIFETIME)
   }
 
   return {
@@ -374,20 +481,41 @@ export function createAuthorizationServer({
       }
     },
 
-    async getConnectInteraction(http, uid) {
-      const interaction = await findInteraction(http, uid)
-      if (interaction.prompt.name === 'login') return {prompt: 'login'}
-      const accountId = findConsentingAccountId(interaction)
-      const client = await provider.Client.find(
-        String(interaction.params['client_id'])
+    async getConnectInteraction(http, uid, webSessionToken) {
+      const webSessionAccountId =
+        auth.resumeWebSession(webSessionToken)?.actor.accountId
+      let interaction
+      try {
+        interaction = await findInteraction(http, uid)
+      } catch (error) {
+        const answered = await findAnswer(uid)
+        // Only the Account that answered learns what it answered.
+        if (
+          error instanceof InteractionNotFoundError &&
+          answered !== undefined &&
+          answered.accountId === webSessionAccountId
+        ) {
+          return {
+            prompt: 'none',
+            answer: answered.answer,
+            agentName: answered.agentName
+          }
+        }
+        throw error
+      }
+      const agentName = await findAgentName(interaction)
+      const returnAddress = describeReturnAddress(
+        String(interaction.params['redirect_uri'])
       )
+      if (interaction.prompt.name === 'login') {
+        return {prompt: 'login', agentName, returnAddress}
+      }
+      const accountId = findConsentingAccountId(interaction)
       return {
         prompt: 'consent',
-        agentName: findGivenName(client?.clientName),
+        agentName,
         accountName: auth.findAllowedAccount(accountId)?.displayName ?? null,
-        returnAddress: describeReturnAddress(
-          String(interaction.params['redirect_uri'])
-        )
+        returnAddress
       }
     },
 
@@ -395,7 +523,7 @@ export function createAuthorizationServer({
       await findInteraction(http, uid)
       const session = auth.resumeWebSession(webSessionToken)
       if (session === null) {
-        return `/api/auth/login?${new URLSearchParams({returnTo: `/connect/${uid}`}).toString()}`
+        return `/login?${new URLSearchParams({returnTo: `/connect/${uid}`}).toString()}`
       }
       return provider.interactionResult(
         http.req,
@@ -408,7 +536,20 @@ export function createAuthorizationServer({
     async decide(http, uid, decision) {
       const interaction = await findInteraction(http, uid)
       const accountId = findConsentingAccountId(interaction)
+      const agentName = await findAgentName(interaction)
+      // Until the browser has gone on, the request can be answered again.
+      const createdGrantId = (await findAnswer(uid))?.createdGrantId ?? null
       if (decision === 'deny') {
+        // A refusal after all leaves no access behind.
+        if (createdGrantId !== null) {
+          await (await provider.Grant.find(createdGrantId))?.destroy()
+        }
+        await rememberAnswer(uid, {
+          answer: decision,
+          agentName,
+          accountId,
+          createdGrantId: null
+        })
         return provider.interactionResult(
           http.req,
           http.res,
@@ -419,10 +560,13 @@ export function createAuthorizationServer({
           {mergeWithLastSubmission: false}
         )
       }
-      const grant =
-        (interaction.grantId === undefined
+      const earlierGrantId = interaction.grantId ?? createdGrantId ?? undefined
+      const earlierGrant =
+        earlierGrantId === undefined
           ? undefined
-          : await provider.Grant.find(interaction.grantId)) ??
+          : await provider.Grant.find(earlierGrantId)
+      const grant =
+        earlierGrant ??
         new provider.Grant({
           accountId,
           clientId: String(interaction.params['client_id'])
@@ -434,6 +578,15 @@ export function createAuthorizationServer({
         grant.addResourceScope(resource, scopes)
       }
       const grantId = await grant.save()
+      await rememberAnswer(uid, {
+        answer: decision,
+        agentName,
+        accountId,
+        createdGrantId:
+          earlierGrant === undefined || grantId === createdGrantId
+            ? grantId
+            : null
+      })
       return provider.interactionResult(
         http.req,
         http.res,
@@ -460,6 +613,13 @@ function findConsentingAccountId(interaction: {
 function findGivenName(clientName: string | undefined): string | null {
   const name = clientName?.trim() ?? ''
   return name === '' ? null : name
+}
+
+// The connect page asked, not a person's browser.
+function isAskedByConnectPage(ctx: {
+  accepts(...types: string[]): string | false
+}): boolean {
+  return ctx.accepts('html', 'json') === 'json'
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

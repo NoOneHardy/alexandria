@@ -21,16 +21,22 @@ export interface AuthorizationServer {
   authenticateAccessToken(token: string): Promise<AccessTokenAuthentication>
   /**
    * The step the connect page of interaction `uid` is at. Only the browser
-   * that started the authorization holds the interaction's cookie.
+   * that started the authorization holds the interaction's cookie. Once the
+   * interaction is answered, the Account that answered still learns what it
+   * answered.
    *
    * @throws {InteractionNotFoundError} when the request carries no live
-   * interaction with that uid.
+   * interaction with that uid, and the web session's Account didn't answer it.
    */
-  getConnectInteraction(http: RawHttp, uid: string): Promise<ConnectInteraction>
+  getConnectInteraction(
+    http: RawHttp,
+    uid: string,
+    webSessionToken: string | undefined
+  ): Promise<ConnectInteraction>
   /**
-   * Logs the interaction in with the web session, or sends the browser through
-   * the web login back to the connect page when there is no live one. Returns
-   * the URL to send the browser to.
+   * Logs the interaction in with the web session, or sends the browser to the
+   * login page and from there back to the connect page when there is no live
+   * one. Returns the URL to send the browser to.
    *
    * @throws {InteractionNotFoundError}
    */

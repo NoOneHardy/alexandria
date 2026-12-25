@@ -111,4 +111,44 @@ describe('AgentNameService', () => {
   ])('doubts an Agent without a name, wherever it returns to', (address) => {
     expect(agentName.findDoubt(null, address)).toBe('no-name')
   })
+
+  it.each([
+    ['Claude', '“Claude”'],
+    [null, 'the Agent without a name']
+  ])('names the Agent %s in a sentence as %s', (name, quoted) => {
+    expect(agentName.quote(name)).toBe(quoted)
+  })
+
+  it.each([
+    [buildWebsite('app.claude.ai', 'claude.ai'), 'claude.ai'],
+    [
+      {kind: 'website', address: '203.0.113.7', mainDomain: null},
+      '203.0.113.7'
+    ],
+    [
+      {kind: 'device', address: '127.0.0.1:53124', mainDomain: null},
+      'this device'
+    ],
+    [
+      {kind: 'app', address: 'fernschreiber://connected', mainDomain: null},
+      'an app on this device'
+    ]
+  ] as const)('names where $address is as "%s"', (returnAddress, place) => {
+    expect(agentName.describePlace(returnAddress)).toBe(place)
+  })
+
+  it.each([
+    ['Claude', '“Claude”'],
+    [null, 'The Agent without a name']
+  ])('names the Agent %s at the start of a sentence as %s', (name, quoted) => {
+    expect(agentName.quoteAtSentenceStart(name)).toBe(quoted)
+  })
+
+  it.each([
+    ['A name of 24 characters.', true],
+    ['A name of 25 characters..', false],
+    [null, false]
+  ])('finds that the name %s fits on a button: %s', (name, fits) => {
+    expect(agentName.fitsOnButton(name)).toBe(fits)
+  })
 })

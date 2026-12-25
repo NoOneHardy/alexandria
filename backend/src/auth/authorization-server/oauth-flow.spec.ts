@@ -18,6 +18,7 @@ import {connectAgent} from './testing/connect-agent.ts'
 import {createAuthorizationRequest} from './testing/create-authorization-request.ts'
 import {exchangeCode} from './testing/exchange-code.ts'
 import {leavesTheApp} from './testing/leaves-the-app.ts'
+import {registerAgent} from './testing/register-agent.ts'
 import {registerClient} from './testing/register-client.ts'
 import type {RegisteredClient} from './testing/registered-client.ts'
 
@@ -30,15 +31,10 @@ afterEach(async () => {
   await app.close()
 })
 
-async function register(
-  metadata: Record<string, unknown> = {
-    client_name: 'Claude',
-    redirect_uris: [CLAUDE_CALLBACK]
-  }
+function register(
+  metadata?: Record<string, unknown>
 ): Promise<RegisteredClient> {
-  const response = await registerClient(app, metadata)
-  expect(response.statusCode).toBe(201)
-  return response.json()
+  return registerAgent(app, metadata)
 }
 
 function readCodeFrom({leftFor}: {leftFor: URL}): string {
@@ -258,7 +254,15 @@ describe('authorizing an MCP client', () => {
     )
 
     expect(connection.prompts).toEqual([
-      {prompt: 'login'},
+      {
+        prompt: 'login',
+        agentName: 'Claude',
+        returnAddress: {
+          kind: 'website',
+          address: 'claude.ai',
+          mainDomain: 'claude.ai'
+        }
+      },
       {
         prompt: 'consent',
         agentName: 'Claude',
@@ -480,9 +484,10 @@ describe('authorizing an MCP client', () => {
     const login = await browser.request(`${first.pathname}/api/login`, {
       method: 'POST'
     })
+    const loginPage = connectRedirectSchema.parse(login.json()).redirectTo
     const fakePage = await startWebLogin(
       browser,
-      connectRedirectSchema.parse(login.json()).redirectTo
+      loginPage.replace(/^\/login\?/, '/api/auth/login?')
     )
 
     const callback = await submitFakeLogin(browser, fakePage, '2')
@@ -491,8 +496,8 @@ describe('authorizing an MCP client', () => {
     })
 
     expect(callback.headers.location).toBe('/not-allowed')
-    expect(connectRedirectSchema.parse(stillLogin.json()).redirectTo).toMatch(
-      /^\/api\/auth\/login\?/
+    expect(connectRedirectSchema.parse(stillLogin.json()).redirectTo).toBe(
+      loginPage
     )
   })
 
@@ -514,7 +519,7 @@ describe('authorizing an MCP client', () => {
       createAuthorizationRequest(client).url
     )
 
-    expect(later.prompts).toEqual([{prompt: 'login'}])
+    expect(later.prompts.map(({prompt}) => prompt)).toEqual(['login'])
     expect(readCodeFrom(later)).not.toBe('')
   })
 
@@ -671,7 +676,8 @@ describe('the authorization request', () => {
       method: 'GET',
       url: createAuthorizationRequest(client, {
         redirect_uri: 'https://evil.example/callback'
-      }).url
+      }).url,
+      headers: {accept: 'application/json'}
     })
 
     expect(response.statusCode).toBe(400)
@@ -745,7 +751,8 @@ describe('a registered client', () => {
 
     vi.advanceTimersByTime(day + hour)
     const response = await browser.request(
-      createAuthorizationRequest(client).url
+      createAuthorizationRequest(client).url,
+      {accept: 'application/json'}
     )
 
     expect(response.statusCode).toBe(400)
@@ -780,7 +787,7 @@ describe('a registered client', () => {
       createAuthorizationRequest(client).url
     )
 
-    expect(connection.prompts).toEqual([{prompt: 'login'}])
+    expect(connection.prompts.map(({prompt}) => prompt)).toEqual(['login'])
     expect(readCodeFrom(connection)).not.toBe('')
   })
 })

@@ -1,19 +1,40 @@
+import {provideHttpClient} from '@angular/common/http'
+import {
+  HttpTestingController,
+  provideHttpClientTesting
+} from '@angular/common/http/testing'
 import type {Signal} from '@angular/core'
 import {type ComponentFixture, TestBed} from '@angular/core/testing'
-import {beforeEach, describe, expect, it} from 'vitest'
+import {provideRouter} from '@angular/router'
+import {beforeEach, describe, expect, it, vi} from 'vitest'
+import {flushResponse} from '../../../shared/testing/flush-response'
+import type {WaitingAgent} from '../../models/waiting-agent'
 import {LoginComponent} from './login.component'
 
 interface Login {
   message: Signal<{text: string; tone: string} | null>
   failed: Signal<boolean>
   loginUrl: Signal<string>
+  waitingAgent: Signal<WaitingAgent | null>
+  waitingAgentDoubt: Signal<string | null>
+  waitingAgentPlace: Signal<string>
 }
+
+const TOO_LATE =
+  'That login took longer than 10 minutes, so it no longer counts. Log in again.'
 
 describe('LoginComponent', () => {
   let fixture: ComponentFixture<LoginComponent>
   let login: Login
 
   beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([])
+      ]
+    })
     fixture = TestBed.createComponent(LoginComponent)
     login = fixture.componentInstance as unknown as Login
   })
@@ -73,5 +94,134 @@ describe('LoginComponent', () => {
     expect(login.loginUrl()).toBe(
       '/api/auth/login?returnTo=%2Fideas%2F42%3Fview%3Dnotes'
     )
+  })
+
+  describe('for a waiting Agent', () => {
+    async function answerInteraction(
+      body: object,
+      status = 200
+    ): Promise<void> {
+      TestBed.tick()
+      flushResponse(
+        TestBed.inject(HttpTestingController).expectOne(
+          '/connect/uid-1/api/interaction'
+        ),
+        body,
+        status
+      )
+      await vi.waitFor(() => {
+        TestBed.tick()
+      })
+      await Promise.resolve()
+    }
+
+    async function waitFor(
+      agentName: string | null,
+      returnAddress: object
+    ): Promise<void> {
+      fixture.componentRef.setInput('returnTo', '/connect/uid-1')
+      await answerInteraction({prompt: 'login', agentName, returnAddress})
+    }
+
+    it('asks for no Agent when the page leads back into the app', () => {
+      fixture.componentRef.setInput('returnTo', '/ideas/42')
+      TestBed.tick()
+
+      TestBed.inject(HttpTestingController).verify()
+      expect(login.waitingAgent()).toBeNull()
+    })
+
+    it('names the Agent and where it comes from, quietly while the two fit', async () => {
+      await waitFor('Claude', {
+        kind: 'website',
+        address: 'app.claude.ai',
+        mainDomain: 'claude.ai'
+      })
+
+      expect(login.waitingAgent()?.name).toBe('Claude')
+      expect(login.waitingAgentPlace()).toBe('claude.ai')
+      expect(login.waitingAgentDoubt()).toBeNull()
+    })
+
+    it('marks an Agent whose name doesn’t fit its address', async () => {
+      await waitFor('Claude', {
+        kind: 'website',
+        address: 'claude-ai.login-helper.example',
+        mainDomain: 'login-helper.example'
+      })
+
+      expect(login.waitingAgentPlace()).toBe('login-helper.example')
+      expect(login.waitingAgentDoubt()).toBe('does-not-fit')
+    })
+
+    it('marks an Agent without a name', async () => {
+      await waitFor(null, {
+        kind: 'device',
+        address: '127.0.0.1:53124',
+        mainDomain: null
+      })
+
+      expect(login.waitingAgent()?.name).toBeNull()
+      expect(login.waitingAgentPlace()).toBe('this device')
+      expect(login.waitingAgentDoubt()).toBe('no-name')
+    })
+
+    it('keeps the Agent waiting beside the reason when the person cancels at GitHub', async () => {
+      fixture.componentRef.setInput('reason', 'cancelled')
+      await waitFor('Claude', {
+        kind: 'website',
+        address: 'claude.ai',
+        mainDomain: 'claude.ai'
+      })
+
+      expect(login.waitingAgent()?.name).toBe('Claude')
+      expect(login.message()?.text).toBe(
+        'You cancelled at GitHub. Nothing has changed.'
+      )
+      expect(login.loginUrl()).toBe(
+        '/api/auth/login?returnTo=%2Fconnect%2Fuid-1'
+      )
+    })
+
+    it('says that login and request both ran out, and no longer leads back to the request', async () => {
+      fixture.componentRef.setInput('reason', 'too-late')
+      fixture.componentRef.setInput('returnTo', '/connect/uid-1')
+      await answerInteraction({title: 'Authorization not found'}, 400)
+
+      expect(login.waitingAgent()).toBeNull()
+      expect(login.message()).toEqual({
+        text: 'That login took longer than 10 minutes, and the Agent’s request has run out too. Log in, then start again from the Agent.',
+        tone: 'failed'
+      })
+      expect(login.failed()).toBe(true)
+      expect(login.loginUrl()).toBe('/api/auth/login?returnTo=%2F')
+    })
+
+    it('only says that the login ran out while the request is still open', async () => {
+      fixture.componentRef.setInput('reason', 'too-late')
+      await waitFor('Claude', {
+        kind: 'website',
+        address: 'claude.ai',
+        mainDomain: 'claude.ai'
+      })
+
+      expect(login.message()?.text).toBe(TOO_LATE)
+      expect(login.loginUrl()).toBe(
+        '/api/auth/login?returnTo=%2Fconnect%2Fuid-1'
+      )
+    })
+
+    it('says nothing of a request that is gone unless the login ran out', async () => {
+      fixture.componentRef.setInput('reason', 'cancelled')
+      fixture.componentRef.setInput('returnTo', '/connect/uid-1')
+      await answerInteraction({title: 'Authorization not found'}, 400)
+
+      expect(login.message()?.text).toBe(
+        'You cancelled at GitHub. Nothing has changed.'
+      )
+      expect(login.loginUrl()).toBe(
+        '/api/auth/login?returnTo=%2Fconnect%2Fuid-1'
+      )
+    })
   })
 })
