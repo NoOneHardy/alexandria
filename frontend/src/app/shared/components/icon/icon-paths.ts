@@ -1,17 +1,23 @@
-// Drawn on a 24px grid as lines two pixels wide.
+// The prototypes' icons, drawn on a 24px grid.
 export const ICON_PATHS = {
-  arrow: 'M5 12h14M13 6l6 6-6 6',
-  'arrow-back': 'M19 12H5M11 6l-6 6 6 6',
-  check: 'M5 12.5l4.5 4.5L19 7.5',
+  account:
+    'M17.925 20.056a6 6 0 0 0-11.851.001M8 11a4 4 0 1 0 8 0a4 4 0 1 0-8 0M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0',
+  arrow: 'M5 12h14M12 5l7 7-7 7',
+  'arrow-back': 'M12 19l-7-7 7-7M19 12H5',
+  check: 'M20 6 9 17l-5-5',
   'chevron-down': 'M6 9l6 6 6-6',
-  'chevron-right': 'M9 6l6 6-6 6',
-  close: 'M6 6l12 12M18 6 6 18',
+  'chevron-right': 'M9 18l6-6-6-6',
+  close: 'M18 6 6 18M6 6l12 12',
   external:
     'M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6',
-  filter: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
+  filter:
+    'M10 5H3M12 19H3M14 3v4M16 17v4M21 12h-9M21 19h-5M21 5h-7M8 10v4M8 12H3',
   history:
     'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5M12 7v5l4 2',
-  more: 'M4.5 12h1M11.5 12h1M18.5 12h1',
-  plus: 'M12 5v14M5 12h14',
-  search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4.5 4.5'
+  menu: 'M4 5h16M4 12h16M4 19h16',
+  moon: 'M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401',
+  more: 'M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M18 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M4 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0',
+  plus: 'M5 12h14M12 5v14',
+  search: 'M21 21l-4.34-4.34M3 11a8 8 0 1 0 16 0a8 8 0 1 0-16 0',
+  sun: 'M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41'
 }
