@@ -156,7 +156,7 @@ test('a person rejects a proposed Merge with a reason with the keyboard alone', 
   await page.keyboard.press('Enter')
 
   await expect(
-    page.getByRole('heading', {name: 'Proposals', exact: true})
+    page.getByRole('heading', {name: kettle, exact: true, level: 1})
   ).toBeFocused()
   const rejection = `Rejected the Proposal by E2E Agent to merge "${kettle}" and "${teapot}" into "${merged}", because: ${rejectionReason}`
   await expectInHistory(page, rejection, {
@@ -168,6 +168,6 @@ test('a person rejects a proposed Merge with a reason with the keyboard alone', 
     line: 'Rejected a Merge Proposal by E2E Agent'
   })
   await expect(
-    page.getByText('No Proposal is open.', {exact: true})
-  ).toBeVisible()
+    page.getByRole('list', {name: 'Proposals', exact: true})
+  ).toBeHidden()
 })

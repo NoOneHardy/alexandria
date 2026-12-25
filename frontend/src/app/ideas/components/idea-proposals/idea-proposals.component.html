@@ -1,11 +1,33 @@
-<section aria-labelledby="proposals-heading" class="alx-surface">
-  <h2 #heading id="proposals-heading" tabindex="-1">Proposals</h2>
-  <alx-proposal-list
-    labelledBy="proposals-heading"
-    emptyMessage="No Proposal is open."
-    [proposals]="proposals()"
+@for (
+  overtaken of overtakenProposals();
+  track overtaken.proposalId + overtaken.written?.form
+) {
+  <alx-overtaken-proposal
+    [overtaken]="overtaken"
+    [readOnly]="readOnly()"
+    [useWrittenText]="useWrittenText()"
+    (closed)="overtakenClosed.emit(overtaken)"
+  />
+}
+@for (proposal of coreStatementProposals(); track proposal.id) {
+  <alx-core-statement-proposal
+    [proposal]="proposal"
+    [coreStatement]="coreStatement()"
+    [graduated]="graduated()"
+    [leads]="$first"
     [approveProposal]="approveProposal()"
     [rejectProposal]="rejectProposal()"
-    (decidedProposalLeft)="focusHeading()"
   />
-</section>
+}
+@if (mergeProposals().length > 0) {
+  <section aria-labelledby="proposals-heading" class="alx-surface">
+    <h2 id="proposals-heading">Proposals</h2>
+    <alx-proposal-list
+      labelledBy="proposals-heading"
+      [leads]="coreStatementProposals().length === 0"
+      [proposals]="mergeProposals()"
+      [approveProposal]="approveProposal()"
+      [rejectProposal]="rejectProposal()"
+    />
+  </section>
+}

@@ -129,12 +129,13 @@ figcaption {
   text-align: start;
 }
 
-// The one filled button of the card is higher than other buttons, as in the
+// The main button of the card is higher than other buttons, as in the
 // prototypes.
 .main {
   @include mat.button-overrides(
     (
-      filled-container-height: 48px
+      filled-container-height: 48px,
+      outlined-container-height: 48px
     )
   );
 }

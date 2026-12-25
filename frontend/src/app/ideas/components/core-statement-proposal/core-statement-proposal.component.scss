@@ -1,0 +1,82 @@
+@use '@angular/material' as mat;
+
+$-padding: 24px;
+
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+article {
+  gap: 10px;
+  padding-block: 20px;
+  border: 1.5px solid var(--mat-sys-primary);
+
+  &.folded {
+    padding-block: 0;
+  }
+}
+
+h2 {
+  color: var(--mat-sys-primary);
+  font: var(--mat-sys-label-large);
+  letter-spacing: normal;
+}
+
+// The whole line is the button, up to the outline of the card.
+.line {
+  margin-inline: -$-padding;
+
+  @include mat.button-overrides(
+    (
+      text-container-shape: var(--alx-shape-section)
+    )
+  );
+
+  // A long name of an agent wraps, so the line grows with it.
+  button {
+    justify-content: space-between;
+    inline-size: 100%;
+    block-size: auto;
+    min-block-size: 52px;
+    padding: 10px $-padding;
+    text-align: start;
+    white-space: normal;
+  }
+
+  [aria-expanded='true'] alx-icon {
+    rotate: 180deg;
+  }
+}
+
+article:not(.folded) .line {
+  margin-block-start: -20px;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-inline-size: 0;
+}
+
+.changes {
+  max-inline-size: 62ch;
+  overflow-wrap: anywhere;
+}
+
+ins {
+  padding: 1px 2px;
+  border-radius: var(--alx-shape-swatch);
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-surface);
+  text-decoration: underline;
+  text-decoration-color: var(--mat-sys-primary);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+del,
+.reason {
+  color: var(--mat-sys-on-surface-variant);
+}

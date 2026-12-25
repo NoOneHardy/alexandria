@@ -20,6 +20,7 @@ import type {LifecycleStage} from '@alexandria/common/lifecycle-stage-schema'
 import type {Scale} from '@alexandria/common/scale-schema'
 import {IDEA_TITLE_TAKEN_TYPE} from '@alexandria/common/idea-title-taken-type'
 import type {Proposal} from '@alexandria/common/proposal-schema'
+import type {RejectProposal} from '@alexandria/common/reject-proposal-schema'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushResponse} from '../../../shared/testing/flush-response'
 import {listErrorMessages} from '../../../shared/testing/list-error-messages'
@@ -29,6 +30,7 @@ import type {SaveResult} from '../../../shared/models/save-result'
 import {MessageService} from '../../../shared/services/message.service'
 import {settle} from '../../../shared/testing/settle'
 import type {IdeaRow} from '../../models/idea-row'
+import type {OvertakenProposal} from '../../models/overtaken-proposal'
 import type {SaveRefusal} from '../../models/save-refusal'
 import {IdeaFormsService} from '../../services/idea-forms.service'
 import {buildContribution} from '../../../shared/testing/build-contribution'
@@ -45,6 +47,11 @@ const CUP = buildIdea({id: 'cup'})
 const PROPOSAL = buildProposal({id: 'proposal-1', ideaId: KETTLE.id})
 const MERGE_PROPOSAL = buildMergeProposal({id: 'proposal-3'})
 const TEAPOT_PROPOSAL = buildProposal({id: 'proposal-2', ideaId: TEAPOT.id})
+const PROPOSAL_STALE = {
+  type: 'about:blank',
+  title: 'Proposal stale',
+  status: 409
+}
 
 interface IdeaDetail {
   idea: Signal<Idea | null>
@@ -83,7 +90,12 @@ interface IdeaDetail {
   }) => Promise<boolean>
   openRequirement: (requirement: StageRequirement) => void
   validateTitle: (title: SchemaPath<string>) => void
+  proposalsLoadFailed: Signal<boolean>
+  overtakenProposals: Signal<OvertakenProposal[]>
   approveProposal: (approval: ApproveProposal) => Promise<SaveResult>
+  rejectProposal: (rejection: RejectProposal) => Promise<boolean>
+  reloadProposals: () => Promise<void>
+  useWrittenText: (overtaken: OvertakenProposal) => Promise<void>
   delete: (idea: Idea) => Promise<void>
   moveTo: (idea: Idea, stage: LifecycleStage) => Promise<void>
   shelve: (idea: Idea) => Promise<void>
@@ -786,7 +798,7 @@ describe('IdeaDetailComponent', () => {
     {
       answer: 'refused as stale',
       status: 409,
-      body: {type: 'about:blank', title: 'Proposal stale', status: 409}
+      body: PROPOSAL_STALE
     },
     {answer: 'failed', status: 500, body: null}
   ])(
@@ -846,17 +858,433 @@ describe('IdeaDetailComponent', () => {
     expect(detail.proposals()).toEqual([])
   })
 
-  it('keeps the Proposal and says the Idea changed when it can no longer be decided', async () => {
-    await answerLoad(KETTLE, [PROPOSAL])
-    const approving = detail.approveProposal({proposalId: PROPOSAL.id})
+  it('keeps a Merge Proposal and says the Idea changed when it can no longer be decided', async () => {
+    await answerLoad(KETTLE, [MERGE_PROPOSAL])
+    const approving = detail.approveProposal({proposalId: MERGE_PROPOSAL.id})
     flushResponse(
-      http.expectOne(`/api/proposals/${PROPOSAL.id}/approve`),
-      {type: 'about:blank', title: 'Proposal stale', status: 409},
+      http.expectOne(`/api/proposals/${MERGE_PROPOSAL.id}/approve`),
+      PROPOSAL_STALE,
       409
     )
 
     expect(await approving).toBe('not-saved')
     expect(isRefused('conflict')).toBe(true)
+    expect(detail.proposals()).toEqual([MERGE_PROPOSAL])
+  })
+
+  describe('deciding a Core Statement Proposal', () => {
+    const APPROVED = {
+      ...KETTLE,
+      coreStatement: PROPOSAL.coreStatement,
+      version: 2
+    }
+    const TYPED_STATEMENT = 'A kettle that listens'
+
+    beforeEach(() => {
+      sessionStorage.clear()
+    })
+
+    async function approve(
+      approval: Partial<ApproveProposal> = {},
+      approved: Idea = APPROVED
+    ): Promise<void> {
+      const approving = detail.approveProposal({
+        proposalId: PROPOSAL.id,
+        ...approval
+      })
+      flushResponse(
+        http.expectOne(`/api/proposals/${PROPOSAL.id}/approve`),
+        PROPOSAL
+      )
+      await settle()
+      await answerLoad(approved)
+      expect(await approving).toBe('saved')
+    }
+
+    async function approveOvertaken(changed: Idea): Promise<void> {
+      const approving = detail.approveProposal({proposalId: PROPOSAL.id})
+      flushResponse(
+        http.expectOne(`/api/proposals/${PROPOSAL.id}/approve`),
+        PROPOSAL_STALE,
+        409
+      )
+      await settle()
+      await answerLoad(changed)
+      expect(await approving).toBe('not-saved')
+    }
+
+    function writeInEditForm(text: string): void {
+      TestBed.inject(DraftService).keep(
+        forms.buildProposalKey(PROPOSAL.id, 'edit'),
+        text
+      )
+    }
+
+    function getOvertaken(): OvertakenProposal {
+      const [overtaken] = detail.overtakenProposals()
+      if (overtaken === undefined) throw new Error('No Proposal was overtaken')
+      return overtaken
+    }
+
+    it('writes the old Core Statement back with "Restore old text"', async () => {
+      await answerLoad(KETTLE, [PROPOSAL])
+      await approve()
+      expect(messages.message()).toMatchObject({
+        text: 'Proposal approved',
+        undo: {label: 'Restore old text'}
+      })
+
+      const restoring = messages.undo()
+      const request = http.expectOne('/api/ideas/kettle/core-statement')
+      expect(request.request.body).toEqual({
+        coreStatement: KETTLE.coreStatement,
+        version: APPROVED.version
+      })
+      const restored = {...KETTLE, version: 3}
+      flushResponse(request, restored)
+      await settle()
+      await answerLoad(restored)
+      await restoring
+
+      expect(detail.idea()).toEqual(restored)
+      expect(messages.message()?.text).toBe(
+        'The old Core Statement is back. The Proposal stays decided.'
+      )
+    })
+
+    it('restores the old text with the version of the approval when the page could not be updated after it', async () => {
+      await answerLoad(KETTLE, [PROPOSAL])
+      const approving = detail.approveProposal({proposalId: PROPOSAL.id})
+      flushResponse(
+        http.expectOne(`/api/proposals/${PROPOSAL.id}/approve`),
+        PROPOSAL
+      )
+      await settle()
+      flushResponse(http.expectOne('/api/ideas/kettle'), null, 500)
+      for (const request of http.match(() => true)) flushResponse(request, [])
+      await approving
+      expect(detail.refreshFailed()).toBe(true)
+
+      const restoring = messages.undo()
+      await answerLoad(APPROVED)
+      await settle()
+      const request = http.expectOne('/api/ideas/kettle/core-statement')
+
+      expect(request.request.body).toEqual({
+        coreStatement: KETTLE.coreStatement,
+        version: APPROVED.version
+      })
+      const restored = {...KETTLE, version: 3}
+      flushResponse(request, restored)
+      await settle()
+      await answerLoad(restored)
+      await restoring
+      expect(detail.idea()).toEqual(restored)
+    })
+
+    it('explains a refused decision although the Proposals can not be read again', async () => {
+      await answerLoad(KETTLE, [PROPOSAL])
+      writeInEditForm(TYPED_STATEMENT)
+      const approving = detail.approveProposal({proposalId: PROPOSAL.id})
+      flushResponse(
+        http.expectOne(`/api/proposals/${PROPOSAL.id}/approve`),
+        PROPOSAL_STALE,
+        409
+      )
+      await settle()
+      flushResponse(http.expectOne('/api/ideas/kettle/proposals'), null, 500)
+      flushResponse(http.expectOne('/api/ideas/kettle'), APPROVED)
+      flushResponse(http.expectOne('/api/ideas/kettle/building-set'), {
+        customBuildingSet: null
+      })
+      flushResponse(http.expectOne('/api/problems'), [])
+      flushResponse(http.expectOne('/api/ideas'), [KETTLE])
+      await approving
+
+      expect(detail.proposalsLoadFailed()).toBe(true)
+      expect(getOvertaken().written?.text).toBe(TYPED_STATEMENT)
+    })
+
+    it('leaves a Core Statement being written alone when the text of an overtaken Proposal is too long to save', async () => {
+      const drafts = TestBed.inject(DraftService)
+      await answerLoad(KETTLE, [PROPOSAL])
+      writeInEditForm('k'.repeat(501))
+      drafts.keep('kettle:core-statement', 'A kettle that')
+      await approveOvertaken(APPROVED)
+
+      await detail.useWrittenText(getOvertaken())
+
+      expect(drafts.read('kettle:core-statement')).toBe('A kettle that')
+      expect(detail.overtakenProposals()).toHaveLength(1)
+      expect(messages.message()?.text).toBe(
+        'Save or discard the Core Statement you are writing first'
+      )
+    })
+
+    it('says nothing about a rejection that was not saved', async () => {
+      await answerLoad(KETTLE, [PROPOSAL])
+      const rejecting = detail.rejectProposal({proposalId: PROPOSAL.id})
+      flushResponse(
+        http.expectOne(`/api/proposals/${PROPOSAL.id}/reject`),
+        null,
+        500
+      )
+
+      expect(await rejecting).toBe(false)
+      expect(messages.message()).toBeNull()
+    })
+
+    it.each([
+      {
+        decision: 'approve',
+        decide: () => detail.approveProposal({proposalId: PROPOSAL.id})
+      },
+      {
+        decision: 'reject',
+        decide: () => detail.rejectProposal({proposalId: PROPOSAL.id})
+      }
+    ])(
+      'says nothing on the next Idea about a decision to $decision that was saved before',
+      async ({decision, decide}) => {
+        await answerLoad(KETTLE, [PROPOSAL])
+        const deciding = decide()
+        flushResponse(
+          http.expectOne(`/api/proposals/${PROPOSAL.id}/${decision}`),
+          PROPOSAL
+        )
+        await settle()
+        const kettleReads = http.match((sent) =>
+          sent.url.startsWith('/api/ideas/kettle')
+        )
+        goTo(TEAPOT)
+        for (const request of kettleReads) flushResponse(request, null, 500)
+        await deciding
+
+        expect(messages.message()).toBeNull()
+      }
+    )
+
+    it('leaves an overtaken Proposal behind when going to another Idea', async () => {
+      await answerLoad(KETTLE, [PROPOSAL])
+      await approveOvertaken(APPROVED)
+      expect(detail.overtakenProposals()).toHaveLength(1)
+
+      goTo(TEAPOT)
+
+      expect(detail.overtakenProposals()).toEqual([])
+    })
+
+    it('offers no old text when the approved one is the same', async () => {
+      await answerLoad(KETTLE, [PROPOSAL])
+
+      await approve(
+        {coreStatement: KETTLE.coreStatement},
+        {
+          ...KETTLE,
+          version: 2
+        }
+      )
+
+      expect(messages.message()).toEqual({text: 'Proposal approved'})
+    })
+
+    it('says nothing after a Merge was rejected', async () => {
+      await answerLoad(KETTLE, [MERGE_PROPOSAL])
+      const rejecting = detail.rejectProposal({proposalId: MERGE_PROPOSAL.id})
+      flushResponse(
+        http.expectOne(`/api/proposals/${MERGE_PROPOSAL.id}/reject`),
+        MERGE_PROPOSAL
+      )
+      await settle()
+      await answerLoad(KETTLE)
+
+      expect(await rejecting).toBe(true)
+      expect(messages.message()).toBeNull()
+    })
+
+    it('offers no old text after a Merge was approved', async () => {
+      await answerLoad(KETTLE, [MERGE_PROPOSAL])
+      const approving = detail.approveProposal({proposalId: MERGE_PROPOSAL.id})
+      flushResponse(
+        http.expectOne(`/api/proposals/${MERGE_PROPOSAL.id}/approve`),
+        MERGE_PROPOSAL
+      )
+      await settle()
+      await answerLoad(KETTLE)
+      await approving
+
+      expect(messages.message()).toBeNull()
+    })
+
+    it('says that a Proposal was rejected and offers no way back', async () => {
+      await answerLoad(KETTLE, [PROPOSAL])
+      const rejecting = detail.rejectProposal({proposalId: PROPOSAL.id})
+      flushResponse(
+        http.expectOne(`/api/proposals/${PROPOSAL.id}/reject`),
+        PROPOSAL
+      )
+      await settle()
+      await answerLoad(KETTLE)
+
+      expect(await rejecting).toBe(true)
+      expect(messages.message()).toEqual({text: 'Proposal rejected'})
+    })
+
+    it('says why an overtaken Proposal leaves and shows the Idea as it is now', async () => {
+      await answerLoad(KETTLE, [PROPOSAL])
+
+      await approveOvertaken(APPROVED)
+
+      expect(detail.idea()).toEqual(APPROVED)
+      expect(detail.proposals()).toEqual([])
+      expect(forms.refusal()).toBeNull()
+      expect(getOvertaken().written).toBeNull()
+    })
+
+    it('makes the text written for an overtaken Proposal the Core Statement', async () => {
+      await answerLoad(KETTLE, [PROPOSAL])
+      writeInEditForm(TYPED_STATEMENT)
+      await approveOvertaken(APPROVED)
+      expect(getOvertaken().written?.text).toBe(TYPED_STATEMENT)
+
+      const using = detail.useWrittenText(getOvertaken())
+      const request = http.expectOne('/api/ideas/kettle/core-statement')
+      expect(request.request.body).toEqual({
+        coreStatement: TYPED_STATEMENT,
+        version: APPROVED.version
+      })
+      const rewritten = {
+        ...APPROVED,
+        coreStatement: TYPED_STATEMENT,
+        version: 3
+      }
+      flushResponse(request, rewritten)
+      await settle()
+      await answerLoad(rewritten)
+      await using
+
+      expect(detail.idea()).toEqual(rewritten)
+      expect(detail.overtakenProposals()).toEqual([])
+    })
+
+    it('keeps the written text when it could not be saved', async () => {
+      await answerLoad(KETTLE, [PROPOSAL])
+      writeInEditForm(TYPED_STATEMENT)
+      await approveOvertaken(APPROVED)
+
+      const using = detail.useWrittenText(getOvertaken())
+      flushResponse(
+        http.expectOne('/api/ideas/kettle/core-statement'),
+        null,
+        500
+      )
+      await using
+
+      expect(isRefused('failed')).toBe(true)
+      expect(getOvertaken().written?.text).toBe(TYPED_STATEMENT)
+    })
+
+    it('opens the form for the Core Statement with a written text that is too long to save', async () => {
+      const tooLong = 'k'.repeat(501)
+      await answerLoad(KETTLE, [PROPOSAL])
+      writeInEditForm(tooLong)
+      await approveOvertaken(APPROVED)
+
+      await detail.useWrittenText(getOvertaken())
+
+      expect(forms.isOpen('kettle:core-statement')).toBe(true)
+      expect(TestBed.inject(DraftService).read('kettle:core-statement')).toBe(
+        tooLong
+      )
+      expect(detail.overtakenProposals()).toEqual([])
+    })
+
+    it('keeps a reason written for an overtaken Proposal as a Note', async () => {
+      const reason = 'Listening is not the point'
+      TestBed.inject(DraftService).keep(
+        forms.buildProposalKey(PROPOSAL.id, 'reject'),
+        reason
+      )
+      await answerLoad(APPROVED)
+
+      const using = detail.useWrittenText(getOvertaken())
+      const request = http.expectOne('/api/ideas/kettle/notes')
+      expect(request.request.body).toMatchObject({text: reason})
+      flushResponse(request, {...APPROVED, version: 3})
+      await using
+
+      expect(detail.overtakenProposals()).toEqual([])
+    })
+
+    it('forgets a written text that was saved although the person went on to another Idea', async () => {
+      await answerLoad(KETTLE, [PROPOSAL])
+      writeInEditForm(TYPED_STATEMENT)
+      await approveOvertaken(APPROVED)
+
+      const using = detail.useWrittenText(getOvertaken())
+      flushResponse(http.expectOne('/api/ideas/kettle/core-statement'), {
+        ...APPROVED,
+        coreStatement: TYPED_STATEMENT,
+        version: 3
+      })
+      await settle()
+      goTo(TEAPOT)
+      for (const request of http.match((sent) =>
+        sent.url.startsWith('/api/ideas/kettle')
+      )) {
+        flushResponse(request, null, 500)
+      }
+      await using
+
+      expect(
+        TestBed.inject(DraftService).read('kettle:proposal:proposal-1:edit')
+      ).toBeNull()
+    })
+
+    it('forgets the text written for a Proposal that was then approved as it is', async () => {
+      await answerLoad(KETTLE, [PROPOSAL])
+      writeInEditForm(TYPED_STATEMENT)
+
+      await approve()
+
+      expect(detail.overtakenProposals()).toEqual([])
+    })
+  })
+
+  it('shows the Idea when only its Proposals can not be loaded, and loads them on their own', async () => {
+    flushResponse(http.expectOne('/api/ideas/kettle/proposals'), null, 500)
+    flushResponse(http.expectOne('/api/ideas/kettle'), KETTLE)
+    flushResponse(http.expectOne('/api/ideas/kettle/building-set'), {
+      customBuildingSet: null
+    })
+    flushResponse(http.expectOne('/api/problems'), [])
+    flushResponse(http.expectOne('/api/ideas'), [KETTLE])
+    await settle()
+
+    expect(detail.idea()).toEqual(KETTLE)
+    expect(detail.loadFailure()).toBeNull()
+    expect(detail.proposalsLoadFailed()).toBe(true)
+
+    const deleting = detail.delete(KETTLE)
+    const [dialog] = TestBed.inject(MatDialog).openDialogs
+    expect(
+      (dialog?.componentInstance as {confirmation: {message: string}})
+        .confirmation.message
+    ).toContain('Any open Proposal turns stale.')
+    dialog?.close(false)
+    await deleting
+
+    const failing = detail.reloadProposals()
+    flushResponse(http.expectOne('/api/ideas/kettle/proposals'), null, 500)
+    await failing
+    expect(detail.proposalsLoadFailed()).toBe(true)
+    expect(messages.message()?.text).toBe('The Proposals still can’t be loaded')
+
+    const reloading = detail.reloadProposals()
+    flushResponse(http.expectOne('/api/ideas/kettle/proposals'), [PROPOSAL])
+    await reloading
+
+    expect(detail.proposalsLoadFailed()).toBe(false)
     expect(detail.proposals()).toEqual([PROPOSAL])
   })
 
@@ -973,6 +1401,20 @@ describe('IdeaDetailComponent', () => {
     flushResponse(olderProposals, [PROPOSAL])
     flushResponse(olderBuildingSet, {customBuildingSet: null})
     await olderReload
+
+    expect(detail.proposals()).toEqual([])
+  })
+
+  it('keeps the newest Proposals when "Try again" was pressed twice', async () => {
+    await answerLoad(KETTLE)
+    const older = detail.reloadProposals()
+    const olderRequest = http.expectOne('/api/ideas/kettle/proposals')
+    const newer = detail.reloadProposals()
+    flushResponse(http.expectOne('/api/ideas/kettle/proposals'), [])
+    await newer
+
+    flushResponse(olderRequest, [PROPOSAL])
+    await older
 
     expect(detail.proposals()).toEqual([])
   })

@@ -1,30 +1,23 @@
 import {chooseForIdea} from './choose-for-idea.ts'
-import {expect, type Locator, type Page, test} from '@playwright/test'
+import {expect, type Page, test} from '@playwright/test'
+import {expectInHistory} from './expect-in-history.ts'
+import {getCoreStatementProposal} from './get-core-statement-proposal.ts'
+import {getMessage} from './get-message.ts'
+import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {KETTLE_PROPOSAL_REASON} from './kettle-proposal-reason.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
+import {logInAndCaptureGraduatedIdea} from './log-in-and-capture-graduated-idea.ts'
 import {logInAndOpenProposedIdea} from './log-in-and-open-proposed-idea.ts'
-import {expectInHistory} from './expect-in-history.ts'
+import {proposeCoreStatement} from './propose-core-statement.ts'
 import {randomSuffix} from './random-suffix.ts'
+import {rewriteCoreStatement} from './rewrite-core-statement.ts'
 import {tabUntilFocused} from './tab-until-focused.ts'
 
 const PROPOSED_STATEMENT = 'A kettle that brews tea the way each person likes'
 
-function locateProposals(page: Page): Locator {
-  return page.getByRole('list', {name: 'Proposals', exact: true})
-}
-
-async function expectDecided(page: Page): Promise<void> {
-  await expect(
-    page.getByText('No Proposal is open.', {exact: true})
-  ).toBeVisible()
-  await expect(
-    page.getByRole('heading', {name: 'Proposals', exact: true})
-  ).toBeFocused()
-}
-
-test('a person reads what an Agent proposed and approves it with the keyboard alone', async ({
-  page
-}) => {
+async function openProposedIdea(
+  page: Page
+): Promise<{run: string; proposed: string}> {
   const run = randomSuffix()
   const proposed = `${PROPOSED_STATEMENT} ${run}`
   await logInAndOpenProposedIdea(
@@ -32,47 +25,80 @@ test('a person reads what an Agent proposed and approves it with the keyboard al
     {coreStatement: proposed, reason: KETTLE_PROPOSAL_REASON},
     run
   )
-  const proposals = locateProposals(page)
-  await expect(proposals.getByText(proposed, {exact: true})).toBeVisible()
+  return {run, proposed}
+}
+
+async function expectDecided(page: Page): Promise<void> {
+  await expect(getCoreStatementProposal(page)).toBeHidden()
   await expect(
-    proposals.getByText(`Reason: ${KETTLE_PROPOSAL_REASON}`, {exact: true})
+    page.getByRole('main').getByRole('heading', {level: 1})
+  ).toBeFocused()
+}
+
+async function rewriteElsewhere(
+  page: Page,
+  coreStatement: string
+): Promise<void> {
+  const elsewhere = await page.context().newPage()
+  await elsewhere.goto(page.url())
+  await rewriteCoreStatement(elsewhere, coreStatement)
+  await elsewhere.close()
+}
+
+test('a person compares what an Agent proposed, approves it with the keyboard alone and restores the old text', async ({
+  page
+}) => {
+  const {run, proposed} = await openProposedIdea(page)
+  const old = `${KETTLE_STATEMENT} ${run}`
+  const proposal = getCoreStatementProposal(page)
+  await expect(page.getByText(old, {exact: true})).toBeVisible()
+  await expect(proposal.getByRole('insertion').first()).toBeVisible()
+  await expect(proposal.getByRole('deletion').first()).toBeVisible()
+  await expect(
+    proposal.getByText(KETTLE_PROPOSAL_REASON, {exact: true})
   ).toBeVisible()
-  await expect(proposals.getByRole('listitem')).toContainText(
-    'Ada Lovelace through E2E Agent'
-  )
 
   await tabUntilFocused(
     page,
-    page.getByRole('button', {name: `Approve ${proposed}`, exact: true})
+    proposal.getByRole('button', {name: 'Approve', exact: true})
   )
   await page.keyboard.press('Enter')
 
   await expectDecided(page)
   await expect(page.getByText(proposed, {exact: true})).toBeVisible()
+  await expect(getMessage(page, 'Proposal approved')).toBeVisible()
   await expectInHistory(
     page,
-    `Approved the Proposal by E2E Agent to rewrite the Core Statement from "${KETTLE_STATEMENT} ${run}" to "${proposed}"`,
+    `Approved the Proposal by E2E Agent to rewrite the Core Statement from "${old}" to "${proposed}"`,
     {line: 'Approved a Proposal by E2E Agent'}
   )
+
+  await page
+    .getByRole('button', {name: 'Restore old text', exact: true})
+    .click()
+
+  await expect(
+    getMessage(
+      page,
+      'The old Core Statement is back. The Proposal stays decided.'
+    )
+  ).toBeVisible()
+  await expect(page.getByText(old, {exact: true})).toBeVisible()
+  await expect(getCoreStatementProposal(page)).toBeHidden()
 })
 
 test('a person edits a proposed Core Statement and approves it with the keyboard alone', async ({
   page
 }) => {
-  const run = randomSuffix()
-  const proposed = `${PROPOSED_STATEMENT} ${run}`
+  const {run, proposed} = await openProposedIdea(page)
   const edited = `A kettle that brews and remembers ${run}`
-  await logInAndOpenProposedIdea(
-    page,
-    {coreStatement: proposed, reason: KETTLE_PROPOSAL_REASON},
-    run
-  )
-  const editButton = page.getByRole('button', {
-    name: `Edit ${proposed}`,
+  const proposal = getCoreStatementProposal(page)
+  const editButton = proposal.getByRole('button', {
+    name: 'Edit first',
     exact: true
   })
-  const editedStatement = page.getByRole('textbox', {
-    name: 'Edited Core Statement',
+  const editedStatement = proposal.getByRole('textbox', {
+    name: 'Core Statement',
     exact: true
   })
 
@@ -82,7 +108,7 @@ test('a person edits a proposed Core Statement and approves it with the keyboard
   await expect(editedStatement).toHaveValue(proposed)
   await tabUntilFocused(
     page,
-    page.getByRole('button', {name: 'Cancel', exact: true})
+    proposal.getByRole('button', {name: 'Cancel', exact: true})
   )
   await page.keyboard.press('Enter')
   await expect(editButton).toBeFocused()
@@ -93,11 +119,11 @@ test('a person edits a proposed Core Statement and approves it with the keyboard
   await page.keyboard.press('Delete')
   await page.keyboard.press('Tab')
   await expect(
-    page.getByRole('button', {name: 'Approve as edited', exact: true})
+    proposal.getByRole('button', {name: 'Approve this version', exact: true})
   ).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(
-    page.getByText('Write what the Idea is.', {exact: true})
+    proposal.getByText('Write what the Idea is.', {exact: true})
   ).toBeVisible()
   await tabUntilFocused(page, editedStatement, {backwards: true})
   await page.keyboard.type(edited)
@@ -113,34 +139,35 @@ test('a person edits a proposed Core Statement and approves it with the keyboard
   )
 })
 
-test('a person rejects a Proposal with a reason with the keyboard alone', async ({
+test('a person is told that rejecting is final and rejects a Proposal with a reason with the keyboard alone', async ({
   page
 }) => {
-  const run = randomSuffix()
-  const proposed = `${PROPOSED_STATEMENT} ${run}`
+  const {run, proposed} = await openProposedIdea(page)
   const rejectionReason = 'Remembering how people take tea is the point of it'
-  await logInAndOpenProposedIdea(
-    page,
-    {coreStatement: proposed, reason: KETTLE_PROPOSAL_REASON},
-    run
-  )
+  const proposal = getCoreStatementProposal(page)
 
   await tabUntilFocused(
     page,
-    page.getByRole('button', {name: `Reject ${proposed}`, exact: true})
+    proposal.getByRole('button', {name: 'Reject …', exact: true})
   )
   await page.keyboard.press('Enter')
   await expect(
-    page.getByRole('textbox', {name: 'Reason for rejecting', exact: true})
+    proposal.getByRole('textbox', {name: 'Reason', exact: true})
   ).toBeFocused()
+  await expect(
+    proposal.getByText('Rejecting is final: the Proposal can’t be reopened.', {
+      exact: true
+    })
+  ).toBeVisible()
   await page.keyboard.type(rejectionReason)
   await page.keyboard.press('Tab')
   await expect(
-    page.getByRole('button', {name: 'Reject Proposal', exact: true})
+    proposal.getByRole('button', {name: 'Reject for good', exact: true})
   ).toBeFocused()
   await page.keyboard.press('Enter')
 
   await expectDecided(page)
+  await expect(getMessage(page, 'Proposal rejected')).toBeVisible()
   await expect(
     page.getByText(`${KETTLE_STATEMENT} ${run}`, {exact: true})
   ).toBeVisible()
@@ -151,55 +178,126 @@ test('a person rejects a Proposal with a reason with the keyboard alone', async 
   )
 })
 
-test('an open Proposal leaves the view when a person rewrites the Core Statement', async ({
+test('a person whose Proposal was overtaken makes what they wrote the Core Statement, also after a reload', async ({
+  page
+}) => {
+  const {run} = await openProposedIdea(page)
+  const typed = `A kettle that brews and remembers ${run}`
+  const proposal = getCoreStatementProposal(page)
+  await proposal.getByRole('button', {name: 'Edit first', exact: true}).click()
+  await proposal
+    .getByRole('textbox', {name: 'Core Statement', exact: true})
+    .fill(typed)
+  await rewriteElsewhere(page, `A kettle that listens ${run}`)
+
+  await proposal
+    .getByRole('button', {name: 'Approve this version', exact: true})
+    .click()
+
+  await expectDecided(page)
+  await expect(page.getByRole('alert')).toContainText(
+    'The Core Statement changed meanwhile, so this Proposal can no longer be decided.'
+  )
+  await page.reload()
+  await expect(page.getByRole('alert')).toContainText(typed)
+  await page
+    .getByRole('button', {name: 'Use it as the Core Statement', exact: true})
+    .click()
+
+  await expect(getMessage(page, 'Core Statement rewritten')).toBeVisible()
+  await expect(page.getByRole('alert')).toBeHidden()
+  await expect(page.getByText(typed, {exact: true})).toBeVisible()
+})
+
+test('a Proposal on a Graduated Idea is one line that opens when pressed and leaves the Hand-off Brief as it was', async ({
   page
 }) => {
   const run = randomSuffix()
-  await logInAndOpenProposedIdea(
-    page,
-    {
-      coreStatement: `${PROPOSED_STATEMENT} ${run}`,
-      reason: KETTLE_PROPOSAL_REASON
-    },
-    run
-  )
-  await expect(locateProposals(page)).toBeVisible()
+  await logInAndCaptureGraduatedIdea(page, {
+    title: `Tea-minded kettle ${run}`,
+    idea: `${KETTLE_STATEMENT} ${run}`,
+    problem: `${KETTLE_PROBLEM_TITLE} ${run}`
+  })
+  await proposeCoreStatement(page, {
+    coreStatement: `${PROPOSED_STATEMENT} ${run}`,
+    reason: KETTLE_PROPOSAL_REASON
+  })
+  const proposal = getCoreStatementProposal(page)
+  const line = proposal.getByRole('button', {
+    name: 'E2E Agent proposes a new Core Statement',
+    exact: true
+  })
+  const approve = proposal.getByRole('button', {name: 'Approve', exact: true})
+  await expect(line).toHaveAttribute('aria-expanded', 'false')
+  await expect(approve).toBeHidden()
 
-  await chooseForIdea(page, 'Rewrite the Core Statement')
-  await page
-    .getByRole('textbox', {name: 'Core Statement', exact: true})
-    .fill(`A kettle that listens ${run}`)
-  await page.getByRole('button', {name: 'Rewrite', exact: true}).click()
+  await tabUntilFocused(page, line)
+  await page.keyboard.press('Enter')
 
+  await expect(line).toHaveAttribute('aria-expanded', 'true')
   await expect(
-    page.getByText('No Proposal is open.', {exact: true})
+    proposal.getByText('The Hand-off Brief stays as it was.', {exact: true})
   ).toBeVisible()
+  await approve.click()
+  await expectDecided(page)
+  await expect(
+    page.getByText(`${PROPOSED_STATEMENT} ${run}`, {exact: true})
+  ).toBeVisible()
+})
+
+test('an open Proposal leaves the view when a person rewrites the Core Statement', async ({
+  page
+}) => {
+  const {run} = await openProposedIdea(page)
+  await expect(getCoreStatementProposal(page)).toBeVisible()
+
+  await rewriteCoreStatement(page, `A kettle that listens ${run}`)
+
+  await expect(getCoreStatementProposal(page)).toBeHidden()
 })
 
 test('a person is told an approval was saved when the Idea cannot be loaded again', async ({
   page
 }) => {
-  const run = randomSuffix()
-  const proposed = `${PROPOSED_STATEMENT} ${run}`
-  await logInAndOpenProposedIdea(
-    page,
-    {coreStatement: proposed, reason: KETTLE_PROPOSAL_REASON},
-    run
-  )
-  const approve = page.getByRole('button', {
-    name: `Approve ${proposed}`,
+  const {proposed} = await openProposedIdea(page)
+  const approve = getCoreStatementProposal(page).getByRole('button', {
+    name: 'Approve',
     exact: true
   })
   await expect(approve).toBeVisible()
-  await page.route('**/api/ideas/*/proposals', (route) => route.abort())
+  await page.route('**/api/ideas/*/building-set', (route) => route.abort())
 
   await approve.click()
 
   await expect(page.getByRole('alert')).toContainText(
     'Your change is saved, but the page could not be updated.'
   )
-  await page.unroute('**/api/ideas/*/proposals')
+  await page.unroute('**/api/ideas/*/building-set')
   await page.getByRole('button', {name: 'Load again', exact: true}).click()
   await expect(page.getByText(proposed, {exact: true})).toBeVisible()
+  await expect(page.getByRole('alert')).toBeHidden()
+})
+
+test('a person works on an Idea whose Proposals cannot be loaded, and loads them later', async ({
+  page
+}) => {
+  const {run} = await openProposedIdea(page)
+  await page.route('**/api/ideas/*/proposals', (route) => route.abort())
+  await page.reload()
+
+  await expect(page.getByRole('alert')).toContainText(
+    'The Proposals can’t be loaded right now'
+  )
+  await chooseForIdea(page, 'Rename')
+  await page
+    .getByRole('textbox', {name: 'Title', exact: true})
+    .fill(`Listening kettle ${run}`)
+  await page.getByRole('button', {name: 'Rename', exact: true}).click()
+  await expect(getMessage(page, 'Title changed')).toBeVisible()
+
+  await page.unroute('**/api/ideas/*/proposals')
+  await page.getByRole('button', {name: 'Try again', exact: true}).click()
+
+  await expect(getCoreStatementProposal(page)).toBeVisible()
   await expect(page.getByRole('alert')).toBeHidden()
 })

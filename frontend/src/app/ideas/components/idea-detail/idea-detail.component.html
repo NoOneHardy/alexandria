@@ -241,6 +241,32 @@
           The Idea was not deleted. Try again.
         </p>
       }
+      @if (editable && proposalsLoadFailed()) {
+        <div role="alert" class="alx-warning alx-warning-action">
+          <p>
+            The Proposals can’t be loaded right now, so one may be waiting here.
+            Everything else works.
+          </p>
+          <button
+            matButton="outlined"
+            type="button"
+            (click)="reloadProposals()"
+          >
+            Try again
+          </button>
+        </div>
+      }
+      <alx-idea-proposals
+        [readOnly]="!editable"
+        [proposals]="proposals()"
+        [overtakenProposals]="overtakenProposals()"
+        [coreStatement]="idea.coreStatement"
+        [graduated]="idea.stage === graduated"
+        [approveProposal]="approveProposal"
+        [rejectProposal]="rejectProposal"
+        [useWrittenText]="useWrittenText"
+        (overtakenClosed)="closeOvertaken($event)"
+      />
     </div>
 
     <alx-idea-stage
@@ -248,6 +274,7 @@
       [idea]="idea"
       [readOnly]="isMergedOriginal()"
       [grown]="grown()"
+      [leads]="proposals().length === 0"
       [graduate]="graduate"
       (moved)="moveTo(idea, $event)"
       (shelved)="shelve(idea)"
@@ -257,14 +284,6 @@
 
     <div class="sections">
       @let readOnly = isMergedOriginal();
-      @if (!readOnly) {
-        <alx-idea-proposals
-          [proposals]="proposals()"
-          [approveProposal]="approveProposal"
-          [rejectProposal]="rejectProposal"
-        />
-      }
-
       <div class="rows">
         @if (!readOnly || idea.problems.length > 0) {
           <alx-summary-row

@@ -35,12 +35,14 @@ import {buildKettle} from './build-kettle.ts'
 import {callMcpTool} from './call-mcp-tool.ts'
 import {captureIdea} from './capture-idea.ts'
 import {chooseFromProblemMenu} from './choose-from-problem-menu.ts'
+import {getCoreStatementProposal} from './get-core-statement-proposal.ts'
 import {getShownProblem} from './get-shown-problem.ts'
 import {connectAgent} from './connect-agent.ts'
 import {KETTLE_NOTE} from './kettle-note.ts'
 import {readIdeaId} from './read-idea-id.ts'
 import {KETTLE_REPOSITORY_LINK} from './kettle-repository-link.ts'
 import {logInAndCaptureIdeaWithAgentBrief} from './log-in-and-capture-idea-with-agent-brief.ts'
+import {logInAndCaptureGraduatedIdea} from './log-in-and-capture-graduated-idea.ts'
 import {logInAndCaptureReadyIdea} from './log-in-and-capture-ready-idea.ts'
 import {logInAndCaptureRichIdea} from './log-in-and-capture-rich-idea.ts'
 import {logInAndOpenProposedIdea} from './log-in-and-open-proposed-idea.ts'
@@ -52,6 +54,7 @@ import {logInThroughFake} from './log-in.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {mergeIdeas} from './merge-ideas.ts'
 import {openRequestWithWrongReturnAddress} from './open-request-with-wrong-return-address.ts'
+import {proposeCoreStatement} from './propose-core-statement.ts'
 import {addNote} from './add-note.ts'
 import {openHistory} from './open-history.ts'
 import {serveLongHistory} from './serve-long-history.ts'
@@ -906,7 +909,7 @@ for (const scheme of ['dark', 'light'] as const) {
       )
       await expectNoAxeViolations(page)
 
-      await page.route('**/api/ideas/*/proposals', (route) => route.abort())
+      await page.route('**/api/ideas/*/building-set', (route) => route.abort())
       await chooseForIdea(page, 'Rewrite the Core Statement')
       await page
         .getByRole('textbox', {name: 'Core Statement', exact: true})
@@ -953,37 +956,139 @@ for (const scheme of ['dark', 'light'] as const) {
       await expectNoAxeViolations(page)
     })
 
-    test('a Proposal and its edit and reject forms pass the accessibility scan', async ({
+    test('a Proposal, its edit and reject forms and what follows a decision pass the accessibility scan', async ({
       page
     }) => {
       const run = randomSuffix()
-      const proposed = `A kettle that learns how you take tea ${run}`
       await logInAndOpenProposedIdea(
         page,
-        {coreStatement: proposed, reason: KETTLE_PROPOSAL_REASON},
+        {
+          coreStatement: `A kettle that learns how you take tea ${run}`,
+          reason: KETTLE_PROPOSAL_REASON
+        },
         run
       )
+      const proposal = getCoreStatementProposal(page)
+      const approve = proposal.getByRole('button', {
+        name: 'Approve',
+        exact: true
+      })
+      await expect(approve).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await proposal
+        .getByRole('button', {name: 'Reject …', exact: true})
+        .click()
+      await expectNoAxeViolations(page)
+      await proposal.getByRole('button', {name: 'Cancel', exact: true}).click()
+      await proposal
+        .getByRole('button', {name: 'Edit first', exact: true})
+        .click()
+      await proposal
+        .getByRole('textbox', {name: 'Core Statement', exact: true})
+        .fill(`A kettle that listens ${run}`)
+      await expectNoAxeViolations(page)
+      await page.keyboard.press('Escape')
+
+      await page.route('**/api/ideas/*/proposals', (route) => route.abort())
+      await page.reload()
+      await expect(page.getByRole('alert')).toContainText(
+        'The Proposals can’t be loaded right now'
+      )
+      await expectNoAxeViolations(page)
+      await page.unroute('**/api/ideas/*/proposals')
+      await page.getByRole('button', {name: 'Try again', exact: true}).click()
+
+      let releaseApproval: () => void = () => undefined
+      const released = new Promise<void>((resolve) => {
+        releaseApproval = resolve
+      })
+      await page.route('**/api/proposals/*/approve', async (route) => {
+        await released
+        await route.fulfill({
+          status: 409,
+          json: {type: 'about:blank', title: 'Proposal stale', status: 409}
+        })
+      })
+      await page.route('**/api/ideas/*/proposals', (route) =>
+        route.fulfill({json: []})
+      )
+      await approve.click()
       await expect(
-        page.getByRole('button', {name: `Approve ${proposed}`, exact: true})
+        proposal.getByRole('button', {name: 'Approving …', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      releaseApproval()
+      await expect(
+        page.getByRole('button', {
+          name: 'Use it as the Core Statement',
+          exact: true
+        })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.getByRole('button', {name: 'Discard', exact: true}).click()
+
+      await page.unroute('**/api/ideas/*/proposals')
+      await page.reload()
+      await expect(approve).toBeVisible()
+      await page.route('**/api/ideas/*/proposals', (route) =>
+        route.fulfill({json: []})
+      )
+      await approve.click()
+      await expect(
+        page.getByRole('button', {name: 'Close', exact: true})
       ).toBeVisible()
       await expectNoAxeViolations(page)
 
-      await page
-        .getByRole('button', {name: `Edit ${proposed}`, exact: true})
+      await page.unroute('**/api/ideas/*/proposals')
+      await page.reload()
+      await proposal
+        .getByRole('button', {name: 'Reject …', exact: true})
         .click()
+      await proposal
+        .getByRole('textbox', {name: 'Reason', exact: true})
+        .fill('Remembering is the point of it')
+      await page.route('**/api/ideas/*/proposals', (route) =>
+        route.fulfill({json: []})
+      )
+      await page.reload()
+      await expect(
+        page.getByRole('button', {name: 'Keep it as a Note', exact: true})
+      ).toBeVisible()
       await expectNoAxeViolations(page)
-      await page.getByRole('button', {name: 'Cancel', exact: true}).click()
-      await page
-        .getByRole('button', {name: `Reject ${proposed}`, exact: true})
-        .click()
+      await page.getByRole('button', {name: 'Discard', exact: true}).click()
+
+      await page.unroute('**/api/proposals/*/approve')
+      await page.unroute('**/api/ideas/*/proposals')
+      await page.reload()
+      await approve.click()
+      await expect(
+        page.getByRole('button', {name: 'Restore old text', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('a Proposal on a Graduated Idea passes the accessibility scan, closed and opened', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      await logInAndCaptureGraduatedIdea(page, {
+        title: `${KETTLE_TITLE} ${run}`,
+        idea: `${KETTLE_STATEMENT} ${run}`,
+        problem: `${KETTLE_PROBLEM_TITLE} ${run}`
+      })
+      await proposeCoreStatement(page, {
+        coreStatement: `A kettle that learns how you take tea ${run}`,
+        reason: KETTLE_PROPOSAL_REASON
+      })
+      const line = getCoreStatementProposal(page).getByRole('button', {
+        name: 'E2E Agent proposes a new Core Statement',
+        exact: true
+      })
+      await expect(line).toBeVisible()
       await expectNoAxeViolations(page)
 
-      await page.getByRole('button', {name: 'Cancel', exact: true}).click()
-      await page.route('**/api/ideas/*/proposals', (route) => route.abort())
-      await page
-        .getByRole('button', {name: `Approve ${proposed}`, exact: true})
-        .click()
-      await expect(page.getByRole('alert')).toBeVisible()
+      await line.click()
       await expectNoAxeViolations(page)
     })
 

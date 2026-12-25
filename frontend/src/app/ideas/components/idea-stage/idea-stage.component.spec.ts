@@ -19,6 +19,7 @@ const BLOCKING_QUESTION = {
 }
 
 interface IdeaStagePanel {
+  mainAppearance: Signal<'filled' | 'outlined'>
   nextStage: Signal<LifecycleStage | undefined>
   earlierStages: Signal<LifecycleStage[]>
   nextForms: Signal<BuildingForm[]>
@@ -39,6 +40,7 @@ describe('IdeaStageComponent', () => {
     fixture = TestBed.createComponent(IdeaStageComponent)
     fixture.componentRef.setInput('readOnly', false)
     fixture.componentRef.setInput('grown', false)
+    fixture.componentRef.setInput('leads', true)
     fixture.componentRef.setInput('graduate', (link: string) => {
       graduationLinks.push(link)
       return Promise.resolve(saveSucceeds)
@@ -77,6 +79,14 @@ describe('IdeaStageComponent', () => {
       expect(panel.earlierStages()).toEqual(earlier)
     }
   )
+
+  it('gives up its filled button while something else leads on the page', () => {
+    expect(panel.mainAppearance()).toBe('filled')
+
+    fixture.componentRef.setInput('leads', false)
+
+    expect(panel.mainAppearance()).toBe('outlined')
+  })
 
   it('offers no stage to move to when read-only', () => {
     showIdea({stage: 'shaped'})
