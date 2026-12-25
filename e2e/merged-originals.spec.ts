@@ -1,6 +1,7 @@
 import {getIdeaGroup} from './get-idea-group.ts'
 import {expect, type Page, test} from '@playwright/test'
 import {addLink} from './add-link.ts'
+import {openRow} from './open-row.ts'
 import {captureIdea} from './capture-idea.ts'
 import {deleteShownIdea} from './delete-shown-idea.ts'
 import {KETTLE_ANSWER} from './kettle-answer.ts'
@@ -54,9 +55,29 @@ async function openIdea(page: Page, title: string): Promise<void> {
 }
 
 // The menu holds what is left to do with a merged original: deleting it.
+const ROWS = [
+  'Problems',
+  'Scale',
+  'Questions',
+  'Assumptions',
+  'First Step',
+  'Links'
+]
+
+// Opens every row the Idea has, so that nothing a row holds is left out.
 async function expectNoControlsExceptMenu(page: Page): Promise<void> {
   const main = page.getByRole('main')
-  await expect(main.getByRole('button')).toHaveCount(1)
+  await expect(
+    main.getByRole('button', {name: 'More for this Idea', exact: true})
+  ).toBeVisible()
+  let rowCount = 0
+  for (const title of ROWS) {
+    const row = main.getByRole('button', {name: title, exact: true})
+    if ((await row.count()) === 0) continue
+    rowCount++
+    await openRow(page, title)
+  }
+  await expect(main.getByRole('button')).toHaveCount(rowCount + 1)
   await expect(
     main.getByRole('button', {name: 'More for this Idea', exact: true})
   ).toBeVisible()
@@ -68,6 +89,8 @@ async function expectNoControlsExceptMenu(page: Page): Promise<void> {
 test('a person finds merged originals in their group, reads one and follows it to the new Idea', async ({
   page
 }) => {
+  // Filling every part of an Idea by hand takes many steps.
+  test.slow()
   const run = randomSuffix()
   const {kettle, teapot, merged} = buildTitles(run)
   const problem = `${KETTLE_PROBLEM_TITLE} ${run}`
@@ -144,16 +167,19 @@ test('a person finds merged originals in their group, reads one and follows it t
   await expect(
     page.getByText('Current stage: Ready', {exact: true})
   ).toBeVisible()
-  await expect(page.getByText(KETTLE_FIRST_STEP, {exact: true})).toBeVisible()
+  await expect(
+    page.getByRole('button', {name: 'First Step', exact: true})
+  ).toHaveAccessibleDescription(KETTLE_FIRST_STEP)
+  await expect(getStage(page).getByText('house', {exact: true})).toBeVisible()
+  await expectNoControlsExceptMenu(page)
   await expect(
     page.getByRole('link', {name: problem, exact: true})
   ).toBeVisible()
-  await expect(getStage(page).getByText('house', {exact: true})).toBeVisible()
   const questions = page.getByRole('list', {name: 'Questions', exact: true})
   for (const text of [
     KETTLE_QUESTION,
     'Blocking',
-    `Answer: ${KETTLE_ANSWER}`,
+    KETTLE_ANSWER,
     LONG_KETTLE_QUESTION,
     'Open'
   ]) {
@@ -163,11 +189,10 @@ test('a person finds merged originals in their group, reads one and follows it t
   for (const text of [
     KETTLE_ASSUMPTION,
     'State: Refuted',
-    `Note: ${KETTLE_REFUTING_NOTE}`
+    KETTLE_REFUTING_NOTE
   ]) {
     await expect(assumptions.getByText(text, {exact: true})).toBeVisible()
   }
-  await expectNoControlsExceptMenu(page)
 
   await page
     .getByText(`Merged into ${merged}. ${RECORD_NOTICE}`, {
@@ -178,9 +203,13 @@ test('a person finds merged originals in their group, reads one and follows it t
   await expect(
     page.getByRole('heading', {level: 1, name: merged, exact: true})
   ).toBeVisible()
+  await page
+    .getByRole('button', {name: 'More for this Idea', exact: true})
+    .click()
   await expect(
-    page.getByRole('button', {name: 'Rename', exact: true})
+    page.getByRole('menuitem', {name: 'Rename', exact: true})
   ).toBeVisible()
+  await page.keyboard.press('Escape')
   const mergedFrom = page.getByRole('list', {name: 'Merged from', exact: true})
   await expect(mergedFrom.getByRole('link')).toHaveCount(2)
   for (const original of [kettle, teapot]) {
@@ -226,6 +255,7 @@ test('a person deletes a merged original and the new Idea says that it is gone',
       .getByRole('list', {name: 'Notes and history', exact: true})
       .getByText(`Deleted the merged original "${kettle}"`, {exact: true})
   ).toBeVisible()
+  await openRow(page, 'Links')
   await expect(
     page.getByRole('list', {name: 'Merged From', exact: true}).getByRole('link')
   ).toHaveText([teapot])

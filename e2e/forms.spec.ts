@@ -1,3 +1,6 @@
+import {addAssumption} from './add-assumption.ts'
+import {chooseForEntry} from './choose-for-entry.ts'
+import {chooseForIdea} from './choose-for-idea.ts'
 import {expect, test, type Route} from '@playwright/test'
 import {ASSUMPTION_NOTE_MAX_LENGTH} from '@alexandria/common/assumption-note-max-length'
 import {addProblem} from './add-problem.ts'
@@ -73,11 +76,8 @@ test('a person sees how much of an Assumption note they used', async ({
   const run = randomSuffix()
   const assumption = `People tell the kettle how they take tea ${run}`
   await openNewIdea(page, run)
-  await page.getByLabel('New Assumption', {exact: true}).fill(assumption)
-  await page.getByRole('button', {name: 'Add Assumption', exact: true}).click()
-  await page
-    .getByRole('button', {name: `Mark ${assumption}`, exact: true})
-    .click()
+  await addAssumption(page, assumption)
+  await chooseForEntry(page, assumption, 'Change state or note')
 
   await page.getByLabel('Note', {exact: true}).fill(` ${KETTLE_NOTE} `)
 
@@ -204,6 +204,7 @@ test('a person renaming to a taken Title is told on the Title field until they c
     exact: true
   })
 
+  await chooseForIdea(page, 'Rename')
   await titleField.fill(takenTitle)
   await page.getByRole('button', {name: 'Rename', exact: true}).click()
   await expect(taken).toBeVisible()

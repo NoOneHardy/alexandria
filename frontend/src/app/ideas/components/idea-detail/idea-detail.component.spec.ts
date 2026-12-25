@@ -5,13 +5,16 @@ import {
 } from '@angular/common/http/testing'
 import type {Signal} from '@angular/core'
 import {type ComponentFixture, TestBed} from '@angular/core/testing'
-import {type FieldTree, submit} from '@angular/forms/signals'
+import {type FieldTree, type SchemaPath, submit} from '@angular/forms/signals'
 import {MatDialog} from '@angular/material/dialog'
 import {provideRouter, Router} from '@angular/router'
 import type {ApproveProposal} from '@alexandria/common/approve-proposal-schema'
 import type {Problem} from '@alexandria/common/problem-schema'
 import type {CustomBuildingSet} from '@alexandria/common/custom-building-set-schema'
+import type {AssumptionState} from '@alexandria/common/assumption-state-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
+import type {Link} from '@alexandria/common/link-schema'
+import type {StageRequirement} from '@alexandria/common/stage-requirement-schema'
 import type {IdeaType} from '@alexandria/common/idea-type-schema'
 import type {LifecycleStage} from '@alexandria/common/lifecycle-stage-schema'
 import type {Scale} from '@alexandria/common/scale-schema'
@@ -19,9 +22,16 @@ import {IDEA_TITLE_TAKEN_TYPE} from '@alexandria/common/idea-title-taken-type'
 import type {Proposal} from '@alexandria/common/proposal-schema'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushResponse} from '../../../shared/testing/flush-response'
+import {listErrorMessages} from '../../../shared/testing/list-error-messages'
+import {DraftService} from '../../../shared/services/draft.service'
+import {SessionService} from '../../../shared/services/session.service'
 import type {SaveResult} from '../../../shared/models/save-result'
 import {MessageService} from '../../../shared/services/message.service'
 import {settle} from '../../../shared/testing/settle'
+import type {IdeaRow} from '../../models/idea-row'
+import type {SaveRefusal} from '../../models/save-refusal'
+import {IdeaFormsService} from '../../services/idea-forms.service'
+import {buildContribution} from '../../testing/build-contribution'
 import {buildIdea} from '../../testing/build-idea'
 import {buildIdeaProblem} from '../../testing/build-idea-problem'
 import {buildLink} from '../../testing/build-link'
@@ -47,11 +57,32 @@ interface IdeaDetail {
   problemLedHere: Signal<Pick<Problem, 'id' | 'title'> | undefined>
   grown: Signal<boolean>
   mergedFrom: Signal<{id: string; title: string; listed: Idea | null}[]>
-  saveFailed: Signal<boolean>
   refreshFailed: Signal<boolean>
   deleteRefusal: Signal<'conflict' | 'failed' | null>
-  changedElsewhere: Signal<boolean>
-  coreStatementForm: FieldTree<{coreStatement: string}>
+  openRows: Signal<ReadonlySet<IdeaRow>>
+  rename: (title: string) => Promise<boolean>
+  rewriteCoreStatement: (coreStatement: string) => Promise<boolean>
+  linkProblem: (problemId: string) => Promise<boolean>
+  unlinkProblem: (problemId: string) => Promise<void>
+  removeLink: (link: Link) => Promise<void>
+  saveFirstStep: (firstStep: string) => Promise<boolean>
+  clearFirstStep: () => Promise<void>
+  addQuestion: (question: {text: string; blocking: boolean}) => Promise<boolean>
+  editQuestion: (question: {id: string; text: string}) => Promise<boolean>
+  answerQuestion: (answer: {id: string; answer: string}) => Promise<boolean>
+  reopenQuestion: (questionId: string) => Promise<void>
+  setQuestionBlocking: (change: {
+    id: string
+    blocking: boolean
+  }) => Promise<void>
+  editAssumption: (assumption: {id: string; text: string}) => Promise<boolean>
+  setAssumptionState: (change: {
+    assumptionId: string
+    state: AssumptionState
+    note?: string
+  }) => Promise<boolean>
+  openRequirement: (requirement: StageRequirement) => void
+  validateTitle: (title: SchemaPath<string>) => void
   approveProposal: (approval: ApproveProposal) => Promise<SaveResult>
   delete: (idea: Idea) => Promise<void>
   moveTo: (idea: Idea, stage: LifecycleStage) => Promise<void>
@@ -70,6 +101,7 @@ describe('IdeaDetailComponent', () => {
   let detail: IdeaDetail
   let http: HttpTestingController
   let messages: MessageService
+  let forms: IdeaFormsService
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -83,8 +115,13 @@ describe('IdeaDetailComponent', () => {
     detail = fixture.componentInstance as unknown as IdeaDetail
     http = TestBed.inject(HttpTestingController)
     messages = TestBed.inject(MessageService)
+    forms = fixture.componentRef.injector.get(IdeaFormsService)
     goTo(KETTLE)
   })
+
+  function isRefused(kind: SaveRefusal['kind']): boolean {
+    return forms.refusal()?.kind === kind
+  }
 
   function goTo({id}: Idea): void {
     fixture.componentRef.setInput('ideaId', id)
@@ -140,14 +177,14 @@ describe('IdeaDetailComponent', () => {
       409
     )
     await saving
-    expect(detail.changedElsewhere()).toBe(true)
+    expect(isRefused('conflict')).toBe(true)
 
     goTo(TEAPOT)
 
     expect(detail.idea()).toBeNull()
     await answerLoad(TEAPOT)
     expect(detail.idea()).toEqual(TEAPOT)
-    expect(detail.changedElsewhere()).toBe(false)
+    expect(isRefused('conflict')).toBe(false)
   })
 
   it('leaves the Custom Building Set of one Idea behind when going to another', async () => {
@@ -317,7 +354,7 @@ describe('IdeaDetailComponent', () => {
       await moving
 
       expect(messages.message()).toBeNull()
-      expect(detail.saveFailed()).toBe(true)
+      expect(isRefused('failed')).toBe(true)
     })
 
     it('says that nothing was undone when the Undo is not saved', async () => {
@@ -329,7 +366,7 @@ describe('IdeaDetailComponent', () => {
       await undoing
 
       expect(messages.message()).toBeNull()
-      expect(detail.saveFailed()).toBe(true)
+      expect(isRefused('failed')).toBe(true)
     })
 
     it('says nothing when the Idea was not shelved', async () => {
@@ -340,7 +377,7 @@ describe('IdeaDetailComponent', () => {
       await shelving
 
       expect(messages.message()).toBeNull()
-      expect(detail.saveFailed()).toBe(true)
+      expect(isRefused('failed')).toBe(true)
     })
 
     it('says nothing when the Idea was not revived', async () => {
@@ -494,7 +531,7 @@ describe('IdeaDetailComponent', () => {
       await choosing
 
       expect(messages.message()).toBeNull()
-      expect(detail.saveFailed()).toBe(true)
+      expect(isRefused('failed')).toBe(true)
     })
 
     it('lets no Building grow when a Scale change brings back the form a move gave it', async () => {
@@ -725,7 +762,7 @@ describe('IdeaDetailComponent', () => {
 
       expect(await saving).toBe(false)
       expect(detail.idea()).toEqual(TEAPOT)
-      expect(detail.saveFailed()).toBe(false)
+      expect(isRefused('failed')).toBe(false)
     }
   )
 
@@ -751,8 +788,8 @@ describe('IdeaDetailComponent', () => {
       expect(await approving).toBe('not-saved')
       expect(detail.idea()).toEqual(TEAPOT)
       expect(detail.proposals()).toEqual([TEAPOT_PROPOSAL])
-      expect(detail.changedElsewhere()).toBe(false)
-      expect(detail.saveFailed()).toBe(false)
+      expect(isRefused('conflict')).toBe(false)
+      expect(isRefused('failed')).toBe(false)
     }
   )
 
@@ -804,7 +841,7 @@ describe('IdeaDetailComponent', () => {
     )
 
     expect(await approving).toBe('not-saved')
-    expect(detail.changedElsewhere()).toBe(true)
+    expect(isRefused('conflict')).toBe(true)
     expect(detail.proposals()).toEqual([PROPOSAL])
   })
 
@@ -823,8 +860,8 @@ describe('IdeaDetailComponent', () => {
     )
 
     expect(await approving).toBe('title-taken')
-    expect(detail.changedElsewhere()).toBe(false)
-    expect(detail.saveFailed()).toBe(false)
+    expect(isRefused('conflict')).toBe(false)
+    expect(isRefused('failed')).toBe(false)
     expect(detail.proposals()).toEqual([MERGE_PROPOSAL])
   })
 
@@ -864,9 +901,8 @@ describe('IdeaDetailComponent', () => {
   it('reads the Proposals again after a direct rewrite, which turns them stale', async () => {
     await answerLoad(KETTLE, [PROPOSAL])
     const rewritten = {...KETTLE, coreStatement: 'A kettle', version: 2}
-    detail.coreStatementForm.coreStatement().value.set('A kettle')
 
-    const submitting = submit(detail.coreStatementForm)
+    const submitting = detail.rewriteCoreStatement('A kettle')
     flushResponse(
       http.expectOne(`/api/ideas/${KETTLE.id}/core-statement`),
       rewritten
@@ -912,5 +948,867 @@ describe('IdeaDetailComponent', () => {
     await olderReload
 
     expect(detail.proposals()).toEqual([])
+  })
+
+  describe('the rows that start open', () => {
+    const OPEN_QUESTION = {
+      id: 'q1',
+      text: 'Does it whistle?',
+      blocking: false,
+      answer: null
+    }
+    const ANSWERED_QUESTION = {...OPEN_QUESTION, id: 'q2', answer: 'Yes'}
+    const REFUTED_ASSUMPTION = {
+      id: 'a1',
+      text: 'Everyone drinks tea',
+      state: 'refuted' as const,
+      note: null
+    }
+
+    async function listRowsOpenOn(idea: Partial<Idea>): Promise<IdeaRow[]> {
+      await answerLoad({...KETTLE, ...idea})
+      return [...detail.openRows()].sort()
+    }
+
+    it('are none on an Idea that needs nothing', async () => {
+      expect(
+        await listRowsOpenOn({
+          questions: [ANSWERED_QUESTION],
+          assumptions: [REFUTED_ASSUMPTION]
+        })
+      ).toEqual([])
+    })
+
+    it('are the Problems when the next stage needs one', async () => {
+      expect(await listRowsOpenOn({missingRequirements: ['problem']})).toEqual([
+        'problems'
+      ])
+    })
+
+    it('are the Scale and the Questions when the next stage needs a Scale and an answer', async () => {
+      expect(
+        await listRowsOpenOn({
+          stage: 'explored',
+          missingRequirements: ['scale', 'answered-blocking-questions'],
+          questions: [{...OPEN_QUESTION, blocking: true}]
+        })
+      ).toEqual(['questions', 'scale'])
+    })
+
+    it('is the First Step when the next stage needs it', async () => {
+      expect(
+        await listRowsOpenOn({
+          stage: 'shaped',
+          scale: 'small',
+          missingRequirements: ['first-step']
+        })
+      ).toEqual(['first-step'])
+    })
+
+    it('are the Questions when one has no answer, Blocking or not', async () => {
+      expect(
+        await listRowsOpenOn({questions: [ANSWERED_QUESTION, OPEN_QUESTION]})
+      ).toEqual(['questions'])
+    })
+
+    it('are not the Questions on a Ready Idea, where an open one holds nothing up', async () => {
+      expect(
+        await listRowsOpenOn({
+          stage: 'ready',
+          scale: 'small',
+          questions: [OPEN_QUESTION]
+        })
+      ).toEqual([])
+    })
+
+    it('are not the Questions on a Graduated Idea', async () => {
+      expect(
+        await listRowsOpenOn({
+          stage: 'graduated',
+          scale: 'small',
+          questions: [OPEN_QUESTION]
+        })
+      ).toEqual([])
+    })
+
+    it('are none on a merged original, which can not be changed', async () => {
+      expect(
+        await listRowsOpenOn({
+          mergedIntoTitle: 'Teapot',
+          missingRequirements: ['problem'],
+          questions: [OPEN_QUESTION]
+        })
+      ).toEqual([])
+    })
+
+    it('stay as they are when a change fills in what was missing', async () => {
+      const idea = {...KETTLE, missingRequirements: ['problem' as const]}
+      await answerLoad(idea)
+
+      const linking = detail.linkProblem('cold-tea')
+      flushResponse(http.expectOne('/api/ideas/kettle/problems/cold-tea'), {
+        ...idea,
+        missingRequirements: [],
+        problems: [buildIdeaProblem({id: 'cold-tea'})],
+        version: 2
+      })
+      await linking
+
+      expect([...detail.openRows()]).toEqual(['problems'])
+    })
+
+    it('are set anew for the next Idea', async () => {
+      await answerLoad({...KETTLE, missingRequirements: ['problem']})
+
+      goTo(TEAPOT)
+
+      expect([...detail.openRows()]).toEqual([])
+      await answerLoad({...TEAPOT, questions: [OPEN_QUESTION]})
+      expect([...detail.openRows()]).toEqual(['questions'])
+    })
+
+    it('stay as they are when the Idea is loaded again', async () => {
+      await answerLoad({...KETTLE, missingRequirements: ['problem']})
+
+      const reloading = detail.reload()
+      await answerLoad({...KETTLE, questions: [OPEN_QUESTION], version: 2})
+      await reloading
+
+      expect([...detail.openRows()]).toEqual(['problems'])
+    })
+
+    it('include the Questions when the button for a Blocking Question without an answer is pressed', async () => {
+      await answerLoad({
+        ...KETTLE,
+        stage: 'ready',
+        scale: 'small',
+        questions: [{...OPEN_QUESTION, blocking: true}]
+      })
+
+      detail.openRequirement('answered-blocking-questions')
+
+      expect([...detail.openRows()]).toEqual(['questions'])
+    })
+
+    it('include the Scale when that requirement is pressed', async () => {
+      await answerLoad(KETTLE)
+
+      detail.openRequirement('scale')
+
+      expect([...detail.openRows()]).toEqual(['scale'])
+    })
+
+    it('include the row of a requirement whose button is pressed', async () => {
+      await answerLoad(KETTLE)
+
+      detail.openRequirement('first-step')
+
+      expect([...detail.openRows()]).toEqual(['first-step'])
+      expect(forms.isOpen(forms.buildRowKey('first-step'))).toBe(true)
+    })
+
+    it('include the Problems, with the search for one to link, when that requirement is pressed', async () => {
+      await answerLoad(KETTLE)
+
+      detail.openRequirement('problem')
+
+      expect([...detail.openRows()]).toEqual(['problems'])
+      expect(forms.isOpen(forms.buildRowKey('problems'))).toBe(true)
+    })
+  })
+
+  describe('changing a part', () => {
+    const QUESTION = {
+      id: 'q1',
+      text: 'Does it whistle?',
+      blocking: false,
+      answer: null
+    }
+    const ASSUMPTION = {
+      id: 'a1',
+      text: 'Everyone drinks tea',
+      state: 'untested' as const,
+      note: null
+    }
+    const FULL_KETTLE = {
+      ...KETTLE,
+      firstStep: 'Buy a kettle',
+      questions: [QUESTION],
+      assumptions: [ASSUMPTION]
+    }
+
+    function answerWrite(url: string, saved: Partial<Idea>): void {
+      flushResponse(http.expectOne(url), {
+        ...FULL_KETTLE,
+        version: 2,
+        ...saved
+      })
+    }
+
+    async function undo(url: string): Promise<{method: string; body: unknown}> {
+      const undoing = messages.undo()
+      const request = http.expectOne(url)
+      flushResponse(request, {...FULL_KETTLE, version: 3})
+      await undoing
+      return {method: request.request.method, body: request.request.body}
+    }
+
+    beforeEach(async () => {
+      await answerLoad(FULL_KETTLE)
+    })
+
+    function listTitleErrors(title: string): (string | undefined)[] {
+      return listErrorMessages(title, detail.validateTitle)
+    }
+
+    it('renames the Idea and sets the old Title again on Undo', async () => {
+      const renaming = detail.rename('Singing kettle')
+      answerWrite('/api/ideas/kettle/title', {title: 'Singing kettle'})
+
+      expect(await renaming).toBe(true)
+      expect(messages.message()?.text).toBe('Title changed')
+      expect((await undo('/api/ideas/kettle/title')).body).toEqual({
+        title: KETTLE.title,
+        version: 2
+      })
+    })
+
+    it('sends nothing when the Title is the one it has', async () => {
+      expect(await detail.rename(KETTLE.title)).toBe(true)
+
+      http.expectNone('/api/ideas/kettle/title')
+      expect(messages.message()).toBeNull()
+    })
+
+    it('offers no Undo when the Title was taken', async () => {
+      const renaming = detail.rename('Teapot')
+      flushResponse(
+        http.expectOne('/api/ideas/kettle/title'),
+        {
+          type: IDEA_TITLE_TAKEN_TYPE,
+          title: 'Title taken',
+          status: 409,
+          ideaId: 'teapot'
+        },
+        409
+      )
+
+      expect(await renaming).toBe(false)
+      expect(messages.message()).toBeNull()
+      expect(forms.refusal()).toBeNull()
+      expect(listTitleErrors('Teapot')).toEqual([
+        'Another Idea already has this Title.'
+      ])
+      expect(listTitleErrors('Teapot set')).toEqual([])
+    })
+
+    it('refuses no Title as taken on the next Idea', async () => {
+      const renaming = detail.rename('Teapot')
+      flushResponse(
+        http.expectOne('/api/ideas/kettle/title'),
+        {
+          type: IDEA_TITLE_TAKEN_TYPE,
+          title: 'Title taken',
+          status: 409,
+          ideaId: 'teapot'
+        },
+        409
+      )
+      await renaming
+
+      goTo(CUP)
+
+      expect(listTitleErrors('Teapot')).toEqual([])
+    })
+
+    it('rewrites the Core Statement and writes the old one back on Undo', async () => {
+      const rewriting = detail.rewriteCoreStatement('A kettle that sings')
+      answerWrite('/api/ideas/kettle/core-statement', {
+        coreStatement: 'A kettle that sings'
+      })
+      await settle()
+      await answerLoad({...FULL_KETTLE, version: 2})
+      await rewriting
+
+      expect(messages.message()?.text).toBe('Core Statement rewritten')
+      const undoing = messages.undo()
+      const request = http.expectOne('/api/ideas/kettle/core-statement')
+      expect(request.request.body).toEqual({
+        coreStatement: KETTLE.coreStatement,
+        version: 2
+      })
+      flushResponse(request, {...FULL_KETTLE, version: 3})
+      await settle()
+      await answerLoad({...FULL_KETTLE, version: 3})
+      await undoing
+    })
+
+    async function retype(
+      ideaType: IdeaType,
+      shown: Idea = FULL_KETTLE
+    ): Promise<void> {
+      detail.ideaTypeForm.ideaType().value.set(ideaType)
+      const submitting = submit(detail.ideaTypeForm)
+      flushResponse(http.expectOne('/api/ideas/kettle/type'), {
+        ...shown,
+        ideaType,
+        version: shown.version + 1
+      })
+      await submitting
+    }
+
+    it('changes the Idea Type and sets the old one again on Undo', async () => {
+      await retype('business')
+
+      expect(messages.message()?.text).toBe('Idea Type is now Business')
+      expect((await undo('/api/ideas/kettle/type')).body).toEqual({
+        ideaType: 'software',
+        version: 2
+      })
+    })
+
+    it('offers no Undo for an Idea retyped to Other, which lost its stage', async () => {
+      await retype('other')
+
+      expect(messages.message()?.text).toBe('Idea Type is now Other')
+      expect(messages.message()?.undo).toBeUndefined()
+    })
+
+    it('offers no Undo for an Idea retyped from Other, which started again as a Spark', async () => {
+      const other = {...KETTLE, ideaType: 'other' as const, stage: null}
+      goTo(TEAPOT)
+      await answerLoad(TEAPOT)
+      goTo(KETTLE)
+      await answerLoad(other)
+
+      await retype('software', other)
+
+      expect(messages.message()?.text).toBe('Idea Type is now Software')
+      expect(messages.message()?.undo).toBeUndefined()
+    })
+
+    it('links a Problem and unlinks it on Undo', async () => {
+      const linking = detail.linkProblem('cold-tea')
+      answerWrite('/api/ideas/kettle/problems/cold-tea', {})
+      await linking
+
+      expect(messages.message()?.text).toBe('Problem linked')
+      expect(
+        (await undo('/api/ideas/kettle/problems/cold-tea?version=2')).method
+      ).toBe('DELETE')
+    })
+
+    it('unlinks a Problem and links it again on Undo', async () => {
+      const unlinking = detail.unlinkProblem('cold-tea')
+      answerWrite('/api/ideas/kettle/problems/cold-tea?version=1', {})
+      await unlinking
+
+      expect(messages.message()?.text).toBe('Problem unlinked')
+      expect((await undo('/api/ideas/kettle/problems/cold-tea')).method).toBe(
+        'PUT'
+      )
+    })
+
+    it('adds a Link and removes that Link on Undo', async () => {
+      const adding = detail.addLink({type: 'builds-on', linkedIdeaId: 'teapot'})
+      answerWrite('/api/ideas/kettle/links', {
+        links: [buildLink({id: 'link-1', relationship: 'builds-on'})]
+      })
+      await adding
+
+      expect(messages.message()?.text).toBe('Link added')
+      expect(
+        (await undo('/api/ideas/kettle/links/link-1?version=2')).method
+      ).toBe('DELETE')
+    })
+
+    it('removes a Link and adds it again on Undo', async () => {
+      const removing = detail.removeLink(
+        buildLink({
+          id: 'link-1',
+          relationship: 'conflicts-with',
+          linkedIdea: {id: 'teapot', title: 'Teapot'}
+        })
+      )
+      answerWrite('/api/ideas/kettle/links/link-1?version=1', {})
+      await removing
+
+      expect(messages.message()?.text).toBe('Link removed')
+      expect((await undo('/api/ideas/kettle/links')).body).toEqual({
+        type: 'conflicts-with',
+        linkedIdeaId: 'teapot',
+        version: 2
+      })
+    })
+
+    it('offers no Undo for a removed Link that started at the other Idea', async () => {
+      const removing = detail.removeLink(
+        buildLink({id: 'link-1', relationship: 'built-on-by'})
+      )
+      answerWrite('/api/ideas/kettle/links/link-1?version=1', {})
+      await removing
+
+      expect(messages.message()?.text).toBe('Link removed')
+      expect(messages.message()?.undo).toBeUndefined()
+    })
+
+    it('saves the First Step and sets the old one again on Undo', async () => {
+      const saving = detail.saveFirstStep('Borrow a kettle')
+      answerWrite('/api/ideas/kettle/first-step', {
+        firstStep: 'Borrow a kettle'
+      })
+      await saving
+
+      expect(messages.message()?.text).toBe('First Step saved')
+      expect((await undo('/api/ideas/kettle/first-step')).body).toEqual({
+        firstStep: 'Buy a kettle',
+        version: 2
+      })
+    })
+
+    it('clears the First Step and sets it again on Undo', async () => {
+      const clearing = detail.clearFirstStep()
+      answerWrite('/api/ideas/kettle/first-step?version=1', {firstStep: null})
+      await clearing
+
+      expect(messages.message()?.text).toBe('First Step cleared')
+      expect((await undo('/api/ideas/kettle/first-step')).body).toEqual({
+        firstStep: 'Buy a kettle',
+        version: 2
+      })
+    })
+
+    it('adds a Question without Undo, since the backend can not take one away', async () => {
+      const adding = detail.addQuestion({text: 'Who pays?', blocking: true})
+      answerWrite('/api/ideas/kettle/questions', {})
+      await adding
+
+      expect(messages.message()?.text).toBe('Question added')
+      expect(messages.message()?.undo).toBeUndefined()
+    })
+
+    it('rewords a Question and sets the old words again on Undo', async () => {
+      const editing = detail.editQuestion({id: 'q1', text: 'Does it sing?'})
+      answerWrite('/api/ideas/kettle/questions/q1/text', {})
+      await editing
+
+      expect(messages.message()?.text).toBe('Question reworded')
+      expect((await undo('/api/ideas/kettle/questions/q1/text')).body).toEqual({
+        text: QUESTION.text,
+        version: 2
+      })
+    })
+
+    it('saves an answer and reopens the Question on Undo', async () => {
+      const answering = detail.answerQuestion({id: 'q1', answer: 'Yes'})
+      answerWrite('/api/ideas/kettle/questions/q1/answer', {})
+      await answering
+
+      expect(messages.message()?.text).toBe('Answer saved')
+      expect(
+        (await undo('/api/ideas/kettle/questions/q1/answer?version=2')).method
+      ).toBe('DELETE')
+    })
+
+    it('reopens a Question and gives it its answer again on Undo', async () => {
+      goTo(TEAPOT)
+      await answerLoad(TEAPOT)
+      goTo(KETTLE)
+      await answerLoad({
+        ...FULL_KETTLE,
+        questions: [{...QUESTION, answer: 'Yes'}]
+      })
+
+      const reopening = detail.reopenQuestion('q1')
+      answerWrite('/api/ideas/kettle/questions/q1/answer?version=1', {})
+      await reopening
+
+      expect(messages.message()?.text).toBe('Question reopened')
+      expect(
+        (await undo('/api/ideas/kettle/questions/q1/answer')).body
+      ).toEqual({answer: 'Yes', version: 2})
+    })
+
+    it('marks a Question Blocking and takes the mark off again on Undo', async () => {
+      const marking = detail.setQuestionBlocking({id: 'q1', blocking: true})
+      answerWrite('/api/ideas/kettle/questions/q1/blocking', {})
+      await marking
+
+      expect(messages.message()?.text).toBe('Question is Blocking')
+      expect(
+        (await undo('/api/ideas/kettle/questions/q1/blocking')).body
+      ).toEqual({blocking: false, version: 2})
+    })
+
+    it('rewords an Assumption and sets the old words again on Undo', async () => {
+      const editing = detail.editAssumption({id: 'a1', text: 'Most drink tea'})
+      answerWrite('/api/ideas/kettle/assumptions/a1/text', {})
+      await editing
+
+      expect(messages.message()?.text).toBe('Assumption reworded')
+      expect(
+        (await undo('/api/ideas/kettle/assumptions/a1/text')).body
+      ).toEqual({text: ASSUMPTION.text, version: 2})
+    })
+
+    it('marks an Assumption and sets its old state again on Undo', async () => {
+      const marking = detail.setAssumptionState({
+        assumptionId: 'a1',
+        state: 'refuted',
+        note: 'Nobody had a kettle'
+      })
+      answerWrite('/api/ideas/kettle/assumptions/a1/state', {})
+      await marking
+
+      expect(messages.message()?.text).toBe('Assumption is Refuted')
+      expect(
+        (await undo('/api/ideas/kettle/assumptions/a1/state')).body
+      ).toEqual({state: 'untested', version: 2})
+    })
+
+    it('says nothing when the change was not saved', async () => {
+      const saving = detail.saveFirstStep('Borrow a kettle')
+      flushResponse(http.expectOne('/api/ideas/kettle/first-step'), null, 500)
+
+      expect(await saving).toBe(false)
+      expect(messages.message()).toBeNull()
+      expect(isRefused('failed')).toBe(true)
+    })
+
+    it('sends a second change only once the first is saved, with the version that one answered with', async () => {
+      const saving = detail.saveFirstStep('Borrow a kettle')
+      const linking = detail.linkProblem('cold-tea')
+
+      http.expectNone('/api/ideas/kettle/problems/cold-tea')
+      answerWrite('/api/ideas/kettle/first-step', {})
+      expect(await saving).toBe(true)
+      await settle()
+      const link = http.expectOne('/api/ideas/kettle/problems/cold-tea')
+      expect(link.request.body).toEqual({version: 2})
+      flushResponse(link, {...FULL_KETTLE, version: 3})
+      expect(await linking).toBe(true)
+    })
+
+    it('sends a waiting change also when the one before failed', async () => {
+      const saving = detail.saveFirstStep('Borrow a kettle')
+      const linking = detail.linkProblem('cold-tea')
+      flushResponse(http.expectOne('/api/ideas/kettle/first-step'), null, 500)
+      expect(await saving).toBe(false)
+      await settle()
+
+      answerWrite('/api/ideas/kettle/problems/cold-tea', {})
+      expect(await linking).toBe(true)
+    })
+
+    it('sends no waiting change of an Idea left meanwhile', async () => {
+      const saving = detail.saveFirstStep('Borrow a kettle')
+      const linking = detail.linkProblem('cold-tea')
+      goTo(TEAPOT)
+      answerWrite('/api/ideas/kettle/first-step', {})
+      await saving
+
+      expect(await linking).toBe(false)
+      http.expectNone('/api/ideas/kettle/problems/cold-tea')
+    })
+
+    it('says that a change without a form is being saved once that takes long, and then what it did', async () => {
+      const clearing = detail.clearFirstStep()
+      await new Promise((resolve) => setTimeout(resolve, 450))
+
+      expect(messages.message()?.text).toBe('Saving …')
+      answerWrite('/api/ideas/kettle/first-step?version=1', {firstStep: null})
+      await clearing
+      expect(messages.message()?.text).toBe('First Step cleared')
+    })
+
+    it('stops saying that a change is being saved when it was not', async () => {
+      const clearing = detail.clearFirstStep()
+      await new Promise((resolve) => setTimeout(resolve, 450))
+      flushResponse(
+        http.expectOne('/api/ideas/kettle/first-step?version=1'),
+        null,
+        500
+      )
+      await clearing
+
+      expect(messages.message()).toBeNull()
+    })
+
+    it('leaves saying that it is saving to the form a change was sent from', async () => {
+      const formKey = forms.buildRowKey('first-step')
+      forms.open(formKey)
+      const saving = forms.sendFrom(formKey, () =>
+        detail.saveFirstStep('Borrow a kettle')
+      )
+      await new Promise((resolve) => setTimeout(resolve, 450))
+
+      expect(messages.message()).toBeNull()
+      answerWrite('/api/ideas/kettle/first-step', {})
+      await saving
+    })
+
+    it('says in its form that the Idea Type was not changed', async () => {
+      const formKey = forms.buildKey('idea-type')
+      forms.open(formKey)
+      detail.ideaTypeForm.ideaType().value.set('business')
+
+      const submitting = submit(detail.ideaTypeForm)
+      flushResponse(http.expectOne('/api/ideas/kettle/type'), null, 500)
+      await submitting
+
+      expect(forms.findRefusal(formKey)?.kind).toBe('failed')
+      expect(forms.isOpen(formKey)).toBe(true)
+    })
+  })
+
+  describe('a save that the end of the session interrupted', () => {
+    let drafts: DraftService
+
+    beforeEach(() => {
+      sessionStorage.clear()
+      drafts = TestBed.inject(DraftService)
+    })
+
+    async function logIn(): Promise<void> {
+      const loaded = TestBed.inject(SessionService).load()
+      flushResponse(http.expectOne('/api/me'), {
+        id: 'a1',
+        displayName: 'Ada Lovelace',
+        avatarUrl: null
+      })
+      await loaded
+    }
+
+    async function saveFirstStepAnswering(status: number): Promise<void> {
+      const formKey = forms.buildRowKey('first-step')
+      forms.open(formKey)
+      const saving = forms.sendFrom(formKey, () =>
+        detail.saveFirstStep('Borrow a kettle')
+      )
+      flushResponse(
+        http.expectOne('/api/ideas/kettle/first-step'),
+        null,
+        status
+      )
+      await saving
+    }
+
+    it('is remembered by its form when nobody is logged in any more', async () => {
+      await answerLoad(KETTLE)
+
+      await saveFirstStepAnswering(401)
+
+      expect(drafts.readInterruptedForm()).toBe('kettle:first-step')
+    })
+
+    it('is not remembered when the save failed for another reason', async () => {
+      await logIn()
+      await answerLoad(KETTLE)
+
+      await saveFirstStepAnswering(500)
+
+      expect(drafts.readInterruptedForm()).toBeNull()
+    })
+
+    it('is not remembered for a change without a form', async () => {
+      await answerLoad(KETTLE)
+
+      const clearing = detail.clearFirstStep()
+      flushResponse(
+        http.expectOne('/api/ideas/kettle/first-step?version=1'),
+        null,
+        401
+      )
+      await clearing
+
+      expect(drafts.readInterruptedForm()).toBeNull()
+    })
+
+    it('has its form and the row of that form open again when the Idea is shown next', async () => {
+      drafts.keepInterruptedForm('kettle:first-step')
+
+      await answerLoad(KETTLE)
+
+      expect(forms.isOpen('kettle:first-step')).toBe(true)
+      expect([...detail.openRows()]).toEqual(['first-step'])
+      expect(drafts.readInterruptedForm()).toBeNull()
+    })
+
+    it('has a form outside the rows open again, too', async () => {
+      drafts.keepInterruptedForm('kettle:title')
+
+      await answerLoad(KETTLE)
+
+      expect(forms.isOpen('kettle:title')).toBe(true)
+      expect([...detail.openRows()]).toEqual([])
+    })
+
+    it('waits for its own Idea', async () => {
+      drafts.keepInterruptedForm('teapot:first-step')
+
+      await answerLoad(KETTLE)
+
+      expect(forms.isOpen('teapot:first-step')).toBe(false)
+      expect(drafts.readInterruptedForm()).toBe('teapot:first-step')
+    })
+  })
+
+  describe('a change that an Agent overtook', () => {
+    const CONFLICT = {
+      type: 'about:blank',
+      title: 'Version conflict',
+      status: 409
+    }
+    const CAPTURED = buildContribution({kind: 'captured', body: 'A kettle'})
+    const SHOWN = {...KETTLE, contributions: [CAPTURED]}
+    const ASKED = buildContribution({
+      kind: 'question-added',
+      body: 'Would it still be useful without the whistle?',
+      agentName: 'Research Agent'
+    })
+
+    async function saveOvertaken(): Promise<void> {
+      const saving = detail.addNote('A kettle that sings')
+      flushResponse(http.expectOne('/api/ideas/kettle/notes'), CONFLICT, 409)
+      expect(await saving).toBe(false)
+    }
+
+    beforeEach(async () => {
+      await answerLoad(SHOWN)
+    })
+
+    function listChanges(): string[] | null {
+      const refusal = forms.refusal()
+      return refusal?.kind === 'conflict' ? refusal.changes : null
+    }
+
+    it('says at once that the Idea changed, and keeps showing it as it was', async () => {
+      await saveOvertaken()
+
+      expect(forms.refusal()).toEqual({
+        kind: 'conflict',
+        formKey: null,
+        changes: []
+      })
+      expect(detail.idea()).toEqual(SHOWN)
+    })
+
+    it('says who changed what, newest first, once the new version is read', async () => {
+      await saveOvertaken()
+      flushResponse(http.expectOne('/api/ideas/kettle'), {
+        ...SHOWN,
+        version: 3,
+        contributions: [
+          CAPTURED,
+          ASKED,
+          buildContribution({kind: 'scale-set', body: 'large'})
+        ]
+      })
+      await settle()
+
+      expect(listChanges()).toEqual([
+        'Ada Lovelace: Set the Scale to Large',
+        'Research Agent: Asked a Question: Would it still be useful without the whistle?'
+      ])
+      expect(detail.idea()).toEqual(SHOWN)
+    })
+
+    it('names the three newest changes and counts the others', async () => {
+      await saveOvertaken()
+      flushResponse(http.expectOne('/api/ideas/kettle'), {
+        ...SHOWN,
+        version: 6,
+        contributions: [CAPTURED, ASKED, ASKED, ASKED, ASKED, ASKED]
+      })
+      await settle()
+
+      expect(listChanges()).toHaveLength(4)
+      expect(listChanges()?.at(-1)).toBe('and 2 more changes')
+    })
+
+    it('shortens a long change', async () => {
+      await saveOvertaken()
+      flushResponse(http.expectOne('/api/ideas/kettle'), {
+        ...SHOWN,
+        version: 2,
+        contributions: [
+          CAPTURED,
+          buildContribution({kind: 'note', body: 'k'.repeat(500)})
+        ]
+      })
+      await settle()
+
+      expect(listChanges()).toEqual([`Ada Lovelace: ${'k'.repeat(140)} …`])
+    })
+
+    it('still says that the Idea changed when the new version can not be read', async () => {
+      await saveOvertaken()
+      flushResponse(http.expectOne('/api/ideas/kettle'), null, 500)
+      await settle()
+
+      expect(isRefused('conflict')).toBe(true)
+    })
+
+    it('says it in the form the change was sent from', async () => {
+      const formKey = forms.buildRowKey('first-step')
+      forms.open(formKey)
+
+      const saving = forms.sendFrom(formKey, () =>
+        detail.saveFirstStep('Borrow a kettle')
+      )
+      flushResponse(
+        http.expectOne('/api/ideas/kettle/first-step'),
+        CONFLICT,
+        409
+      )
+      await saving
+
+      expect(forms.findRefusal(formKey)?.kind).toBe('conflict')
+      expect(forms.findRefusal(null)).toBeNull()
+    })
+
+    it('says a failure in the form the change was sent from, too', async () => {
+      const formKey = forms.buildRowKey('first-step')
+      forms.open(formKey)
+
+      const saving = forms.sendFrom(formKey, () =>
+        detail.saveFirstStep('Borrow a kettle')
+      )
+      flushResponse(http.expectOne('/api/ideas/kettle/first-step'), null, 500)
+      await saving
+
+      expect(forms.findRefusal(formKey)?.kind).toBe('failed')
+    })
+
+    it('loads the new version when asked, keeps the forms open and says that the Idea is up to date', async () => {
+      const changed = {...SHOWN, version: 2, contributions: [CAPTURED, ASKED]}
+      const formKey = forms.buildRowKey('first-step')
+      forms.open(formKey)
+      await saveOvertaken()
+      flushResponse(http.expectOne('/api/ideas/kettle'), changed)
+      await settle()
+
+      forms.requestNewVersion()
+      await answerLoad(changed)
+      await settle()
+
+      expect(detail.idea()).toEqual(changed)
+      expect(forms.refusal()).toBeNull()
+      expect(forms.isOpen(formKey)).toBe(true)
+      expect(messages.message()?.text).toBe('The Idea is up to date')
+    })
+
+    it('forgets the refusal with the next change', async () => {
+      await saveOvertaken()
+
+      const saving = detail.addNote('A kettle that sings')
+      flushResponse(http.expectOne('/api/ideas/kettle/notes'), {
+        ...SHOWN,
+        version: 2
+      })
+      await saving
+
+      expect(forms.refusal()).toBeNull()
+    })
   })
 })

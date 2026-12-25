@@ -1,147 +1,35 @@
-<section aria-labelledby="assumptions-heading" class="alx-surface">
-  <h2 id="assumptions-heading">Assumptions</h2>
-  @if (assumptions().length === 0) {
-    <p>No Assumption is recorded yet.</p>
+@if (assumptions().length === 0) {
+  <p class="alx-meta">No Assumption is recorded yet.</p>
+} @else {
+  <ul aria-label="Assumptions">
+    @for (assumption of assumptions(); track assumption.id) {
+      <li>
+        <alx-idea-assumption
+          [assumption]="assumption"
+          [readOnly]="readOnly()"
+          [editAssumption]="editAssumption()"
+          [setAssumptionState]="setAssumptionState()"
+        />
+      </li>
+    }
+  </ul>
+}
+
+@if (!readOnly()) {
+  @if (forms.isOpen(newAssumptionKey())) {
+    <alx-idea-draft-form
+      label="New Assumption"
+      saveLabel="Add Assumption"
+      hint="Something the Idea takes for granted."
+      [formKey]="newAssumptionKey()"
+      [limit]="textLimit"
+      [validateText]="validateText"
+      [save]="addAssumption()"
+    />
   } @else {
-    <ul aria-labelledby="assumptions-heading">
-      @for (assumption of assumptions(); track assumption.id) {
-        <li class="alx-card">
-          @if (isEditing(assumption, 'text')) {
-            @let text = textForm.text();
-            <form [formRoot]="textForm">
-              <mat-form-field>
-                <mat-label>Assumption</mat-label>
-                <textarea
-                  matInput
-                  alxAutofocus
-                  rows="2"
-                  [formField]="textForm.text"
-                ></textarea>
-                <mat-hint align="end">
-                  {{ text.value().trim().length }} / {{ textLimit }}
-                </mat-hint>
-                @for (error of text.errors(); track error.kind) {
-                  <mat-error>{{ error.message }}</mat-error>
-                }
-              </mat-form-field>
-              <button
-                matButton="filled"
-                type="submit"
-                disabledInteractive
-                [disabled]="textForm().submitting()"
-              >
-                Save Assumption
-              </button>
-              <button matButton type="button" (click)="closeEditor()">
-                Cancel
-              </button>
-            </form>
-          } @else {
-            <p>{{ assumption.text }}</p>
-          }
-
-          @if (isEditing(assumption, 'state')) {
-            @let note = stateForm.note();
-            <form [formRoot]="stateForm">
-              <fieldset>
-                <legend>State</legend>
-                <mat-radio-group [formField]="stateForm.state">
-                  @for (state of states; track state) {
-                    <mat-radio-button
-                      [value]="state"
-                      [class]="'state-' + state"
-                    >
-                      {{ stateLabels[state] }}
-                    </mat-radio-button>
-                  }
-                </mat-radio-group>
-              </fieldset>
-              <mat-form-field>
-                <mat-label>Note</mat-label>
-                <textarea
-                  matInput
-                  rows="3"
-                  [formField]="stateForm.note"
-                ></textarea>
-                <mat-hint>What showed it, optional</mat-hint>
-                <mat-hint align="end">
-                  {{ note.value().trim().length }} / {{ noteLimit }}
-                </mat-hint>
-                @for (error of note.errors(); track error.kind) {
-                  <mat-error>{{ error.message }}</mat-error>
-                }
-              </mat-form-field>
-              <button
-                matButton="filled"
-                type="submit"
-                disabledInteractive
-                [disabled]="stateForm().submitting()"
-              >
-                Save state
-              </button>
-              <button matButton type="button" (click)="closeEditor()">
-                Cancel
-              </button>
-            </form>
-          } @else {
-            <p [class]="'alx-meta state-' + assumption.state">
-              State: {{ stateLabels[assumption.state] }}
-            </p>
-            @if (assumption.note !== null) {
-              <p>Note: {{ assumption.note }}</p>
-            }
-          }
-
-          @if (!readOnly() && !isEditing(assumption)) {
-            <button
-              matButton
-              type="button"
-              [id]="buildButtonId(assumption.id, 'state')"
-              [attr.aria-label]="'Mark ' + assumption.text"
-              (click)="openEditor(assumption, 'state')"
-            >
-              Mark
-            </button>
-            <button
-              matButton
-              type="button"
-              [id]="buildButtonId(assumption.id, 'text')"
-              [attr.aria-label]="'Edit ' + assumption.text"
-              (click)="openEditor(assumption, 'text')"
-            >
-              Edit
-            </button>
-          }
-        </li>
-      }
-    </ul>
+    <button matButton type="button" [alxFormOpener]="newAssumptionKey()">
+      <alx-icon matButtonIcon name="plus" />
+      Add an Assumption
+    </button>
   }
-
-  @if (!readOnly()) {
-    @let newText = newAssumptionForm.text();
-    <form [formRoot]="newAssumptionForm">
-      <mat-form-field>
-        <mat-label>New Assumption</mat-label>
-        <textarea
-          matInput
-          rows="2"
-          [formField]="newAssumptionForm.text"
-        ></textarea>
-        <mat-hint align="end">
-          {{ newText.value().trim().length }} / {{ textLimit }}
-        </mat-hint>
-        @for (error of newText.errors(); track error.kind) {
-          <mat-error>{{ error.message }}</mat-error>
-        }
-      </mat-form-field>
-      <button
-        matButton="filled"
-        type="submit"
-        disabledInteractive
-        [disabled]="newAssumptionForm().submitting()"
-      >
-        Add Assumption
-      </button>
-    </form>
-  }
-</section>
+}

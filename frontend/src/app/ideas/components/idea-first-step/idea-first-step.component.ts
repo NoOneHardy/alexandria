@@ -1,75 +1,45 @@
-import {
-  Component,
-  effect,
-  type ElementRef,
-  input,
-  output,
-  signal,
-  viewChild
-} from '@angular/core'
-import {form, FormField, FormRoot} from '@angular/forms/signals'
-import {MatButton, MatIconButton} from '@angular/material/button'
-import {
-  MatError,
-  MatFormField,
-  MatHint,
-  MatLabel,
-  MatSuffix
-} from '@angular/material/form-field'
-import {MatInput} from '@angular/material/input'
+import {Component, computed, inject, input, output} from '@angular/core'
+import {MatButton} from '@angular/material/button'
 import {FIRST_STEP_MAX_LENGTH} from '@alexandria/common/first-step-max-length'
+import {IconComponent} from '../../../shared/components/icon/icon.component'
+import {FormOpenerDirective} from '../../directives/form-opener.directive'
+import {IdeaFormsService} from '../../services/idea-forms.service'
 import {validateFirstStep} from '../../validation/validate-first-step'
+import {IdeaDraftFormComponent} from '../idea-draft-form/idea-draft-form.component'
 
 @Component({
   selector: 'alx-idea-first-step',
   imports: [
-    FormField,
-    FormRoot,
-    MatButton,
-    MatError,
-    MatFormField,
-    MatHint,
-    MatIconButton,
-    MatInput,
-    MatLabel,
-    MatSuffix
+    FormOpenerDirective,
+    IdeaDraftFormComponent,
+    IconComponent,
+    MatButton
   ],
   templateUrl: './idea-first-step.component.html',
-  styleUrl: './idea-first-step.component.scss'
+  styleUrl: './idea-first-step.component.scss',
+  host: {class: 'alx-entries'}
 })
 export class IdeaFirstStepComponent {
+  protected readonly forms = inject(IdeaFormsService)
   readonly firstStep = input.required<string | null>()
   readonly readOnly = input.required<boolean>()
   readonly saveFirstStep =
     input.required<(firstStep: string) => Promise<boolean>>()
   readonly cleared = output()
   protected readonly firstStepLimit = FIRST_STEP_MAX_LENGTH
-  private readonly field = viewChild<ElementRef<HTMLTextAreaElement>>('field')
-  protected readonly firstStepForm = form(
-    signal({firstStep: ''}),
-    (step) => {
-      validateFirstStep(step.firstStep)
-    },
-    {
-      submission: {
-        action: async (step) => {
-          await this.saveFirstStep()(step.firstStep().value().trim())
-        }
-      }
-    }
+  protected readonly validateText = validateFirstStep
+  protected readonly formKey = computed(() =>
+    this.forms.buildRowKey('first-step')
   )
 
-  constructor() {
-    // Only a change to the saved First Step refills the field, so another
-    // change to the Idea leaves an unsaved draft alone.
-    effect(() => {
-      this.firstStepForm().reset({firstStep: this.firstStep() ?? ''})
-    })
+  /** Where the button for a missing First Step leads. */
+  openForm(): void {
+    this.forms.open(this.formKey())
   }
 
-  // The Clear button leaves with the First Step, so focus needs a place that
-  // stays.
-  focusField(): void {
-    this.field()?.nativeElement.focus()
+  // The Clear button leaves with the First Step, so the focus goes on to the
+  // button that writes a new one.
+  focusOpener(): void {
+    this.forms.focusOpener(this.formKey())
   }
 }

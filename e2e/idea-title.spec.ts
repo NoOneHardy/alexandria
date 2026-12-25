@@ -1,5 +1,7 @@
 import {expect, test} from '@playwright/test'
 import {captureIdea} from './capture-idea.ts'
+import {chooseForIdea} from './choose-for-idea.ts'
+import {getMessage} from './get-message.ts'
 import {TITLE_MAX_LENGTH} from '../common/src/title-max-length.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
@@ -31,9 +33,27 @@ test('a person renames an Idea in its detail view', async ({page}) => {
   await captureIdea(page, title, `${KETTLE_STATEMENT} ${run}`)
   await page.getByRole('link', {name: title, exact: true}).click()
 
-  await page.getByRole('textbox', {name: 'Title', exact: true}).fill(renamed)
+  const titleField = page.getByRole('textbox', {name: 'Title', exact: true})
+  await expect(titleField).toHaveCount(0)
+  await chooseForIdea(page, 'Rename')
+  await expect(titleField).toBeFocused()
+  await expect(titleField).toHaveValue(title)
+  await titleField.fill(renamed)
   await page.getByRole('button', {name: 'Rename', exact: true}).click()
 
+  await expect(
+    page.getByRole('heading', {level: 1, name: renamed, exact: true})
+  ).toBeVisible()
+  await expect(titleField).toHaveCount(0)
+  await getMessage(page, 'Title changed')
+    .getByRole('button', {name: 'Undo', exact: true})
+    .click()
+  await expect(
+    page.getByRole('heading', {level: 1, name: title, exact: true})
+  ).toBeVisible()
+  await chooseForIdea(page, 'Rename')
+  await titleField.fill(renamed)
+  await titleField.press('Enter')
   await expect(
     page.getByRole('heading', {level: 1, name: renamed, exact: true})
   ).toBeVisible()

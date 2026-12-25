@@ -1,4 +1,5 @@
 import {getIdeaGroup} from './get-idea-group.ts'
+import {openRow} from './open-row.ts'
 import {expect, test} from '@playwright/test'
 import {expectCapturedIdea} from './expect-captured-idea.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
@@ -60,6 +61,7 @@ test('a person captures a Spark with its Scale', async ({page}) => {
     .getByRole('link', {name: title, exact: true})
     .click()
 
+  await openRow(page, 'Scale')
   await expect(getScaleChoice(page, 'Large')).toBeChecked()
 })
 
@@ -146,6 +148,7 @@ test('a person lists Questions and Assumptions one per entry from the keyboard',
   await expect(questions.getByRole('listitem')).toHaveCount(2)
   await expect(questions.getByText(longQuestion, {exact: true})).toBeVisible()
   await expect(questions.getByText(question, {exact: true})).toBeVisible()
+  await openRow(page, 'Assumptions')
   await expect(
     page
       .getByRole('list', {name: 'Assumptions', exact: true})

@@ -1,3 +1,4 @@
+import {chooseForIdea} from './choose-for-idea.ts'
 import {expect, type Locator, type Page, test} from '@playwright/test'
 import {KETTLE_PROPOSAL_REASON} from './kettle-proposal-reason.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
@@ -50,9 +51,7 @@ test('a person reads what an Agent proposed and approves it with the keyboard al
   await page.keyboard.press('Enter')
 
   await expectDecided(page)
-  await expect(
-    page.getByRole('textbox', {name: 'Core Statement', exact: true})
-  ).toHaveValue(proposed)
+  await expect(page.getByText(proposed, {exact: true})).toBeVisible()
   await expect(
     locateHistory(page).getByText(
       `Approved the Proposal by E2E Agent to rewrite the Core Statement from "${KETTLE_STATEMENT} ${run}" to "${proposed}"`,
@@ -110,9 +109,7 @@ test('a person edits a proposed Core Statement and approves it with the keyboard
   await page.keyboard.press('Enter')
 
   await expectDecided(page)
-  await expect(
-    page.getByRole('textbox', {name: 'Core Statement', exact: true})
-  ).toHaveValue(edited)
+  await expect(page.getByText(edited, {exact: true})).toBeVisible()
   await expect(
     locateHistory(page).getByText(
       `Approved the Proposal by E2E Agent to rewrite the Core Statement from "${KETTLE_STATEMENT} ${run}" to "${proposed}", edited to "${edited}"`,
@@ -150,8 +147,8 @@ test('a person rejects a Proposal with a reason with the keyboard alone', async 
 
   await expectDecided(page)
   await expect(
-    page.getByRole('textbox', {name: 'Core Statement', exact: true})
-  ).toHaveValue(`${KETTLE_STATEMENT} ${run}`)
+    page.getByText(`${KETTLE_STATEMENT} ${run}`, {exact: true})
+  ).toBeVisible()
   await expect(
     locateHistory(page).getByText(
       `Rejected the Proposal by E2E Agent to rewrite the Core Statement to "${proposed}", because: ${rejectionReason}`,
@@ -174,6 +171,7 @@ test('an open Proposal leaves the view when a person rewrites the Core Statement
   )
   await expect(locateProposals(page)).toBeVisible()
 
+  await chooseForIdea(page, 'Rewrite the Core Statement')
   await page
     .getByRole('textbox', {name: 'Core Statement', exact: true})
     .fill(`A kettle that listens ${run}`)
@@ -204,12 +202,10 @@ test('a person is told an approval was saved when the Idea cannot be loaded agai
   await approve.click()
 
   await expect(page.getByRole('alert')).toContainText(
-    'The change was saved, but the Idea could not be loaded again.'
+    'Your change is saved, but the page could not be updated.'
   )
   await page.unroute('**/api/ideas/*/proposals')
-  await page.getByRole('button', {name: 'Reload the Idea', exact: true}).click()
-  await expect(
-    page.getByRole('textbox', {name: 'Core Statement', exact: true})
-  ).toHaveValue(proposed)
+  await page.getByRole('button', {name: 'Load again', exact: true}).click()
+  await expect(page.getByText(proposed, {exact: true})).toBeVisible()
   await expect(page.getByRole('alert')).toBeHidden()
 })

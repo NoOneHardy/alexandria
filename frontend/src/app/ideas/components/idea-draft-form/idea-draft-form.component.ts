@@ -1,0 +1,187 @@
+import {
+  afterNextRender,
+  Component,
+  computed,
+  effect,
+  type ElementRef,
+  inject,
+  Injector,
+  input,
+  model,
+  type OnInit,
+  signal,
+  untracked,
+  viewChild
+} from '@angular/core'
+import {
+  form,
+  FormField,
+  FormRoot,
+  type SchemaPath
+} from '@angular/forms/signals'
+import {MatButton} from '@angular/material/button'
+import {
+  MatError,
+  MatFormField,
+  MatHint,
+  MatLabel
+} from '@angular/material/form-field'
+import {MatInput} from '@angular/material/input'
+import {DraftService} from '../../../shared/services/draft.service'
+import {MessageService} from '../../../shared/services/message.service'
+import {OpenFormDirective} from '../../directives/open-form.directive'
+import {IdeaFormsService} from '../../services/idea-forms.service'
+import {IdeaSaveRefusalComponent} from '../idea-save-refusal/idea-save-refusal.component'
+
+const CHOICE_KEY_SUFFIX = '#choice'
+
+/**
+ * A form for one text of an Idea, which stands where its result will stand
+ * while `IdeaFormsService` has its `formKey` open. What is typed is kept as a
+ * draft until it is saved: Escape closes the form and keeps the draft, Cancel
+ * discards it and offers Undo. What else the form asks, such as whether a
+ * Question is Blocking, is put inside it and bound to `choice`, which is kept
+ * and discarded with the text.
+ */
+@Component({
+  selector: 'alx-idea-draft-form',
+  imports: [
+    FormField,
+    FormRoot,
+    IdeaSaveRefusalComponent,
+    MatButton,
+    MatError,
+    MatFormField,
+    MatHint,
+    MatInput,
+    MatLabel,
+    OpenFormDirective
+  ],
+  templateUrl: './idea-draft-form.component.html',
+  styleUrl: './idea-draft-form.component.scss'
+})
+export class IdeaDraftFormComponent implements OnInit {
+  private readonly drafts = inject(DraftService)
+  private readonly forms = inject(IdeaFormsService)
+  private readonly messages = inject(MessageService)
+  private readonly injector = inject(Injector)
+  /** Names the form among all forms of all Ideas, starting with the Idea's ID. */
+  readonly formKey = input.required<string>()
+  readonly label = input.required<string>()
+  readonly saveLabel = input.required<string>()
+  readonly limit = input.required<number>()
+  readonly validateText = input.required<(text: SchemaPath<string>) => void>()
+  /** Resolves to whether the text was saved. */
+  readonly save = input.required<(text: string) => Promise<boolean>>()
+  /** The text as it is saved now, which the form starts from. */
+  readonly savedText = input('')
+  /** What is chosen beside the text; the caller shows the control for it. */
+  readonly choice = model('')
+  /** The choice as it is saved now, or the one a new entry starts with. */
+  readonly savedChoice = input('')
+  readonly hint = input('')
+  readonly multiline = input(true)
+  private readonly field =
+    viewChild<ElementRef<HTMLInputElement | HTMLTextAreaElement>>('field')
+  // Built on first use: the inputs it reads aren't bound before.
+  protected readonly draftForm = computed(() =>
+    untracked(() => this.buildForm())
+  )
+  // Whether the form opened with a text that was typed earlier.
+  protected readonly restored = computed(() =>
+    untracked(() => {
+      const draft = this.drafts.read(this.formKey())
+      return draft !== null && draft !== this.savedText() && draft.trim() !== ''
+    })
+  )
+
+  constructor() {
+    effect(() => {
+      const text = this.draftForm().text().value()
+      untracked(() => {
+        this.keepOrDiscard(this.formKey(), text, this.savedText())
+      })
+    })
+    effect(() => {
+      const choice = this.choice()
+      untracked(() => {
+        this.keepOrDiscard(this.choiceKey(), choice, this.savedChoice())
+      })
+    })
+    afterNextRender(() => {
+      const field = this.field()?.nativeElement
+      if (field === undefined) return
+      field.focus()
+      field.setSelectionRange(field.value.length, field.value.length)
+    })
+  }
+
+  ngOnInit(): void {
+    this.choice.set(this.drafts.read(this.choiceKey()) ?? this.savedChoice())
+  }
+
+  protected cancel(): void {
+    const formKey = this.formKey()
+    const choiceKey = this.choiceKey()
+    const text = this.draftForm().text().value()
+    const choice = this.choice()
+    const discardsText = text !== this.savedText() && text.trim() !== ''
+    this.discardDraft()
+    this.forms.close(formKey)
+    if (!discardsText) return
+    this.messages.show({
+      text: 'Text discarded',
+      undo: {
+        run: () => {
+          this.drafts.keep(formKey, text)
+          this.drafts.keep(choiceKey, choice)
+          this.forms.open(formKey)
+          return Promise.resolve(true)
+        },
+        undoneText: 'Your text is back'
+      }
+    })
+  }
+
+  protected submitFromKeyboard(formElement: HTMLFormElement): void {
+    formElement.requestSubmit()
+  }
+
+  private choiceKey(): string {
+    return this.formKey() + CHOICE_KEY_SUFFIX
+  }
+
+  private keepOrDiscard(key: string, value: string, saved: string): void {
+    if (value === saved) this.drafts.discard(key)
+    else this.drafts.keep(key, value)
+  }
+
+  private discardDraft(): void {
+    this.drafts.discard(this.formKey())
+    this.drafts.discard(this.choiceKey())
+  }
+
+  private buildForm() {
+    const formKey = this.formKey()
+    return form(
+      signal({text: this.drafts.read(formKey) ?? this.savedText()}),
+      (draft) => {
+        this.validateText()(draft.text)
+      },
+      {
+        injector: this.injector,
+        submission: {
+          action: async (draft) => {
+            const text = draft.text().value().trim()
+            const saved = await this.forms.sendFrom(formKey, () =>
+              this.save()(text)
+            )
+            if (!saved) return
+            this.discardDraft()
+            this.forms.close(formKey)
+          }
+        }
+      }
+    )
+  }
+}

@@ -1,4 +1,5 @@
 import {getIdeaGroup} from './get-idea-group.ts'
+import {openRow} from './open-row.ts'
 import {expect, type Page, test} from '@playwright/test'
 import {captureIdea} from './capture-idea.ts'
 import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
@@ -30,6 +31,7 @@ test('the focus moves to the heading of each page a person opens from inside a p
   await page.getByRole('link', {name: title, exact: true}).press('Enter')
   await expect(getPageHeading(page, title)).toBeFocused()
 
+  await openRow(page, 'Problems')
   await page.getByRole('link', {name: problem, exact: true}).press('Enter')
   await expect(getPageHeading(page, problem)).toBeFocused()
 

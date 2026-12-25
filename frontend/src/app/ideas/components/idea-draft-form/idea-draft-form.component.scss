@@ -1,0 +1,10 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+// The count stays on one line beside a hint that wraps.
+.count {
+  flex: none;
+  white-space: nowrap;
+}

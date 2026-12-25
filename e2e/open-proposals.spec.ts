@@ -1,3 +1,4 @@
+import {chooseForIdea} from './choose-for-idea.ts'
 import {expect, type Locator, type Page, test} from '@playwright/test'
 import {logInAndProposeOnTwoIdeas} from './log-in-and-propose-on-two-ideas.ts'
 import {randomSuffix} from './random-suffix.ts'
@@ -119,9 +120,7 @@ test('a person opens the Idea a Proposal concerns, edits and approves that Propo
 
   await page.goto('/ideas')
   await page.getByRole('link', {name: kettle.title, exact: true}).click()
-  await expect(
-    page.getByRole('textbox', {name: 'Core Statement', exact: true})
-  ).toHaveValue(edited)
+  await expect(page.getByText(edited, {exact: true})).toBeVisible()
 })
 
 const OVERTAKING_CHANGES = [
@@ -140,6 +139,7 @@ const OVERTAKING_CHANGES = [
     overtake: async (elsewhere: Page, {title}: {title: string}) => {
       await elsewhere.goto('/ideas')
       await elsewhere.getByRole('link', {name: title, exact: true}).click()
+      await chooseForIdea(elsewhere, 'Rewrite the Core Statement')
       await elsewhere
         .getByRole('textbox', {name: 'Core Statement', exact: true})
         .fill(`A kettle that listens ${randomSuffix()}`)

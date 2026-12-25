@@ -1,13 +1,8 @@
-:host {
-  display: block;
+// On a narrow screen the buttons go below the text, which keeps its width.
+.alx-row {
+  flex-wrap: wrap;
 }
 
-form {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-
-  button {
-    align-self: flex-start;
-  }
+.alx-row-text {
+  flex-basis: 200px;
 }

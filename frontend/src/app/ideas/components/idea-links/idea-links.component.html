@@ -1,85 +1,98 @@
-<section aria-labelledby="links-heading" class="alx-surface">
-  <h2 #heading id="links-heading" tabindex="-1">Links</h2>
-  <div role="status">
-    @if (hasConflict()) {
-      <p class="alx-warning">
-        Warning: this Idea conflicts with another, so they can’t both hold.
-      </p>
-    }
-  </div>
-  @for (group of links() | groupLinksByRelationship; track group.relationship) {
-    <div>
-      <h3 [id]="'links-' + group.relationship">{{ group.label }}</h3>
-      <ul [attr.aria-labelledby]="'links-' + group.relationship">
-        @for (link of group.links; track link.id) {
-          <li class="alx-row">
-            <a [routerLink]="['/ideas', link.linkedIdea.id]">{{
-              link.linkedIdea.title
-            }}</a>
-            @if (
-              !readOnly() &&
-              !mergeRelationships.has(group.relationship) &&
-              !mergedOriginalIds().has(link.linkedIdea.id)
-            ) {
-              <button
-                matButton
-                type="button"
-                [attr.aria-label]="
-                  'Remove Link: ' + group.label + ' ' + link.linkedIdea.title
-                "
-                (click)="removed.emit(link.id)"
-              >
-                Remove
-              </button>
-            }
-          </li>
-        }
-      </ul>
-    </div>
-  } @empty {
-    <p>No Idea is linked yet.</p>
+<div role="status">
+  @if (hasConflict()) {
+    <p class="alx-warning">
+      Warning: this Idea conflicts with another, so they can’t both hold.
+    </p>
   }
-
-  @if (!readOnly()) {
-    @let ideas = linkableIdeas();
-    @if (ideas === null) {
-      <p role="alert" class="alx-error">
-        The other Ideas could not be loaded, so none can be linked now.
-      </p>
-    } @else if (ideas.length === 0) {
-      <p>There is no other Idea to link yet.</p>
-    } @else {
-      <form [formRoot]="linkForm">
-        <mat-form-field>
-          <mat-label>Link type</mat-label>
-          <mat-select [formField]="linkForm.type">
-            @for (type of types; track type) {
-              <mat-option [value]="type">{{
-                relationshipLabels[type]
-              }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>Idea to link</mat-label>
-          <mat-select [formField]="linkForm.linkedIdeaId">
-            @for (idea of ideas; track idea.id) {
-              <mat-option [value]="idea.id">{{ idea.title }}</mat-option>
-            }
-          </mat-select>
-          @for (error of linkForm.linkedIdeaId().errors(); track error.kind) {
-            <mat-error>{{ error.message }}</mat-error>
+</div>
+@for (group of links() | groupLinksByRelationship; track group.relationship) {
+  <div>
+    <h3 [id]="'links-' + group.relationship">{{ group.label }}</h3>
+    <ul [attr.aria-labelledby]="'links-' + group.relationship">
+      @for (link of group.links; track link.id) {
+        <li class="alx-row">
+          <a [routerLink]="['/ideas', link.linkedIdea.id]">{{
+            link.linkedIdea.title
+          }}</a>
+          @if (
+            !readOnly() &&
+            !mergeRelationships.has(group.relationship) &&
+            !mergedOriginalIds().has(link.linkedIdea.id)
+          ) {
+            <button
+              matButton
+              type="button"
+              [attr.aria-label]="
+                'Remove Link: ' + group.label + ' ' + link.linkedIdea.title
+              "
+              (click)="removed.emit(link)"
+            >
+              Remove
+            </button>
           }
-        </mat-form-field>
+        </li>
+      }
+    </ul>
+  </div>
+} @empty {
+  <p class="alx-meta">No Idea is linked yet.</p>
+}
+
+@if (!readOnly()) {
+  @let ideas = linkableIdeas();
+  @if (ideas === null) {
+    <p role="alert" class="alx-error">
+      The other Ideas could not be loaded, so none can be linked now.
+    </p>
+  } @else if (ideas.length === 0) {
+    <p class="alx-meta">There is no other Idea to link yet.</p>
+  } @else if (forms.isOpen(formKey())) {
+    <form [alxOpenForm]="formKey()" [formRoot]="linkForm">
+      <mat-form-field>
+        <mat-label>Link type</mat-label>
+        <mat-select [formField]="linkForm.type">
+          @for (type of types; track type) {
+            <mat-option [value]="type">{{
+              relationshipLabels[type]
+            }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Idea to link</mat-label>
+        <mat-select [formField]="linkForm.linkedIdeaId">
+          @for (idea of ideas; track idea.id) {
+            <mat-option [value]="idea.id">{{ idea.title }}</mat-option>
+          }
+        </mat-select>
+        @for (error of linkForm.linkedIdeaId().errors(); track error.kind) {
+          <mat-error>{{ error.message }}</mat-error>
+        }
+      </mat-form-field>
+      <alx-idea-save-refusal [formKey]="formKey()" />
+      <div class="alx-actions">
         <button
           matButton="filled"
           type="submit"
           disabledInteractive
           [disabled]="linkForm().submitting()"
         >
-          Add Link
+          {{ linkForm().submitting() ? 'Saving …' : 'Add Link' }}
         </button>
-      </form>
-    }
+        <button matButton type="button" (click)="forms.close(formKey())">
+          Cancel
+        </button>
+      </div>
+    </form>
+  } @else {
+    <button
+      matButton
+      type="button"
+      [alxFormOpener]="formKey()"
+      (click)="prepareForm()"
+    >
+      <alx-icon matButtonIcon name="plus" />
+      Link another Idea
+    </button>
   }
-</section>
+}

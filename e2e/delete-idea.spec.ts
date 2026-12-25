@@ -1,3 +1,4 @@
+import {chooseForIdea} from './choose-for-idea.ts'
 import {expect, test} from '@playwright/test'
 import {captureIdea} from './capture-idea.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
@@ -75,6 +76,7 @@ test('a person deleting an Idea someone renamed meanwhile is told it was not del
   await page.getByRole('link', {name: title, exact: true}).click()
   const elsewhere = await page.context().newPage()
   await elsewhere.goto(page.url())
+  await chooseForIdea(elsewhere, 'Rename')
   await elsewhere
     .getByRole('textbox', {name: 'Title', exact: true})
     .fill(renamed)
@@ -95,7 +97,9 @@ test('a person deleting an Idea someone renamed meanwhile is told it was not del
       }
     )
   ).toBeVisible()
-  await page.getByRole('button', {name: 'Reload the Idea', exact: true}).click()
+  await page
+    .getByRole('button', {name: 'Load the new version', exact: true})
+    .click()
   await expect(
     page.getByRole('heading', {name: renamed, exact: true})
   ).toBeVisible()
