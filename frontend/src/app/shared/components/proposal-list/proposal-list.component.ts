@@ -34,6 +34,7 @@ import type {Proposal} from '@alexandria/common/proposal-schema'
 import type {RejectProposal} from '@alexandria/common/reject-proposal-schema'
 import {REJECTION_REASON_MAX_LENGTH} from '@alexandria/common/rejection-reason-max-length'
 import {AutofocusDirective} from '../../directives/autofocus.directive'
+import type {ProposalForm} from '../../models/proposal-form'
 import type {SaveResult} from '../../models/save-result'
 import {ProposalIdeasPipe} from '../../pipes/proposal-ideas.pipe'
 import {TitleFieldComponent} from '../title-field/title-field.component'
@@ -43,8 +44,6 @@ import {validateIdeaTitle} from '../../validation/validate-idea-title'
 import {validateRejectionReason} from '../../validation/validate-rejection-reason'
 
 const {merge} = proposalKindSchema.enum
-
-type ProposalForm = 'edit' | 'reject'
 
 @Component({
   selector: 'alx-proposal-list',
@@ -69,7 +68,9 @@ type ProposalForm = 'edit' | 'reject'
 export class ProposalListComponent {
   readonly proposals = input.required<Proposal[]>()
   readonly labelledBy = input.required<string>()
-  readonly emptyMessage = input.required<string>()
+  readonly emptyMessage = input('')
+  /** Whether "Approve" is the next action of the page. */
+  readonly leads = input(true)
   readonly showsIdeas = input(false)
   readonly approveProposal =
     input.required<(approval: ApproveProposal) => Promise<SaveResult>>()
@@ -207,7 +208,7 @@ export class ProposalListComponent {
   }
 
   // A decided Proposal leaves with the button that had the focus, so the
-  // parent takes it over, unless the person has moved on to the form of
+  // parent can take it over, unless the person has moved on to the form of
   // another one. The list stays rendered when empty, so that it can tell.
   private leaveDecidedProposal(proposalId: string): void {
     if (this.destroyRef.destroyed) return

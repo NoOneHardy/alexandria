@@ -32,6 +32,15 @@ describe('DraftService', () => {
     expect(drafts.read(TITLE_KEY)).toBeNull()
   })
 
+  it('lists the forms that have a draft', () => {
+    sessionStorage.setItem('another-entry', 'not a draft')
+    drafts.keep(ANSWER_KEY, 'Because it boils')
+    drafts.keep(TITLE_KEY, 'Kettle')
+    drafts.discard(TITLE_KEY)
+
+    expect(drafts.listKeys()).toEqual([ANSWER_KEY])
+  })
+
   it('keeps the latest text of a draft', () => {
     drafts.keep(ANSWER_KEY, 'Because')
     drafts.keep(ANSWER_KEY, 'Because it boils')

@@ -24,6 +24,12 @@ export class DraftService {
     this.storage?.removeItem(DRAFT_STORAGE_PREFIX + formKey)
   }
 
+  listKeys(): string[] {
+    return this.listStorageKeys().map((key) =>
+      key.slice(DRAFT_STORAGE_PREFIX.length)
+    )
+  }
+
   /**
    * Remembers the form whose save the end of the session interrupted, so that
    * it stands open again once the person is back from logging in.
@@ -44,10 +50,14 @@ export class DraftService {
     const storage = this.storage
     if (storage === undefined) return
     storage.removeItem(INTERRUPTED_FORM_STORAGE_KEY)
-    Object.keys(storage)
-      .filter((key) => key.startsWith(DRAFT_STORAGE_PREFIX))
-      .forEach((key) => {
-        storage.removeItem(key)
-      })
+    this.listStorageKeys().forEach((key) => {
+      storage.removeItem(key)
+    })
+  }
+
+  private listStorageKeys(): string[] {
+    return Object.keys(this.storage ?? {}).filter((key) =>
+      key.startsWith(DRAFT_STORAGE_PREFIX)
+    )
   }
 }
