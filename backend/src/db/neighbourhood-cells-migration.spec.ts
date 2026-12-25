@@ -1,50 +1,30 @@
-import {mkdtempSync, rmSync} from 'node:fs'
-import {tmpdir} from 'node:os'
-import {join} from 'node:path'
-import BetterSqlite3 from 'better-sqlite3'
-import {afterEach, beforeEach, describe, expect, it} from 'vitest'
+import {describe, expect, it} from 'vitest'
 import {openDatabase} from './open-database.ts'
-import {migrateUpTo} from './testing/migrate-up-to.ts'
+import {migrateDatabaseFileInHooks} from './testing/migrate-database-file-in-hooks.ts'
 
 const MIGRATION_BEFORE_NEIGHBOURHOOD_CELLS = '0016_village_neighbourhoods'
 
-let directory: string
-let databasePath: string
-
-beforeEach(() => {
-  directory = mkdtempSync(join(tmpdir(), 'alexandria-'))
-  databasePath = join(directory, 'alexandria.db')
-  migrateUpTo(databasePath, MIGRATION_BEFORE_NEIGHBOURHOOD_CELLS)
-})
-
-afterEach(() => {
-  rmSync(directory, {recursive: true, force: true})
-})
+const databaseFile = migrateDatabaseFileInHooks(
+  MIGRATION_BEFORE_NEIGHBOURHOOD_CELLS
+)
 
 function insertNeighbourhoods(): void {
-  const client = new BetterSqlite3(databasePath)
-  try {
-    client.exec(`
-      INSERT INTO problems (id, title, statement, version) VALUES
-        ('problem-tea', 'Cold tea', 'Tea goes cold', 1),
-        ('problem-coffee', 'Cold coffee', 'Coffee goes cold', 1);
-      INSERT INTO ideas (id, title, core_statement, idea_type, stage, version) VALUES
-        ('idea-kettle', 'Kettle', 'A kettle that remembers', 'software', 'spark', 1);
-      INSERT INTO village_neighbourhoods (problem_id, location) VALUES
-        ('problem-tea', 0), ('problem-coffee', 3);
-      INSERT INTO village_plots (idea_id, problem_id, slot) VALUES
-        ('idea-kettle', 'problem-tea', 2);
-    `)
-  } finally {
-    client.close()
-  }
+  databaseFile.query(`INSERT INTO problems (id, title, statement, version) VALUES
+      ('problem-tea', 'Cold tea', 'Tea goes cold', 1),
+      ('problem-coffee', 'Cold coffee', 'Coffee goes cold', 1)`)
+  databaseFile.query(`INSERT INTO ideas (id, title, core_statement, idea_type, stage, version) VALUES
+      ('idea-kettle', 'Kettle', 'A kettle that remembers', 'software', 'spark', 1)`)
+  databaseFile.query(`INSERT INTO village_neighbourhoods (problem_id, location) VALUES
+      ('problem-tea', 0), ('problem-coffee', 3)`)
+  databaseFile.query(`INSERT INTO village_plots (idea_id, problem_id, slot) VALUES
+      ('idea-kettle', 'problem-tea', 2)`)
 }
 
 describe('the Neighbourhood cells migration', () => {
   it('keeps every Neighbourhood and plot in its place', () => {
     insertNeighbourhoods()
 
-    const db = openDatabase(databasePath)
+    const db = openDatabase(databaseFile.databasePath)
 
     expect(
       db.$client
@@ -65,7 +45,7 @@ describe('the Neighbourhood cells migration', () => {
   it('still frees a place when its Problem is deleted', () => {
     insertNeighbourhoods()
 
-    const db = openDatabase(databasePath)
+    const db = openDatabase(databaseFile.databasePath)
     db.$client.prepare("DELETE FROM problems WHERE id = 'problem-tea'").run()
 
     expect(
@@ -79,7 +59,7 @@ describe('the Neighbourhood cells migration', () => {
   it('refuses a second Neighbourhood in a taken place', () => {
     insertNeighbourhoods()
 
-    const db = openDatabase(databasePath)
+    const db = openDatabase(databaseFile.databasePath)
 
     expect(() =>
       db.$client
@@ -92,7 +72,7 @@ describe('the Neighbourhood cells migration', () => {
   })
 
   it('migrates an empty database', () => {
-    const db = openDatabase(databasePath)
+    const db = openDatabase(databaseFile.databasePath)
 
     expect(
       db.$client.prepare('SELECT * FROM village_neighbourhood_cells').all()

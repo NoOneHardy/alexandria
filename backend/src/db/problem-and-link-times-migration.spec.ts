@@ -1,10 +1,6 @@
-import {mkdtempSync, rmSync} from 'node:fs'
-import {tmpdir} from 'node:os'
-import {join} from 'node:path'
-import BetterSqlite3 from 'better-sqlite3'
-import {afterEach, beforeEach, describe, expect, it} from 'vitest'
+import {describe, expect, it} from 'vitest'
 import {openDatabase} from './open-database.ts'
-import {migrateUpTo} from './testing/migrate-up-to.ts'
+import {migrateDatabaseFileInHooks} from './testing/migrate-database-file-in-hooks.ts'
 
 const MIGRATION_BEFORE_PROBLEM_AND_LINK_TIMES = '0013_problem_titles'
 
@@ -12,62 +8,47 @@ const EARLY_CAPTURE = Date.parse('2026-01-10T09:00:00Z')
 const LATE_CAPTURE = Date.parse('2026-02-20T09:00:00Z')
 const LATER_LINK = Date.parse('2026-03-05T09:00:00Z')
 
-let directory: string
-let databasePath: string
-
-beforeEach(() => {
-  directory = mkdtempSync(join(tmpdir(), 'alexandria-'))
-  databasePath = join(directory, 'alexandria.db')
-  migrateUpTo(databasePath, MIGRATION_BEFORE_PROBLEM_AND_LINK_TIMES)
-})
-
-afterEach(() => {
-  rmSync(directory, {recursive: true, force: true})
-})
+const databaseFile = migrateDatabaseFileInHooks(
+  MIGRATION_BEFORE_PROBLEM_AND_LINK_TIMES
+)
 
 // idea-undated was captured before Contributions kept a time.
 function insertLinkedProblems(): void {
-  const client = new BetterSqlite3(databasePath)
-  try {
-    client.exec(`
-      INSERT INTO accounts (id, provider, subject, display_name) VALUES ('account-1', 'github', '1', 'Ada Lovelace');
-      INSERT INTO ideas (id, title, core_statement, idea_type, stage, version) VALUES
-        ('idea-late', 'Late kettle', 'A kettle that sings', 'software', 'spark', 2),
-        ('idea-early', 'Early kettle', 'A kettle that remembers', 'software', 'spark', 3),
-        ('idea-undated', 'Old kettle', 'A kettle that whistles', 'software', 'spark', 1);
-      INSERT INTO problems (id, title, statement, version) VALUES
-        ('problem-shared', 'Cold tea', 'Tea goes cold', 2),
-        ('problem-undated', 'Loud kitchens', 'Kitchens get loud', 1),
-        ('problem-unlinked', 'Empty jars', 'Jars run empty', 4);
-      INSERT INTO idea_problems (idea_id, problem_id) VALUES
-        ('idea-late', 'problem-shared'),
-        ('idea-early', 'problem-shared'),
-        ('idea-undated', 'problem-shared'),
-        ('idea-undated', 'problem-undated');
-    `)
-    client
-      .prepare(
-        `INSERT INTO contributions (id, idea_id, kind, body, account_id, created_at) VALUES
-          ('c-late', 'idea-late', 'captured', 'A kettle that sings', 'account-1', @lateCapture),
-          ('c-early', 'idea-early', 'captured', 'A kettle that remembers', 'account-1', @earlyCapture),
-          ('c-early-linked', 'idea-early', 'problem-linked', 'Tea goes cold', 'account-1', @laterLink),
-          ('c-undated', 'idea-undated', 'captured', 'A kettle that whistles', 'account-1', NULL)`
-      )
-      .run({
-        lateCapture: LATE_CAPTURE,
-        earlyCapture: EARLY_CAPTURE,
-        laterLink: LATER_LINK
-      })
-  } finally {
-    client.close()
-  }
+  databaseFile.query(
+    "INSERT INTO accounts (id, provider, subject, display_name) VALUES ('account-1', 'github', '1', 'Ada Lovelace')"
+  )
+  databaseFile.query(`INSERT INTO ideas (id, title, core_statement, idea_type, stage, version) VALUES
+      ('idea-late', 'Late kettle', 'A kettle that sings', 'software', 'spark', 2),
+      ('idea-early', 'Early kettle', 'A kettle that remembers', 'software', 'spark', 3),
+      ('idea-undated', 'Old kettle', 'A kettle that whistles', 'software', 'spark', 1)`)
+  databaseFile.query(`INSERT INTO problems (id, title, statement, version) VALUES
+      ('problem-shared', 'Cold tea', 'Tea goes cold', 2),
+      ('problem-undated', 'Loud kitchens', 'Kitchens get loud', 1),
+      ('problem-unlinked', 'Empty jars', 'Jars run empty', 4)`)
+  databaseFile.query(`INSERT INTO idea_problems (idea_id, problem_id) VALUES
+      ('idea-late', 'problem-shared'),
+      ('idea-early', 'problem-shared'),
+      ('idea-undated', 'problem-shared'),
+      ('idea-undated', 'problem-undated')`)
+  databaseFile.query(
+    `INSERT INTO contributions (id, idea_id, kind, body, account_id, created_at) VALUES
+      ('c-late', 'idea-late', 'captured', 'A kettle that sings', 'account-1', @lateCapture),
+      ('c-early', 'idea-early', 'captured', 'A kettle that remembers', 'account-1', @earlyCapture),
+      ('c-early-linked', 'idea-early', 'problem-linked', 'Tea goes cold', 'account-1', @laterLink),
+      ('c-undated', 'idea-undated', 'captured', 'A kettle that whistles', 'account-1', NULL)`,
+    {
+      lateCapture: LATE_CAPTURE,
+      earlyCapture: EARLY_CAPTURE,
+      laterLink: LATER_LINK
+    }
+  )
 }
 
 describe('the Problem and link times migration', () => {
   it("gives each link its Idea's creation time, or none when the Idea has none", () => {
     insertLinkedProblems()
 
-    const db = openDatabase(databasePath)
+    const db = openDatabase(databaseFile.databasePath)
 
     expect(
       db.$client
@@ -95,7 +76,7 @@ describe('the Problem and link times migration', () => {
   it('gives each Problem the earliest creation time among its linked Ideas, or none', () => {
     insertLinkedProblems()
 
-    const db = openDatabase(databasePath)
+    const db = openDatabase(databaseFile.databasePath)
 
     expect(
       db.$client
@@ -112,7 +93,7 @@ describe('the Problem and link times migration', () => {
   it('keeps every other column of every Problem and the rows that reference them', () => {
     insertLinkedProblems()
 
-    const db = openDatabase(databasePath)
+    const db = openDatabase(databaseFile.databasePath)
 
     expect(
       db.$client
@@ -154,7 +135,7 @@ describe('the Problem and link times migration', () => {
   })
 
   it('migrates an empty database', () => {
-    const db = openDatabase(databasePath)
+    const db = openDatabase(databaseFile.databasePath)
 
     expect(
       db.$client
