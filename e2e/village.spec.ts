@@ -382,11 +382,11 @@ test('leaving a Village with decorated roads and cars frees the geometries and m
     .toEqual({geometryBuffers: 0, materialPrograms: 0})
 })
 
-test('an empty collection says what a Building is and shows the way to the first Idea, which leaves the Village the chosen view', async ({
+test('an empty collection says what a Building is and shows the way to the first Idea', async ({
   page
 }) => {
   await serveVillage(page)
-  await page.goto('/')
+  await page.goto('/village')
   await logInThroughFake(page)
 
   await expect(
@@ -406,15 +406,13 @@ test('an empty collection says what a Building is and shows the way to the first
   await expect(
     page.getByRole('region', {name: 'Capture an Idea', exact: true})
   ).toBeVisible()
-  await page.goto('/')
-  await expect(page).toHaveURL('/village')
 })
 
 test('a person is told that the Village is loading and, when it could not be loaded, tries again', async ({
   page
 }) => {
   const releaseVillage = await holdBackFailingVillage(page)
-  await page.goto('/')
+  await page.goto('/village')
   await logInThroughFake(page)
 
   await expect(page.getByRole('main').getByRole('status')).toHaveText(
@@ -491,7 +489,7 @@ async function openVillageWithRoad(page: Page, roadStage: RoadStage) {
     roadStage
   })
   const countDraws = await trackVillageDrawing(page)
-  await page.goto('/')
+  await page.goto('/village')
   await logInThroughFake(page)
   await expect.poll(async () => (await countDraws()).draws).toBeGreaterThan(0)
   const waitForFrames = () =>

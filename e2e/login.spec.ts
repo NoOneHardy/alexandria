@@ -7,14 +7,14 @@ test('a person logs in, sees their Account and logs out again', async ({
   page
 }) => {
   await page.goto('/')
-  await expect(page).toHaveURL('/login?returnTo=%2Fvillage')
+  await expect(page).toHaveURL('/login?returnTo=%2Fideas')
   await expect(
     page.getByRole('heading', {name: 'Log in to Alexandria', exact: true})
   ).toBeVisible()
 
   await logInThroughFake(page, {name: 'Ada Lovelace'})
 
-  await expect(page).toHaveURL('/village')
+  await expect(page).toHaveURL('/ideas')
   await expect(page.getByText('Ada Lovelace', {exact: true})).toBeVisible()
 
   await page.getByRole('button', {name: 'Log out', exact: true}).click()
@@ -29,11 +29,11 @@ test('a logged-out person on an unknown URL logs in and lands on the start page'
   page
 }) => {
   await page.goto('/nope?a=1')
-  await expect(page).toHaveURL('/login?returnTo=%2Fvillage')
+  await expect(page).toHaveURL('/login?returnTo=%2Fideas')
 
   await logInThroughFake(page)
 
-  await expect(page).toHaveURL('/village')
+  await expect(page).toHaveURL('/ideas')
 })
 
 test('a person whose session ended is told so and gets back to their page', async ({
