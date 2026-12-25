@@ -1,6 +1,6 @@
 import type {Idea} from '@alexandria/common/idea-schema'
 import {lifecycleStageSchema} from '@alexandria/common/lifecycle-stage-schema'
-import {findLifecycleStage} from './find-lifecycle-stage.ts'
+import {findLifecycleStage} from '@alexandria/common/find-lifecycle-stage'
 import type {BuildingModelHashes} from './models/building-model-hashes.ts'
 
 export function chooseModelHash(

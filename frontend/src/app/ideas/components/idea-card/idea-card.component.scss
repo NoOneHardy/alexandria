@@ -6,7 +6,18 @@
   min-height: 28px;
 }
 
+.name {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+alx-building {
+  flex: none;
+}
+
 .title {
+  min-inline-size: 0;
   font: var(--mat-sys-title-medium);
 
   a {

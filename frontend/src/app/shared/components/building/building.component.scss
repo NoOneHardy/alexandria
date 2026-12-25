@@ -1,0 +1,132 @@
+:host {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: calc(var(--alx-building-size) * 0.2);
+  max-inline-size: 100%;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+// As high as one Building, so that smaller outlines stand on the same ground.
+.drawings {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--alx-building-size) * 0.1);
+  block-size: calc(var(--alx-building-size) * 0.95);
+}
+
+.drawing {
+  flex: none;
+  inline-size: var(--alx-building-size);
+  container-type: inline-size;
+}
+
+.pair .drawing {
+  inline-size: calc(var(--alx-building-size) * 0.7);
+}
+
+svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+
+// A Brick fills little of its box: in a small drawing it is twice as large.
+@container (width <= 48px) {
+  .brick .building {
+    transform: scale(2);
+    transform-origin: 60px 111px;
+  }
+}
+
+// The colour of the Idea Type, which the host sets.
+.wall,
+.foliage {
+  fill: currentcolor;
+}
+
+.roof {
+  fill: var(--alx-building-roof);
+}
+
+.trim {
+  fill: var(--alx-building-trim);
+  stroke: var(--alx-building-trim-line);
+  stroke-width: 1;
+}
+
+.window {
+  fill: var(--alx-building-window);
+}
+
+.door {
+  fill: var(--alx-building-door);
+}
+
+.trunk {
+  fill: var(--alx-building-trunk);
+}
+
+.line {
+  fill: none;
+  stroke: var(--alx-building-line);
+  stroke-width: 2.5;
+}
+
+.board {
+  fill: var(--alx-building-trim);
+  stroke: var(--alx-building-line);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.ground {
+  stroke: var(--alx-building-ground);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+:is(.merged, .shelved) .building {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.dashed {
+  :is(.wall, .foliage, .roof, .trim, .door, .trunk, .line) {
+    fill: var(--alx-building-outline-fill);
+    stroke: var(--alx-building-outline);
+    stroke-width: 1.6;
+    stroke-dasharray: 4 3;
+  }
+
+  .line {
+    fill: none;
+  }
+
+  .window {
+    display: none;
+  }
+}
+
+// An address that doesn't fit is cut at its start, since the end of a host
+// says whose it is: the plate runs right to left, and the bdi inside keeps
+// the address itself left to right.
+.plate {
+  direction: rtl;
+  max-inline-size: calc(var(--alx-building-size) * 1.5);
+  padding: 3px 10px;
+  overflow: hidden;
+  border-radius: var(--alx-shape-small);
+  background: var(--mat-sys-inverse-surface);
+  color: var(--mat-sys-inverse-on-surface);
+  font: var(--mat-sys-label-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -41,6 +41,13 @@ test('a person retypes an Explored Idea to Other and back, and it returns as a S
       .getByRole('list', {name: 'Other', exact: true})
       .getByRole('link', {name: title, exact: true})
   ).toBeVisible()
+  await expect(
+    page
+      .getByRole('list', {name: 'Other', exact: true})
+      .getByRole('listitem')
+      .filter({has: page.getByRole('link', {name: title, exact: true})})
+      .getByRole('img', {name: 'Other', exact: true})
+  ).toBeVisible()
 
   await page.getByRole('link', {name: title, exact: true}).click()
   await retypeTo(page, 'Business')

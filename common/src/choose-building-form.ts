@@ -1,10 +1,10 @@
-import type {BuildingForm} from '@alexandria/common/building-form-schema'
-import type {Idea} from '@alexandria/common/idea-schema'
+import type {BuildingForm} from './building-form-schema.ts'
+import type {Idea} from './idea-schema.ts'
 import {
   type LifecycleStage,
   lifecycleStageSchema
-} from '@alexandria/common/lifecycle-stage-schema'
-import type {Scale} from '@alexandria/common/scale-schema'
+} from './lifecycle-stage-schema.ts'
+import type {Scale} from './scale-schema.ts'
 import {findLifecycleStage} from './find-lifecycle-stage.ts'
 
 const GROWN_FORMS: Record<

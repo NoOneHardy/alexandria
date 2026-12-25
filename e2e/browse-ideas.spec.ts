@@ -41,6 +41,20 @@ test('a person browses Ideas by stage and finds one by its Title from the keyboa
   await expect(
     page.getByRole('heading', {level: 2}).filter({hasText: /Spark|Explored/})
   ).toHaveText([/Spark/, /Explored/])
+  await expect(
+    page
+      .getByRole('list', {name: 'Spark', exact: true})
+      .getByRole('listitem')
+      .filter({has: page.getByRole('link', {name: spark, exact: true})})
+      .getByRole('img', {name: 'Software, Spark', exact: true})
+  ).toBeVisible()
+  await expect(
+    page
+      .getByRole('list', {name: 'Explored', exact: true})
+      .getByRole('listitem')
+      .filter({has: page.getByRole('link', {name: explored, exact: true})})
+      .getByRole('img', {name: 'Software, Explored', exact: true})
+  ).toBeVisible()
 
   await search.fill('')
   await page.keyboard.type(explored.toUpperCase())

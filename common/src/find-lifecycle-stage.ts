@@ -1,6 +1,6 @@
-import type {Idea} from '@alexandria/common/idea-schema'
-import {ideaStageSchema} from '@alexandria/common/idea-stage-schema'
-import type {LifecycleStage} from '@alexandria/common/lifecycle-stage-schema'
+import type {Idea} from './idea-schema.ts'
+import {ideaStageSchema} from './idea-stage-schema.ts'
+import type {LifecycleStage} from './lifecycle-stage-schema.ts'
 
 // The stage a Building shows: the one a Shelved Idea left, and null for an
 // Other-type Idea, which has none.
