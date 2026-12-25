@@ -1,11 +1,14 @@
 import {Component, input} from '@angular/core'
 import {type FieldTree, FormField} from '@angular/forms/signals'
 import {MatCheckbox} from '@angular/material/checkbox'
+import {describeShelvedStage} from '@alexandria/common/describe-shelved-stage'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {ideaStageSchema} from '@alexandria/common/idea-stage-schema'
 import {RouterLink} from '@angular/router'
 import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
 import {SCALE_LABELS} from '@alexandria/common/scale-labels'
+import {BuildingComponent} from '../../../shared/components/building/building.component'
+import {IdeaBuildingPipe} from '../../../shared/pipes/idea-building.pipe'
 import {HasRefutedAssumptionPipe} from '../../pipes/has-refuted-assumption.pipe'
 import {StageLabelPipe} from '../../pipes/stage-label.pipe'
 import {LifecycleProgressComponent} from '../lifecycle-progress/lifecycle-progress.component'
@@ -13,8 +16,10 @@ import {LifecycleProgressComponent} from '../lifecycle-progress/lifecycle-progre
 @Component({
   selector: 'alx-idea-card',
   imports: [
+    BuildingComponent,
     FormField,
     HasRefutedAssumptionPipe,
+    IdeaBuildingPipe,
     LifecycleProgressComponent,
     MatCheckbox,
     RouterLink,
@@ -31,4 +36,5 @@ export class IdeaCardComponent {
   protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
   protected readonly scaleLabels = SCALE_LABELS
   protected readonly shelved = ideaStageSchema.enum.shelved
+  protected readonly describeShelvedStage = describeShelvedStage
 }

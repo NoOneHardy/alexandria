@@ -1,4 +1,5 @@
 @let stage = idea().stage;
+@let building = idea() | ideaBuilding;
 <div class="top">
   <span class="alx-tag"
     >{{ ideaTypeLabels[idea().ideaType] }}
@@ -10,13 +11,21 @@
     <span class="alx-chip">{{ stage | stageLabel }}</span>
   }
 </div>
-<p class="title">
-  <a [routerLink]="['/ideas', idea().id]">{{ idea().title }}</a>
-</p>
+<div class="name">
+  <alx-building
+    [form]="building.form"
+    [ideaType]="building.ideaType"
+    [state]="building.state"
+    [label]="building.label"
+  />
+  <p class="title">
+    <a [routerLink]="['/ideas', idea().id]">{{ idea().title }}</a>
+  </p>
+</div>
 @if (stage === null) {
   <p class="alx-meta">Outside the Lifecycle</p>
 } @else if (stage === shelved) {
-  <p class="alx-meta">Shelved from {{ idea().shelvedFrom | stageLabel }}</p>
+  <p class="alx-meta">{{ describeShelvedStage(idea().shelvedFrom) }}</p>
 } @else {
   <alx-lifecycle-progress [stage]="stage" />
 }

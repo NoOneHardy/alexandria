@@ -98,6 +98,9 @@ test('a person finds merged originals in their group, reads one and follows it t
     originals.getByText(`Merged into ${merged}`, {exact: true})
   ).toHaveCount(2)
   await expect(
+    originals.getByRole('img', {name: 'Software, Merged', exact: true})
+  ).toHaveCount(2)
+  await expect(
     page.getByRole('list', {name: 'Spark', exact: true}).getByRole('link')
   ).toHaveText([merged])
   for (const stage of ['Ready', 'Shelved']) {
