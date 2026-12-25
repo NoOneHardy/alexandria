@@ -80,15 +80,81 @@ for (const scheme of ['dark', 'light'] as const) {
       await expectNoAxeViolations(page)
     })
 
-    test('the Connect Request consent screen passes the accessibility scan', async ({
+    test('the consent screen for an Agent, in each of its states, passes the accessibility scan', async ({
       page,
       request
     }) => {
-      await page.goto((await createAuthorizationRequest(request)).url)
+      await page.goto(
+        (
+          await createAuthorizationRequest(request, {
+            agentName: 'Example Agent',
+            redirectUri: 'https://agents.example.co.uk/callback'
+          })
+        ).url
+      )
       await submitLoginForm(page)
       await expect(
-        page.getByRole('heading', {name: 'Connect E2E Agent?', exact: true})
+        page.getByRole('heading', {name: 'Connect Example Agent?', exact: true})
       ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page.goto(
+        (
+          await createAuthorizationRequest(request, {
+            agentName: 'Claude',
+            redirectUri: 'https://claude-ai.login-helper.example/callback'
+          })
+        ).url
+      )
+      await expect(
+        page.getByText(
+          'This address belongs to login-helper.example, and that doesn’t fit the name “Claude”. Connect it only if you know it.',
+          {exact: true}
+        )
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page.goto(
+        (
+          await createAuthorizationRequest(request, {
+            agentName:
+              'Donaudampfschifffahrtsgesellschaftskapitän Research Companion for Idea Collections (Preview)',
+            redirectUri: 'https://agents.research-companion.example/callback'
+          })
+        ).url
+      )
+      await expect(
+        page.getByRole('button', {name: 'Connect this Agent', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page.goto(
+        (await createAuthorizationRequest(request, {agentName: null})).url
+      )
+      await expect(
+        page.getByRole('heading', {
+          name: 'Connect an Agent without a name?',
+          exact: true
+        })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      const answerAllowed = Promise.withResolvers<undefined>()
+      await page.route('**/api/consent', async (route) => {
+        await answerAllowed.promise
+        await route.abort()
+      })
+      await page
+        .getByRole('button', {name: 'Don’t connect', exact: true})
+        .click()
+      await expect(
+        page.getByRole('button', {name: 'Sending …', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      answerAllowed.resolve(undefined)
+      await expect(page.getByRole('alert')).toHaveText(
+        'Your answer couldn’t be sent. Check your connection and answer again.'
+      )
       await expectNoAxeViolations(page)
     })
 

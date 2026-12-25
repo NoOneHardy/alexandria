@@ -2,7 +2,7 @@ import {createHash, randomBytes} from 'node:crypto'
 import {expect, type APIRequestContext} from '@playwright/test'
 import {e2eOrigin} from './e2e-origin.ts'
 
-const redirectUri = `${e2eOrigin}/e2e-agent-callback`
+const E2E_AGENT_CALLBACK = `${e2eOrigin}/e2e-agent-callback`
 
 interface AuthorizationRequest {
   url: string
@@ -11,12 +11,18 @@ interface AuthorizationRequest {
   codeVerifier: string
 }
 
+// The Agent returns to this device unless the test names another address.
+// `agentName: null` registers it without a name.
 export async function createAuthorizationRequest(
-  request: APIRequestContext
+  request: APIRequestContext,
+  {
+    agentName = 'E2E Agent',
+    redirectUri = E2E_AGENT_CALLBACK
+  }: {agentName?: string | null; redirectUri?: string} = {}
 ): Promise<AuthorizationRequest> {
   const registration = await request.post('/oauth/register', {
     data: {
-      client_name: 'E2E Agent',
+      ...(agentName === null ? {} : {client_name: agentName}),
       redirect_uris: [redirectUri],
       token_endpoint_auth_method: 'none'
     }

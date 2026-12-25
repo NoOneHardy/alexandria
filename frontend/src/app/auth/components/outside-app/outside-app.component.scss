@@ -1,20 +1,3 @@
-@use '@angular/material' as mat;
-
-:host {
-  display: flex;
-  flex-direction: column;
-  min-block-size: 100dvh;
-}
-
-.app-name {
-  box-sizing: border-box;
-  inline-size: 100%;
-  max-inline-size: var(--alx-page-width);
-  margin: 0 auto;
-  padding: 28px var(--alx-page-padding) 0;
-  font: var(--mat-sys-title-large);
-}
-
 main {
   display: grid;
   box-sizing: border-box;
@@ -25,13 +8,6 @@ main {
   margin: auto;
   padding: 40px var(--alx-page-padding);
   text-align: center;
-
-  @include mat.button-overrides(
-    (
-      filled-container-height: 44px,
-      outlined-container-height: 44px
-    )
-  );
 }
 
 .street {
@@ -54,10 +30,6 @@ alx-building {
 }
 
 @media (width <= 760px) {
-  .app-name {
-    padding-block-start: 16px;
-  }
-
   main {
     padding-block: 28px;
   }

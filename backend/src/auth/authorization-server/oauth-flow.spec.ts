@@ -1,6 +1,7 @@
 import {mkdtempSync, readdirSync, readFileSync, rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
+import type {ConnectInteraction} from '@alexandria/common/connect-interaction-schema'
 import {connectRedirectSchema} from '@alexandria/common/connect-redirect-schema'
 import type {FastifyInstance} from 'fastify'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
@@ -258,7 +259,16 @@ describe('authorizing an MCP client', () => {
 
     expect(connection.prompts).toEqual([
       {prompt: 'login'},
-      {prompt: 'consent', agentName: 'Claude', redirectHost: 'claude.ai'}
+      {
+        prompt: 'consent',
+        agentName: 'Claude',
+        accountName: 'Ada',
+        returnAddress: {
+          kind: 'website',
+          address: 'claude.ai',
+          mainDomain: 'claude.ai'
+        }
+      }
     ])
     expect(token.statusCode).toBe(200)
     const {access_token, refresh_token, ...rest} =
@@ -329,23 +339,133 @@ describe('authorizing an MCP client', () => {
     }
   })
 
-  it('names a client registered without a name an unnamed agent', async () => {
+  async function askConsentFor(
+    metadata: Record<string, unknown>
+  ): Promise<ConnectInteraction | undefined> {
     app = buildTestApp()
-    const client = await register({
-      redirect_uris: ['http://127.0.0.1:33418/callback']
-    })
+    const client = await register(metadata)
     const browser = createBrowser(app)
     await logInOnTheWeb(browser)
 
     const {prompts} = await authorizeInBrowser(
       browser,
-      createAuthorizationRequest(client).url
+      createAuthorizationRequest(client).url,
+      {decision: 'deny'}
     )
 
-    expect(prompts).toContainEqual({
-      prompt: 'consent',
-      agentName: 'Unnamed agent',
-      redirectHost: '127.0.0.1:33418'
+    return prompts.find(({prompt}) => prompt === 'consent')
+  }
+
+  it('sends no name for a client registered without one', async () => {
+    const consent = await askConsentFor({
+      redirect_uris: ['https://claude.ai/callback']
+    })
+
+    expect(consent).toMatchObject({agentName: null})
+  })
+
+  it('sends no name for a client whose name is only spaces', async () => {
+    const consent = await askConsentFor({
+      client_name: '   ',
+      redirect_uris: ['https://claude.ai/callback']
+    })
+
+    expect(consent).toMatchObject({agentName: null})
+  })
+
+  it.each([
+    ['https://example.co.uk/callback', 'example.co.uk', 'example.co.uk'],
+    [
+      'https://agents.example.co.uk/callback',
+      'agents.example.co.uk',
+      'example.co.uk'
+    ],
+    [
+      'https://claude-ai.login-helper.example/callback',
+      'claude-ai.login-helper.example',
+      'login-helper.example'
+    ],
+    [
+      'https://impostor.github.io/callback',
+      'impostor.github.io',
+      'impostor.github.io'
+    ],
+    [
+      'https://agent.example:8443/callback',
+      'agent.example:8443',
+      'agent.example'
+    ],
+    ['https://203.0.113.7/callback', '203.0.113.7', null]
+  ])(
+    'says that %s is a website, with its main domain',
+    async (redirectUri, address, mainDomain) => {
+      const consent = await askConsentFor({redirect_uris: [redirectUri]})
+
+      expect(consent).toMatchObject({
+        returnAddress: {kind: 'website', address, mainDomain}
+      })
+    }
+  )
+
+  it.each([
+    ['http://127.0.0.1:33418/callback', '127.0.0.1:33418'],
+    ['http://localhost:33418/callback', 'localhost:33418'],
+    ['http://[::1]:33418/callback', '[::1]:33418']
+  ])('says that %s is this device', async (redirectUri, address) => {
+    const consent = await askConsentFor({redirect_uris: [redirectUri]})
+
+    expect(consent).toMatchObject({
+      returnAddress: {kind: 'device', address, mainDomain: null}
+    })
+  })
+
+  it("says that an app's own link is one, without what follows its path", async () => {
+    const consent = await askConsentFor({
+      application_type: 'native',
+      redirect_uris: ['com.example.fernschreiber:/connected?from=alexandria']
+    })
+
+    expect(consent).toMatchObject({
+      returnAddress: {
+        kind: 'app',
+        address: 'com.example.fernschreiber:/connected',
+        mainDomain: null
+      }
+    })
+  })
+
+  it("keeps an app's link as it was registered apart from its query", async () => {
+    const consent = await askConsentFor({
+      application_type: 'native',
+      redirect_uris: ['com.example.fernschreiber://connected/done?from=a']
+    })
+
+    expect(consent).toMatchObject({
+      returnAddress: {
+        kind: 'app',
+        address: 'com.example.fernschreiber://connected/done'
+      }
+    })
+  })
+
+  it('refuses a consent decision while the authorization still asks to log in', async () => {
+    app = buildTestApp()
+    const client = await register()
+    const browser = createBrowser(app)
+    const loginPrompt = await browser.follow(
+      await browser.request(createAuthorizationRequest(client).url),
+      leavesTheApp
+    )
+
+    const response = await browser.request(
+      `${loginPrompt.pathname}/api/consent`,
+      {method: 'POST', json: {decision: 'allow'}}
+    )
+
+    expect(response.statusCode).toBe(400)
+    expect(response.json()).toMatchObject({
+      title: 'Authorization not found',
+      detail: 'This authorization asks no consent'
     })
   })
 

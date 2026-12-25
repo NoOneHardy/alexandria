@@ -8,7 +8,7 @@ export async function connectAgent(page: Page): Promise<string> {
   const {url, clientId, redirectUri, codeVerifier} =
     await createAuthorizationRequest(page.request)
   await page.goto(url)
-  const callback = await answerConnectRequest(page, 'Allow')
+  const callback = await answerConnectRequest(page, 'Connect E2E Agent')
   const response = await page.request.post('/oauth/token', {
     form: {
       grant_type: 'authorization_code',
