@@ -13,7 +13,16 @@
     </button>
   </section>
 } @else {
-  <p class="back"><a routerLink="/ideas">All Ideas</a></p>
+  <p class="back">
+    @if (problemLedHere(); as problem) {
+      <a [routerLink]="['/problems', problem.id]"
+        ><span class="alx-visually-hidden">Back to the Problem: </span
+        >{{ problem.title }}</a
+      >
+    } @else {
+      <a routerLink="/ideas">All Ideas</a>
+    }
+  </p>
   @if (idea(); as idea) {
     <div class="head">
       <div class="kind-row">

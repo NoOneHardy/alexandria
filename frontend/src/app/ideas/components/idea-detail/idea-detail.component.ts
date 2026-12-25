@@ -124,6 +124,8 @@ export class IdeaDetailComponent {
   private readonly router = inject(Router)
   private readonly injector = inject(Injector)
   readonly ideaId = input.required<string>()
+  /** The id of the Problem whose street led here, from `?problem=` in the address. */
+  readonly problem = input<string>()
   protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
   protected readonly ideaTypes = ideaTypeSchema.options
   protected readonly graduated = graduated
@@ -175,6 +177,9 @@ export class IdeaDetailComponent {
           .filter(isIdeaMergedOriginal)
           .map(({id}) => id)
       )
+  )
+  protected readonly problemLedHere = computed(() =>
+    this.idea()?.problems.find(({id}) => id === this.problem())
   )
   protected readonly isMergedOriginal = computed(() => {
     const idea = this.idea()

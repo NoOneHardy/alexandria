@@ -12,6 +12,20 @@
   grid-column: 1 / -1;
 }
 
+// A long Title of the Problem that led here stays on one line.
+.back {
+  min-inline-size: 0;
+
+  a {
+    display: inline-block;
+    max-inline-size: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+  }
+}
+
 .notice {
   align-items: flex-start;
   padding: 44px 32px;
@@ -198,6 +212,10 @@
     position: absolute;
     inset-block-start: calc(-1 * var(--alx-target));
     inset-inline-end: 0;
+  }
+
+  .back {
+    padding-inline-end: var(--alx-target);
   }
 
   .kind-row {

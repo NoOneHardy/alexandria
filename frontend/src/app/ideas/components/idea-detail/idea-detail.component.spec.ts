@@ -9,6 +9,7 @@ import {type FieldTree, submit} from '@angular/forms/signals'
 import {MatDialog} from '@angular/material/dialog'
 import {provideRouter, Router} from '@angular/router'
 import type {ApproveProposal} from '@alexandria/common/approve-proposal-schema'
+import type {Problem} from '@alexandria/common/problem-schema'
 import type {CustomBuildingSet} from '@alexandria/common/custom-building-set-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import type {IdeaType} from '@alexandria/common/idea-type-schema'
@@ -22,6 +23,7 @@ import type {SaveResult} from '../../../shared/models/save-result'
 import {MessageService} from '../../../shared/services/message.service'
 import {settle} from '../../../shared/testing/settle'
 import {buildIdea} from '../../testing/build-idea'
+import {buildIdeaProblem} from '../../testing/build-idea-problem'
 import {buildLink} from '../../testing/build-link'
 import {buildMergeProposal} from '../../../shared/testing/build-merge-proposal'
 import {buildProposal} from '../../../shared/testing/build-proposal'
@@ -42,6 +44,7 @@ interface IdeaDetail {
   mergedOriginalIds: Signal<ReadonlySet<string>>
   mergedInto: Signal<Pick<Idea, 'id' | 'title'> | null>
   loadFailure: Signal<'gone' | 'failed' | null>
+  problemLedHere: Signal<Pick<Problem, 'id' | 'title'> | undefined>
   grown: Signal<boolean>
   mergedFrom: Signal<{id: string; title: string; listed: Idea | null}[]>
   saveFailed: Signal<boolean>
@@ -108,6 +111,25 @@ describe('IdeaDetailComponent', () => {
     await settle()
     TestBed.tick()
   }
+
+  it('leads back to the Problem whose street led to the Idea', async () => {
+    const coldTea = buildIdeaProblem({id: 'tea', title: 'Cold tea'})
+    fixture.componentRef.setInput('problem', coldTea.id)
+    await answerLoad({...KETTLE, problems: [coldTea]})
+
+    expect(detail.problemLedHere()).toEqual(coldTea)
+  })
+
+  it('leads back to the Ideas when the Idea is opened from elsewhere, or no longer linked to the Problem', async () => {
+    const coldTea = buildIdeaProblem({id: 'tea', title: 'Cold tea'})
+    await answerLoad({...KETTLE, problems: [coldTea]})
+    expect(detail.problemLedHere()).toBeUndefined()
+
+    fixture.componentRef.setInput('problem', 'unlinked-problem')
+    TestBed.tick()
+
+    expect(detail.problemLedHere()).toBeUndefined()
+  })
 
   it('leaves the alerts of one Idea behind when going to another', async () => {
     await answerLoad(KETTLE)
