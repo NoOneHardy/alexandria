@@ -176,9 +176,11 @@ test('an answer that fails to send says so and can be sent again', async ({
   page,
   request
 }) => {
+  // Set before the login: a route set while its redirects load can come too late
+  // for the consent screen, and the answer goes through.
+  await page.route('**/api/consent', (route) => route.abort())
   await page.goto((await createAuthorizationRequest(request)).url)
   await logInThroughFake(page)
-  await page.route('**/api/consent', (route) => route.abort())
 
   await getConnectButton(page).click()
 
@@ -196,15 +198,16 @@ test('both buttons do nothing while the answer is on its way', async ({
   page,
   request
 }) => {
-  await page.goto((await createAuthorizationRequest(request)).url)
-  await logInThroughFake(page)
   const answerAllowed = Promise.withResolvers<undefined>()
   let answersSent = 0
+  // Set before the login, as in the test above.
   await page.route('**/api/consent', async (route) => {
     answersSent += 1
     await answerAllowed.promise
     await route.continue()
   })
+  await page.goto((await createAuthorizationRequest(request)).url)
+  await logInThroughFake(page)
 
   const answered = answerConnectRequest(page, 'Connect E2E Agent')
 
