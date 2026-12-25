@@ -38,6 +38,8 @@ export class SheetComponent {
   /** The ID of the line that says what it still needs. */
   readonly describedBy = input.required<string>()
   readonly escaped = output()
+  /** It has the focus now, so something may open over it. */
+  readonly opened = output()
   private readonly content = viewChild.required(TemplateRef)
 
   constructor() {
@@ -62,6 +64,9 @@ export class SheetComponent {
       .subscribe(() => {
         this.escaped.emit()
       })
+    opened.afterOpened().subscribe(() => {
+      this.opened.emit()
+    })
     const stopFollowing = this.followVisibleArea()
     this.destroyRef.onDestroy(() => {
       escapes.unsubscribe()

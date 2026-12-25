@@ -1,0 +1,57 @@
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px;
+
+  @media (width <= 760px) {
+    padding: 18px;
+  }
+}
+
+header {
+  --alx-building-size: 72px;
+
+  display: flex;
+  align-items: center;
+  gap: 16px;
+
+  > div {
+    min-inline-size: 0;
+  }
+}
+
+.kind {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block-start: 4px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+dl {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+
+  > div {
+    display: flex;
+    gap: 12px;
+  }
+}
+
+dt {
+  flex: none;
+  inline-size: 84px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+dd {
+  min-inline-size: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.alx-actions {
+  justify-content: flex-end;
+}

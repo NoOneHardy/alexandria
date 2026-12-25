@@ -1,4 +1,5 @@
 import * as z from 'zod'
+import {chosenLinkSchema} from './chosen-link-schema.ts'
 import {entryDraftSchema} from './entry-draft-schema.ts'
 import {ideaTypeSchema} from './idea-type-schema.ts'
 import {problemSchema} from './problem-schema.ts'
@@ -11,6 +12,7 @@ export const captureIdeaDraftSchema = z.object({
   ideaType: ideaTypeSchema.nullable(),
   scale: scaleSchema.nullable(),
   problems: z.array(problemSchema.pick({id: true, title: true})),
+  links: z.array(chosenLinkSchema),
   questions: z.array(entryDraftSchema),
   assumptions: z.array(entryDraftSchema)
 })

@@ -27,6 +27,7 @@ import {listErrorMessages} from '../../../shared/testing/list-error-messages'
 import {DraftService} from '../../../shared/services/draft.service'
 import {SessionService} from '../../../shared/services/session.service'
 import type {SaveResult} from '../../../shared/models/save-result'
+import {IdeasService} from '../../../shared/services/ideas.service'
 import {MessageService} from '../../../shared/services/message.service'
 import {settle} from '../../../shared/testing/settle'
 import type {IdeaRow} from '../../models/idea-row'
@@ -175,6 +176,25 @@ describe('IdeaDetailComponent', () => {
     TestBed.tick()
     return retyped
   }
+
+  it('shows the Link of a new Idea captured over the page, and reloads for no other Idea', async () => {
+    await answerLoad(KETTLE)
+    const linked = {
+      ...KETTLE,
+      version: 2,
+      links: [buildLink({id: 'link-1', relationship: 'built-on-by'})]
+    }
+    const ideas = TestBed.inject(IdeasService)
+
+    ideas.acknowledgeLinks([CUP.id])
+    TestBed.tick()
+    http.expectNone(`/api/ideas/${KETTLE.id}`)
+
+    ideas.acknowledgeLinks([CUP.id, KETTLE.id])
+    TestBed.tick()
+    await answerLoad(linked)
+    expect(detail.idea()).toEqual(linked)
+  })
 
   it('leads back to the Problem whose street led to the Idea', async () => {
     const coldTea = buildIdeaProblem({id: 'tea', title: 'Cold tea'})

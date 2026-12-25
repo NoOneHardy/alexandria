@@ -11,6 +11,7 @@ const KETTLE_DRAFT: CaptureIdeaDraft = {
   ideaType: 'software',
   scale: null,
   problems: [],
+  links: [],
   questions: [{text: 'Who shares the kettle?'}],
   assumptions: [{text: 'People drink tea every day'}]
 }

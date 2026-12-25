@@ -313,6 +313,7 @@ export class IdeaDetailComponent {
   private readonly savedIdeaType = computed(() => this.idea()?.ideaType ?? null)
 
   constructor() {
+    this.reloadWhenLinkedByNewIdea()
     effect(() => {
       const ideaId = this.ideaId()
       untracked(() => {
@@ -432,6 +433,19 @@ export class IdeaDetailComponent {
   private showAsGone(): void {
     this.idea.set(null)
     this.loadFailure.set('gone')
+  }
+
+  // A new Idea can be captured over this page and linked to the Idea it shows.
+  private reloadWhenLinkedByNewIdea(): void {
+    let knownIds = this.ideas.lastLinkedIds()
+    effect(() => {
+      const linkedIds = this.ideas.lastLinkedIds()
+      if (linkedIds === knownIds) return
+      knownIds = linkedIds
+      if (linkedIds.includes(untracked(this.ideaId))) {
+        void untracked(() => this.refreshAfterSave())
+      }
+    })
   }
 
   // The change is saved, so a failed read must not hide the Idea.

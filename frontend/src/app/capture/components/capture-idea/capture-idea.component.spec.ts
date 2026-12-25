@@ -8,16 +8,19 @@ import {type ComponentFixture, TestBed} from '@angular/core/testing'
 import {type FieldTree, submit} from '@angular/forms/signals'
 import {provideRouter, Router} from '@angular/router'
 import type {CaptureIdeaDraft} from '@alexandria/common/capture-idea-draft-schema'
+import type {ChosenLink} from '@alexandria/common/chosen-link-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {IDEA_TITLE_TAKEN_TYPE} from '@alexandria/common/idea-title-taken-type'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {MessageService} from '../../../shared/services/message.service'
 import {SessionService} from '../../../shared/services/session.service'
+import {SheetService} from '../../../shared/services/sheet.service'
 import {buildContribution} from '../../../shared/testing/build-contribution'
 import {buildIdea} from '../../../shared/testing/build-idea'
 import {flushResponse} from '../../../shared/testing/flush-response'
 import type {CaptureRefusal} from '../../models/capture-refusal'
 import type {TitleHolder} from '../../models/title-holder'
+import {RelatedIdeasService} from '../../services/related-ideas.service'
 import {CaptureIdeaComponent} from './capture-idea.component'
 
 const KETTLE = buildIdea({id: 'kettle', title: 'Tea-minded kettle'})
@@ -27,8 +30,17 @@ const READY_DRAFT: CaptureIdeaDraft = {
   ideaType: 'software',
   scale: null,
   problems: [],
+  links: [],
   questions: [],
   assumptions: []
+}
+const TO_KETTLE: ChosenLink = {
+  type: 'builds-on',
+  linkedIdea: {id: KETTLE.id, title: KETTLE.title}
+}
+const TO_LAMP: ChosenLink = {
+  type: 'conflicts-with',
+  linkedIdea: {id: 'lamp', title: 'Bedtime lamp'}
 }
 
 interface CaptureForm {
@@ -50,11 +62,19 @@ describe('CaptureIdeaComponent', () => {
   beforeEach(async () => {
     sessionStorage.clear()
     vi.useFakeTimers()
+    // jsdom has none.
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        observe = vi.fn()
+        disconnect = vi.fn()
+      }
+    )
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        provideRouter([])
+        provideRouter([{path: 'capture', outlet: 'sheet', children: []}])
       ]
     })
     http = TestBed.inject(HttpTestingController)
@@ -63,6 +83,7 @@ describe('CaptureIdeaComponent', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+    vi.unstubAllGlobals()
   })
 
   async function openForm(otherIdeas: Idea[]): Promise<void> {
@@ -70,6 +91,13 @@ describe('CaptureIdeaComponent', () => {
     capture = fixture.componentInstance as unknown as CaptureForm
     flushResponse(http.expectOne('/api/ideas'), otherIdeas)
     await vi.advanceTimersByTimeAsync(0)
+  }
+
+  function listRelatedIds(): string[] {
+    return fixture.componentRef.injector
+      .get(RelatedIdeasService)
+      .relatedIdeas()
+      .map(({idea}) => idea.id)
   }
 
   function type(change: Partial<CaptureIdeaDraft>): void {
@@ -153,11 +181,12 @@ describe('CaptureIdeaComponent', () => {
       questions: [{text: 'Who shares it?'}, {text: ' '}],
       assumptions: [{text: 'People drink tea'}, {text: 'Every day'}],
       scale: 'large',
-      problems: [{id: 'cold-tea', title: 'Tea gets cold'}]
+      problems: [{id: 'cold-tea', title: 'Tea gets cold'}],
+      links: [TO_KETTLE]
     })
 
     expect(capture.moreSummary()).toBe(
-      '1 Question, 2 Assumptions, Scale Large, 1 Problem'
+      '1 Question, 2 Assumptions, Scale Large, 1 Problem, 1 Link'
     )
   })
 
@@ -173,6 +202,16 @@ describe('CaptureIdeaComponent', () => {
     fixture.destroy()
     await openForm([])
     expect(capture.form().value().title).toBe('')
+  })
+
+  it('offers the Ideas captured in a row again after the session ended', async () => {
+    const related = fixture.componentRef.injector.get(RelatedIdeasService)
+    related.capturedBefore.set([KETTLE.id])
+    fixture.destroy()
+
+    await openForm([KETTLE])
+
+    expect(listRelatedIds()).toEqual([KETTLE.id])
   })
 
   it('opens empty when "Capture" is pressed, also after the session ended', async () => {
@@ -245,6 +284,150 @@ describe('CaptureIdeaComponent', () => {
       detail: 'Choose another Title',
       ideaId: 'other-teapot'
     }
+
+    describe('with Links', () => {
+      const LINKS_URL = `/api/ideas/${TEAPOT.id}/links`
+
+      beforeEach(async () => {
+        answer({}, 400)
+        await submitted
+        type({links: [TO_KETTLE, TO_LAMP]})
+        submitted = submit(capture.form)
+        await vi.advanceTimersByTimeAsync(0)
+        answer(TEAPOT, 201)
+        await vi.advanceTimersByTimeAsync(0)
+      })
+
+      async function answerLink(
+        {type, linkedIdea}: ChosenLink,
+        status: number
+      ): Promise<void> {
+        const request = http.expectOne(LINKS_URL)
+        expect(request.request.body).toMatchObject({
+          type,
+          linkedIdeaId: linkedIdea.id
+        })
+        flushResponse(request, status === 200 ? TEAPOT : {}, status)
+        await vi.advanceTimersByTimeAsync(0)
+        if (status === 200) return
+        flushResponse(http.expectOne(`/api/ideas/${TEAPOT.id}`), TEAPOT)
+        await vi.advanceTimersByTimeAsync(0)
+      }
+
+      function takeAction(label: string): void {
+        const action = TestBed.inject(MessageService)
+          .message()
+          ?.actions?.find((offered) => offered.label === label)
+        if (action === undefined) throw new Error(`No action “${label}”`)
+        action.run()
+      }
+
+      it('says how many Links the new Idea has', async () => {
+        await answerLink(TO_KETTLE, 200)
+        await answerLink(TO_LAMP, 200)
+
+        expect(await readMessage()).toBe(
+          '“Self-warming teapot” is captured as a Spark with 2 Links'
+        )
+      })
+
+      it('names the Link that failed and tries only that one again, until it works', async () => {
+        const notLinked =
+          '“Self-warming teapot” is captured, but not linked to “Bedtime lamp”'
+        await answerLink(TO_KETTLE, 200)
+        await answerLink(TO_LAMP, 500)
+        expect(await readMessage()).toBe(notLinked)
+        expect(TestBed.inject(MessageService).message()?.stays).toBe(true)
+
+        takeAction('Try to link again')
+        await answerLink(TO_LAMP, 500)
+        expect(await readMessage()).toBe(notLinked)
+
+        takeAction('Try to link again')
+        await answerLink(TO_LAMP, 200)
+        expect(await readMessage()).toBe('“Self-warming teapot” is linked')
+      })
+
+      it('leaves a Link that the second try saved out of the third', async () => {
+        await answerLink(TO_KETTLE, 500)
+        await answerLink(TO_LAMP, 500)
+        expect(await readMessage()).toBe(
+          '“Self-warming teapot” is captured, but not linked to “Tea-minded kettle” and “Bedtime lamp”'
+        )
+
+        takeAction('Try to link again')
+        await answerLink(TO_KETTLE, 200)
+        await answerLink(TO_LAMP, 500)
+        expect(await readMessage()).toBe(
+          '“Self-warming teapot” is captured, but not linked to “Bedtime lamp”'
+        )
+
+        takeAction('Try to link again')
+        await answerLink(TO_LAMP, 200)
+        expect(await readMessage()).toBe('“Self-warming teapot” is linked')
+      })
+
+      it('keeps what isn’t linked for after the next login, but not the text that is captured', async () => {
+        const keep = vi.spyOn(
+          TestBed.inject(MessageService),
+          'keepForAfterLogin'
+        )
+        await answerLink(TO_KETTLE, 200)
+        TestBed.inject(SessionService).end()
+        fixture.destroy()
+        await answerLink(TO_LAMP, 401)
+        await submitted
+
+        expect(keep).toHaveBeenCalledWith(
+          '“Self-warming teapot” is captured, but not linked to “Bedtime lamp”'
+        )
+        // The list of Ideas is read again after the capture and the Links.
+        http.match('/api/ideas')
+        await openForm([])
+        expect(capture.form().value().title).toBe('')
+      })
+    })
+
+    it('offers the last two Ideas captured in a row to the form that "Capture another" opens, once', async () => {
+      // What the app does at its start: following Back.
+      TestBed.inject(Router).setUpLocationChangeListener()
+      const continueWith = async (
+        ideaId: string,
+        otherIdeas: Idea[]
+      ): Promise<string[]> => {
+        answer({...TEAPOT, id: ideaId}, 201)
+        await submitted
+        await vi.advanceTimersByTimeAsync(0)
+        TestBed.inject(MessageService)
+          .message()
+          ?.actions?.find(({label}) => label === 'Capture another')
+          ?.run()
+        await vi.advanceTimersByTimeAsync(0)
+        // The forms here aren't built by the router, so its sheet is closed.
+        const closed = TestBed.inject(SheetService).close()
+        await vi.advanceTimersByTimeAsync(0)
+        await closed
+        http.match('/api/ideas')
+        fixture.destroy()
+        await openForm(otherIdeas)
+        return listRelatedIds()
+      }
+      const others = ['first', 'second', 'third'].map((id) => buildIdea({id}))
+
+      expect(await continueWith('first', others)).toEqual(['first'])
+      type(READY_DRAFT)
+      submitted = submit(capture.form)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(await continueWith('second', others)).toEqual(['second', 'first'])
+      type(READY_DRAFT)
+      submitted = submit(capture.form)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(await continueWith('third', others)).toEqual(['third', 'second'])
+
+      fixture.destroy()
+      await openForm(others)
+      expect(listRelatedIds()).toEqual([])
+    })
 
     it('says so when the form is closed, and then that it worked', async () => {
       fixture.destroy()
@@ -340,26 +523,33 @@ describe('CaptureIdeaComponent', () => {
       })
     })
 
-    it('says that a lost try was saved without what changed since', async () => {
-      loseAnswer('POST')
-      await vi.advanceTimersByTimeAsync(0)
-      loseAnswer('GET')
-      await submitted
-      expect(capture.refusal()).toEqual({kind: 'unanswered'})
+    it.each([
+      {links: [], withoutLinks: false},
+      {links: [TO_KETTLE], withoutLinks: true}
+    ])(
+      'says that a lost try was saved without what changed since, its Links included: $withoutLinks',
+      async ({links, withoutLinks}) => {
+        loseAnswer('POST')
+        await vi.advanceTimersByTimeAsync(0)
+        loseAnswer('GET')
+        await submitted
+        expect(capture.refusal()).toEqual({kind: 'unanswered'})
 
-      type({title: 'Teapot that stays warm'})
-      const retried = submit(capture.form)
-      await vi.advanceTimersByTimeAsync(0)
-      flushResponse(http.expectOne('/api/ideas'), [TEAPOT])
-      await retried
+        type({title: 'Teapot that stays warm', links})
+        const retried = submit(capture.form)
+        await vi.advanceTimersByTimeAsync(0)
+        flushResponse(http.expectOne('/api/ideas'), [TEAPOT])
+        await retried
 
-      expect(capture.refusal()).toEqual({
-        kind: 'captured-before-change',
-        ideaId: TEAPOT.id,
-        title: TEAPOT.title
-      })
-      expect(capture.form().value().title).toBe('Teapot that stays warm')
-    })
+        expect(capture.refusal()).toEqual({
+          kind: 'captured-before-change',
+          ideaId: TEAPOT.id,
+          title: TEAPOT.title,
+          withoutLinks
+        })
+        expect(capture.form().value().title).toBe('Teapot that stays warm')
+      }
+    )
   })
 
   async function logIn(): Promise<void> {

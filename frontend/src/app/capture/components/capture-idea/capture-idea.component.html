@@ -2,6 +2,7 @@
   labelledBy="capture-heading"
   describedBy="capture-missing"
   (escaped)="close()"
+  (opened)="sheetOpened.set(true)"
 >
   <form
     #formElement
@@ -16,7 +17,15 @@
         [ideaType]="form.ideaType().value()"
       />
       <div>
-        <h2 id="capture-heading">Capture an Idea</h2>
+        <div class="heading">
+          <h2 id="capture-heading">Capture an Idea</h2>
+          @if (relatedList()?.countBelow(); as count) {
+            <button matButton type="button" (click)="relatedList()?.reveal()">
+              {{ count }}
+              <alx-icon matButtonIcon iconPositionEnd name="chevron-down" />
+            </button>
+          }
+        </div>
         <p id="capture-missing" [class.ready]="missingParts() === ''">
           @if (missingParts(); as missing) {
             Needs {{ missing }}
@@ -28,7 +37,7 @@
       </div>
     </header>
 
-    <div class="alx-sheet-body">
+    <div #body class="alx-sheet-body">
       <div>
         <alx-title-field
           [field]="form.title"
@@ -42,18 +51,20 @@
             }
             <!-- Pressing it must not leave the Title first: the reason above
             would move, and the press would miss the link. -->
-            <a
-              target="_blank"
-              [href]="'/ideas/' + holder.ideaId"
+            <button
+              matButton
+              type="button"
               (mousedown)="$event.preventDefault()"
-              >{{
+              (click)="openIdea(holder.ideaId)"
+            >
+              {{
                 holder.mergedIntoTitle === null
                   ? 'Look at it'
                   : 'Look at “' +
                     holder.mergedIntoTitle +
                     '”, which it was merged into'
-              }}<span class="alx-visually-hidden"> in a new tab</span></a
-            >
+              }}
+            </button>
           }
         </div>
       </div>
@@ -100,6 +111,8 @@
         </div>
       </fieldset>
 
+      <alx-related-ideas [disabled]="capturing()" [scrollArea]="body" />
+
       <div class="more">
         <div>
           <button
@@ -117,7 +130,9 @@
             <span class="more-label">Add more</span>
           </button>
           <p id="capture-more-summary" class="more-summary">
-            {{ moreSummary() || 'Questions, Assumptions, Scale, Problems' }}
+            {{
+              moreSummary() || 'Questions, Assumptions, Scale, Problems, Links'
+            }}
           </p>
         </div>
         @if (moreOpened()) {
@@ -168,9 +183,13 @@
               </mat-radio-button>
             </mat-radio-group>
           </fieldset>
-          <fieldset>
+          <fieldset [disabled]="capturing()">
             <legend>Problems</legend>
             <alx-capture-problems [field]="form.problems" />
+          </fieldset>
+          <fieldset [disabled]="capturing()">
+            <legend>Links</legend>
+            <alx-capture-links />
           </fieldset>
         }
       </div>
@@ -193,8 +212,9 @@
               you typed is still here.
             }
             @case ('captured-before-change') {
-              “{{ refusal.title }}” was captured the first time, without what
-              you changed since.
+              “{{ refusal.title }}” was captured the first time, without
+              {{ refusal.withoutLinks ? 'its Links and ' : '' }}what you changed
+              since.
               <a target="_blank" [href]="'/ideas/' + refusal.ideaId"
                 >Look at it<span class="alx-visually-hidden">
                   in a new tab</span
@@ -229,3 +249,7 @@
     </footer>
   </form>
 </alx-sheet>
+<!-- An address that names an Idea would otherwise open it below the form. -->
+@if (sheetOpened()) {
+  <router-outlet />
+}

@@ -1,8 +1,9 @@
 import {inject, Injectable, signal} from '@angular/core'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {isSameTitle} from '@alexandria/common/is-same-title'
-import {IdeasService} from '../../shared/services/ideas.service'
 import type {TitleHolder} from '../models/title-holder'
+import {followMerges} from './follow-merges'
+import {OtherIdeasService} from './other-ideas.service'
 
 /**
  * Knows whether another Idea already has the Title of one form, and which.
@@ -10,24 +11,14 @@ import type {TitleHolder} from '../models/title-holder'
  */
 @Injectable()
 export class TakenTitleService {
-  private readonly ideas = inject(IdeasService)
-  private readonly otherIdeas = signal<Idea[]>([])
+  // Until they are loaded, only the server notices a taken Title.
+  private readonly others = inject(OtherIdeasService)
   // The Title as it was when the person last paused or left the field.
   private readonly settledTitle = signal('')
   // What the server refused, which the Ideas known here may not explain.
   private readonly refusal = signal<{title: string; holderId: string} | null>(
     null
   )
-
-  /** Without the other Ideas, only the server notices a taken Title. */
-  loadIdeas(): void {
-    this.ideas.list().then(
-      (ideas) => {
-        this.otherIdeas.set(ideas)
-      },
-      () => undefined
-    )
-  }
 
   /** From now on this Title is judged, until it changes. */
   settle(title: string): void {
@@ -44,7 +35,13 @@ export class TakenTitleService {
 
   findHolder(title: string): TitleHolder | null {
     const holder = this.findKnownHolder(title)
-    if (holder !== null) return this.followMerges(holder)
+    if (holder !== null) {
+      const shown = followMerges(holder, this.others.ideas())
+      return {
+        ideaId: shown.id,
+        mergedIntoTitle: shown === holder ? null : shown.title
+      }
+    }
     const refusal = this.refusal()
     return refusal !== null && isSameTitle(refusal.title, title)
       ? {ideaId: refusal.holderId, mergedIntoTitle: null}
@@ -54,25 +51,7 @@ export class TakenTitleService {
   private findKnownHolder(title: string): Idea | null {
     if (title !== this.settledTitle()) return null
     return (
-      this.otherIdeas().find((idea) => isSameTitle(idea.title, title)) ?? null
+      this.others.ideas().find((idea) => isSameTitle(idea.title, title)) ?? null
     )
-  }
-
-  private followMerges(holder: Idea): TitleHolder {
-    let shown = holder
-    const followed = new Set([holder.id])
-    for (;;) {
-      const {mergedIntoTitle} = shown
-      const next = this.otherIdeas().find(
-        ({id, title}) => title === mergedIntoTitle && !followed.has(id)
-      )
-      if (next === undefined) break
-      followed.add(next.id)
-      shown = next
-    }
-    return {
-      ideaId: shown.id,
-      mergedIntoTitle: shown === holder ? null : shown.title
-    }
   }
 }

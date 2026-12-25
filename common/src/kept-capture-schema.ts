@@ -8,7 +8,9 @@ export const keptCaptureSchema = z.object({
   /** Whether the end of the session kept the Idea from being captured. */
   interrupted: z.boolean(),
   /** A try whose answer was lost, so that nobody knows whether it was saved. */
-  lostTry: captureIdeaSchema.nullable()
+  lostTry: captureIdeaSchema.nullable(),
+  /** The Ideas captured in a row before this one, the last one first. */
+  capturedBefore: z.array(z.string())
 })
 
 export type KeptCapture = z.infer<typeof keptCaptureSchema>

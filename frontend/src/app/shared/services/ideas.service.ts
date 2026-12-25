@@ -46,6 +46,9 @@ export class IdeasService {
   private readonly writableLastCapturedId = signal<string | null>(null)
   /** Tells the screen below the form that there is a new Idea. */
   readonly lastCapturedId = this.writableLastCapturedId.asReadonly()
+  private readonly writableLastLinkedIds = signal<readonly string[]>([])
+  /** Tells the screen below the form that a new Idea was linked to these. */
+  readonly lastLinkedIds = this.writableLastLinkedIds.asReadonly()
   private latestLoadNumber = 0
   private latestLoad: Promise<void> = Promise.resolve()
 
@@ -77,6 +80,12 @@ export class IdeasService {
   /** For an Idea that turned out to be captured although the answer was lost. */
   acknowledgeCapture(ideaId: string): void {
     this.writableLastCapturedId.set(ideaId)
+    this.load().catch(() => undefined)
+  }
+
+  /** For the Links of a new Idea, which show on the linked Ideas too. */
+  acknowledgeLinks(linkedIdeaIds: readonly string[]): void {
+    this.writableLastLinkedIds.set(linkedIdeaIds)
     this.load().catch(() => undefined)
   }
 
