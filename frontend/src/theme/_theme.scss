@@ -140,6 +140,23 @@ $-type-roles: (
   --alx-idea-business: light-dark(#a86f14, #d9a650);
   --alx-idea-creative-work: light-dark(#b05c80, #d58aaa);
   --alx-idea-other: light-dark(#6d8450, #9ab37c);
+  --alx-building-roof: light-dark(#4d5650, #8c948f);
+  --alx-building-trim: light-dark(#fbf3e4, #d9d2c4);
+  --alx-building-trim-line: light-dark(#b8b2a4, #777);
+  --alx-building-window: light-dark(
+    rgb(255 255 255 / 85%),
+    rgb(14 14 14 / 75%)
+  );
+  --alx-building-door: light-dark(#3c342b, #1b1713);
+  --alx-building-trunk: light-dark(#3c342b, #94806a);
+  --alx-building-line: light-dark(#4d5650, #a3aba6);
+  --alx-building-ground: light-dark(#9aa39d, #666);
+  --alx-building-outline: light-dark(#6d7871, #9aa39d);
+  --alx-building-outline-fill: light-dark(
+    rgb(255 255 255 / 53%),
+    rgb(0 0 0 / 20%)
+  );
+  --alx-building-size: 40px;
   --alx-village-roof: #5a5f6e;
   --alx-village-trim: #f2ebdd;
   --alx-village-glass: #3a5068;
