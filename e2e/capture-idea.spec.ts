@@ -5,6 +5,7 @@ import {expectCapturedIdea} from './expect-captured-idea.ts'
 import {fillCaptureForm} from './fill-capture-form.ts'
 import {getIdeaGroup} from './get-idea-group.ts'
 import {getMessage} from './get-message.ts'
+import {getOpenedIdea} from './get-opened-idea.ts'
 import {getScaleChoice} from './get-scale-choice.ts'
 import {KETTLE_ASSUMPTION} from './kettle-assumption.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
@@ -292,13 +293,13 @@ test('a person learns after a pause in typing that a Title is taken, and gets to
   await expect(form).toHaveAccessibleDescription(
     'Needs another Title, Core Statement, Idea Type'
   )
-  const opened = page.waitForEvent('popup')
-  await form
-    .getByRole('link', {name: 'Look at it in a new tab', exact: true})
-    .click()
+  await form.getByRole('button', {name: 'Look at it', exact: true}).click()
+  const holder = getOpenedIdea(page, title)
   await expect(
-    (await opened).getByRole('heading', {level: 1, name: title, exact: true})
-  ).toBeVisible()
+    holder.getByRole('heading', {name: title, exact: true})
+  ).toBeFocused()
+  await page.goBack()
+  await expect(holder).toBeHidden()
 
   await expect(titleField).toHaveValue(title.toUpperCase())
   await fillCaptureForm(form, {
@@ -332,9 +333,13 @@ test('a Title that an Agent took meanwhile is explained at its field', async ({
     form.getByText('Another Idea already has this Title.', {exact: true})
   ).toBeVisible()
   await expect(form.getByLabel('Title', {exact: true})).toBeFocused()
+  await form.getByRole('button', {name: 'Look at it', exact: true}).click()
   await expect(
-    form.getByRole('link', {name: 'Look at it in a new tab', exact: true})
-  ).toHaveAttribute('href', /^\/ideas\/.+/)
+    getOpenedIdea(page, title).getByText(`${KETTLE_STATEMENT} ${run}`, {
+      exact: true
+    })
+  ).toBeVisible()
+  await page.keyboard.press('Escape')
   await expect(form.getByLabel('Core Statement', {exact: true})).toHaveValue(
     `A second kettle ${run}`
   )

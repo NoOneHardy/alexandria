@@ -1,0 +1,77 @@
+<ng-template>
+  <div class="content">
+    <header>
+      @if (idea(); as idea) {
+        @let drawn = idea | ideaBuilding;
+        <alx-building
+          [form]="drawn.form"
+          [ideaType]="drawn.ideaType"
+          [state]="drawn.state"
+        />
+      }
+      <div>
+        <!-- One heading for every state: it has the focus while the Idea loads. -->
+        <h2 id="related-idea-title" tabindex="-1">{{ heading() }}</h2>
+        @if (idea(); as idea) {
+          <p class="kind">
+            <span
+              class="alx-swatch"
+              [class]="'alx-swatch-' + idea.ideaType"
+            ></span>
+            {{ (idea | ideaBuilding).label }}
+          </p>
+        }
+      </div>
+    </header>
+    @if (idea(); as idea) {
+      <alx-long-text [text]="idea.coreStatement" />
+      @if (problemTitles() || openQuestionCount() > 0) {
+        <dl>
+          @if (problemTitles(); as titles) {
+            <div>
+              <dt>Problems</dt>
+              <dd>{{ titles }}</dd>
+            </div>
+          }
+          @if (openQuestionCount() > 0) {
+            <div>
+              <dt>Questions</dt>
+              <dd>{{ openQuestionCount() }} open</dd>
+            </div>
+          }
+        </dl>
+      }
+      @if (linkable()) {
+        <h3>
+          {{
+            linkType() === null
+              ? 'Link your new Idea to it'
+              : 'Your new Idea is linked to it'
+          }}
+        </h3>
+        <alx-link-type-choice
+          [linkedTitle]="idea.title"
+          [chosen]="linkType()"
+          (pressed)="toggleLink(idea, $event)"
+        />
+      } @else {
+        <p class="alx-meta">
+          It was merged into “{{ idea.mergedIntoTitle }}”, so it can’t be
+          linked.
+        </p>
+      }
+    }
+    <div class="alx-actions">
+      @if (linkType() !== null) {
+        <button matButton="outlined" type="button" (click)="removeLink()">
+          <alx-icon matButtonIcon name="close" />
+          Remove the Link
+        </button>
+      }
+      <button matButton="outlined" type="button" (click)="close()">
+        <alx-icon matButtonIcon name="arrow-back" />
+        Back to your Idea
+      </button>
+    </div>
+  </div>
+</ng-template>

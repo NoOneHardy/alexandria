@@ -1,0 +1,42 @@
+<mat-form-field subscriptSizing="dynamic">
+  <mat-label>{{ label() }}</mat-label>
+  <!-- Enter would submit a form around the search. -->
+  <input
+    #searchField
+    matInput
+    type="search"
+    autocomplete="off"
+    [formField]="searchForm.search"
+    (keydown.enter)="$event.preventDefault()"
+  />
+</mat-form-field>
+@if (rows().length > 0) {
+  <ul class="matches" [attr.aria-label]="label()">
+    @for (row of rows(); track row.idea.id) {
+      @let expanded = expandedId() === row.idea.id;
+      <li>
+        <!-- The reason stays within reach of the keyboard. -->
+        <button
+          matButton
+          type="button"
+          disabledInteractive
+          [disabled]="row.refused"
+          [attr.aria-expanded]="details() && !row.refused ? expanded : null"
+          (click)="choose(row)"
+        >
+          <span class="title">{{ row.idea.title }}</span>
+          <span class="note">{{ row.note }}</span>
+        </button>
+        @if (expanded && details(); as template) {
+          <div class="details">
+            <ng-container [ngTemplateOutlet]="template" />
+          </div>
+        }
+      </li>
+    }
+  </ul>
+} @else if (search() === '') {
+  <p role="status">There is no other Idea yet.</p>
+} @else {
+  <p role="status">No Idea matches “{{ search() }}”.</p>
+}

@@ -1,0 +1,21 @@
+@if (searching()) {
+  <div
+    #searchArea
+    role="group"
+    [attr.aria-label]="searchLabel()"
+    class="alx-open-form"
+    (keydown.escape)="closeOnEscape($event)"
+  >
+    <ng-container [ngTemplateOutlet]="search()" />
+    <div class="alx-actions">
+      <button matButton type="button" (click)="close()">
+        Close the search
+      </button>
+    </div>
+  </div>
+} @else {
+  <button #opener matButton type="button" (click)="open()">
+    <alx-icon matButtonIcon name="plus" />
+    {{ openLabel() }}
+  </button>
+}

@@ -4,6 +4,24 @@ header {
   display: flex;
   align-items: center;
   gap: 16px;
+
+  > div {
+    flex: 1;
+    min-inline-size: 0;
+  }
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 8px;
+
+  // Its height must not push the form down when it appears.
+  button {
+    margin-block: -7px;
+  }
 }
 
 #capture-missing {
@@ -27,9 +45,17 @@ header {
   font: var(--mat-sys-body-medium);
   overflow-wrap: anywhere;
 
-  a {
+  button {
+    @include mat.button-overrides(
+      (
+        text-horizontal-padding: 0
+      )
+    );
+
+    block-size: auto;
     min-block-size: var(--alx-target);
-    align-content: center;
+    text-align: start;
+    white-space: normal;
   }
 
   span {

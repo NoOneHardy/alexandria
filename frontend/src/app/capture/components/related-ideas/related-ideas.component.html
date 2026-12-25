@@ -1,0 +1,57 @@
+<section #section [attr.aria-labelledby]="countText() ? 'related-ideas' : null">
+  <p role="status" class="alx-visually-hidden">{{ countText() }}</p>
+  @if (state() === 'loading') {
+    <p class="alx-meta">Looking for related Ideas …</p>
+  } @else if (state() === 'not-loaded') {
+    <p class="alx-meta">
+      The other Ideas can’t be loaded, so related ones are not shown. You can
+      still capture.
+    </p>
+  } @else if (relatedIdeas().length > 0) {
+    <h3 id="related-ideas">Related Ideas</h3>
+    <ul>
+      @for (related of relatedIdeas(); track related.idea.id) {
+        @let idea = related.idea;
+        @let drawn = idea | ideaBuilding;
+        @let linkType = drafts.findLinkType(idea.id);
+        <li>
+          <button
+            #row
+            type="button"
+            [attr.aria-disabled]="disabled()"
+            (click)="open(idea.id)"
+          >
+            <alx-building
+              [form]="drawn.form"
+              [ideaType]="drawn.ideaType"
+              [state]="drawn.state"
+            />
+            <span class="text">
+              <span class="title">
+                <span>{{ idea.title }}</span><span class="alx-visually-hidden"
+                  >, {{ drawn.label }}.
+                </span>
+              </span>
+              <span class="about">
+                @if (related.capturedJustNow) {
+                  Captured just now
+                } @else if (related.mergedOriginalTitle; as mergedOriginal) {
+                  “{{ mergedOriginal }}” was merged into it
+                } @else {
+                  {{ idea.coreStatement }}
+                }
+              </span>
+            </span>
+            @if (linkType !== null) {
+              <span class="alx-chip link">
+                <alx-icon name="check" [size]="14" />
+                {{ labels[linkType] }}
+              </span>
+            }
+            <alx-icon name="chevron-right" [size]="18" />
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</section>

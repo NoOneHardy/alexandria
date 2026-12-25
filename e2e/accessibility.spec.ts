@@ -5,7 +5,10 @@ import {expectCapturedIdea} from './expect-captured-idea.ts'
 import {addLink} from './add-link.ts'
 import {askQuestion} from './ask-question.ts'
 import {chooseForEntry} from './choose-for-entry.ts'
+import {getLinkTypeButton} from './get-link-type-button.ts'
 import {getMessage} from './get-message.ts'
+import {getOpenedIdea} from './get-opened-idea.ts'
+import {getRelatedIdea} from './get-related-idea.ts'
 import {chooseForIdea} from './choose-for-idea.ts'
 import {expectNoSidewaysScroll} from './expect-no-sideways-scroll.ts'
 import {KETTLE_FIRST_STEP} from './kettle-first-step.ts'
@@ -527,7 +530,7 @@ for (const scheme of ['dark', 'light'] as const) {
         ideaType: 'Other'
       })
       await expect(
-        form.getByRole('link', {name: 'Look at it in a new tab', exact: true})
+        form.getByRole('button', {name: 'Look at it', exact: true})
       ).toBeVisible()
       await expectNoAxeViolations(page)
 
@@ -589,8 +592,8 @@ for (const scheme of ['dark', 'light'] as const) {
       const second = await openCapture(page)
       await second.getByLabel('Title', {exact: true}).fill(title)
       await expect(
-        second.getByRole('link', {
-          name: `Look at “${merged}”, which it was merged into in a new tab`,
+        second.getByRole('button', {
+          name: `Look at “${merged}”, which it was merged into`,
           exact: true
         })
       ).toBeVisible()
@@ -661,6 +664,248 @@ for (const scheme of ['dark', 'light'] as const) {
       await tryAgain.click()
       await expect(
         form.getByRole('link', {name: 'Look at it in a new tab', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('related Ideas and Links pass the accessibility scan in the form, opened over it, on the phone and in the search', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      const kettle = `${KETTLE_TITLE} ${run}`
+      const teapot = `Self-warming teapot ${run}`
+      const merged = `Warm tea set ${run}`
+      const lamp = `Bedtime lamp ${run}`
+      await logInAndOpenIdeas(page)
+      await captureIdea(page, kettle, `${KETTLE_STATEMENT} ${run}`)
+      await captureIdea(page, teapot, `A teapot that stays warm ${run}`)
+      await captureIdea(page, lamp, `It dims at bedtime ${run}`)
+      await mergeIdeas(page, {
+        titles: [kettle, teapot],
+        merged,
+        coreStatement: `Tea things that stay warm ${run}`
+      })
+      const form = await openCapture(page)
+      await form.getByLabel('Title', {exact: true}).fill(`Second ${kettle}`)
+      const related = getRelatedIdea(form, merged)
+      await expect(related).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await related.click()
+      const opened = getOpenedIdea(page, merged)
+      await expect(opened).toBeVisible()
+      await expectNoAxeViolations(page)
+      await getLinkTypeButton(opened, 'Builds On').click()
+      await expect(opened).toBeHidden()
+      await expectNoAxeViolations(page)
+      await page.setViewportSize({width: 390, height: 520})
+      await related.click()
+      await expect(
+        opened.getByRole('button', {name: 'Remove the Link', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.goBack()
+      // Now only the merged Idea and the lamp share a word with it.
+      await form.getByLabel('Title', {exact: true}).fill(`Idea ${run}`)
+      await expect(
+        form.getByRole('button', {name: '2 related Ideas', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await form.getByRole('button', {name: 'Add more', exact: true}).click()
+      await form
+        .getByRole('button', {name: 'Link another Idea', exact: true})
+        .click()
+      const search = form.getByRole('searchbox', {
+        name: 'Which Idea is it linked to?',
+        exact: true
+      })
+      await search.fill(run)
+      const matches = form.getByRole('list', {
+        name: 'Which Idea is it linked to?',
+        exact: true
+      })
+      await matches
+        .getByRole('button')
+        .filter({has: page.getByText(lamp, {exact: true})})
+        .click()
+      await expect(getLinkTypeButton(matches, 'Conflicts With')).toBeVisible()
+      await expectNoAxeViolations(page)
+      await search.fill('No such Idea')
+      await expect(matches).toBeHidden()
+      await expectNoAxeViolations(page)
+    })
+
+    test('the capture form passes the accessibility scan while the other Ideas load and without them, and so does the message about a missing Link', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      const kettle = `${KETTLE_TITLE} ${run}`
+      // Shares only the suffix with the kettle and with nothing else.
+      const newIdea = `Idea ${run}`
+      await logInAndOpenIdeas(page)
+      await captureIdea(page, kettle, `${KETTLE_STATEMENT} ${run}`)
+      const loadAllowed = Promise.withResolvers<undefined>()
+      await page.route('**/api/ideas', async (route) => {
+        await loadAllowed.promise
+        await route.abort()
+      })
+      const form = await openCapture(page)
+      await form.getByRole('button', {name: 'Add more', exact: true}).click()
+      await expect(
+        form.getByText('Looking for related Ideas …', {exact: true})
+      ).toBeVisible()
+      await form
+        .getByRole('button', {name: 'Link an Idea', exact: true})
+        .click()
+      await expect(
+        form.getByText('Loading the Ideas', {exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      loadAllowed.resolve(undefined)
+      await expect(
+        form.getByText(
+          'The other Ideas can’t be loaded right now. You can add Links later on the Idea’s page.',
+          {exact: true}
+        )
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.unroute('**/api/ideas')
+      await page.keyboard.press('Escape')
+
+      await openCapture(page)
+      await fillCaptureForm(form, {
+        title: newIdea,
+        coreStatement: `What it is ${run}`
+      })
+      await getRelatedIdea(form, kettle).click()
+      await getLinkTypeButton(getOpenedIdea(page, kettle), 'Builds On').click()
+      await page.route('**/api/ideas/*/links', (route) => route.abort())
+      await form.getByRole('button', {name: 'Capture', exact: true}).click()
+      await expect(
+        getMessage(
+          page,
+          `“${newIdea}” is captured, but not linked to “${kettle}”`
+        )
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('the capture form passes the accessibility scan with Ideas captured just now, without any other Idea and when a lost try has no Links', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      const kettle = `${KETTLE_TITLE} ${run}`
+      const newIdea = `Idea ${run}`
+      await logInAndOpenIdeas(page)
+      const form = await openCapture(page)
+      await fillCaptureForm(form, {
+        title: kettle,
+        coreStatement: `${KETTLE_STATEMENT} ${run}`
+      })
+      await form.getByRole('button', {name: 'Capture', exact: true}).click()
+      await getMessage(page, `“${kettle}” is captured as a Spark`)
+        .getByRole('button', {name: 'Capture another', exact: true})
+        .click()
+      const row = getRelatedIdea(form, kettle)
+      await expect(
+        row.getByText('Captured just now', {exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await row.click()
+      await getLinkTypeButton(getOpenedIdea(page, kettle), 'Builds On').click()
+      await fillCaptureForm(form, {
+        title: newIdea,
+        coreStatement: `What it is ${run}`
+      })
+      await page.route('**/api/ideas', async (route) => {
+        if (route.request().method() === 'POST') await route.fetch()
+        await route.abort()
+      })
+      await form.getByRole('button', {name: 'Capture', exact: true}).click()
+      const tryAgain = form.getByRole('button', {
+        name: 'Try again',
+        exact: true
+      })
+      await expect(tryAgain).toBeVisible()
+      await page.unroute('**/api/ideas')
+      await form.getByLabel('Title', {exact: true}).fill(`Changed ${newIdea}`)
+      await tryAgain.click()
+      await expect(form.getByRole('alert')).toContainText('without its Links')
+      await expectNoAxeViolations(page)
+      await page.keyboard.press('Escape')
+
+      await page.route('**/api/ideas', (route) => route.fulfill({json: []}))
+      await openCapture(page)
+      await form.getByRole('button', {name: 'Add more', exact: true}).click()
+      await form
+        .getByRole('button', {name: 'Link an Idea', exact: true})
+        .click()
+      await expect(
+        form.getByText('There is no other Idea yet.', {exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('an Idea opened over the form passes the accessibility scan with Problems and open Questions, and as a merged original', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      const kettle = buildKettle(run)
+      const teapot = `Self-warming teapot ${run}`
+      await logInAndCaptureRichIdea(page, kettle)
+      const ideaId = new URL(page.url()).pathname.split('/').at(-1) ?? ''
+      const address = `/ideas(sheet:capture/ideas/${ideaId})`
+      await page.goto(address)
+      const opened = getOpenedIdea(page, kettle.title)
+      await expect(opened.getByText('1 open', {exact: true})).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page.goto('/ideas')
+      await captureIdea(page, teapot, `A teapot that stays warm ${run}`)
+      await mergeIdeas(page, {
+        titles: [kettle.title, teapot],
+        merged: `Warm tea set ${run}`,
+        coreStatement: `Tea things that stay warm ${run}`
+      })
+      await page.goto(address)
+      await expect(
+        opened.getByText(
+          `It was merged into “Warm tea set ${run}”, so it can’t be linked.`,
+          {exact: true}
+        )
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('an Idea opened over the form passes the accessibility scan while it loads, when it is gone and when it can’t be loaded', async ({
+      page
+    }) => {
+      await logInAndOpenIdeas(page)
+      const readAllowed = Promise.withResolvers<undefined>()
+      await page.route('**/api/ideas/gone', async (route) => {
+        await readAllowed.promise
+        await route.fallback()
+      })
+      await page.goto('/ideas(sheet:capture/ideas/gone)')
+      await expect(
+        page.getByRole('dialog', {name: 'Loading the Idea', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      readAllowed.resolve(undefined)
+      await expect(
+        page.getByRole('dialog', {name: 'This Idea is gone', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page.route('**/api/ideas/gone', (route) => route.abort())
+      await page.reload()
+      await expect(
+        page.getByRole('dialog', {
+          name: 'This Idea can’t be loaded right now',
+          exact: true
+        })
       ).toBeVisible()
       await expectNoAxeViolations(page)
     })

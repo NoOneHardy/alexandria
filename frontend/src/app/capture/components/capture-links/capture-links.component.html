@@ -1,0 +1,63 @@
+@if (links().length > 0) {
+  <ul aria-label="Linked Ideas">
+    @for (link of links(); track link.linkedIdea.id) {
+      <li class="alx-row">
+        <span class="alx-row-text">
+          {{ link.linkedIdea.title }}
+          <span class="alx-meta">{{ labels[link.type] }}</span>
+        </span>
+        <button
+          matIconButton
+          type="button"
+          [attr.aria-label]="
+            'Remove the Link: ' +
+            labels[link.type] +
+            ' ' +
+            link.linkedIdea.title
+          "
+          (click)="remove(link.linkedIdea.id)"
+        >
+          <alx-icon name="close" [size]="18" />
+        </button>
+      </li>
+    }
+  </ul>
+}
+@if (state() === 'not-loaded') {
+  <p role="status" class="alx-meta">
+    The other Ideas can’t be loaded right now. You can add Links later on the
+    Idea’s page.
+  </p>
+} @else {
+  <alx-link-picker
+    searchLabel="Link an Idea"
+    [openLabel]="links().length === 0 ? 'Link an Idea' : 'Link another Idea'"
+    (closed)="chosenIdea.set(null)"
+  >
+    <ng-template>
+      @if (state() === 'loading') {
+        <p role="status">Loading the Ideas</p>
+      } @else {
+        <alx-idea-search
+          label="Which Idea is it linked to?"
+          [ideas]="ideas()"
+          [likely]="likely()"
+          [refusals]="refusals()"
+          [expandedId]="chosenIdea()?.id ?? null"
+          (chosen)="choose($event)"
+        >
+          <ng-template>
+            @if (chosenIdea(); as idea) {
+              <p class="alx-meta">Your new Idea …</p>
+              <alx-link-type-choice
+                [linkedTitle]="idea.title"
+                [chosen]="null"
+                (pressed)="link($event)"
+              />
+            }
+          </ng-template>
+        </alx-idea-search>
+      }
+    </ng-template>
+  </alx-link-picker>
+}

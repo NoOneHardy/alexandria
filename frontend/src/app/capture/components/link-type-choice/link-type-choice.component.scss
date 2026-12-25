@@ -1,0 +1,53 @@
+@use '@angular/material' as mat;
+
+:host {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+
+  @media (width <= 760px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+button {
+  @include mat.button-overrides(
+    (
+      outlined-container-height: auto,
+      outlined-horizontal-padding: 14px,
+      outlined-label-text-color: var(--mat-sys-on-surface)
+    )
+  );
+
+  justify-content: flex-start;
+  padding-block: 10px;
+  text-align: start;
+  white-space: normal;
+}
+
+.chosen {
+  @include mat.button-overrides(
+    (
+      outlined-outline-color: var(--mat-sys-primary),
+      outlined-label-text-color: var(--mat-sys-on-primary-container)
+    )
+  );
+
+  &:not(:disabled) {
+    background: var(--mat-sys-primary-container);
+  }
+
+  .hint {
+    color: inherit;
+  }
+}
+
+.label,
+.hint {
+  display: block;
+}
+
+.hint {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}

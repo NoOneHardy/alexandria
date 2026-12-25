@@ -20,31 +20,22 @@
     The Problems can’t be loaded right now. You can link one later on the Idea’s
     page.
   </p>
-} @else if (searching()) {
-  <div
-    #search
-    role="group"
-    aria-label="Link a Problem"
-    class="alx-open-form"
-    (keydown.escape)="closeSearchOnEscape($event)"
-  >
-    @if (state() === 'loading') {
-      <p role="status">Loading the Problems</p>
-    } @else {
-      <alx-problem-search
-        [problems]="unlinkedProblems()"
-        (chosen)="link($event)"
-      />
-    }
-    <div class="alx-actions">
-      <button matButton type="button" (click)="closeSearch()">
-        Close the search
-      </button>
-    </div>
-  </div>
 } @else {
-  <button #opener matButton type="button" (click)="openSearch()">
-    <alx-icon matButtonIcon name="plus" />
-    {{ linked().length === 0 ? 'Link a Problem' : 'Link another Problem' }}
-  </button>
+  <alx-link-picker
+    searchLabel="Link a Problem"
+    [openLabel]="
+      linked().length === 0 ? 'Link a Problem' : 'Link another Problem'
+    "
+  >
+    <ng-template>
+      @if (state() === 'loading') {
+        <p role="status">Loading the Problems</p>
+      } @else {
+        <alx-problem-search
+          [problems]="unlinkedProblems()"
+          (chosen)="link($event)"
+        />
+      }
+    </ng-template>
+  </alx-link-picker>
 }

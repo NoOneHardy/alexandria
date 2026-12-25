@@ -21,12 +21,10 @@ import {
 } from '@angular/forms/signals'
 import {MatButton} from '@angular/material/button'
 import {MatRadioButton, MatRadioGroup} from '@angular/material/radio'
-import {Router} from '@angular/router'
+import {Router, RouterOutlet} from '@angular/router'
 import {ASSUMPTION_TEXT_MAX_LENGTH} from '@alexandria/common/assumption-text-max-length'
-import type {CaptureIdeaDraft} from '@alexandria/common/capture-idea-draft-schema'
 import type {CaptureIdea} from '@alexandria/common/capture-idea-schema'
 import type {EntryDraft} from '@alexandria/common/entry-draft-schema'
-import type {Idea} from '@alexandria/common/idea-schema'
 import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
 import {
   type IdeaType,
@@ -40,7 +38,6 @@ import {CoreStatementFieldComponent} from '../../../shared/components/core-state
 import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {SheetComponent} from '../../../shared/components/sheet/sheet.component'
 import {TitleFieldComponent} from '../../../shared/components/title-field/title-field.component'
-import type {Message} from '../../../shared/models/message'
 import {MessageService} from '../../../shared/services/message.service'
 import {SessionService} from '../../../shared/services/session.service'
 import {SheetService} from '../../../shared/services/sheet.service'
@@ -48,13 +45,21 @@ import {buildIdeaTitleTakenError} from '../../../shared/validation/build-idea-ti
 import {IDEA_TITLE_TAKEN_MESSAGE} from '../../../shared/validation/idea-title-taken-message'
 import type {CaptureOutcome} from '../../models/capture-outcome'
 import type {CaptureRefusal} from '../../models/capture-refusal'
+import {CaptureDraftService} from '../../services/capture-draft.service'
+import {CaptureResultService} from '../../services/capture-result.service'
+import {CaptureSeriesService} from '../../services/capture-series.service'
 import {IdeaCaptureService} from '../../services/idea-capture.service'
+import {IdeaLinkingService} from '../../services/idea-linking.service'
 import {KeptCaptureService} from '../../services/kept-capture.service'
+import {OtherIdeasService} from '../../services/other-ideas.service'
+import {RelatedIdeasService} from '../../services/related-ideas.service'
 import {TakenTitleService} from '../../services/taken-title.service'
 import {captureIdeaFormSchema} from '../../validation/capture-idea-form-schema'
 import {validateTitleNotTaken} from '../../validation/validate-title-not-taken'
+import {CaptureLinksComponent} from '../capture-links/capture-links.component'
 import {CaptureProblemsComponent} from '../capture-problems/capture-problems.component'
 import {EntryListComponent} from '../entry-list/entry-list.component'
+import {RelatedIdeasComponent} from '../related-ideas/related-ideas.component'
 import {SparkBricksComponent} from '../spark-bricks/spark-bricks.component'
 
 const TYPING_PAUSE = 700
@@ -67,18 +72,6 @@ const IDEA_TYPE_HINTS: Record<IdeaType, string> = {
   other: 'Stays outside the Lifecycle.'
 }
 
-function createEmptyDraft(): CaptureIdeaDraft {
-  return {
-    title: '',
-    coreStatement: '',
-    ideaType: null,
-    scale: null,
-    problems: [],
-    questions: [],
-    assumptions: []
-  }
-}
-
 /**
  * The form for a new Idea, over whatever screen is open. Closing it discards
  * the text; only the end of the session keeps it for the way back.
@@ -86,6 +79,7 @@ function createEmptyDraft(): CaptureIdeaDraft {
 @Component({
   selector: 'alx-capture-idea',
   imports: [
+    CaptureLinksComponent,
     CaptureProblemsComponent,
     CoreStatementFieldComponent,
     EntryListComponent,
@@ -95,16 +89,29 @@ function createEmptyDraft(): CaptureIdeaDraft {
     MatButton,
     MatRadioButton,
     MatRadioGroup,
+    RelatedIdeasComponent,
+    RouterOutlet,
     SheetComponent,
     SparkBricksComponent,
     TitleFieldComponent
   ],
-  providers: [IdeaCaptureService, TakenTitleService],
+  providers: [
+    CaptureDraftService,
+    IdeaCaptureService,
+    OtherIdeasService,
+    RelatedIdeasService,
+    TakenTitleService
+  ],
   templateUrl: './capture-idea.component.html',
   styleUrl: './capture-idea.component.scss'
 })
 export class CaptureIdeaComponent {
   private readonly captures = inject(IdeaCaptureService)
+  private readonly results = inject(CaptureResultService)
+  private readonly series = inject(CaptureSeriesService)
+  private readonly linking = inject(IdeaLinkingService)
+  private readonly others = inject(OtherIdeasService)
+  private readonly related = inject(RelatedIdeasService)
   private readonly keptCaptures = inject(KeptCaptureService)
   private readonly messages = inject(MessageService)
   private readonly router = inject(Router)
@@ -126,11 +133,15 @@ export class CaptureIdeaComponent {
   private readonly ideaTypeButtons = viewChildren('ideaTypeButton', {
     read: MatRadioButton
   })
+  protected readonly relatedList = viewChild(RelatedIdeasComponent)
   private closed = false
+  // From then on the text is no longer needed, only the Links may be missing.
+  private captured = false
   protected readonly refusal = signal<CaptureRefusal | null>(null)
   protected readonly moreOpened = signal(false)
+  protected readonly sheetOpened = signal(false)
 
-  private readonly draft = signal(createEmptyDraft())
+  private readonly draft = inject(CaptureDraftService).draft
   private readonly title = computed(() => this.draft().title)
   protected readonly titleHolder = computed(() =>
     this.takenTitles.findHolder(this.title())
@@ -177,20 +188,22 @@ export class CaptureIdeaComponent {
   })
   /** What "Add more" already holds, for when it is closed. */
   protected readonly moreSummary = computed(() => {
-    const {questions, assumptions, scale, problems} = this.draft()
+    const {questions, assumptions, scale, problems, links} = this.draft()
     return [
       countNoun(dropBlankEntries(questions).length, 'Question'),
       countNoun(dropBlankEntries(assumptions).length, 'Assumption'),
       scale === null ? null : `Scale ${SCALE_LABELS[scale]}`,
-      countNoun(problems.length, 'Problem')
+      countNoun(problems.length, 'Problem'),
+      countNoun(links.length, 'Link')
     ]
       .filter((part) => part !== null)
       .join(', ')
   })
 
   constructor() {
+    this.related.capturedBefore.set(this.series.take())
     this.takeUpKeptCapture()
-    this.takenTitles.loadIdeas()
+    this.others.load()
     effect((onCleanup) => {
       const title = this.title()
       const timer = setTimeout(() => {
@@ -202,13 +215,18 @@ export class CaptureIdeaComponent {
     })
     inject(DestroyRef).onDestroy(() => {
       this.closed = true
-      if (this.session.account() === null) this.keepForLogin()
-      else if (this.capturing()) this.sayStillCapturing()
+      if (this.session.account() === null) {
+        if (!this.captured) this.keepForLogin()
+      } else if (this.capturing()) this.sayStillCapturing()
     })
   }
 
   protected close(): void {
     void this.sheets.close()
+  }
+
+  protected openIdea(ideaId: string): void {
+    this.related.open(ideaId)
   }
 
   protected settleTitle(): void {
@@ -251,7 +269,7 @@ export class CaptureIdeaComponent {
   ): Promise<ValidationError.WithFieldTree | undefined> {
     if (outcome.status === 'title-taken') {
       if (!this.closed) return this.refuseTitle(title, outcome.holderId)
-      await this.say({
+      await this.results.say({
         text: `“${title}” was not captured, because another Idea has this Title`,
         stays: true
       })
@@ -262,12 +280,21 @@ export class CaptureIdeaComponent {
       this.refusal.set({
         kind: outcome.status,
         ideaId: idea.id,
-        title: idea.title
+        title: idea.title,
+        withoutLinks: this.draft().links.length > 0
       })
       return undefined
     }
+    this.captured = true
+    const {links} = this.draft()
+    const missing = await this.linking.addLinks(idea, links)
     if (!this.closed) await this.sheets.close()
-    await this.sayCaptured(idea)
+    await this.results.sayCaptured({
+      idea,
+      links,
+      missing,
+      capturedBefore: this.related.capturedBefore()
+    })
     return undefined
   }
 
@@ -294,7 +321,7 @@ export class CaptureIdeaComponent {
       )
       return
     }
-    await this.say({
+    await this.results.say({
       text: unanswered
         ? `Alexandria didn’t answer, so “${title}” may not be captured. Look for it in your Ideas before you capture it again.`
         : `“${title}” was not captured`,
@@ -302,36 +329,10 @@ export class CaptureIdeaComponent {
     })
   }
 
-  // Another form may be open by the time there is something to say.
-  private async say(message: Message): Promise<void> {
-    await this.sheets.waitUntilClosed()
-    await this.messages.showAfterNavigation(message)
-  }
-
   private sayStillCapturing(): void {
     void this.messages.showAfterNavigation({
       text: `Still capturing “${this.title().trim()}” …`,
       stays: true
-    })
-  }
-
-  private sayCaptured({id, title, stage}: Idea): Promise<void> {
-    return this.say({
-      text: `“${title}” is captured ${stage === null ? 'outside the Lifecycle' : 'as a Spark'}`,
-      actions: [
-        {
-          label: 'Open the Idea',
-          run: () => {
-            void this.router.navigate(['/ideas', id])
-          }
-        },
-        {
-          label: 'Capture another',
-          run: () => {
-            void this.sheets.open('capture')
-          }
-        }
-      ]
     })
   }
 
@@ -353,7 +354,8 @@ export class CaptureIdeaComponent {
     this.keptCaptures.keep({
       draft: this.draft(),
       interrupted: this.capturing() || this.refusal()?.kind === 'logged-out',
-      lostTry: this.captures.readLostTry()
+      lostTry: this.captures.readLostTry(),
+      capturedBefore: [...this.related.capturedBefore()]
     })
   }
 
@@ -367,6 +369,7 @@ export class CaptureIdeaComponent {
     if (kept === null || openedByPress) return
     this.draft.set(kept.draft)
     this.captures.resumeAfter(kept.lostTry)
+    this.related.capturedBefore.set(kept.capturedBefore)
     if (kept.interrupted) this.refusal.set({kind: 'logged-out'})
   }
 

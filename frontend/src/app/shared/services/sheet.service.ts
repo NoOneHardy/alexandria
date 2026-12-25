@@ -1,6 +1,10 @@
 import {Location} from '@angular/common'
 import {inject, Injectable} from '@angular/core'
 import {NavigationEnd, PRIMARY_OUTLET, Router} from '@angular/router'
+import {
+  type SheetHistory,
+  sheetHistorySchema
+} from '@alexandria/common/sheet-history-schema'
 import {filter, firstValueFrom} from 'rxjs'
 import type {SheetName} from '../models/sheet-name'
 import {SHEET_OUTLET} from './sheet-outlet'
@@ -8,19 +12,48 @@ import {SHEET_OUTLET} from './sheet-outlet'
 /**
  * Opens and closes the sheets for short tasks. A sheet has an address of its
  * own beside that of the screen it covers, `/problems(sheet:capture)`, so the
- * screen stays as it is, and the browser's Back closes the sheet.
+ * screen stays as it is, and the browser's Back closes the sheet. What opens
+ * inside a sheet, such as a related Idea, has an address below that of the
+ * sheet, so Back leaves it first.
  */
 @Injectable({providedIn: 'root'})
 export class SheetService {
   private readonly router = inject(Router)
   private readonly location = inject(Location)
   private closing: Promise<void> | null = null
+  private closingInside: Promise<void> | null = null
   private focusTarget: HTMLElement | null = null
 
   async open(sheet: SheetName): Promise<void> {
-    await this.router.navigate([{outlets: {[SHEET_OUTLET]: [sheet]}}], {
-      queryParamsHandling: 'preserve'
+    await this.navigate([sheet], {stepsToScreen: 1, openedInside: false})
+  }
+
+  async openInside(sheet: SheetName, path: string[]): Promise<void> {
+    const {stepsToScreen} = this.readHistory()
+    await this.navigate([sheet, ...path], {
+      stepsToScreen: stepsToScreen === null ? null : stepsToScreen + 1,
+      openedInside: true
     })
+  }
+
+  /** Resolves once the sheet shows alone what it holds itself. */
+  closeInside(sheet: SheetName): Promise<void> {
+    this.closingInside ??= this.leaveInside(sheet).finally(() => {
+      this.closingInside = null
+    })
+    return this.closingInside
+  }
+
+  private async leaveInside(sheet: SheetName): Promise<void> {
+    if (this.readHistory().openedInside) {
+      await this.goBack(1)
+      return
+    }
+    await this.navigate(
+      [sheet],
+      {stepsToScreen: null, openedInside: false},
+      true
+    )
   }
 
   /** Resolves once the covered screen is alone again. */
@@ -56,20 +89,38 @@ export class SheetService {
   }
 
   private async leaveSheet(): Promise<void> {
+    const {stepsToScreen} = this.readHistory()
     // Reached by its address, as from the home screen or after logging in, the
     // sheet has no screen before it to go back to.
-    if (this.router.lastSuccessfulNavigation()?.previousNavigation == null) {
-      await this.router.navigate([{outlets: {[SHEET_OUTLET]: null}}], {
-        queryParamsHandling: 'preserve',
-        replaceUrl: true
-      })
+    if (stepsToScreen === null) {
+      await this.navigate(null, null, true)
       return
     }
+    await this.goBack(stepsToScreen)
+  }
+
+  private async navigate(
+    sheetPath: string[] | null,
+    state: SheetHistory | null,
+    replaceUrl = false
+  ): Promise<void> {
+    await this.router.navigate([{outlets: {[SHEET_OUTLET]: sheetPath}}], {
+      queryParamsHandling: 'preserve',
+      replaceUrl,
+      ...(state === null ? {} : {state})
+    })
+  }
+
+  private async goBack(steps: number): Promise<void> {
     const left = firstValueFrom(
       this.router.events.pipe(filter((event) => event instanceof NavigationEnd))
     )
-    this.location.back()
+    this.location.historyGo(-steps)
     await left
+  }
+
+  private readHistory(): SheetHistory {
+    return sheetHistorySchema.parse(this.location.getState() ?? {})
   }
 
   /** Whether the screen itself, sheet or not, has this address. */
