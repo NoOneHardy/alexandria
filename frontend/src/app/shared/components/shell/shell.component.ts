@@ -7,6 +7,7 @@ import {
   RouterLinkActive,
   RouterOutlet
 } from '@angular/router'
+import {MessageComponent} from '../message/message.component'
 import type {IdeaView} from '../../models/idea-view'
 import {PageFocusService} from '../../services/page-focus.service'
 import {SessionService} from '../../services/session.service'
@@ -18,6 +19,7 @@ import {ViewPreferenceService} from '../../services/view-preference.service'
   imports: [
     MatButton,
     MatIconButton,
+    MessageComponent,
     RouterLink,
     RouterLinkActive,
     RouterOutlet

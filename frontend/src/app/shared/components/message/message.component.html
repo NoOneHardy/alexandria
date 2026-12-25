@@ -1,0 +1,25 @@
+@if (messages.message(); as message) {
+  <div #bar class="bar">
+    <span class="text">{{ message.text }}</span>
+    @if (message.undo; as undo) {
+      <button
+        matButton
+        type="button"
+        class="undo"
+        aria-keyshortcuts="Control+Z"
+        (click)="messages.undo()"
+      >
+        {{ undo.label ?? 'Undo' }}
+      </button>
+      <kbd aria-hidden="true">Ctrl Z</kbd>
+    }
+    <button
+      matIconButton
+      type="button"
+      aria-label="Dismiss"
+      (click)="messages.dismiss()"
+    >
+      <alx-icon name="close" />
+    </button>
+  </div>
+}
