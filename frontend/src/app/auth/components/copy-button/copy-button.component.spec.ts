@@ -1,0 +1,75 @@
+import {Clipboard} from '@angular/cdk/clipboard'
+import type {Signal} from '@angular/core'
+import {TestBed} from '@angular/core/testing'
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
+import {CopyButtonComponent} from './copy-button.component'
+
+const TOM_GITHUB_ID = '48210377'
+
+interface CopyButton {
+  outcome: Signal<'copied' | 'failed' | null>
+  copy(): void
+}
+
+describe('CopyButtonComponent', () => {
+  let button: CopyButton
+  let copiedTexts: string[]
+  let copySucceeds: boolean
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    copiedTexts = []
+    copySucceeds = true
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: Clipboard,
+          useValue: {
+            copy: (text: string) => {
+              copiedTexts.push(text)
+              return copySucceeds
+            }
+          }
+        }
+      ]
+    })
+    const fixture = TestBed.createComponent(CopyButtonComponent)
+    fixture.componentRef.setInput('text', TOM_GITHUB_ID)
+    fixture.componentRef.setInput('label', 'Copy ID')
+    button = fixture.componentInstance as unknown as CopyButton
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('copies its text and says so for two seconds', () => {
+    button.copy()
+
+    expect(copiedTexts).toEqual(['48210377'])
+    expect(button.outcome()).toBe('copied')
+    vi.advanceTimersByTime(1999)
+    expect(button.outcome()).toBe('copied')
+    vi.advanceTimersByTime(1)
+    expect(button.outcome()).toBeNull()
+  })
+
+  it('says so for two seconds when the clipboard refuses', () => {
+    copySucceeds = false
+
+    button.copy()
+
+    expect(button.outcome()).toBe('failed')
+    vi.advanceTimersByTime(2000)
+    expect(button.outcome()).toBeNull()
+  })
+
+  it('keeps saying so for two seconds after the latest of two copies', () => {
+    button.copy()
+    vi.advanceTimersByTime(1500)
+    button.copy()
+    vi.advanceTimersByTime(1500)
+
+    expect(button.outcome()).toBe('copied')
+  })
+})
