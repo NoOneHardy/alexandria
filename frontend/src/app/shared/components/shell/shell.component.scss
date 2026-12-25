@@ -1,22 +1,12 @@
-@use '@angular/material' as mat;
-
 .skip {
   position: absolute;
   z-index: 1;
   top: 12px;
-  left: var(--alx-page-padding);
-  display: inline-flex;
-  align-items: center;
-  height: var(--alx-target);
-  padding: 0 16px;
-  border-radius: var(--alx-shape-control);
-  background: var(--mat-sys-primary);
-  color: var(--mat-sys-on-primary);
-  font: var(--mat-sys-label-large);
-
-  &:hover {
-    color: var(--mat-sys-on-primary);
-  }
+  left: 12px;
+  padding: 10px 14px;
+  border-radius: var(--alx-shape-small);
+  background: var(--alx-surface);
+  font: var(--alx-body);
 
   &:not(:focus) {
     transform: translateY(calc(-100% - 24px));
@@ -24,86 +14,87 @@
 }
 
 header {
-  border-bottom: 1px solid var(--mat-sys-outline-variant);
-}
-
-.bar {
   display: flex;
   box-sizing: border-box;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 6px;
-  max-width: var(--alx-page-width);
-  min-height: 68px;
+  gap: 6px;
+  inline-size: 100%;
+  max-inline-size: var(--alx-page-width);
   margin: 0 auto;
-  padding: 12px var(--alx-page-padding);
+  padding: 10px var(--alx-page-padding);
 }
 
-h1 {
+.app-name {
   margin-inline-end: 22px;
-  font: var(--alx-title-section);
+  color: var(--alx-text);
+  font: var(--alx-app-name);
+  letter-spacing: -0.02em;
+  text-decoration: none;
 }
 
 nav {
   display: flex;
-  flex-wrap: wrap;
   gap: 2px;
 
   a {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--alx-target);
-    padding: 0 14px;
+    padding: 9px 14px;
     border-radius: var(--alx-shape-control);
-    color: var(--mat-sys-on-surface-variant);
-    font: var(--mat-sys-label-large);
+    color: var(--alx-text-muted);
+    font: var(--alx-button);
     text-decoration: none;
 
     &:hover {
-      background: var(--mat-sys-surface-container-high);
-      color: var(--mat-sys-on-surface);
+      background: var(--alx-hover);
+      color: var(--alx-text);
     }
 
-    // The line marks the current page for those who can't tell the colours
-    // apart.
-    &.active {
-      color: var(--mat-sys-on-surface);
-      text-decoration: underline;
-      text-decoration-color: var(--mat-sys-primary);
-      text-decoration-thickness: 2px;
-      text-underline-offset: 6px;
+    &[aria-current] {
+      color: var(--alx-text);
     }
   }
 }
 
-.spacer {
-  flex: 1 1 0;
-}
-
-.capture-label {
-  margin-inline-start: 6px;
-}
-
-.mode {
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.account {
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-medium);
-  overflow-wrap: anywhere;
+.capture {
+  margin-inline: auto 8px;
 }
 
 main {
   box-sizing: border-box;
   max-width: var(--alx-page-width);
   margin: 0 auto;
-  padding: 40px var(--alx-page-padding) 64px;
+  padding: 4px var(--alx-page-padding) 90px;
 
   // It takes the focus only from the skip link and from a page change, and is
   // no target itself.
   &:focus {
     outline: none;
+  }
+}
+
+@media (width <= 760px) {
+  header {
+    padding: 8px 8px 8px 16px;
+  }
+
+  // The Account menu holds the links.
+  nav,
+  .capture-label {
+    display: none;
+  }
+
+  // The plus alone, dark so that it is found at once. Its aria-label
+  // still names it.
+  .capture {
+    inline-size: var(--alx-target);
+    margin-inline-end: 4px;
+    padding: 0;
+    border: 0;
+    background: var(--alx-text);
+    color: var(--alx-background);
+  }
+
+  main {
+    padding-block: 0 40px;
   }
 }
 
@@ -123,66 +114,5 @@ main {
     max-width: none;
     min-height: 0;
     padding: 0;
-  }
-}
-
-@media (width <= 760px) {
-  h1 {
-    margin-inline-end: 0;
-  }
-
-  // The plus alone, dark so that it is found at once. Its aria-label
-  // still names it.
-  .capture {
-    min-inline-size: 0;
-    inline-size: 44px;
-    padding: 0;
-    border-color: transparent;
-
-    @include mat.button-overrides(
-      (
-        outlined-label-text-color: var(--mat-sys-inverse-on-surface),
-        outlined-state-layer-color: var(--mat-sys-inverse-on-surface)
-      )
-    );
-
-    &:not(:disabled) {
-      background: var(--mat-sys-inverse-surface);
-    }
-  }
-
-  .capture-label {
-    display: none;
-  }
-
-  // Two rows instead of three: the name of the app with the mode and the
-  // Account, then the navigation.
-  nav {
-    order: 1;
-    flex-basis: 100%;
-  }
-
-  .bar {
-    min-height: 0;
-    padding-block: 8px;
-  }
-
-  // The Account's name takes the room the spacer would, and is cut off
-  // before it pushes "Log out" onto a row of its own.
-  .spacer {
-    display: none;
-  }
-
-  .account {
-    flex: 1 1 0;
-    min-inline-size: 0;
-    overflow: hidden;
-    text-align: end;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  nav a {
-    padding: 0 9px;
   }
 }

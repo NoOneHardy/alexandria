@@ -1,3 +1,4 @@
+import {CdkMenu, CdkMenuItem} from '@angular/cdk/menu'
 import {loginReasonSchema} from '@alexandria/common/login-reason-schema'
 import {
   afterNextRender,
@@ -7,29 +8,32 @@ import {
   inject,
   viewChild
 } from '@angular/core'
-import {MatButton, MatIconButton} from '@angular/material/button'
-import {
-  Router,
-  RouterLink,
-  RouterLinkActive,
-  RouterOutlet
-} from '@angular/router'
+import {Router, RouterLink, RouterOutlet} from '@angular/router'
 import {IconComponent} from '../icon/icon.component'
 import {MessageComponent} from '../message/message.component'
+import {MenuTriggerDirective} from '../../directives/menu-trigger.directive'
 import {PageFocusService} from '../../services/page-focus.service'
+import {ScreenSizeService} from '../../services/screen-size.service'
 import {SessionService} from '../../services/session.service'
 import {SheetService} from '../../services/sheet.service'
 import {ThemeService} from '../../services/theme.service'
 
+const SCREENS = [
+  {name: 'Ideas', path: 'ideas'},
+  {name: 'Problems', path: 'problems'},
+  {name: 'Proposals', path: 'proposals'},
+  {name: 'Village', path: 'village'}
+] as const
+
 @Component({
   selector: 'alx-shell',
   imports: [
+    CdkMenu,
+    CdkMenuItem,
     IconComponent,
-    MatButton,
-    MatIconButton,
+    MenuTriggerDirective,
     MessageComponent,
     RouterLink,
-    RouterLinkActive,
     RouterOutlet
   ],
   templateUrl: './shell.component.html',
@@ -45,7 +49,14 @@ export class ShellComponent {
     string,
     ElementRef<HTMLElement>
   >('captureButton', {read: ElementRef})
-  protected readonly ideasShown = computed(() => this.sheets.covers('ideas'))
+  protected readonly screens = SCREENS
+  protected readonly shownScreen = computed(() => {
+    const [area, ...below] = this.sheets.getScreenPath().split('/')
+    // An Idea has a page of its own, which leads back to the list.
+    if (area === 'ideas' && below.length > 0) return undefined
+    return SCREENS.find(({path}) => path === area)
+  })
+  protected readonly onPhone = inject(ScreenSizeService).onPhone
   protected readonly account = this.session.account
   protected readonly mode = this.theme.mode
 
@@ -69,6 +80,10 @@ export class ShellComponent {
   // takes over.
   protected moveFocusToMain(main: HTMLElement): void {
     this.pageFocus.moveAfterPageChange(main)
+  }
+
+  protected openScreen(path: string): void {
+    void this.router.navigate(['/', path])
   }
 
   protected toggleMode(): void {

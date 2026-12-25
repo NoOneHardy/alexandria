@@ -28,6 +28,177 @@
 }
 
 @mixin rules {
+  // Native buttons, and links that look or act like one, take one of these
+  // classes; the other classes of each group come on top of it.
+  .alx-button,
+  .alx-icon-button,
+  .alx-link,
+  .alx-add,
+  .alx-menu-entry {
+    box-sizing: border-box;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    text-decoration: none;
+
+    // Something it started is still running, such as a save.
+    &[aria-disabled='true'] {
+      opacity: 0.65;
+      cursor: progress;
+    }
+  }
+
+  // A button, with or without an icon.
+  .alx-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-block-size: var(--alx-target);
+    padding: 8px 16px;
+    border: 1px solid var(--alx-field-line);
+    border-radius: var(--alx-shape-control);
+    background: var(--alx-surface);
+    color: var(--alx-text);
+    font: var(--alx-button);
+  }
+
+  // The next action: one per screen, plus one in an open form.
+  .alx-button-filled {
+    border-color: var(--alx-primary);
+    background: var(--alx-primary);
+    color: var(--alx-on-primary);
+
+    &:hover {
+      background: var(--alx-primary-hover);
+    }
+  }
+
+  // The button that confirms a deletion.
+  .alx-button-delete {
+    border-color: var(--alx-error);
+    background: var(--alx-error);
+    color: var(--alx-on-primary);
+  }
+
+  // A button inside a row or an entry. Below a text it stands 8px away.
+  .alx-button-small {
+    min-block-size: 36px;
+    padding: 5px 14px;
+  }
+
+  // The filled button that ends a sheet or moves an Idea on.
+  .alx-button-main {
+    min-block-size: 48px;
+  }
+
+  // A button that stands back, such as "Move back or shelve".
+  .alx-button-quiet {
+    border: 0;
+    background: none;
+    color: var(--alx-text-muted);
+  }
+
+  // A button that is only an icon. Its aria-label names it.
+  .alx-icon-button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--alx-target);
+    block-size: var(--alx-target);
+    padding: 0;
+    border-radius: var(--alx-shape-control);
+    color: var(--alx-text-muted);
+
+    &:hover {
+      background: var(--alx-hover);
+      color: var(--alx-text);
+    }
+  }
+
+  // A button or link that acts from within the text, such as "Try again".
+  .alx-link {
+    padding: 6px 0;
+    color: var(--alx-primary);
+    font: var(--alx-button);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  // The "Add …" line with its plus, below the entries it adds to.
+  .alx-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-block-size: var(--alx-target);
+    padding: 6px 10px 6px 0;
+    color: var(--alx-primary);
+    font: var(--alx-button);
+
+    &:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+
+  // What an alxMenuTrigger opens: alx-menu on the cdkMenu, alx-menu-entry on
+  // each cdkMenuItem.
+  .alx-menu {
+    box-sizing: border-box;
+    inline-size: max-content;
+    max-inline-size: min(300px, 86vw);
+    padding: 6px;
+    border: 1px solid var(--alx-line);
+    border-radius: var(--alx-shape-menu);
+    background: var(--alx-surface);
+    box-shadow: var(--alx-shadow-floating);
+
+    // The line above the entries that delete.
+    hr {
+      margin: 6px;
+      border: 0;
+      border-block-start: 1px solid var(--alx-line);
+    }
+  }
+
+  .alx-menu-entry {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    inline-size: 100%;
+    min-block-size: var(--alx-target);
+    padding: 9px 12px;
+    border-radius: var(--alx-shape-control);
+    color: var(--alx-text);
+    font: var(--alx-body);
+    text-align: start;
+    overflow-wrap: anywhere;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--alx-hover);
+    }
+
+    alx-icon {
+      margin-block-start: 2px;
+      color: var(--alx-text-muted);
+    }
+  }
+
+  // An entry that deletes, below a line at the end of the menu.
+  .alx-menu-entry-delete,
+  .alx-menu-entry-delete alx-icon {
+    color: var(--alx-error);
+  }
+
+  // The second line of an entry.
+  .alx-menu-hint {
+    display: block;
+    color: var(--alx-text-muted);
+    font: var(--alx-hint);
+  }
+
   // A radio button shown as a tile with a hint under its label, like the
   // choices for the Scale.
   .mat-mdc-radio-button.alx-tile {

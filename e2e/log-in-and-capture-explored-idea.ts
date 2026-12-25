@@ -3,6 +3,7 @@ import {addProblem} from './add-problem.ts'
 import {captureIdea} from './capture-idea.ts'
 import {linkProblem} from './link-problem.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
+import {openScreen} from './open-screen.ts'
 
 export async function logInAndCaptureExploredIdea(
   page: Page,
@@ -10,20 +11,14 @@ export async function logInAndCaptureExploredIdea(
 ): Promise<void> {
   await logInAndOpenIdeas(page)
   await captureIdea(page, title, idea)
-  await page
-    .getByRole('navigation', {name: 'Main', exact: true})
-    .getByRole('link', {name: 'Problems', exact: true})
-    .click()
+  await openScreen(page, 'Problems')
   await addProblem(page, problem)
   await expect(
     page
       .getByRole('list', {name: 'Problems', exact: true})
       .getByRole('link', {name: problem, exact: true})
   ).toBeVisible()
-  await page
-    .getByRole('navigation', {name: 'Main', exact: true})
-    .getByRole('link', {name: 'Ideas', exact: true})
-    .click()
+  await openScreen(page, 'Ideas')
   await page.getByRole('link', {name: title, exact: true}).click()
   await linkProblem(page, problem)
   await page

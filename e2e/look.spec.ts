@@ -10,6 +10,11 @@ import {logInAndCaptureRichIdea} from './log-in-and-capture-rich-idea.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {openCapture} from './open-capture.ts'
 import {randomSuffix} from './random-suffix.ts'
+import {getAccountButton} from './get-account-button.ts'
+import {logOut} from './log-out.ts'
+import {openAccountMenu} from './open-account-menu.ts'
+import {openScreen} from './open-screen.ts'
+import {openVillageWithParkedCars} from './open-village-with-parked-cars.ts'
 
 const PAGE_WIDTH = 1240
 const NARROWEST_PHONE = {width: 320, height: 640}
@@ -38,17 +43,28 @@ test('every text is set in Figtree, which the app serves itself', async ({
   expect([...fontOrigins]).toEqual([new URL(page.url()).origin])
 })
 
-test('the header marks the current page by more than its colour', async ({
-  page
-}) => {
+test('the header names the current page to a screen reader', async ({page}) => {
   await logInAndOpenIdeas(page)
   const navigation = page.getByRole('navigation', {name: 'Main', exact: true})
   const current = navigation.getByRole('link', {name: 'Ideas', exact: true})
   const other = navigation.getByRole('link', {name: 'Problems', exact: true})
 
   await expect(current).toHaveAttribute('aria-current', 'page')
-  await expect(current).toHaveCSS('text-decoration-line', 'underline')
-  await expect(other).toHaveCSS('text-decoration-line', 'none')
+  await expect(other).not.toHaveAttribute('aria-current')
+
+  await other.click()
+  await expect(other).toHaveAttribute('aria-current', 'page')
+  await expect(current).not.toHaveAttribute('aria-current')
+
+  await page.goto('/problems/gone')
+  await expect(other).toHaveAttribute('aria-current', 'page')
+  await expect(current).not.toHaveAttribute('aria-current')
+
+  await page.goto('/ideas/gone')
+  await expect(
+    page.getByRole('link', {name: 'Back to the Ideas', exact: true})
+  ).toBeVisible()
+  await expect(current).not.toHaveAttribute('aria-current')
 })
 
 test('content is at most 1240 px wide on a wide screen', async ({page}) => {
@@ -64,11 +80,9 @@ test('content is at most 1240 px wide on a wide screen', async ({page}) => {
   expect(main?.width).toBeLessThanOrEqual(PAGE_WIDTH)
   const banner = page.getByRole('banner')
   const first = await banner
-    .getByRole('heading', {name: 'Alexandria', exact: true})
+    .getByRole('link', {name: 'Alexandria', exact: true})
     .boundingBox()
-  const last = await banner
-    .getByRole('button', {name: 'Log out', exact: true})
-    .boundingBox()
+  const last = await getAccountButton(page).boundingBox()
   expect(first?.x).toBeGreaterThanOrEqual(leftEdge)
   expect((last?.x ?? 0) + (last?.width ?? 0)).toBeLessThanOrEqual(
     leftEdge + PAGE_WIDTH
@@ -89,17 +103,24 @@ test('nothing scrolls sideways on a 320 px wide phone', async ({
 
   await page.setViewportSize(NARROWEST_PHONE)
   await expectNoSidewaysScroll(page)
+  await openAccountMenu(page)
+  await expectNoSidewaysScroll(page)
+  await page.keyboard.press('Escape')
 
-  const navigation = page.getByRole('navigation', {name: 'Main', exact: true})
-  for (const name of ['Ideas', 'Problems', 'Proposals', 'Village']) {
-    await navigation.getByRole('link', {name, exact: true}).click()
+  for (const name of ['Ideas', 'Problems', 'Proposals'] as const) {
+    await openScreen(page, name)
     await expect(
       page.getByRole('heading', {name, level: 1, exact: true})
     ).toBeVisible()
     await expectNoSidewaysScroll(page)
   }
+  await openVillageWithParkedCars(page)
+  await expect(
+    page.getByRole('heading', {name: 'Village', level: 1, exact: true})
+  ).toBeVisible()
+  await expectNoSidewaysScroll(page)
 
-  await navigation.getByRole('link', {name: 'Problems', exact: true}).click()
+  await openScreen(page, 'Problems')
   await page
     .getByRole('list', {name: 'Problems', exact: true})
     .getByRole('link', {name: problem, exact: true})
@@ -109,7 +130,7 @@ test('nothing scrolls sideways on a 320 px wide phone', async ({
   ).toBeVisible()
   await expectNoSidewaysScroll(page)
 
-  await navigation.getByRole('link', {name: 'Ideas', exact: true}).click()
+  await openScreen(page, 'Ideas')
   const form = await openCapture(page)
   await form.getByRole('button', {name: 'Add more', exact: true}).click()
   await page.getByRole('button', {name: 'Add a Question', exact: true}).click()
@@ -134,7 +155,7 @@ test('nothing scrolls sideways on a 320 px wide phone', async ({
   await expectNoSidewaysScroll(page)
 
   await page.goto('/ideas')
-  await page.getByRole('button', {name: 'Log out', exact: true}).click()
+  await logOut(page)
   await expect(
     page.getByRole('link', {name: 'Log in with GitHub', exact: true})
   ).toBeVisible()

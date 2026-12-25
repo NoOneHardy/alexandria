@@ -18,6 +18,7 @@ import {randomSuffix} from './random-suffix.ts'
 import {readIdeaId} from './read-idea-id.ts'
 import {serveOnlyIdeasTitled} from './serve-only-ideas-titled.ts'
 import {tabUntilFocused} from './tab-until-focused.ts'
+import {openScreen} from './open-screen.ts'
 
 function getSearch(page: Page): Locator {
   return page.getByRole('searchbox', {name: 'Search Ideas', exact: true})
@@ -252,7 +253,7 @@ test('coming back from an Idea finds group, search, filters and place as they we
 }) => {
   const run = randomSuffix()
   const title = `${KETTLE_TITLE} ${run}`
-  await page.setViewportSize({width: 390, height: 500})
+  await page.setViewportSize({width: 390, height: 400})
   await logInAndOpenIdeas(page)
   await captureIdea(page, title, `${KETTLE_STATEMENT} ${run}`)
   await captureIdea(page, `Bedtime lamp ${run}`, `A lamp that dims ${run}`)
@@ -293,17 +294,11 @@ test('coming back from an Idea finds group, search, filters and place as they we
   await page.goBack()
   await expectListAsLeft()
 
-  await page
-    .getByRole('navigation', {name: 'Main', exact: true})
-    .getByRole('link', {name: 'Problems', exact: true})
-    .click()
+  await openScreen(page, 'Problems')
   await expect(
     page.getByRole('heading', {level: 1, name: 'Problems', exact: true})
   ).toBeVisible()
-  await page
-    .getByRole('navigation', {name: 'Main', exact: true})
-    .getByRole('link', {name: 'Ideas', exact: true})
-    .click()
+  await openScreen(page, 'Ideas')
   await expect(getSearch(page)).toHaveValue(run)
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
 })

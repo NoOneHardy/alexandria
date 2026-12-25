@@ -1,5 +1,6 @@
 import {expect, test} from '@playwright/test'
 import {fillCaptureForm} from './fill-capture-form.ts'
+import {openAccountMenu} from './open-account-menu.ts'
 import {openCapture} from './open-capture.ts'
 import {expectCapturedIdea} from './expect-captured-idea.ts'
 import {addLink} from './add-link.ts'
@@ -1461,6 +1462,19 @@ for (const scheme of ['dark', 'light'] as const) {
       await page
         .getByRole('link', {name: 'Skip to list view', exact: true})
         .focus()
+      await expectNoAxeViolations(page)
+    })
+
+    test('the open Account menu passes the accessibility scan, on the phone too', async ({
+      page
+    }) => {
+      await logInAndOpenIdeas(page)
+      await openAccountMenu(page)
+      await expectNoAxeViolations(page)
+      await page.keyboard.press('Escape')
+
+      await page.setViewportSize({width: 390, height: 800})
+      await openAccountMenu(page)
       await expectNoAxeViolations(page)
     })
 

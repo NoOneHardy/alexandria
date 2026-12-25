@@ -39,12 +39,7 @@
   }
 
   a {
-    color: var(--mat-sys-primary);
-    text-underline-offset: 3px;
-
-    &:hover {
-      color: var(--alx-primary-hover);
-    }
+    color: var(--alx-primary);
   }
 
   :focus-visible {
@@ -311,10 +306,6 @@
     font: var(--mat-sys-label-large);
     text-decoration: none;
     overflow-wrap: anywhere;
-
-    &:hover {
-      color: inherit;
-    }
 
     &::after {
       content: '';
