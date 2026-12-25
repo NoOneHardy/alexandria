@@ -176,6 +176,13 @@
       "when": 1798146962533,
       "tag": "0024_building_model_hashes",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "6",
+      "when": 1798227887966,
+      "tag": "0025_title_letter_case",
+      "breakpoints": true
     }
   ]
 }

@@ -134,6 +134,31 @@ describe('POST /api/ideas with a Title', () => {
     })
     expect(await listIdeas()).toEqual([kettle])
   })
+
+  it.each([
+    ['the same', 'Äpfel'],
+    ['one in another case', 'äpfel'],
+    ['one with its umlaut typed as two characters', 'A\u0308pfel']
+  ])(
+    'refuses a taken Title that starts with an umlaut: %s',
+    async (_case, title) => {
+      const apples = await captureIdeaOverHttp(
+        app,
+        cookies,
+        KETTLE_STATEMENT,
+        'Äpfel'
+      )
+
+      const response = await capture({
+        title,
+        coreStatement: 'A stray thought about apples',
+        ideaType: 'other'
+      })
+
+      expect(response.statusCode).toBe(409)
+      expect(ideaTitleTakenSchema.parse(response.json()).ideaId).toBe(apples.id)
+    }
+  )
 })
 
 describe('PUT /api/ideas/:ideaId/title', () => {
@@ -218,6 +243,21 @@ describe('PUT /api/ideas/:ideaId/title', () => {
       ideaId: kettle.id
     })
     expect(await readIdeaOverHttp(app, cookies, rain.id)).toEqual(rain)
+  })
+
+  it('refuses a Title another Idea holds with an umlaut in the other case', async () => {
+    const apples = await captureIdeaOverHttp(
+      app,
+      cookies,
+      KETTLE_STATEMENT,
+      'Äpfel'
+    )
+    const rain = await captureIdeaOverHttp(app, cookies, 'A stray thought')
+
+    const response = await rename(rain, 'äpfel')
+
+    expect(response.statusCode).toBe(409)
+    expect(ideaTitleTakenSchema.parse(response.json()).ideaId).toBe(apples.id)
   })
 
   it.each([

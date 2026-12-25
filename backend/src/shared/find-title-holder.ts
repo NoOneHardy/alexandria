@@ -18,7 +18,7 @@ export function findTitleHolder(
     .from(table)
     .where(
       and(
-        eq(sql`lower(${table.title})`, title.toLowerCase()),
+        eq(sql`fold_title(${table.title})`, sql`fold_title(${title})`),
         ne(table.id, exceptId)
       )
     )
