@@ -307,6 +307,30 @@ describe('IdeasService', () => {
     expect(await reading).toEqual(SAVED_IDEA)
   })
 
+  it('reads no Idea when it is gone', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const reading = ideas.get('idea-1')
+    flushResponse(
+      TestBed.inject(HttpTestingController).expectOne('/api/ideas/idea-1'),
+      null,
+      404
+    )
+
+    expect(await reading).toBeNull()
+  })
+
+  it('fails to read an Idea when the backend fails', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const reading = ideas.get('idea-1')
+    flushResponse(
+      TestBed.inject(HttpTestingController).expectOne('/api/ideas/idea-1'),
+      null,
+      500
+    )
+
+    await expect(reading).rejects.toThrow()
+  })
+
   it.each([{agentName: 'Claude'}, null])(
     'reads the Custom Building Set %j of an Idea',
     async (customBuildingSet) => {

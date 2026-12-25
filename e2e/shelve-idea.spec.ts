@@ -7,6 +7,9 @@ import {randomSuffix} from './random-suffix.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {SECOND_KETTLE_STATEMENT} from './second-kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
+import {chooseMoveBackOrShelve} from './choose-move-back-or-shelve.ts'
+import {getMessage} from './get-message.ts'
+import {getStage} from './get-stage.ts'
 
 test('a person shelves an Explored Idea, finds it among the Shelved and revives it to Explored', async ({
   page
@@ -20,12 +23,33 @@ test('a person shelves an Explored Idea, finds it among the Shelved and revives 
     problem: `${KETTLE_PROBLEM_TITLE} ${run}`
   })
 
-  await page.getByRole('button', {name: 'Shelve', exact: true}).click()
+  await chooseMoveBackOrShelve(
+    page,
+    'Shelve Park it. You can revive it any time.'
+  )
   await expect(
     page.getByText('Current stage: Shelved', {exact: true})
   ).toBeVisible()
   await expect(
-    page.getByText('Shelved from Explored.', {exact: true})
+    getStage(page).getByRole('img', {
+      name: 'Software, Shelved from Explored',
+      exact: true
+    })
+  ).toBeVisible()
+  const message = getMessage(page, 'Shelved')
+  await message.getByRole('button', {name: 'Undo', exact: true}).click()
+  await expect(
+    page.getByText('Current stage: Explored', {exact: true})
+  ).toBeVisible()
+  await expect(
+    page.getByRole('status').getByText('Undone', {exact: true})
+  ).toBeVisible()
+  await chooseMoveBackOrShelve(
+    page,
+    'Shelve Park it. You can revive it any time.'
+  )
+  await expect(
+    page.getByText('Current stage: Shelved', {exact: true})
   ).toBeVisible()
 
   await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
@@ -58,7 +82,7 @@ test('a person shelves an Explored Idea, finds it among the Shelved and revives 
     page.getByText('Current stage: Explored', {exact: true})
   ).toBeVisible()
   await expect(
-    page.getByRole('button', {name: 'Shelve', exact: true})
+    page.getByRole('button', {name: 'Move back or shelve', exact: true})
   ).toBeVisible()
 })
 

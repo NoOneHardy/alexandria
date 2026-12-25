@@ -6,6 +6,8 @@ import {randomSuffix} from './random-suffix.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {SECOND_KETTLE_STATEMENT} from './second-kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
+import {startDeletingShownIdea} from './start-deleting-shown-idea.ts'
+import {getMessage} from './get-message.ts'
 
 test('a person cancels deleting an Idea, then deletes it and its Problem is left unlinked', async ({
   page
@@ -19,22 +21,35 @@ test('a person cancels deleting an Idea, then deletes it and its Problem is left
     problem
   })
   const confirmation = page.getByRole('dialog', {
-    name: 'Delete this Idea?',
+    name: `Delete “${title}”?`,
     exact: true
   })
 
-  await page.getByRole('button', {name: 'Delete Idea', exact: true}).click()
-  await confirmation.getByRole('button', {name: 'Cancel', exact: true}).click()
+  await startDeletingShownIdea(page)
+  await expect(
+    confirmation.getByText(
+      'Its Questions, Assumptions, Notes and history go with it. This can’t be undone.',
+      {exact: true}
+    )
+  ).toBeVisible()
+  await confirmation.getByRole('button', {name: 'Keep it', exact: true}).click()
   await expect(confirmation).toBeHidden()
   await expect(
     page.getByText('Current stage: Explored', {exact: true})
   ).toBeVisible()
 
-  await page.getByRole('button', {name: 'Delete Idea', exact: true}).click()
-  await confirmation.getByRole('button', {name: 'Delete', exact: true}).click()
+  await startDeletingShownIdea(page)
+  await confirmation
+    .getByRole('button', {name: 'Delete for good', exact: true})
+    .click()
   await expect(
     page.getByRole('heading', {name: 'Ideas', exact: true})
   ).toBeVisible()
+  const message = getMessage(page, `“${title}” deleted`)
+  await expect(message).toBeVisible()
+  await expect(
+    message.getByRole('button', {name: 'Undo', exact: true})
+  ).toHaveCount(0)
   await expect(page.getByRole('link', {name: title, exact: true})).toBeHidden()
 
   await page
@@ -66,10 +81,9 @@ test('a person deleting an Idea someone renamed meanwhile is told it was not del
     elsewhere.getByRole('heading', {name: renamed, exact: true})
   ).toBeVisible()
 
-  await page.getByRole('button', {name: 'Delete Idea', exact: true}).click()
-  await page
-    .getByRole('dialog', {name: 'Delete this Idea?', exact: true})
-    .getByRole('button', {name: 'Delete', exact: true})
+  const confirmation = await startDeletingShownIdea(page)
+  await confirmation
+    .getByRole('button', {name: 'Delete for good', exact: true})
     .click()
   await expect(
     page.getByText(

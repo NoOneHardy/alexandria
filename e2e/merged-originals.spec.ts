@@ -15,8 +15,9 @@ import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {LONG_KETTLE_QUESTION} from './long-kettle-question.ts'
 import {mergeIdeas} from './merge-ideas.ts'
 import {randomSuffix} from './random-suffix.ts'
+import {getStage} from './get-stage.ts'
 
-const RECORD_NOTICE = 'It stays as a record and can only be deleted.'
+const RECORD_NOTICE = 'It stays as a record and can’t be changed.'
 
 function buildTitles(run: string) {
   return {
@@ -51,9 +52,13 @@ async function openIdea(page: Page, title: string): Promise<void> {
   ).toBeVisible()
 }
 
-async function expectNoControlsExceptDelete(page: Page): Promise<void> {
+// The menu holds what is left to do with a merged original: deleting it.
+async function expectNoControlsExceptMenu(page: Page): Promise<void> {
   const main = page.getByRole('main')
-  await expect(main.getByRole('button')).toHaveText(['Delete Idea'])
+  await expect(main.getByRole('button')).toHaveCount(1)
+  await expect(
+    main.getByRole('button', {name: 'More for this Idea', exact: true})
+  ).toBeVisible()
   for (const role of ['textbox', 'combobox', 'checkbox', 'radio'] as const) {
     await expect(main.getByRole(role)).toHaveCount(0)
   }
@@ -119,9 +124,17 @@ test('a person finds merged originals in their group, reads one and follows it t
 
   await openIdea(page, teapot)
   await expect(
-    page.getByText('Shelved from Spark.', {exact: true})
+    page.getByText('Current stage: Shelved', {exact: true})
   ).toBeVisible()
-  await expectNoControlsExceptDelete(page)
+  await expect(
+    getStage(page).getByRole('img', {name: 'Software, Merged', exact: true})
+  ).toBeVisible()
+  await expectNoControlsExceptMenu(page)
+  await page
+    .getByRole('button', {name: 'More for this Idea', exact: true})
+    .click()
+  await expect(page.getByRole('menuitem')).toHaveText(['Delete …'])
+  await page.keyboard.press('Escape')
 
   await page
     .getByRole('list', {name: 'Builds On', exact: true})
@@ -134,9 +147,7 @@ test('a person finds merged originals in their group, reads one and follows it t
   await expect(
     page.getByRole('link', {name: problem, exact: true})
   ).toBeVisible()
-  await expect(
-    page.getByText('Software · Ready · Small', {exact: true})
-  ).toBeVisible()
+  await expect(getStage(page).getByText('house', {exact: true})).toBeVisible()
   const questions = page.getByRole('list', {name: 'Questions', exact: true})
   for (const text of [
     KETTLE_QUESTION,
@@ -155,10 +166,10 @@ test('a person finds merged originals in their group, reads one and follows it t
   ]) {
     await expect(assumptions.getByText(text, {exact: true})).toBeVisible()
   }
-  await expectNoControlsExceptDelete(page)
+  await expectNoControlsExceptMenu(page)
 
   await page
-    .getByText(`This Idea was merged into ${merged}. ${RECORD_NOTICE}`, {
+    .getByText(`Merged into ${merged}. ${RECORD_NOTICE}`, {
       exact: true
     })
     .getByRole('link', {name: merged, exact: true})
@@ -169,6 +180,13 @@ test('a person finds merged originals in their group, reads one and follows it t
   await expect(
     page.getByRole('button', {name: 'Rename', exact: true})
   ).toBeVisible()
+  const mergedFrom = page.getByRole('list', {name: 'Merged from', exact: true})
+  await expect(mergedFrom.getByRole('link')).toHaveCount(2)
+  for (const original of [kettle, teapot]) {
+    await expect(
+      mergedFrom.getByRole('link', {name: original, exact: true})
+    ).toBeVisible()
+  }
 })
 
 test('a merged original says that the new Idea was deleted and stays read-only', async ({
@@ -181,11 +199,11 @@ test('a merged original says that the new Idea was deleted and stays read-only',
 
   await expect(
     page.getByText(
-      `This Idea was merged into “${merged}”, which has since been deleted. ${RECORD_NOTICE}`,
+      `Merged into “${merged}”, which has since been deleted. ${RECORD_NOTICE}`,
       {exact: true}
     )
   ).toBeVisible()
-  await expectNoControlsExceptDelete(page)
+  await expectNoControlsExceptMenu(page)
 })
 
 test('a person deletes a merged original and the new Idea says that it is gone', async ({
@@ -193,7 +211,11 @@ test('a person deletes a merged original and the new Idea says that it is gone',
 }) => {
   const {kettle, teapot, merged} = await logInAndMergeTwoIdeas(page)
 
-  await openIdea(page, kettle)
+  const mergedFrom = page.getByRole('list', {name: 'Merged from', exact: true})
+  await mergedFrom.getByRole('link', {name: kettle, exact: true}).click()
+  await expect(
+    page.getByRole('heading', {level: 1, name: kettle, exact: true})
+  ).toBeVisible()
   await deleteShownIdea(page)
   await openIdea(page, merged)
 
@@ -205,4 +227,5 @@ test('a person deletes a merged original and the new Idea says that it is gone',
   await expect(
     page.getByRole('list', {name: 'Merged From', exact: true}).getByRole('link')
   ).toHaveText([teapot])
+  await expect(mergedFrom.getByRole('link')).toHaveText([teapot])
 })

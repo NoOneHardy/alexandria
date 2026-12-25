@@ -1,5 +1,6 @@
-import {expect, test, type Page} from '@playwright/test'
+import {expect, test} from '@playwright/test'
 import {createAuthorizationRequest} from './create-authorization-request.ts'
+import {expectNoSidewaysScroll} from './expect-no-sideways-scroll.ts'
 import {KETTLE_ASSUMPTION} from './kettle-assumption.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {KETTLE_QUESTION} from './kettle-question.ts'
@@ -11,18 +12,6 @@ import {randomSuffix} from './random-suffix.ts'
 
 const PAGE_WIDTH = 1240
 const NARROWEST_PHONE = {width: 320, height: 640}
-
-async function expectNoSidewaysScroll(page: Page): Promise<void> {
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          document.documentElement.scrollWidth -
-          document.documentElement.clientWidth
-      )
-    )
-    .toBe(0)
-}
 
 test('every text is set in Figtree, which the app serves itself', async ({
   page

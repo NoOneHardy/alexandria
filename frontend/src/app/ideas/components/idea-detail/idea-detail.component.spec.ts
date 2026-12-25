@@ -12,11 +12,14 @@ import type {ApproveProposal} from '@alexandria/common/approve-proposal-schema'
 import type {CustomBuildingSet} from '@alexandria/common/custom-building-set-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import type {IdeaType} from '@alexandria/common/idea-type-schema'
+import type {LifecycleStage} from '@alexandria/common/lifecycle-stage-schema'
+import type {Scale} from '@alexandria/common/scale-schema'
 import {IDEA_TITLE_TAKEN_TYPE} from '@alexandria/common/idea-title-taken-type'
 import type {Proposal} from '@alexandria/common/proposal-schema'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushResponse} from '../../../shared/testing/flush-response'
 import type {SaveResult} from '../../../shared/models/save-result'
+import {MessageService} from '../../../shared/services/message.service'
 import {settle} from '../../../shared/testing/settle'
 import {buildIdea} from '../../testing/build-idea'
 import {buildLink} from '../../testing/build-link'
@@ -38,7 +41,9 @@ interface IdeaDetail {
   linkableIdeas: Signal<Idea[] | null>
   mergedOriginalIds: Signal<ReadonlySet<string>>
   mergedInto: Signal<Pick<Idea, 'id' | 'title'> | null>
-  loadFailed: Signal<boolean>
+  loadFailure: Signal<'gone' | 'failed' | null>
+  grown: Signal<boolean>
+  mergedFrom: Signal<{id: string; title: string; listed: Idea | null}[]>
   saveFailed: Signal<boolean>
   refreshFailed: Signal<boolean>
   deleteRefusal: Signal<'conflict' | 'failed' | null>
@@ -46,6 +51,10 @@ interface IdeaDetail {
   coreStatementForm: FieldTree<{coreStatement: string}>
   approveProposal: (approval: ApproveProposal) => Promise<SaveResult>
   delete: (idea: Idea) => Promise<void>
+  moveTo: (idea: Idea, stage: LifecycleStage) => Promise<void>
+  shelve: (idea: Idea) => Promise<void>
+  revive: (idea: Idea) => Promise<void>
+  chooseScale: (idea: Idea, scale: Scale) => Promise<void>
   graduate: (link: string) => Promise<boolean>
   ideaTypeForm: FieldTree<{ideaType: IdeaType | null}>
   addLink: (link: {type: 'builds-on'; linkedIdeaId: string}) => Promise<boolean>
@@ -57,6 +66,7 @@ describe('IdeaDetailComponent', () => {
   let fixture: ComponentFixture<IdeaDetailComponent>
   let detail: IdeaDetail
   let http: HttpTestingController
+  let messages: MessageService
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -69,6 +79,7 @@ describe('IdeaDetailComponent', () => {
     fixture = TestBed.createComponent(IdeaDetailComponent)
     detail = fixture.componentInstance as unknown as IdeaDetail
     http = TestBed.inject(HttpTestingController)
+    messages = TestBed.inject(MessageService)
     goTo(KETTLE)
   })
 
@@ -170,14 +181,433 @@ describe('IdeaDetailComponent', () => {
     expect(detail.mergedInto()).toBeNull()
   })
 
-  it('leaves a failed load behind when going to another Idea', async () => {
+  it('says that the Idea is gone when the backend no longer has it', async () => {
     flushResponse(http.expectOne('/api/ideas/kettle'), null, 404)
     await settle()
-    expect(detail.loadFailed()).toBe(true)
+
+    expect(detail.loadFailure()).toBe('gone')
+  })
+
+  it('says that the Idea could not be loaded when the backend fails', async () => {
+    flushResponse(http.expectOne('/api/ideas/kettle'), null, 500)
+    await settle()
+
+    expect(detail.loadFailure()).toBe('failed')
+  })
+
+  it('leaves a failed load behind when going to another Idea', async () => {
+    flushResponse(http.expectOne('/api/ideas/kettle'), null, 500)
+    await settle()
+    expect(detail.loadFailure()).toBe('failed')
 
     goTo(TEAPOT)
 
-    expect(detail.loadFailed()).toBe(false)
+    expect(detail.loadFailure()).toBeNull()
+  })
+
+  it('shows the Idea again once a failed load is tried again', async () => {
+    flushResponse(http.expectOne('/api/ideas/kettle'), null, 500)
+    await settle()
+    for (const request of http.match(() => true)) flushResponse(request, [])
+
+    const reloading = detail.reload()
+    expect(detail.loadFailure()).toBeNull()
+    await answerLoad(KETTLE)
+    await reloading
+
+    expect(detail.loadFailure()).toBeNull()
+    expect(detail.idea()).toEqual(KETTLE)
+  })
+
+  describe('changing the stage', () => {
+    const EXPLORED = {...KETTLE, stage: 'explored' as const, version: 2}
+
+    async function move(idea: Idea, moved: Idea): Promise<void> {
+      const moving = detail.moveTo(idea, moved.stage as LifecycleStage)
+      flushResponse(http.expectOne(`/api/ideas/${idea.id}/stage`), moved)
+      await moving
+    }
+
+    it('moves the Idea at once and offers to undo it', async () => {
+      await answerLoad(KETTLE)
+
+      await move(KETTLE, EXPLORED)
+
+      expect(detail.idea()).toEqual(EXPLORED)
+      expect(messages.message()?.text).toBe('Moved to Explored')
+      expect(messages.message()?.undo).toBeDefined()
+    })
+
+    it('moves the Idea back to where it was on Undo', async () => {
+      await answerLoad(KETTLE)
+      await move(KETTLE, EXPLORED)
+
+      const undoing = messages.undo()
+      const request = http.expectOne('/api/ideas/kettle/stage')
+      flushResponse(request, {...KETTLE, version: 3})
+      await undoing
+
+      expect(request.request.body).toEqual({stage: 'spark', version: 2})
+      expect(detail.idea()).toEqual({...KETTLE, version: 3})
+      expect(messages.message()).toEqual({text: 'Undone'})
+    })
+
+    it('climbs back one stage at a time when a move back over several stages is undone', async () => {
+      const shaped = {
+        ...KETTLE,
+        stage: 'shaped' as const,
+        scale: 'small' as const
+      }
+      await answerLoad(shaped)
+      await move(shaped, {...shaped, stage: 'spark', version: 2})
+
+      const undoing = messages.undo()
+      const toExplored = http.expectOne('/api/ideas/kettle/stage')
+      flushResponse(toExplored, {...shaped, stage: 'explored', version: 3})
+      await settle()
+      const toShaped = http.expectOne('/api/ideas/kettle/stage')
+      flushResponse(toShaped, {...shaped, version: 4})
+      await undoing
+
+      expect(toExplored.request.body).toEqual({stage: 'explored', version: 2})
+      expect(toShaped.request.body).toEqual({stage: 'shaped', version: 3})
+      expect(detail.idea()).toEqual({...shaped, version: 4})
+      expect(messages.message()).toEqual({text: 'Undone'})
+    })
+
+    it('says nothing when the move was not saved', async () => {
+      await answerLoad(KETTLE)
+
+      const moving = detail.moveTo(KETTLE, 'explored')
+      flushResponse(http.expectOne('/api/ideas/kettle/stage'), null, 500)
+      await moving
+
+      expect(messages.message()).toBeNull()
+      expect(detail.saveFailed()).toBe(true)
+    })
+
+    it('says that nothing was undone when the Undo is not saved', async () => {
+      await answerLoad(KETTLE)
+      await move(KETTLE, EXPLORED)
+
+      const undoing = messages.undo()
+      flushResponse(http.expectOne('/api/ideas/kettle/stage'), null, 500)
+      await undoing
+
+      expect(messages.message()).toBeNull()
+      expect(detail.saveFailed()).toBe(true)
+    })
+
+    it('says nothing when the Idea was not shelved', async () => {
+      await answerLoad(KETTLE)
+
+      const shelving = detail.shelve(KETTLE)
+      flushResponse(http.expectOne('/api/ideas/kettle/shelve'), null, 500)
+      await shelving
+
+      expect(messages.message()).toBeNull()
+      expect(detail.saveFailed()).toBe(true)
+    })
+
+    it('says nothing when the Idea was not revived', async () => {
+      const shelved = {
+        ...KETTLE,
+        stage: 'shelved' as const,
+        shelvedFrom: 'spark' as const
+      }
+      await answerLoad(shelved)
+
+      const reviving = detail.revive(shelved)
+      flushResponse(http.expectOne('/api/ideas/kettle/revive'), null, 500)
+      await reviving
+
+      expect(messages.message()).toBeNull()
+    })
+
+    it('shelves the Idea and revives it on Undo', async () => {
+      const shelved = {
+        ...KETTLE,
+        stage: 'shelved' as const,
+        shelvedFrom: 'spark' as const,
+        version: 2
+      }
+      await answerLoad(KETTLE)
+
+      const shelving = detail.shelve(KETTLE)
+      flushResponse(http.expectOne('/api/ideas/kettle/shelve'), shelved)
+      await shelving
+      expect(messages.message()?.text).toBe('Shelved')
+
+      const undoing = messages.undo()
+      const request = http.expectOne('/api/ideas/kettle/revive')
+      flushResponse(request, {...KETTLE, version: 3})
+      await undoing
+
+      expect(request.request.body).toEqual({version: 2})
+      expect(detail.idea()).toEqual({...KETTLE, version: 3})
+    })
+
+    it('revives the Idea and shelves it again on Undo', async () => {
+      const shelved = {
+        ...KETTLE,
+        stage: 'shelved' as const,
+        shelvedFrom: 'explored' as const
+      }
+      await answerLoad(shelved)
+
+      const reviving = detail.revive(shelved)
+      flushResponse(http.expectOne('/api/ideas/kettle/revive'), EXPLORED)
+      await reviving
+      expect(messages.message()?.text).toBe('Revived to Explored')
+
+      const undoing = messages.undo()
+      const request = http.expectOne('/api/ideas/kettle/shelve')
+      flushResponse(request, {...shelved, version: 3})
+      await undoing
+
+      expect(request.request.body).toEqual({version: 2})
+      expect(detail.idea()).toEqual({...shelved, version: 3})
+    })
+
+    it('leaves another Idea alone when the Undo of the one left is run', async () => {
+      await answerLoad(KETTLE)
+      await move(KETTLE, EXPLORED)
+      goTo(TEAPOT)
+      await answerLoad(TEAPOT)
+
+      await messages.undo()
+
+      http.expectNone('/api/ideas/teapot/stage')
+      http.expectNone('/api/ideas/kettle/stage')
+      expect(messages.message()).toBeNull()
+    })
+
+    it('lets the Building grow only after a move', async () => {
+      await answerLoad(KETTLE)
+      expect(detail.grown()).toBe(false)
+
+      await move(KETTLE, EXPLORED)
+
+      expect(detail.grown()).toBe(true)
+    })
+
+    it('lets no Building grow when the Idea is shelved, which keeps its form', async () => {
+      await answerLoad(KETTLE)
+
+      const shelving = detail.shelve(KETTLE)
+      flushResponse(http.expectOne('/api/ideas/kettle/shelve'), {
+        ...KETTLE,
+        stage: 'shelved',
+        shelvedFrom: 'spark',
+        version: 2
+      })
+      await shelving
+
+      expect(detail.grown()).toBe(false)
+    })
+
+    it('lets no Building grow on the next Idea', async () => {
+      await answerLoad(KETTLE)
+      await move(KETTLE, EXPLORED)
+
+      goTo(TEAPOT)
+      await answerLoad({...TEAPOT, stage: 'explored'})
+
+      expect(detail.grown()).toBe(false)
+    })
+  })
+
+  describe('choosing the Scale', () => {
+    it('offers no Undo for the first Scale, which the backend cannot clear', async () => {
+      await answerLoad(KETTLE)
+
+      const choosing = detail.chooseScale(KETTLE, 'small')
+      const request = http.expectOne('/api/ideas/kettle/scale')
+      flushResponse(request, {...KETTLE, scale: 'small', version: 2})
+      await choosing
+
+      expect(request.request.body).toEqual({scale: 'small', version: 1})
+      expect(messages.message()).toEqual({text: 'Scale is now Small'})
+    })
+
+    it('offers to undo a changed Scale and sets the earlier one again', async () => {
+      const small = {...KETTLE, scale: 'small' as const}
+      await answerLoad(small)
+
+      const choosing = detail.chooseScale(small, 'large')
+      flushResponse(http.expectOne('/api/ideas/kettle/scale'), {
+        ...small,
+        scale: 'large',
+        version: 2
+      })
+      await choosing
+      expect(messages.message()?.text).toBe('Scale is now Large')
+
+      const undoing = messages.undo()
+      const request = http.expectOne('/api/ideas/kettle/scale')
+      flushResponse(request, {...small, version: 3})
+      await undoing
+
+      expect(request.request.body).toEqual({scale: 'small', version: 2})
+      expect(detail.idea()).toEqual({...small, version: 3})
+    })
+
+    it('says nothing when the Scale was not saved', async () => {
+      await answerLoad(KETTLE)
+
+      const choosing = detail.chooseScale(KETTLE, 'small')
+      flushResponse(http.expectOne('/api/ideas/kettle/scale'), null, 500)
+      await choosing
+
+      expect(messages.message()).toBeNull()
+      expect(detail.saveFailed()).toBe(true)
+    })
+
+    it('lets no Building grow when a Scale change brings back the form a move gave it', async () => {
+      const explored = {
+        ...KETTLE,
+        stage: 'explored' as const,
+        scale: 'small' as const
+      }
+      const shaped = {...explored, stage: 'shaped' as const, version: 2}
+      await answerLoad(explored)
+      const moving = detail.moveTo(explored, 'shaped')
+      flushResponse(http.expectOne('/api/ideas/kettle/stage'), shaped)
+      await moving
+      expect(detail.grown()).toBe(true)
+
+      for (const [version, scale] of [
+        [3, 'large'],
+        [4, 'small']
+      ] as const) {
+        const choosing = detail.chooseScale(detail.idea() ?? shaped, scale)
+        flushResponse(http.expectOne('/api/ideas/kettle/scale'), {
+          ...shaped,
+          scale,
+          version
+        })
+        await choosing
+        expect(detail.grown()).toBe(false)
+      }
+    })
+
+    it('lets no Building grow when the Scale changes its form', async () => {
+      const shaped = {
+        ...KETTLE,
+        stage: 'shaped' as const,
+        scale: 'small' as const
+      }
+      await answerLoad(shaped)
+
+      const choosing = detail.chooseScale(shaped, 'large')
+      flushResponse(http.expectOne('/api/ideas/kettle/scale'), {
+        ...shaped,
+        scale: 'large',
+        version: 2
+      })
+      await choosing
+
+      expect(detail.grown()).toBe(false)
+    })
+  })
+
+  it('names the Ideas it was merged from, with what the list knows of them', async () => {
+    const frozenTeapot = {...TEAPOT, mergedIntoTitle: KETTLE.title}
+    await answerLoad(
+      {
+        ...KETTLE,
+        links: [
+          buildLink({
+            id: 'merged-from-teapot',
+            relationship: 'merged-from',
+            linkedIdea: {id: TEAPOT.id, title: TEAPOT.title}
+          }),
+          buildLink({
+            id: 'merged-from-pot',
+            relationship: 'merged-from',
+            linkedIdea: {id: 'pot', title: 'Pot'}
+          }),
+          buildLink({
+            id: 'builds-on-cup',
+            relationship: 'builds-on',
+            linkedIdea: {id: CUP.id, title: CUP.title}
+          })
+        ]
+      },
+      [],
+      [KETTLE, frozenTeapot, CUP]
+    )
+
+    expect(detail.mergedFrom()).toEqual([
+      {id: TEAPOT.id, title: TEAPOT.title, listed: frozenTeapot},
+      {id: 'pot', title: 'Pot', listed: null}
+    ])
+  })
+
+  it('asks before deleting, says that it is final, and says afterwards on the list that the Idea is deleted', async () => {
+    const navigating = vi
+      .spyOn(TestBed.inject(Router), 'navigateByUrl')
+      .mockResolvedValue(true)
+    await answerLoad(KETTLE)
+
+    const deleting = detail.delete(KETTLE)
+    const confirmation = TestBed.inject(MatDialog).openDialogs[0]
+    expect(confirmation?.componentInstance).toMatchObject({
+      confirmation: {
+        title: 'Delete “Idea kettle”?',
+        message:
+          'Its Questions, Assumptions, Notes and history go with it. This can’t be undone.',
+        confirmLabel: 'Delete for good',
+        cancelLabel: 'Keep it',
+        deletes: true
+      }
+    })
+    http.expectNone('/api/ideas/kettle?version=1')
+    confirmation?.close(true)
+    flushResponse(
+      await vi.waitFor(() => http.expectOne('/api/ideas/kettle?version=1')),
+      null,
+      204
+    )
+    await deleting
+
+    expect(navigating).toHaveBeenCalledWith('/ideas')
+    expect(messages.message()).toEqual({text: '“Idea kettle” deleted'})
+  })
+
+  it.each([
+    {proposals: [PROPOSAL], sideEffect: 'Its open Proposal turns stale.'},
+    {
+      proposals: [PROPOSAL, MERGE_PROPOSAL],
+      sideEffect: 'Its 2 open Proposals turn stale.'
+    }
+  ])(
+    'names the Proposals that turn stale before deleting an Idea: $sideEffect',
+    async ({proposals, sideEffect}) => {
+      await answerLoad(KETTLE, proposals)
+
+      const deleting = detail.delete(KETTLE)
+      const confirmation = TestBed.inject(MatDialog).openDialogs[0]
+
+      expect(confirmation?.componentInstance).toMatchObject({
+        confirmation: {
+          message: `Its Questions, Assumptions, Notes and history go with it. ${sideEffect} This can’t be undone.`
+        }
+      })
+      confirmation?.close(false)
+      await deleting
+    }
+  )
+
+  it('deletes nothing when the person keeps the Idea', async () => {
+    await answerLoad(KETTLE)
+
+    const deleting = detail.delete(KETTLE)
+    TestBed.inject(MatDialog).openDialogs[0]?.close(false)
+    await deleting
+
+    http.expectNone('/api/ideas/kettle?version=1')
+    expect(messages.message()).toBeNull()
   })
 
   it.each([
@@ -214,7 +644,7 @@ describe('IdeaDetailComponent', () => {
     await answerLoad(KETTLE)
 
     expect(detail.idea()).toEqual(KETTLE)
-    expect(detail.loadFailed()).toBe(false)
+    expect(detail.loadFailure()).toBeNull()
     expect(detail.linkableIdeas()).toBeNull()
   })
 
@@ -325,7 +755,7 @@ describe('IdeaDetailComponent', () => {
 
     expect(await approving).toBe('saved')
     expect(detail.refreshFailed()).toBe(true)
-    expect(detail.loadFailed()).toBe(false)
+    expect(detail.loadFailure()).toBeNull()
     expect(detail.idea()).toEqual(KETTLE)
     expect(detail.proposals()).toEqual([])
   })
@@ -365,8 +795,8 @@ describe('IdeaDetailComponent', () => {
   })
 
   it('reads the Proposals again after the Idea Graduated, which turns its Merge Proposals stale', async () => {
-    const ready = {...KETTLE, stage: 'ready' as const}
-    const graduated = {...KETTLE, stage: 'graduated' as const, version: 2}
+    const ready = {...KETTLE, stage: 'ready' as const, scale: 'small' as const}
+    const graduated = {...ready, stage: 'graduated' as const, version: 2}
     await answerLoad(ready, [MERGE_PROPOSAL])
 
     const graduating = detail.graduate('https://github.com/example/kettle')

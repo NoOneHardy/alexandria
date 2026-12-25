@@ -43,11 +43,21 @@ test('the focus moves to the heading of each page a person opens from inside a p
   await expect(getPageHeading(page, title)).toBeFocused()
 
   await page
-    .getByRole('button', {name: 'Delete Idea', exact: true})
+    .getByRole('button', {name: 'More for this Idea', exact: true})
     .press('Enter')
   await page
-    .getByRole('dialog', {name: 'Delete this Idea?', exact: true})
-    .getByRole('button', {name: 'Delete', exact: true})
+    .getByRole('menuitem', {name: 'Delete …', exact: true})
+    .press('Enter')
+  const confirmation = page.getByRole('dialog', {
+    name: `Delete “${title}”?`,
+    exact: true
+  })
+  // The dialog opens on the safe choice, and only then takes a key.
+  await expect(
+    confirmation.getByRole('button', {name: 'Keep it', exact: true})
+  ).toBeFocused()
+  await confirmation
+    .getByRole('button', {name: 'Delete for good', exact: true})
     .press('Enter')
   await expect(getPageHeading(page, 'Ideas')).toBeFocused()
 })
@@ -64,7 +74,9 @@ test('the focus moves to the error when the opened page cannot be loaded', async
   await page.getByRole('link', {name: title, exact: true}).press('Enter')
 
   await expect(
-    page.getByText('The Idea could not be loaded. It may have been deleted.', {
+    page.getByRole('heading', {
+      level: 1,
+      name: 'This Idea could not be loaded',
       exact: true
     })
   ).toBeFocused()

@@ -9,6 +9,7 @@ import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {SECOND_KETTLE_STATEMENT} from './second-kettle-statement.ts'
 import {tabUntilFocused} from './tab-until-focused.ts'
+import {deleteShownIdea} from './delete-shown-idea.ts'
 
 const CONFLICT_WARNING =
   'Warning: this Idea conflicts with another, so they can’t both hold.'
@@ -129,12 +130,7 @@ test('an Idea deleted meanwhile is refused as a Link and no longer offered', asy
   const otherTab = await page.context().newPage()
   await otherTab.goto('/ideas')
   await otherTab.getByRole('link', {name: teapot, exact: true}).click()
-  await otherTab.getByRole('button', {name: 'Delete Idea', exact: true}).click()
-  await otherTab
-    .getByRole('dialog')
-    .getByRole('button', {name: 'Delete', exact: true})
-    .click()
-  await expect(otherTab).toHaveURL(/\/ideas$/)
+  await deleteShownIdea(otherTab)
 
   await addLink(page, 'Builds On', teapot)
 
@@ -223,7 +219,9 @@ test('the focus moves to the error when a linked Idea cannot be loaded', async (
   await link.press('Enter')
 
   await expect(
-    page.getByText('The Idea could not be loaded. It may have been deleted.', {
+    page.getByRole('heading', {
+      level: 1,
+      name: 'This Idea could not be loaded',
       exact: true
     })
   ).toBeFocused()

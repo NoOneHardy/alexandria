@@ -7,6 +7,7 @@ import {KETTLE_FIRST_STEP} from './kettle-first-step.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {SECOND_KETTLE_STATEMENT} from './second-kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
+import {chooseScale} from './choose-scale.ts'
 
 test('a person sets the First Step of a Shaped Idea and moves it to Ready', async ({
   page
@@ -17,17 +18,25 @@ test('a person sets the First Step of a Shaped Idea and moves it to Ready', asyn
     idea: `${SECOND_KETTLE_STATEMENT} ${run}`,
     problem: `${KETTLE_PROBLEM_TITLE} ${run}`
   })
-  await page.getByRole('combobox', {name: 'Scale', exact: true}).click()
-  await page.getByRole('option', {name: 'Small', exact: true}).click()
-  await page.getByRole('button', {name: 'Set Scale', exact: true}).click()
-  await expect(page.getByText('Scale: Small', {exact: true})).toBeVisible()
+  await chooseScale(page, 'Small')
   await page.getByRole('button', {name: 'Move to Shaped', exact: true}).click()
 
   await expect(
     page
-      .getByRole('list', {name: 'Still missing for Ready:', exact: true})
+      .getByRole('list', {name: 'Needed for Ready', exact: true})
       .getByRole('listitem')
-  ).toHaveText(['A First Step'])
+  ).toHaveText([
+    'A Problem is linked',
+    'The Scale is set',
+    'No Blocking Question is open',
+    'Write the First Step'
+  ])
+  await page
+    .getByRole('button', {name: 'Write the First Step', exact: true})
+    .click()
+  await expect(
+    page.getByRole('textbox', {name: 'First Step', exact: true})
+  ).toBeFocused()
   await expect(
     page.getByText('No First Step is set yet.', {exact: true})
   ).toBeVisible()
@@ -122,10 +131,7 @@ test('a First Step that is not saved yet stays when the Scale is set', async ({
   const firstStep = page.getByRole('textbox', {name: 'First Step', exact: true})
   await firstStep.fill(KETTLE_FIRST_STEP)
 
-  await page.getByRole('combobox', {name: 'Scale', exact: true}).click()
-  await page.getByRole('option', {name: 'Small', exact: true}).click()
-  await page.getByRole('button', {name: 'Set Scale', exact: true}).click()
+  await chooseScale(page, 'Small')
 
-  await expect(page.getByText('Scale: Small', {exact: true})).toBeVisible()
   await expect(firstStep).toHaveValue(KETTLE_FIRST_STEP)
 })

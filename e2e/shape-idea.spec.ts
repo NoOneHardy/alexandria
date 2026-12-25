@@ -6,6 +6,9 @@ import {KETTLE_QUESTION} from './kettle-question.ts'
 import {KETTLE_ANSWER} from './kettle-answer.ts'
 import {SECOND_KETTLE_STATEMENT} from './second-kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
+import {chooseMoveBackOrShelve} from './choose-move-back-or-shelve.ts'
+import {getScaleChoice} from './get-scale-choice.ts'
+import {getMessage} from './get-message.ts'
 
 test('a person sets a Scale, answers a Blocking Question and moves an Explored Idea to Shaped', async ({
   page
@@ -26,25 +29,39 @@ test('a person sets a Scale, answers a Blocking Question and moves an Explored I
   await page.getByRole('button', {name: 'Add Question', exact: true}).click()
 
   const missing = page
-    .getByRole('list', {name: 'Still missing for Shaped:', exact: true})
+    .getByRole('list', {name: 'Needed for Shaped', exact: true})
     .getByRole('listitem')
   await expect(missing).toHaveText([
-    'A Scale',
-    'An answer to every Blocking Question'
+    'A Problem is linked',
+    'Choose the Scale',
+    'Answer the Blocking Question'
   ])
   await expect(
-    page.getByText('No Scale is set yet.', {exact: true})
+    page.getByRole('img', {name: 'Software, Explored', exact: true})
   ).toBeVisible()
 
-  await page.getByRole('combobox', {name: 'Scale', exact: true}).click()
-  await page.getByRole('option', {name: 'Small', exact: true}).click()
-  await page.getByRole('button', {name: 'Set Scale', exact: true}).click()
-  await expect(page.getByText('Scale: Small', {exact: true})).toBeVisible()
-  await expect(missing).toHaveText(['An answer to every Blocking Question'])
+  await page
+    .getByRole('button', {name: 'Choose the Scale', exact: true})
+    .click()
+  const small = getScaleChoice(page, 'Small')
+  await expect(small).toBeFocused()
+  await small.check()
+  await expect(small).toBeChecked()
+  const message = getMessage(page, 'Scale is now Small')
+  await expect(message).toBeVisible()
+  await expect(
+    message.getByRole('button', {name: 'Undo', exact: true})
+  ).toHaveCount(0)
+  await expect(missing).toHaveText([
+    'A Problem is linked',
+    'The Scale is set',
+    'Answer the Blocking Question'
+  ])
 
   await page
-    .getByRole('button', {name: `Answer ${question}`, exact: true})
+    .getByRole('button', {name: 'Answer the Blocking Question', exact: true})
     .click()
+  await expect(page.getByLabel('Answer', {exact: true})).toBeFocused()
   await page.getByLabel('Answer', {exact: true}).fill(KETTLE_ANSWER)
   await page.getByRole('button', {name: 'Save answer', exact: true}).click()
   await page.getByRole('button', {name: 'Move to Shaped', exact: true}).click()
@@ -52,9 +69,7 @@ test('a person sets a Scale, answers a Blocking Question and moves an Explored I
     page.getByText('Current stage: Shaped', {exact: true})
   ).toBeVisible()
 
-  await page
-    .getByRole('button', {name: 'Move back to Explored', exact: true})
-    .click()
+  await chooseMoveBackOrShelve(page, 'Move back to Explored')
   await expect(
     page.getByText('Current stage: Explored', {exact: true})
   ).toBeVisible()

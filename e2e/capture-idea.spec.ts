@@ -7,6 +7,7 @@ import {KETTLE_QUESTION} from './kettle-question.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
 import {LONG_KETTLE_QUESTION} from './long-kettle-question.ts'
+import {getScaleChoice} from './get-scale-choice.ts'
 
 test('a person captures a Spark from the keyboard and sees it in the list', async ({
   page
@@ -59,7 +60,7 @@ test('a person captures a Spark with its Scale', async ({page}) => {
     .getByRole('link', {name: title, exact: true})
     .click()
 
-  await expect(page.getByText('Scale: Large', {exact: true})).toBeVisible()
+  await expect(getScaleChoice(page, 'Large')).toBeChecked()
 })
 
 test('a person captures an Other Idea outside the Lifecycle', async ({

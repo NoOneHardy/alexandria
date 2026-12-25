@@ -1,70 +1,171 @@
-@let shownStage = stage();
-@if (shownStage !== null) {
-  <section aria-labelledby="stage-heading" class="alx-surface">
-    <h2 id="stage-heading">Stage</h2>
-    <p #currentStage tabindex="-1">
-      Current stage: {{ shownStage | stageLabel }}
-    </p>
-    @if (shownStage === shelvedStage) {
-      <p>Shelved from {{ shelvedFrom() | stageLabel }}.</p>
-      @if (!readOnly()) {
-        <button matButton="filled" type="button" (click)="revived.emit()">
-          Revive to {{ shelvedFrom() | stageLabel }}
-        </button>
+@let shown = idea();
+@let building = shown | ideaBuilding;
+<section aria-label="Stage">
+  <div class="growth">
+    <figure>
+      <!-- A loop over the one form, so that a new form gets a new element and
+           grows: an animation doesn't start again on an element that stays. -->
+      @for (form of [building.form]; track form) {
+        <div class="now" [class.grown]="grown()">
+          <alx-building
+            [form]="form"
+            [ideaType]="building.ideaType"
+            [state]="building.state"
+            [label]="building.label"
+          />
+        </div>
       }
-    } @else {
-      <alx-lifecycle-progress [stage]="shownStage" />
+      <figcaption>
+        <p #currentStage tabindex="-1" class="stage-name">
+          <span class="alx-visually-hidden">Current stage: </span
+          >{{ stageName() }}
+        </p>
+        @if (formLabels[building.form]; as formName) {
+          <p class="form-name">{{ formName }}</p>
+        }
+      </figcaption>
+    </figure>
+    @if (nextStage(); as next) {
+      <alx-icon class="arrow" [size]="22" name="arrow" />
+      <figure class="next">
+        <div class="outlines" [class.pair]="nextForms().length > 1">
+          @for (form of nextForms(); track form) {
+            <alx-building
+              state="dashed"
+              [form]="form"
+              [ideaType]="building.ideaType"
+            />
+          }
+        </div>
+        <figcaption>
+          <p class="stage-name">
+            <span class="alx-visually-hidden">Next stage: </span
+            >{{ next | stageLabel }}
+          </p>
+          <p class="form-name">
+            @for (form of nextForms(); track form) {
+              {{ $first ? '' : 'or ' }}{{ formLabels[form] }}
+            }
+          </p>
+        </figcaption>
+      </figure>
     }
-    @if (missingRequirements().length > 0) {
-      <p id="missing-heading">
-        Still missing for {{ nextStage() ?? shownStage | stageLabel }}:
-      </p>
-      <ul aria-labelledby="missing-heading" class="missing">
-        @for (requirement of missingRequirements(); track requirement) {
-          <li>{{ requirementLabels[requirement] }}</li>
+  </div>
+  <div class="actions">
+    @if (gates().length > 0) {
+      <ul
+        class="gates"
+        [attr.aria-label]="'Needed for ' + (nextStage() ?? null | stageLabel)"
+      >
+        @for (gate of gates(); track gate.requirement) {
+          <li>
+            @if (gate.met) {
+              <p class="met">
+                <alx-icon name="check" />
+                {{ gate.label }}
+              </p>
+            } @else {
+              <button
+                matButton="tonal"
+                type="button"
+                class="wide"
+                (click)="requirementOpened.emit(gate.requirement)"
+              >
+                {{ gate.label }}
+                <alx-icon matButtonIcon iconPositionEnd name="arrow" />
+              </button>
+            }
+          </li>
         }
       </ul>
-    } @else if (nextStage() === graduatedStage) {
-      <form [formRoot]="graduateForm" class="alx-inline-form">
-        <mat-form-field>
-          <mat-label>Link to where the work continues</mat-label>
-          <input matInput type="url" [formField]="graduateForm.link" />
-          @for (error of graduateForm.link().errors(); track error.kind) {
-            <mat-error>{{ error.message }}</mat-error>
-          }
-        </mat-form-field>
+    }
+    @if (shown.stage === shelvedStage) {
+      @if (!readOnly()) {
         <button
           matButton="filled"
-          type="submit"
-          disabledInteractive
-          [disabled]="graduateForm().submitting()"
+          type="button"
+          class="wide main"
+          (click)="revived.emit()"
         >
-          Graduate
+          Revive to {{ shown.shelvedFrom | stageLabel }}
         </button>
-      </form>
-    } @else if (nextStage(); as next) {
-      <button matButton="filled" type="button" (click)="moved.emit(next)">
-        Move to {{ next | stageLabel }}
-      </button>
+      }
+    } @else if (shown.missingRequirements.length === 0) {
+      @if (nextStage() === graduatedStage) {
+        <form [formRoot]="graduateForm" class="graduate">
+          <mat-form-field>
+            <mat-label>Link to where the work continues</mat-label>
+            <input matInput type="url" [formField]="graduateForm.link" />
+            @for (error of graduateForm.link().errors(); track error.kind) {
+              <mat-error>{{ error.message }}</mat-error>
+            }
+          </mat-form-field>
+          <button
+            matButton="filled"
+            type="submit"
+            class="wide main"
+            disabledInteractive
+            [disabled]="graduateForm().submitting()"
+          >
+            Graduate
+          </button>
+        </form>
+      } @else if (nextStage(); as next) {
+        <button
+          alxClearOfMessage
+          matButton="filled"
+          type="button"
+          class="wide main"
+          (click)="moved.emit(next)"
+        >
+          Move to {{ next | stageLabel }}
+          <alx-icon matButtonIcon iconPositionEnd name="arrow" />
+        </button>
+      }
     }
-    @for (earlierStage of earlierStages(); track earlierStage) {
-      <button
-        matButton="outlined"
-        type="button"
-        (click)="moved.emit(earlierStage)"
-      >
-        Move back to {{ earlierStage | stageLabel }}
-      </button>
-    }
-    @if (shownStage === graduatedStage) {
-      <p>
+    @if (shown.stage === graduatedStage) {
+      <p class="continues">
         The work continues at
-        <a [href]="graduationLink()">{{ graduationLink() }}</a>.
+        <a [href]="shown.graduationLink">{{ shown.graduationLink }}</a>.
       </p>
-    } @else if (shownStage !== shelvedStage && !readOnly()) {
-      <button matButton="outlined" type="button" (click)="shelved.emit()">
-        Shelve
-      </button>
+    } @else if (shown.stage !== shelvedStage && nextStage() !== undefined) {
+      @if (earlierStages().length === 0) {
+        <button
+          matButton
+          type="button"
+          class="wide quiet"
+          (click)="shelved.emit()"
+        >
+          Shelve
+        </button>
+      } @else {
+        <button
+          matButton
+          type="button"
+          class="wide quiet"
+          [matMenuTriggerFor]="backMenu"
+        >
+          Move back or shelve
+          <alx-icon matButtonIcon iconPositionEnd name="chevron-down" />
+        </button>
+        <mat-menu #backMenu="matMenu">
+          @for (earlierStage of earlierStages(); track earlierStage) {
+            <button
+              mat-menu-item
+              type="button"
+              (click)="moved.emit(earlierStage)"
+            >
+              Move back to {{ earlierStage | stageLabel }}
+            </button>
+          }
+          <button mat-menu-item type="button" (click)="shelved.emit()">
+            <span class="shelve">
+              Shelve
+              <small>Park it. You can revive it any time.</small>
+            </span>
+          </button>
+        </mat-menu>
+      }
     }
-  </section>
-}
+  </div>
+</section>

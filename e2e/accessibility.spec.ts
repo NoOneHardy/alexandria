@@ -6,6 +6,9 @@ import {attachHandOffBrief} from './attach-hand-off-brief.ts'
 import {createAuthorizationRequest} from './create-authorization-request.ts'
 import {deleteShownIdea} from './delete-shown-idea.ts'
 import {disableWebGl} from './disable-web-gl.ts'
+import {chooseScale} from './choose-scale.ts'
+import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
+import {openNewIdea} from './open-new-idea.ts'
 import {expectNoAxeViolations} from './expect-no-axe-violations.ts'
 import {KETTLE_ASSUMPTION} from './kettle-assumption.ts'
 import {KETTLE_HAND_OFF_BRIEF} from './kettle-hand-off-brief.ts'
@@ -13,6 +16,7 @@ import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {KETTLE_PROPOSAL_REASON} from './kettle-proposal-reason.ts'
 import {KETTLE_QUESTION} from './kettle-question.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
+import {buildKettle} from './build-kettle.ts'
 import {captureIdea} from './capture-idea.ts'
 import {KETTLE_REPOSITORY_LINK} from './kettle-repository-link.ts'
 import {logInAndCaptureIdeaWithAgentBrief} from './log-in-and-capture-idea-with-agent-brief.ts'
@@ -523,9 +527,91 @@ for (const scheme of ['dark', 'light'] as const) {
       await page.getByRole('link', {name: kettle, exact: true}).click()
       await expect(
         page.getByText(
-          `This Idea was merged into “${merged}”, which has since been deleted. It stays as a record and can only be deleted.`,
+          `Merged into “${merged}”, which has since been deleted. It stays as a record and can’t be changed.`,
           {exact: true}
         )
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('the top of an Idea passes the accessibility scan with its menus, its message and on the phone', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      await logInAndCaptureExploredIdea(page, buildKettle(run))
+      await expect(
+        page.getByRole('button', {name: 'Choose the Scale', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await chooseScale(page, 'Small')
+      await expect(
+        page.getByRole('status').getByText('Scale is now Small', {exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page
+        .getByRole('button', {name: 'Move to Shaped', exact: true})
+        .click()
+      await expect(
+        page
+          .getByRole('status')
+          .getByRole('button', {name: 'Undo', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page
+        .getByRole('button', {name: 'Move back or shelve', exact: true})
+        .click()
+      await expect(
+        page.getByRole('menuitem', {
+          name: 'Shelve Park it. You can revive it any time.',
+          exact: true
+        })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.keyboard.press('Escape')
+
+      await page.setViewportSize({width: 390, height: 760})
+      await expect(
+        page.getByText('Current stage: Shaped', {exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('an Idea that is loading, gone or not loaded passes the accessibility scan', async ({
+      page
+    }) => {
+      await openNewIdea(page, randomSuffix())
+      const answerAllowed = Promise.withResolvers<undefined>()
+      await page.route('**/api/ideas/*', async (route) => {
+        await answerAllowed.promise
+        await route.abort()
+      })
+      await page.reload()
+      await expect(
+        page.getByRole('status').getByText('Loading', {exact: true})
+      ).toBeAttached()
+      await expectNoAxeViolations(page)
+
+      answerAllowed.resolve(undefined)
+      await expect(
+        page.getByRole('heading', {
+          level: 1,
+          name: 'This Idea could not be loaded',
+          exact: true
+        })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.unroute('**/api/ideas/*')
+
+      await page.goto('/ideas/no-such-idea')
+      await expect(
+        page.getByRole('heading', {
+          level: 1,
+          name: 'This Idea is gone',
+          exact: true
+        })
       ).toBeVisible()
       await expectNoAxeViolations(page)
     })
@@ -538,9 +624,16 @@ for (const scheme of ['dark', 'light'] as const) {
       await logInAndOpenIdeas(page)
       await captureIdea(page, title, `${KETTLE_STATEMENT} ${run}`)
       await page.getByRole('link', {name: title, exact: true}).click()
-      await page.getByRole('button', {name: 'Delete Idea', exact: true}).click()
+      await page
+        .getByRole('button', {name: 'More for this Idea', exact: true})
+        .click()
       await expect(
-        page.getByRole('dialog', {name: 'Delete this Idea?', exact: true})
+        page.getByRole('menuitem', {name: 'Delete …', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.getByRole('menuitem', {name: 'Delete …', exact: true}).click()
+      await expect(
+        page.getByRole('dialog', {name: `Delete “${title}”?`, exact: true})
       ).toBeVisible()
       await expectNoAxeViolations(page)
     })
