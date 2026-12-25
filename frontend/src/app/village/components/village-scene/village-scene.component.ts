@@ -11,6 +11,8 @@ import {
   viewChild,
   viewChildren
 } from '@angular/core'
+import {MatIconButton} from '@angular/material/button'
+import {MatTooltip} from '@angular/material/tooltip'
 import {Router, RouterLink} from '@angular/router'
 import type {Building} from '@alexandria/common/building-schema'
 import type {VillagePlan} from '@alexandria/common/village-plan-schema'
@@ -26,14 +28,16 @@ import {
   Vector3,
   WebGLRenderer
 } from 'three'
-import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {ThemeService} from '../../../shared/services/theme.service'
 import {createBuildings} from '../../scene/create-buildings'
 import {createCars} from '../../scene/create-cars'
 import {createGround} from '../../scene/create-ground'
+import {createMapControls} from '../../scene/create-map-controls'
 import {createRoadDecorations} from '../../scene/create-road-decorations'
 import {locateBuildingOnScreen} from '../../scene/locate-building-on-screen'
 import {pickBuilding} from '../../scene/pick-building'
+import {VILLAGE_LIGHT} from '../../scene/village-light'
+import type {ViewFrame} from '../../models/view-frame'
 import {VillageService} from '../../services/village.service'
 
 // A press that moves further than this is a drag of the camera, not a click.
@@ -44,6 +48,18 @@ const LOCATE_BUILDING_HOOK = 'locateVillageBuilding'
 // The browser draws no frames while the page is hidden, so the first one after
 // that would let the cars jump ahead by the whole time in between.
 const LONGEST_FRAME_SECONDS = 0.1
+// What one press of a zoom button does to the camera's distance.
+const CLOSER_DISTANCE_FACTOR = 0.7
+const FURTHER_DISTANCE_FACTOR = 1.43
+// How much of the canvas's width the whole Village keeps clear at each edge.
+const EDGE_MARGIN_PER_WIDTH = 0.03
+const WIDEST_EDGE_MARGIN_PX = 40
+const GAP_BESIDE_TOOLS_PX = 8
+// From the ground towards the sun.
+const SUN_DIRECTION = new Vector3(-0.6, 0.85, 0.45)
+// How much of the ground around the outermost Buildings and roads may lie
+// outside the view of the whole Village.
+const UNFRAMED_GROUND_MARGIN = 2.5
 
 // Renders only when the plan, the theme or the camera changes, and continuously
 // while cars are driving, outside change detection. The camera's
@@ -51,7 +67,7 @@ const LONGEST_FRAME_SECONDS = 0.1
 // the pointer sets one only when it moves onto another Building.
 @Component({
   selector: 'alx-village-scene',
-  imports: [RouterLink],
+  imports: [MatIconButton, MatTooltip, RouterLink],
   templateUrl: './village-scene.component.html',
   styleUrl: './village-scene.component.scss'
 })
@@ -61,21 +77,25 @@ export class VillageSceneComponent {
   private readonly router = inject(Router)
   private readonly villageService = inject(VillageService)
   protected readonly hoveredBuilding = signal<Building | undefined>(undefined)
+  // Beside the buttons, so that the name of one never lies on the next.
+  protected readonly tooltipPosition = signal<'left' | 'below'>('left')
   private readonly canvas =
     viewChild.required<ElementRef<HTMLCanvasElement>>('canvas')
   private readonly colourProbe =
     viewChild.required<ElementRef<HTMLElement>>('colourProbe')
+  private readonly tools = viewChild.required<ElementRef<HTMLElement>>('tools')
   private readonly hoverTextBox =
     viewChild.required<ElementRef<HTMLElement>>('hoverTextBox')
   private readonly neighbourhoodNames =
     viewChildren<ElementRef<HTMLElement>>('neighbourhoodName')
   private readonly scene = new Scene()
-  private readonly camera = new PerspectiveCamera(45, 1, 0.1, 500)
-  private readonly sun = new DirectionalLight(undefined, 2.6)
-  private readonly sky = new HemisphereLight(undefined, undefined, 1.5)
+  private readonly camera = new PerspectiveCamera(32, 1, 0.1, 900)
+  private readonly sun = new DirectionalLight()
+  private readonly sky = new HemisphereLight()
   private renderer: WebGLRenderer | undefined
-  private controls: OrbitControls | undefined
+  private controls: ReturnType<typeof createMapControls> | undefined
   private readonly raycaster = new Raycaster()
+  private requestedRender: number | undefined
   private pointerAt: Vector2 | undefined
   // Where the one pointer that may still click went down. A second pointer, as
   // in a pinch, turns the press into a camera gesture.
@@ -90,8 +110,7 @@ export class VillageSceneComponent {
     readColour: (token) => this.readColour(token),
     readModelFile: (modelHash) => this.villageService.readModelFile(modelHash),
     onLateArrival: () => {
-      this.render()
-      this.hoverBuildingUnderPointer()
+      this.requestRender()
     }
   })
   private readonly reducedMotion = window.matchMedia(
@@ -107,10 +126,8 @@ export class VillageSceneComponent {
       renderer.shadowMap.enabled = true
       renderer.shadowMap.type = PCFShadowMap
       this.renderer = renderer
-      this.controls = new OrbitControls(this.camera, canvas)
-      this.controls.addEventListener('change', () => {
-        this.render()
-        this.hoverBuildingUnderPointer()
+      this.controls = createMapControls(this.camera, canvas, () => {
+        this.requestRender()
       })
       this.sun.castShadow = true
       this.sun.shadow.mapSize.set(2048, 2048)
@@ -142,6 +159,9 @@ export class VillageSceneComponent {
         stopPicking()
         this.reducedMotion.removeEventListener('change', driveOrParkCars)
         renderer.setAnimationLoop(null)
+        if (this.requestedRender !== undefined) {
+          cancelAnimationFrame(this.requestedRender)
+        }
         resizeObserver.disconnect()
         this.controls?.dispose()
         this.ground.dispose()
@@ -168,31 +188,41 @@ export class VillageSceneComponent {
       this.theme.mode()
       if (this.renderer === undefined) return
       this.paintInThemeColours()
-      this.render()
+      this.requestRender()
     })
   }
 
   private buildVillage(plan: VillagePlan): void {
     this.hideHoverText()
-    const groundBounds = this.ground.lay(plan)
-    const centre = groundBounds.getCenter(new Vector3()).setY(0)
-    const size = groundBounds.getSize(new Vector3())
-
     this.roadDecorations.place(plan)
     this.cars.place(plan)
     this.buildings.place(plan.buildings)
-
-    const reach = Math.max(
-      size.x,
-      size.z,
-      this.buildings.measureTallestHeight() * 1.4
+    const tallestHeight = this.buildings.measureTallestHeight()
+    const groundBounds = this.ground.lay(
+      plan,
+      (tallestHeight * Math.hypot(SUN_DIRECTION.x, SUN_DIRECTION.z)) /
+        SUN_DIRECTION.y
     )
-    this.camera.position.set(centre.x, reach * 0.7, centre.z + reach * 0.9)
-    this.controls?.target.copy(centre)
-    this.controls?.update()
-    this.aimSun(centre, reach)
+    const centre = groundBounds.getCenter(new Vector3()).setY(0)
+    const size = groundBounds.getSize(new Vector3())
+    this.aimSun(centre, Math.max(size.x, size.z, tallestHeight * 1.4))
     this.fitToCanvas()
+    groundBounds.expandByScalar(-UNFRAMED_GROUND_MARGIN)
+    groundBounds.max.setY(tallestHeight)
+    this.controls?.setVillage(groundBounds)
     this.driveOrParkCars()
+  }
+
+  protected zoomIn(): void {
+    this.controls?.zoom(CLOSER_DISTANCE_FACTOR)
+  }
+
+  protected zoomOut(): void {
+    this.controls?.zoom(FURTHER_DISTANCE_FACTOR)
+  }
+
+  protected showWhole(): void {
+    this.controls?.showWhole()
   }
 
   private driveOrParkCars(): void {
@@ -211,9 +241,7 @@ export class VillageSceneComponent {
   }
 
   private aimSun(centre: Vector3, reach: number): void {
-    this.sun.position
-      .copy(centre)
-      .add(new Vector3(-0.6, 1, 0.45).multiplyScalar(reach))
+    this.sun.position.copy(centre).addScaledVector(SUN_DIRECTION, reach)
     this.sun.target.position.copy(centre)
     const shadowCamera = this.sun.shadow.camera
     shadowCamera.left = -reach
@@ -226,10 +254,13 @@ export class VillageSceneComponent {
   }
 
   private paintInThemeColours(): void {
-    this.ground.paint()
+    const light = VILLAGE_LIGHT[this.theme.mode()]
+    this.ground.paint(light.shadowOpacity)
     this.roadDecorations.paint()
     this.cars.paint()
     this.buildings.paint()
+    this.sun.intensity = light.sunIntensity
+    this.sky.intensity = light.skyIntensity
     this.sun.color = this.readColour('--alx-village-sunlight')
     this.sky.color = this.readColour('--alx-village-skylight')
     this.sky.groundColor = this.readColour('--alx-village-groundlight')
@@ -348,10 +379,26 @@ export class VillageSceneComponent {
     this.renderer?.setSize(canvas.clientWidth, canvas.clientHeight, false)
     this.camera.aspect = canvas.clientWidth / canvas.clientHeight
     this.camera.updateProjectionMatrix()
+    const tools = this.tools().nativeElement
+    this.tooltipPosition.set(lieInRow(tools) ? 'below' : 'left')
+    this.controls?.fitTo(readFrame(canvas, tools))
     this.render()
   }
 
+  // A drag or a pinch changes the camera several times between two frames,
+  // and each drawing of a large Village takes long.
+  private requestRender(): void {
+    this.requestedRender ??= requestAnimationFrame(() => {
+      this.render()
+      this.hoverBuildingUnderPointer()
+    })
+  }
+
   private render(): void {
+    if (this.requestedRender !== undefined) {
+      cancelAnimationFrame(this.requestedRender)
+      this.requestedRender = undefined
+    }
     this.renderer?.render(this.scene, this.camera)
     this.placeNeighbourhoodNames()
   }
@@ -378,6 +425,32 @@ export class VillageSceneComponent {
     const probe = this.colourProbe().nativeElement
     probe.style.color = `var(${token})`
     return new Color(getComputedStyle(probe).color)
+  }
+}
+
+// The styles alone say where the buttons lie: as a column at the right edge, or
+// as a row along the top.
+function lieInRow(tools: HTMLElement): boolean {
+  return tools.clientWidth > tools.clientHeight
+}
+
+// The whole Village stays clear of the buttons.
+function readFrame(canvas: HTMLCanvasElement, tools: HTMLElement): ViewFrame {
+  const canvasBounds = canvas.getBoundingClientRect()
+  const toolBounds = tools.getBoundingClientRect()
+  const margin = Math.min(
+    canvasBounds.width * EDGE_MARGIN_PER_WIDTH,
+    WIDEST_EDGE_MARGIN_PX
+  )
+  const padding = {left: margin, right: margin, top: margin, bottom: margin}
+  if (lieInRow(tools)) {
+    padding.top = toolBounds.bottom - canvasBounds.top + GAP_BESIDE_TOOLS_PX
+  } else {
+    padding.right = canvasBounds.right - toolBounds.left + GAP_BESIDE_TOOLS_PX
+  }
+  return {
+    viewport: {width: canvas.clientWidth, height: canvas.clientHeight},
+    padding
   }
 }
 

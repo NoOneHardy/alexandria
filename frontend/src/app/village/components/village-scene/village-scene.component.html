@@ -25,5 +25,72 @@
     <p class="hover-title">{{ hoveredBuilding()?.title }}</p>
     <p>{{ hoveredBuilding()?.hoverDetails }}</p>
   </div>
+  <div #tools class="tools" role="group" aria-label="View">
+    <button
+      matIconButton
+      type="button"
+      aria-label="Zoom in"
+      matTooltip="Zoom in"
+      [matTooltipPosition]="tooltipPosition()"
+      (click)="zoomIn()"
+    >
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+    </button>
+    <button
+      matIconButton
+      type="button"
+      aria-label="Zoom out"
+      matTooltip="Zoom out"
+      [matTooltipPosition]="tooltipPosition()"
+      (click)="zoomOut()"
+    >
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="M5 12h14" />
+      </svg>
+    </button>
+    <button
+      matIconButton
+      type="button"
+      aria-label="Show the whole Village"
+      matTooltip="Show the whole Village"
+      [matTooltipPosition]="tooltipPosition()"
+      (click)="showWhole()"
+    >
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path
+          d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"
+        />
+      </svg>
+    </button>
+  </div>
 </div>
 <span #colourProbe hidden></span>

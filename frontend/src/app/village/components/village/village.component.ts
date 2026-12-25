@@ -1,32 +1,46 @@
-import {Component, inject, signal} from '@angular/core'
+import {Component, DOCUMENT, computed, inject, signal} from '@angular/core'
+import {MatButton} from '@angular/material/button'
 import {RouterLink} from '@angular/router'
 import type {VillagePlan} from '@alexandria/common/village-plan-schema'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
 import {ViewPreferenceService} from '../../../shared/services/view-preference.service'
+import type {VillageState} from '../../models/village-state'
+import {supportsWebGl} from '../../scene/supports-web-gl'
 import {VillageService} from '../../services/village.service'
 import {VillageSceneComponent} from '../village-scene/village-scene.component'
 
 @Component({
   selector: 'alx-village',
-  imports: [PageFocusDirective, RouterLink, VillageSceneComponent],
+  imports: [MatButton, PageFocusDirective, RouterLink, VillageSceneComponent],
   templateUrl: './village.component.html',
-  styleUrl: './village.component.scss'
+  styleUrl: './village.component.scss',
+  // The shell gives a screen with this class everything below the header.
+  host: {class: 'alx-fills-screen'}
 })
 export class VillageComponent {
   private readonly villageService = inject(VillageService)
   private readonly viewPreference = inject(ViewPreferenceService)
+  private readonly canDraw = supportsWebGl(inject(DOCUMENT))
   protected readonly plan = signal<VillagePlan | undefined>(undefined)
-  protected readonly loadFailed = signal(false)
+  private readonly loadFailed = signal(false)
+  protected readonly state = computed<VillageState>(() => {
+    if (!this.canDraw) return 'no-3d-graphics'
+    if (this.loadFailed()) return 'not-loaded'
+    const plan = this.plan()
+    if (plan === undefined) return 'loading'
+    return plan.buildings.length === 0 ? 'first-use' : 'loaded'
+  })
 
   constructor() {
-    void this.loadPlan()
+    if (this.canDraw) void this.loadPlan()
   }
 
   protected rememberList(): void {
     this.viewPreference.remember('list')
   }
 
-  private async loadPlan(): Promise<void> {
+  protected async loadPlan(): Promise<void> {
+    this.loadFailed.set(false)
     try {
       this.plan.set(await this.villageService.readPlan())
     } catch {

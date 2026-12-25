@@ -25,11 +25,14 @@ import {logInAndCaptureRichIdea} from './log-in-and-capture-rich-idea.ts'
 import {logInAndOpenProposedIdea} from './log-in-and-open-proposed-idea.ts'
 import {logInAndProposeMerge} from './log-in-and-propose-merge.ts'
 import {logInAndProposeOnTwoIdeas} from './log-in-and-propose-on-two-ideas.ts'
+import {buildVillageBuilding} from './build-village-building.ts'
+import {holdBackFailingVillage} from './hold-back-failing-village.ts'
 import {logInThroughFake} from './log-in.ts'
 import {submitLoginForm} from './submit-login-form.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {mergeIdeas} from './merge-ideas.ts'
 import {randomSuffix} from './random-suffix.ts'
+import {serveVillage} from './serve-village.ts'
 import {REWRITTEN_KETTLE_HAND_OFF_BRIEF} from './rewritten-kettle-hand-off-brief.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
 
@@ -303,20 +306,60 @@ for (const scheme of ['dark', 'light'] as const) {
       await expectNoAxeViolations(page)
     })
 
-    test('the Village passes the accessibility scan', async ({page}) => {
+    test('the Village with its controls passes the accessibility scan', async ({
+      page
+    }) => {
+      await serveVillage(page, {buildings: [buildVillageBuilding()]})
       await logInAndOpenIdeas(page)
       await page.goto('/village')
       await expect(page.locator('canvas')).toBeVisible()
+      await expect(
+        page.getByRole('group', {name: 'View', exact: true})
+      ).toBeVisible()
       await expectNoAxeViolations(page)
     })
 
-    test('the list without WebGL and the skip link pass the accessibility scan', async ({
+    test('the messages of a Village that is loading, could not be loaded or has no Building yet pass the accessibility scan', async ({
+      page
+    }) => {
+      const releaseVillage = await holdBackFailingVillage(page)
+      await page.goto('/')
+      await logInThroughFake(page)
+      await expect(page.getByRole('status')).toHaveText('Loading the Village')
+      await expectNoAxeViolations(page)
+
+      releaseVillage()
+      await expect(
+        page.getByRole('heading', {
+          name: 'The Village could not be loaded',
+          exact: true
+        })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await serveVillage(page)
+      await page.getByRole('button', {name: 'Try again', exact: true}).click()
+      await expect(
+        page.getByRole('heading', {
+          name: 'Nothing stands here yet',
+          exact: true
+        })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('the Village without WebGL and the skip link pass the accessibility scan', async ({
       page
     }) => {
       await disableWebGl(page)
       await page.goto('/')
       await logInThroughFake(page)
-      await expect(page.getByRole('alert')).toBeVisible()
+      await expect(
+        page.getByRole('heading', {
+          name: 'This browser can’t draw the Village',
+          exact: true
+        })
+      ).toBeVisible()
       await page
         .getByRole('link', {name: 'Skip to list view', exact: true})
         .focus()

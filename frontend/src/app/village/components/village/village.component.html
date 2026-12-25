@@ -1,23 +1,52 @@
-<div>
-  <p class="alx-eyebrow">Every Idea as a Building</p>
-  <h1 alxPageFocus>Village</h1>
-</div>
-
-<p>
-  The Village is a picture of your Ideas. To read or change them, use the
-  <a routerLink="/ideas" (click)="rememberList()">list of Ideas</a>.
-</p>
-
-@if (loadFailed()) {
-  <p role="alert" class="alx-error">The Village could not be loaded.</p>
-}
-@if (plan(); as plan) {
-  @if (plan.buildings.length === 0) {
-    <p>
-      No Ideas yet, so nothing stands in the Village.
-      <a routerLink="/ideas">Capture your first Idea</a>
-      and its Building appears here.
-    </p>
+@switch (state()) {
+  @case ('loading') {
+    <div class="loading" aria-busy="true">
+      <p class="alx-visually-hidden" role="status">Loading the Village</p>
+      <div class="skyline" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span
+        ><span></span><span></span>
+      </div>
+    </div>
   }
-  <alx-village-scene [plan]="plan" />
+  @case ('not-loaded') {
+    <section class="alx-surface alx-solo">
+      <h1 alxPageFocus>The Village could not be loaded</h1>
+      <p>Alexandria can’t be reached right now. Nothing is lost.</p>
+      <button matButton="filled" type="button" (click)="loadPlan()">
+        Try again
+      </button>
+    </section>
+  }
+  @case ('no-3d-graphics') {
+    <section class="alx-surface alx-solo">
+      <h1 alxPageFocus>This browser can’t draw the Village</h1>
+      <p>
+        It needs 3D graphics (WebGL), which are missing or turned off here. All
+        your Ideas are in the list.
+      </p>
+      <a matButton="outlined" routerLink="/ideas" (click)="rememberList()"
+        >Open the list of Ideas</a
+      >
+    </section>
+  }
+  @case ('first-use') {
+    <section class="alx-surface alx-solo">
+      <h1 alxPageFocus>Nothing stands here yet</h1>
+      <p>
+        Every Idea you capture becomes a Building. It starts as a Brick and
+        grows with the Idea.
+      </p>
+      <a matButton="filled" routerLink="/ideas">Capture your first Idea</a>
+    </section>
+  }
+  @case ('loaded') {
+    <h1 alxPageFocus class="alx-visually-hidden">Village</h1>
+    <p class="alx-visually-hidden">
+      The Village is a picture of your Ideas. To read or change them, use Ideas
+      in the navigation.
+    </p>
+    @if (plan(); as plan) {
+      <alx-village-scene [plan]="plan" />
+    }
+  }
 }
