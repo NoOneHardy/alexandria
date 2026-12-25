@@ -113,6 +113,7 @@ Alexandria feels friendly, steady and hopeful. A screen shows what needs the per
 - A filled green button marks the next action: one per screen, plus one in an open form. Plain green is for what waits for a decision, links, checks and "new".
 - Rust is for Refuted and other warnings, red for errors and deleting. An icon or a word always goes with the color.
 - Software is blue, Physical Product green, Business amber, Creative Work pink and Other olive. These colors appear only in Building drawings and in a small swatch next to the type's name, never on text or buttons.
+- In dark mode the Village stands in evening light with lit windows. Shelved Buildings stay dark.
 
 ## Typography
 
@@ -121,6 +122,7 @@ Figtree is the only typeface, regular for reading and semibold for what someone 
 ## Layout
 
 - Content is at most 1240 px wide.
+- The Village is the one screen without the 1240 px limit: its scene fills everything below the header, and controls lie on it as small raised surfaces.
 - What needs a decision comes first, with its action right there.
 - Groups are buttons with counts above the list, so nobody scrolls past one group to reach another. On the phone they are a menu with the same counts. Two groups that fit side by side stay buttons on the phone.
 - A decision about several Ideas gets a view of its own: the Ideas on the left, the result on the right in the only raised card, with the action in it. On the phone the action stays at the bottom edge.
@@ -138,6 +140,8 @@ Main surfaces have 20 to 24 px corners, buttons and fields 12 px.
 ## Motion & Micro-interaction
 
 Motion only shows what an action changed, such as a Building growing after a move. It respects reduced motion.
+
+The Village can replay how it grew, only when someone starts it or drags the timeline.
 
 ## Voice & Content Strategy
 
@@ -164,6 +168,8 @@ Motion only shows what an action changed, such as a Building growing after a mov
 - **Merged originals:** They are left out of counts and Building rows. Where they still have an effect, such as keeping a Problem from being deleted, one line names them.
 - **Sections:** Parts of an Idea are closed rows with a one-line summary. The ones that need something start open. History always opens in its own panel.
 - **Documents:** A longer text made to be taken along, such as the Hand-off Brief, is shown formatted and shortened, with "Show all". Copying always takes the whole text as Markdown, and the raw Markdown is one step away. Images appear as links and HTML as plain text.
+- **Signs in the Village:** Neighbourhood names are see-through and turn solid on hover or the first tap. A sign never covers a Building or a pin: it moves to another side, shrinks to a small sign that shows the name when pressed, or stays hidden.
+- **Marker:** A green pin stands on a Building whose Idea needs the person. The reason is in its card, and there is no count.
 - **Granting access:** Say what is allowed and also what stays with the person. Name anything final.
 - **Unverified names:** A name that someone outside chose is marked as unchecked. Beside it stands what can be checked, such as the address, with its main domain in bold. If the two don't fit, a rust warning stands beside the action. It never blocks.
 
