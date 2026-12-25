@@ -1,5 +1,6 @@
 import {execFileSync} from 'node:child_process'
 import {setTimeout as wait} from 'node:timers/promises'
+import {stopWith} from './stop-with.ts'
 
 interface Check {
   // A check run has a name and a conclusion, a commit status a context and a state.
@@ -35,11 +36,6 @@ const FAILED_RESULTS = [
 const [number = ''] = process.argv.slice(2)
 if (!/^\d+$/.test(number)) {
   process.stderr.write('Usage: pnpm merge:pr <number>\n')
-  process.exit(1)
-}
-
-const stopWith = (message: string): never => {
-  process.stderr.write(`${message}\n`)
   process.exit(1)
 }
 

@@ -1,11 +1,13 @@
 # Reviewer prompts
 
-The two prompts that step 2 of [the code review](code-review.md) sends to its subagents. Copy each one whole and replace every `<placeholder>`:
+The prompts that step 2 of [the code review](code-review.md) sends to its subagents. The Design prompt is only for a change to the frontend's look. Copy each one whole and replace every `<placeholder>`:
 
 - `<worktree>`: the absolute path of the change's worktree
 - `<scratchpad>`: the session scratchpad's absolute path
 - `<base>` and `<head>`: the hashes noted in step 1
 - `<commits>`: the output of `git log --oneline <base>..<head>`
+- `<prototype>`: the directory `pnpm prototype:compare` wrote for `<head>`, for all screens the change touches
+- `<screens>`: these screens, each with the folder of its prototype in `docs/design/`
 - `<spec>`: the issue body, then the parent spec's sections it builds on, such as its testing decisions and the fields of a contract the change touches
 
 Drop the paragraph marked _backend behaviour or frontend class logic_ from the Spec prompt when the change has neither, such as a change to docs or styles only.
@@ -49,4 +51,29 @@ Backend behaviour or frontend class logic, refactors included: break each main r
 Number the findings P1, P2, … and grade each: major (a requirement is missing or behaves wrongly) or minor (partly met, untested or unrequested behaviour).
 
 Write the full report to <scratchpad>/review-spec.md and return that path with the numbered findings, in under 400 words.
+```
+
+## Design reviewer
+
+```text
+You are the Design reviewer for a change in <worktree>. You judge whether the app looks like its prototypes. You didn't build it, and nobody has judged it for you. Read files there, but change nothing in it.
+
+Screens, each with the folder of its prototype:
+<screens>
+
+What you get:
+- <prototype>/<screen>-<desktop|phone>-<light|dark>.png: the prototype on the left, the app on the right, in the same state. Open every one.
+- <prototype>/differences.md: every difference a script measured.
+- docs/design/<folder>/prototype.html and record.md, whose table "Departures from the prototype" lists what the maintainer approved.
+- DESIGN.md: § Which source counts, and the rules for what no prototype shows.
+
+The app must look exactly like the prototype: sizes, spacing, weights, icons, layout, order and wording. Only these don't count: the example content, such as Titles, texts, counts and which Building is drawn; an approved departure; and what differences.md lists under "Left to an open issue", as long as that issue is open (`gh issue view <n> --json state`).
+
+1. Go through each picture from top to bottom and compare the two sides part by part: what is there, in which order, what it says, how it is drawn, where its lines and surfaces begin and end, and how much space is around it. Then go through it a second time, looking only for what one side has and the other lacks.
+2. Read the Undecided list. You can't dismiss a row: whether a difference is small or an improvement is the maintainer's decision. Group the rows by what a person would see and report each group as a finding, so that every row belongs to one. When a row seems wrong because the script measured two different things, report that as a finding too.
+3. Report what the list misses: a missing or additional element, a wrong order, other wording, another icon, a line or surface of another width.
+
+Number the findings D1, D2, … and grade each: major (a person sees it at a glance) or minor (they see it when they compare). For each one name the screen, the size and mode, what the prototype shows, what the app shows, and the rows of the list it covers.
+
+Write the full report to <scratchpad>/review-design.md and return that path with the numbered findings, in under 500 words. End with the number of undecided rows and say whether every one belongs to a finding.
 ```

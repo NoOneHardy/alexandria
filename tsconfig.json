@@ -3,5 +3,6 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["eslint.config.ts", "eslint", "playwright.config.ts", "scripts"]
+  "include": ["eslint.config.ts", "eslint", "playwright.config.ts", "scripts"],
+  "exclude": ["scripts/prototype-comparison"]
 }

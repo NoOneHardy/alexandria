@@ -16,6 +16,7 @@ Use the Node version in `.nvmrc` and the pnpm version in `package.json` (`packag
 - One test file: `npx vitest run <file>` in `backend/`, `npx ng test --watch=false --include <file>` in `frontend/`
 - `pnpm build`: build every workspace
 - `pnpm --filter @alexandria/backend db:generate --name <what_changed>`: generate a named Drizzle migration in `backend/drizzle` from the Drizzle tables in `backend/src/**/*.table.ts`; the backend applies pending migrations on startup. A migration over a table that may hold rows: read `docs/agents/migrations.md` first
+- `pnpm prototype:compare <new directory> [screen …]`: the app beside its prototypes, with every measured difference. Before changing how a screen looks, read `docs/agents/prototype-comparison.md`
 - `pnpm e2e:fresh`: Playwright on a fresh database, the way CI runs it. Before running the e2e tests, and before pushing a change to text the UI shows or copies, read `docs/agents/e2e.md`
 
 Change code with the Edit and Write tools. For replacements across several files, `pnpm replace:text <edits.json>` takes a list of `{"file", "old", "new"}` and writes only when every `old` is found exactly once, so a miss leaves no file changed.
