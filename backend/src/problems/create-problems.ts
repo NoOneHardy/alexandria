@@ -2,9 +2,10 @@ import {randomUUID} from 'node:crypto'
 import type {Problem} from '@alexandria/common/problem-schema'
 import {textMatchesSearch} from '@alexandria/common/text-matches-search'
 import BetterSqlite3 from 'better-sqlite3'
-import {and, asc, eq, inArray, sql} from 'drizzle-orm'
+import {and, asc, eq, sql} from 'drizzle-orm'
 import type {Database} from '../db/models/database.ts'
 import {findTitleHolder} from '../shared/find-title-holder.ts'
+import {isAnyOf} from '../shared/is-any-of.ts'
 import {ProblemNotFoundError} from './errors/problem-not-found.error.ts'
 import {ProblemStillLinkedError} from './errors/problem-still-linked.error.ts'
 import {ProblemTitleTakenError} from './errors/problem-title-taken.error.ts'
@@ -27,7 +28,7 @@ export function createProblems(db: Database): Problems {
     const foundProblems = db
       .select(problemColumns)
       .from(problemsTable)
-      .where(inArray(problemsTable.id, problemIds))
+      .where(isAnyOf(problemsTable.id, problemIds))
       .orderBy(alphabetically)
       .all()
     const foundIds = new Set(foundProblems.map(({id}) => id))
