@@ -120,6 +120,11 @@ test('a session that runs out while the page stays open leads to the login page 
     page.getByRole('heading', {name: 'Ideas', exact: true})
   ).toBeVisible()
   await context.clearCookies()
+  // The click must not overtake the cleared cookie: a request that still
+  // carries it is answered, and the page stays where it is.
+  await expect
+    .poll(async () => (await context.request.get('/api/me')).status())
+    .toBe(401)
 
   await page
     .getByRole('navigation', {name: 'Main', exact: true})
