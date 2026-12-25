@@ -33,7 +33,9 @@ export function createBuildings({
   onLateArrival
 }: BuildingsOptions) {
   const group = new Group()
-  const materials = createSlotMaterials(readColour)
+  const materials = createSlotMaterials(readColour, {windowsLit: true})
+  // The windows of a Shelved Building stay dark in the evening.
+  const shelvedMaterials = createSlotMaterials(readColour)
   const setModels = createSetModels(readModelFile)
   let placedBuildings: BuildingInstances[] = []
   let tintedBuildings: BuildingInstances[] = []
@@ -58,9 +60,10 @@ export function createBuildings({
   function placeModel(
     model: MergedModel,
     buildings: Building[],
+    slotMaterials: ReturnType<typeof createSlotMaterials>,
     locate = locateBuilding
   ): void {
-    const meshes = buildModelMeshes(model, materials, buildings.map(locate))
+    const meshes = buildModelMeshes(model, slotMaterials, buildings.map(locate))
     for (const [slot, mesh] of meshes) {
       group.add(mesh)
       const instances = {mesh, buildings}
@@ -75,14 +78,21 @@ export function createBuildings({
     )
     for (const [buildParts, sameVariantBuildings] of buildingsByVariant) {
       const model = buildBuildingModel(buildParts)
-      placeModel(model, sameVariantBuildings)
+      const activeBuildings = sameVariantBuildings.filter(
+        ({shelved}) => !shelved
+      )
       const shelvedBuildings = sameVariantBuildings.filter(
         ({shelved}) => shelved
       )
+      if (activeBuildings.length > 0) {
+        placeModel(model, activeBuildings, materials)
+      }
       if (shelvedBuildings.length > 0) {
+        placeModel(model, shelvedBuildings, shelvedMaterials)
         placeModel(
           mergeParts(buildOvergrowth(measureModel(model))),
-          shelvedBuildings
+          shelvedBuildings,
+          shelvedMaterials
         )
       }
     }
@@ -94,6 +104,7 @@ export function createBuildings({
       placeModel(
         mergeParts(buildOvergrowth(new Box3().setFromObject(model, true))),
         [building],
+        shelvedMaterials,
         locatePlot
       )
     }
@@ -170,11 +181,13 @@ export function createBuildings({
     },
     paint(): void {
       materials.paint()
+      shelvedMaterials.paint()
       tint()
     },
     dispose(): void {
       clear()
       materials.dispose()
+      shelvedMaterials.dispose()
     }
   }
 }
