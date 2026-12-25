@@ -76,6 +76,13 @@ const readPullRequest = async (): Promise<PullRequest> => {
   }
 }
 
+// The commit the pull request's branch holds on the remote. Right after a
+// push GitHub goes on reporting the commit before it, with that one's checks.
+const readPushedHead = (): string =>
+  execFileSync('git', ['ls-remote', 'origin', `refs/pull/${number}/head`], {
+    encoding: 'utf8'
+  }).split('\t')[0] ?? ''
+
 // A check that ran again on the same commit is listed once per run.
 const listFailedChecks = (checks: Check[]): string[] => {
   const latest = new Map<string, Check>()
@@ -107,6 +114,13 @@ const waitUntilClean = async (): Promise<PullRequest> => {
     }
     if (mergeStateStatus === 'DIRTY' || mergeStateStatus === 'DRAFT') {
       stopWith(`#${number} is not ready: merge status ${mergeStateStatus}.`)
+    }
+    if (headRefOid !== readPushedHead()) {
+      const progress = 'Waiting for GitHub to report the pushed commit.\n'
+      if (progress !== reported) process.stdout.write(progress)
+      reported = progress
+      await wait(POLL_INTERVAL_MS)
+      continue
     }
     if (mergeStateStatus === 'CLEAN') return pullRequest
 
