@@ -1,0 +1,43 @@
+@use '@angular/material' as mat;
+
+.matches {
+  max-block-size: 320px;
+  overflow-y: auto;
+}
+
+button {
+  @include mat.button-overrides(
+    (
+      text-container-height: auto,
+      text-horizontal-padding: 12px,
+      text-label-text-color: var(--mat-sys-on-surface),
+      text-disabled-label-text-color: var(--mat-sys-on-surface-variant)
+    )
+  );
+
+  justify-content: flex-start;
+  inline-size: 100%;
+  padding-block: 8px;
+  text-align: start;
+  white-space: normal;
+
+  // The list would cut off an outline around it.
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
+.title,
+.note {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+.details {
+  padding: 4px 12px 12px;
+}
