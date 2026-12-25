@@ -2,6 +2,7 @@ import {expect, test} from '@playwright/test'
 import {buildVillageBuilding} from './build-village-building.ts'
 import {disableWebGl} from './disable-web-gl.ts'
 import {logInThroughFake} from './log-in.ts'
+import {openVillageWithParkedCars} from './open-village-with-parked-cars.ts'
 import {serveVillage} from './serve-village.ts'
 
 test('the root always opens Ideas, also after the Village was open', async ({
@@ -14,10 +15,7 @@ test('the root always opens Ideas, also after the Village was open', async ({
     page.getByRole('heading', {name: 'Ideas', exact: true})
   ).toBeVisible()
 
-  await page
-    .getByRole('navigation', {name: 'Main', exact: true})
-    .getByRole('link', {name: 'Village', exact: true})
-    .click()
+  await openVillageWithParkedCars(page)
   await expect(page).toHaveURL('/village')
   await page.goto('/')
 

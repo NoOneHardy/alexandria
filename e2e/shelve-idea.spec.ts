@@ -4,6 +4,7 @@ import {hoverVillageBuilding} from './hover-village-building.ts'
 import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
 import {logInAndCaptureIdeaForVillage} from './log-in-and-capture-idea-for-village.ts'
 import {openNewIdea} from './open-new-idea.ts'
+import {openVillageWithParkedCars} from './open-village-with-parked-cars.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {SECOND_KETTLE_STATEMENT} from './second-kettle-statement.ts'
@@ -103,10 +104,7 @@ test('a person finds a Shelved Idea in the Village and opens it from its overgro
     page.getByText('Current stage: Shelved', {exact: true})
   ).toBeVisible()
 
-  await page
-    .getByRole('navigation', {name: 'Main', exact: true})
-    .getByRole('link', {name: 'Village', exact: true})
-    .click()
+  await openVillageWithParkedCars(page)
   const building = await hoverVillageBuilding(page, ideaId)
   await expect(page.getByText(title, {exact: true})).toBeVisible()
   await expect(
