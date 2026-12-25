@@ -80,7 +80,7 @@ The closing review was followed by a third round of fixes. That round and the 14
 
 ## For the implementer
 
-This Prototype shows look and behavior; its code is throwaway. Delete `prototype.html` as the last step of the implementation, and keep the Brief and this record.
+This Prototype shows look and behavior; its code is throwaway.
 
 - The web list (`GET /api/ideas`) already returns every Idea with its requirements, Questions, Assumptions and Contributions, so nothing here needs a backend change.
 - "New" compares the agents' Contributions with a last visit that is stored per browser.

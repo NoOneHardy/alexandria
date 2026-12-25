@@ -79,7 +79,7 @@ Three detailed reviews by independent reviewers led to three rounds of fixes, an
 
 ## For the implementer
 
-This Prototype shows look and behavior; its code is throwaway. Delete `prototype.html` as the last step of the implementation, and keep the Brief and this record.
+This Prototype shows look and behavior; its code is throwaway.
 
 - Nothing here needs a backend change. The likely Ideas, what goes along, what stays behind and the Proposals that turn stale can all be derived from the Ideas and the open Proposals.
 - A Merge by hand sends the version of every Idea, so the backend refuses it when one has changed. Approving a Proposal sends no versions and merges the Ideas as they are. "Approve Merge …" therefore fetches the Ideas again and compares them with the ones shown. A change made while the confirmation is open still goes through unnoticed; closing that gap would need a backend change.

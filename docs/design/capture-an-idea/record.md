@@ -1,6 +1,6 @@
 # Record: Capture an Idea
 
-The approved goals are in [brief.md](brief.md), and the rules every screen shares are in [DESIGN.md](../../../DESIGN.md). The Prototype that showed the design was deleted once the screens were built; the app now shows it. It extends the designs of [Mature an Idea](../mature-an-idea/record.md), [Merge Ideas](../merge-ideas/record.md) and [Graduate an Idea](../graduate-an-idea/record.md).
+The approved goals are in [brief.md](brief.md), the design is in [prototype.html](prototype.html), and the rules every screen shares are in [DESIGN.md](../../../DESIGN.md). It extends the designs of [Mature an Idea](../mature-an-idea/record.md), [Merge Ideas](../merge-ideas/record.md) and [Graduate an Idea](../graduate-an-idea/record.md).
 
 ## Why this one won
 
@@ -79,6 +79,8 @@ Three detailed reviews by independent reviewers found one thing Blocking: closin
 **Unverified:** a real phone with its keyboard, above all whether "Capture" stays above the keyboard in Safari, a real screen reader, and how smooth the motion is.
 
 ## For the implementer
+
+This Prototype shows look and behavior; its code is throwaway.
 
 - The form has an address of its own, so that it can be put on the home screen. The browser's Back closes a related Idea first and then the form.
 - A Link is a second request after the Idea is saved, through the existing endpoint for Links. The domain model, the backend and the MCP tools stay as they are.

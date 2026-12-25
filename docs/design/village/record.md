@@ -70,7 +70,7 @@ A detailed review by an independent reviewer found nothing Blocking, five Major 
 
 ## For the implementer
 
-This Prototype shows look and behavior; its code is throwaway. Delete `prototype.html` as the last step of the implementation, and keep the Brief and this record.
+This Prototype shows look and behavior; its code is throwaway.
 
 - The scene is the running app's own: the Prototype bundles `frontend/src/app/village/scene` and the planner of `backend/src/village`. Only colors, light, camera, pins and signs are new.
 - The timeline needs no backend change. `GET /api/ideas` returns each Idea's Contributions, and `captured`, `merged`, `stage-changed` and `graduated` say when it reached a stage. An Idea from a Merge starts with `merged`.

@@ -94,7 +94,7 @@ These changes after the last review were only tested by their author: the messag
 
 ## For the implementer
 
-This Prototype shows look and behavior; its code is throwaway. Delete `prototype.html` as the last step of the implementation, and keep the Brief and this record.
+This Prototype shows look and behavior; its code is throwaway.
 
 - Nothing here needs a backend change. The Ideas of each Problem come from `GET /api/ideas`, which already returns the Problems of every Idea.
 - `GET /api/problems?search=` only finds the exact character sequence. The search described here runs in the frontend over all Problems.
