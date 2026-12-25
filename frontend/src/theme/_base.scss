@@ -1,7 +1,9 @@
 @use '@angular/cdk' as cdk;
 @use '@angular/material' as mat;
 
-// Page-wide rules and the shared surfaces components build on.
+// Page-wide rules and the shared classes components build on. The comment
+// above a shared class says what it is for: CODING_STANDARDS.md points here
+// instead of listing them.
 @mixin rules {
   // What the CDK only tells screen readers, such as the live announcer's
   // text, takes no room on the page.
@@ -120,6 +122,7 @@
     white-space: pre-wrap;
   }
 
+  // Supporting text, such as a hint under a field or the label over a value.
   .alx-meta {
     color: var(--mat-sys-on-surface-variant);
     font: var(--mat-sys-body-medium);
@@ -208,6 +211,8 @@
     }
   }
 
+  // An entry that stands on its own, such as a Contribution. Its outline
+  // shows while it is under the pointer or holds the focus.
   .alx-card {
     display: flex;
     flex-direction: column;
@@ -230,6 +235,7 @@
     background: var(--alx-surface-inset);
   }
 
+  // A short label on the primary colour.
   .alx-chip {
     display: inline-flex;
     align-items: center;
@@ -241,6 +247,7 @@
     font: var(--mat-sys-label-medium);
   }
 
+  // A warning in an outlined box.
   .alx-warning {
     display: flex;
     align-items: center;
@@ -348,6 +355,7 @@
     text-align: start;
   }
 
+  // A row of buttons.
   .alx-actions {
     display: flex;
     flex-wrap: wrap;
@@ -368,7 +376,7 @@
     }
   }
 
-  // An entry with its action at the end, such as a linked Problem.
+  // A list entry with its action at the end, such as a linked Problem.
   .alx-row {
     display: flex;
     align-items: center;
@@ -435,6 +443,7 @@
     }
   }
 
+  // An error message as plain text.
   .alx-error {
     color: var(--mat-sys-error);
     font: var(--mat-sys-label-large);
@@ -453,7 +462,8 @@
     --mat-button-filled-container-color: var(--alx-primary-hover);
   }
 
-  // The button that confirms a deletion is red, also under the pointer.
+  // alx-danger: the filled button that confirms a deletion is red, also under
+  // the pointer.
   .mat-mdc-unelevated-button.alx-danger:not(
       :disabled,
       .mat-mdc-button-disabled
