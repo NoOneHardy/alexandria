@@ -83,6 +83,11 @@ export class IdeaStageComponent {
   readonly readOnly = input.required<boolean>()
   /** Whether a move just gave the Building its form, so that it grows. */
   readonly grown = input.required<boolean>()
+  /**
+   * Whether its main button is the next action of the page. It is not while a
+   * Proposal waits, whose "Approve" is then the one filled button.
+   */
+  readonly leads = input.required<boolean>()
   readonly graduate = input.required<(link: string) => Promise<boolean>>()
   readonly moved = output<LifecycleStage>()
   readonly shelved = output()
@@ -101,6 +106,9 @@ export class IdeaStageComponent {
       ? stages.indexOf(stage)
       : null
   })
+  protected readonly mainAppearance = computed(() =>
+    this.leads() ? 'filled' : 'outlined'
+  )
   protected readonly nextStage = computed(() => {
     const index = this.stageIndex()
     return index === null ? undefined : stages[index + 1]

@@ -1,0 +1,17 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+.text {
+  flex: 1 1 100%;
+  min-inline-size: 0;
+}
+
+blockquote {
+  margin: 8px 0 0;
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-large);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}

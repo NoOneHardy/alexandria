@@ -1,0 +1,44 @@
+@let shown = overtaken();
+<div role="alert" class="alx-warning alx-warning-action">
+  <div class="text">
+    <p>
+      {{ shown.explanation }}
+      {{
+        shown.written === null
+          ? 'Nothing was saved.'
+          : 'This is what you wrote:'
+      }}
+    </p>
+    @if (shown.written; as written) {
+      <blockquote>{{ written.text }}</blockquote>
+    }
+  </div>
+  <div class="alx-actions">
+    @if (shown.written; as written) {
+      @if (!readOnly()) {
+        <button
+          matButton="outlined"
+          type="button"
+          disabledInteractive
+          [disabled]="saving()"
+          (click)="saveWritten()"
+        >
+          @if (saving()) {
+            Saving …
+          } @else {
+            {{
+              written.form === 'edit'
+                ? 'Use it as the Core Statement'
+                : 'Keep it as a Note'
+            }}
+          }
+        </button>
+      }
+      <button matButton type="button" (click)="closed.emit()">Discard</button>
+    } @else {
+      <button matButton="outlined" type="button" (click)="closed.emit()">
+        Close
+      </button>
+    }
+  </div>
+</div>

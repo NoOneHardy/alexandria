@@ -121,7 +121,7 @@
           @default {
             <div class="alx-actions">
               <button
-                matButton="filled"
+                [matButton]="leads() ? 'filled' : 'outlined'"
                 type="button"
                 disabledInteractive
                 [disabled]="approving()"

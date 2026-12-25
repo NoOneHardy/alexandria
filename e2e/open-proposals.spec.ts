@@ -1,7 +1,7 @@
-import {chooseForIdea} from './choose-for-idea.ts'
 import {expect, type Locator, type Page, test} from '@playwright/test'
 import {logInAndProposeOnTwoIdeas} from './log-in-and-propose-on-two-ideas.ts'
 import {randomSuffix} from './random-suffix.ts'
+import {rewriteCoreStatement} from './rewrite-core-statement.ts'
 import {tabUntilFocused} from './tab-until-focused.ts'
 
 const OPEN_PROPOSAL_MARKER = 'Proposal to decide'
@@ -139,16 +139,10 @@ const OVERTAKING_CHANGES = [
     overtake: async (elsewhere: Page, {title}: {title: string}) => {
       await elsewhere.goto('/ideas')
       await elsewhere.getByRole('link', {name: title, exact: true}).click()
-      await chooseForIdea(elsewhere, 'Rewrite the Core Statement')
-      await elsewhere
-        .getByRole('textbox', {name: 'Core Statement', exact: true})
-        .fill(`A kettle that listens ${randomSuffix()}`)
-      await elsewhere
-        .getByRole('button', {name: 'Rewrite', exact: true})
-        .click()
-      await expect(
-        elsewhere.getByText('No Proposal is open.', {exact: true})
-      ).toBeVisible()
+      await rewriteCoreStatement(
+        elsewhere,
+        `A kettle that listens ${randomSuffix()}`
+      )
     }
   }
 ]

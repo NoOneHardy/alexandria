@@ -82,7 +82,7 @@
     @if (shown.stage === shelvedStage) {
       @if (!readOnly()) {
         <button
-          matButton="filled"
+          [matButton]="mainAppearance()"
           type="button"
           class="wide main"
           (click)="revived.emit()"
@@ -101,7 +101,7 @@
             }
           </mat-form-field>
           <button
-            matButton="filled"
+            [matButton]="mainAppearance()"
             type="submit"
             class="wide main"
             disabledInteractive
@@ -113,7 +113,7 @@
       } @else if (nextStage(); as next) {
         <button
           alxClearOfMessage
-          matButton="filled"
+          [matButton]="mainAppearance()"
           type="button"
           class="wide main"
           (click)="moved.emit(next)"

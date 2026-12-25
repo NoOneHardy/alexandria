@@ -8,6 +8,7 @@ import {
 } from '@angular/core'
 import {Subject} from 'rxjs'
 import type {IdeaRow} from '../models/idea-row'
+import type {ProposalForm} from '../../shared/models/proposal-form'
 import type {SaveRefusal} from '../models/save-refusal'
 
 // Names every row, so that a new one can't be left out.
@@ -20,6 +21,8 @@ const ROWS: Record<IdeaRow, true> = {
   notes: true,
   links: true
 }
+
+const PROPOSAL_KEY_PART = 'proposal'
 
 function isRow(name: string | undefined): name is IdeaRow {
   return name !== undefined && Object.hasOwn(ROWS, name)
@@ -142,6 +145,22 @@ export class IdeaFormsService {
 
   buildRowKey(row: IdeaRow, ...parts: string[]): string {
     return this.buildKey(row, ...parts)
+  }
+
+  buildProposalKey(proposalId: string, form: ProposalForm): string {
+    return this.buildKey(PROPOSAL_KEY_PART, proposalId, form)
+  }
+
+  /** The Proposals of the Idea shown that the keys name forms of, each once. */
+  listProposalIds(formKeys: string[]): string[] {
+    const proposalIds = formKeys
+      .map((formKey) => formKey.split(':'))
+      .filter(
+        ([ideaId, part]) =>
+          ideaId === this.ideaId() && part === PROPOSAL_KEY_PART
+      )
+      .flatMap(([, , proposalId]) => proposalId ?? [])
+    return [...new Set(proposalIds)]
   }
 
   /** The row a form of the Idea shown stands in, or null for one outside. */
