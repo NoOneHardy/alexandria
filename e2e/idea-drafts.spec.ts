@@ -22,6 +22,21 @@ async function openAnswerForm(page: Page, question: string): Promise<Locator> {
   return questions.getByRole('textbox', {name: 'Answer', exact: true})
 }
 
+function locateNewQuestionForm(questions: Locator): {
+  ask: Locator
+  newQuestion: Locator
+  blocking: Locator
+} {
+  return {
+    ask: questions.getByRole('button', {name: 'Ask a Question', exact: true}),
+    newQuestion: questions.getByLabel('New Question', {exact: true}),
+    blocking: questions.getByRole('checkbox', {
+      name: 'Blocking: it must be answered before the Idea can be Shaped',
+      exact: true
+    })
+  }
+}
+
 async function expectIdeaOpen(page: Page, run: string): Promise<void> {
   await expect(
     page.getByRole('heading', {
@@ -295,15 +310,7 @@ test('what is chosen beside a text is kept and discarded with it', async ({
   const run = randomSuffix()
   await openNewIdea(page, run)
   const questions = await openRow(page, 'Questions')
-  const ask = questions.getByRole('button', {
-    name: 'Ask a Question',
-    exact: true
-  })
-  const newQuestion = questions.getByLabel('New Question', {exact: true})
-  const blocking = questions.getByRole('checkbox', {
-    name: 'Blocking: it must be answered before the Idea can be Shaped',
-    exact: true
-  })
+  const {ask, newQuestion, blocking} = locateNewQuestionForm(questions)
   await ask.click()
   await newQuestion.fill(KETTLE_QUESTION)
   await blocking.check()
@@ -322,4 +329,58 @@ test('what is chosen beside a text is kept and discarded with it', async ({
 
   await expect(newQuestion).toHaveValue('')
   await expect(blocking).not.toBeChecked()
+})
+
+test('what is typed and chosen right before Escape is kept', async ({page}) => {
+  const run = randomSuffix()
+  await openNewIdea(page, run)
+  const questions = await openRow(page, 'Questions')
+  const {ask, newQuestion, blocking} = locateNewQuestionForm(questions)
+  await ask.click()
+  const blockingElement = await blocking.elementHandle()
+
+  // All in one task, so that the page can't render before the Escape.
+  await newQuestion.evaluate(
+    (field, {checkbox, text}) => {
+      ;(field as HTMLTextAreaElement).value = text
+      field.dispatchEvent(new InputEvent('input', {bubbles: true}))
+      ;(checkbox as HTMLElement).click()
+      field.dispatchEvent(
+        new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})
+      )
+    },
+    {checkbox: blockingElement, text: KETTLE_QUESTION}
+  )
+  await expect(newQuestion).toHaveCount(0)
+  await expect(ask).toBeFocused()
+  await ask.click()
+
+  await expect(newQuestion).toHaveValue(KETTLE_QUESTION)
+  await expect(blocking).toBeChecked()
+})
+
+test('a kept text that is cleared right before Escape does not come back', async ({
+  page
+}) => {
+  await openNewIdea(page, randomSuffix())
+  const questions = await openRow(page, 'Questions')
+  const {ask, newQuestion} = locateNewQuestionForm(questions)
+  await ask.click()
+  await newQuestion.fill(KETTLE_QUESTION)
+  await newQuestion.press('Escape')
+  await ask.click()
+  await expect(newQuestion).toHaveValue(KETTLE_QUESTION)
+
+  // All in one task, so that the page can't render before the Escape.
+  await newQuestion.evaluate((field) => {
+    ;(field as HTMLTextAreaElement).value = ''
+    field.dispatchEvent(new InputEvent('input', {bubbles: true}))
+    field.dispatchEvent(
+      new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})
+    )
+  })
+  await expect(newQuestion).toHaveCount(0)
+  await ask.click()
+
+  await expect(newQuestion).toHaveValue('')
 })
