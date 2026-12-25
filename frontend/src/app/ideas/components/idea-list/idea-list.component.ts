@@ -35,6 +35,7 @@ import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
 import {ProposalIdeasPipe} from '../../../shared/pipes/proposal-ideas.pipe'
 import {ProposalsService} from '../../../shared/services/proposals.service'
+import {SheetService} from '../../../shared/services/sheet.service'
 import {ALL_GROUPS} from '../../services/all-groups'
 import type {IdeaGroup} from '../../models/idea-group'
 import type {IdeaGroupChoice} from '../../models/idea-group-choice'
@@ -45,9 +46,8 @@ import {GroupIdeasByStagePipe} from '../../pipes/group-ideas-by-stage.pipe'
 import {ProblemFilterOptionsPipe} from '../../pipes/problem-filter-options.pipe'
 import {IdeaListViewService} from '../../services/idea-list-view.service'
 import {IdeaVisitsService} from '../../services/idea-visits.service'
-import {IdeasService} from '../../services/ideas.service'
+import {IdeasService} from '../../../shared/services/ideas.service'
 import {BUILDING_FORM_LABELS} from '../idea-stage/building-form-labels'
-import {CaptureIdeaComponent} from '../capture-idea/capture-idea.component'
 import {IdeaRowComponent} from '../idea-row/idea-row.component'
 import {MergeIdeasComponent} from '../merge-ideas/merge-ideas.component'
 
@@ -58,7 +58,6 @@ const CORE_STATEMENT_REWRITE = proposalKindSchema.enum['core-statement-rewrite']
   selector: 'alx-idea-list',
   imports: [
     BuildingComponent,
-    CaptureIdeaComponent,
     FormField,
     IconComponent,
     IdeaRowComponent,
@@ -86,6 +85,7 @@ export class IdeaListComponent {
   private readonly view = inject(IdeaListViewService)
   private readonly visits = inject(IdeaVisitsService)
   private readonly proposals = inject(ProposalsService)
+  private readonly sheets = inject(SheetService)
   private readonly proposalIdeas = inject(ProposalIdeasPipe)
   private readonly filterIdeas = inject(FilterIdeasPipe)
   private readonly groupIdeasByStage = inject(GroupIdeasByStagePipe)
@@ -187,7 +187,6 @@ export class IdeaListComponent {
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading')
   private readonly searchField =
     viewChild<ElementRef<HTMLElement>>('searchField')
-  private readonly captureForm = viewChild(CaptureIdeaComponent)
   private readonly injector = inject(Injector)
   private readonly openProposals = signal<Proposal[]>([])
   protected readonly openProposalsLoadFailed = signal(false)
@@ -254,8 +253,8 @@ export class IdeaListComponent {
     })
   }
 
-  protected focusCaptureForm(): void {
-    this.captureForm()?.focusTitle()
+  protected openCapture(): void {
+    void this.sheets.open('capture')
   }
 
   protected cancelMerge(): void {

@@ -19,13 +19,13 @@ import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
 import {mergeIdeasSchema} from '@alexandria/common/merge-ideas-schema'
 import {TitleFieldComponent} from '../../../shared/components/title-field/title-field.component'
 import type {MergeIdeasDraft} from '../../models/merge-ideas-draft'
-import {IdeasService} from '../../services/ideas.service'
+import {IdeasService} from '../../../shared/services/ideas.service'
 import {buildIdeaTitleTakenError} from '../../../shared/validation/build-idea-title-taken-error'
-import {requireIdeaType} from '../../validation/require-idea-type'
+import {requireIdeaType} from '../../../shared/validation/require-idea-type'
 import {requireOriginals} from '../../validation/require-originals'
 import {validateCoreStatement} from '../../../shared/validation/validate-core-statement'
 import {validateIdeaTitle} from '../../../shared/validation/validate-idea-title'
-import {CoreStatementFieldComponent} from '../core-statement-field/core-statement-field.component'
+import {CoreStatementFieldComponent} from '../../../shared/components/core-statement-field/core-statement-field.component'
 
 @Component({
   selector: 'alx-merge-ideas',

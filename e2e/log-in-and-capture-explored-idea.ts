@@ -1,5 +1,6 @@
 import {expect, type Page} from '@playwright/test'
 import {addProblem} from './add-problem.ts'
+import {captureIdea} from './capture-idea.ts'
 import {linkProblem} from './link-problem.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 
@@ -8,10 +9,7 @@ export async function logInAndCaptureExploredIdea(
   {title, idea, problem}: {title: string; idea: string; problem: string}
 ): Promise<void> {
   await logInAndOpenIdeas(page)
-  await page.getByLabel('Title', {exact: true}).fill(title)
-  await page.getByLabel('Core Statement', {exact: true}).fill(idea)
-  await page.getByRole('radio', {name: 'Software', exact: true}).check()
-  await page.getByRole('button', {name: 'Capture', exact: true}).click()
+  await captureIdea(page, title, idea)
   await page
     .getByRole('navigation', {name: 'Main', exact: true})
     .getByRole('link', {name: 'Problems', exact: true})

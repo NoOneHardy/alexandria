@@ -2,7 +2,7 @@ import {ASSUMPTION_TEXT_MAX_LENGTH} from '@alexandria/common/assumption-text-max
 import {QUESTION_TEXT_MAX_LENGTH} from '@alexandria/common/question-text-max-length'
 import {describe, expect, it} from 'vitest'
 import {listErrorMessages} from '../../shared/testing/list-error-messages'
-import type {CaptureIdeaDraft} from '../models/capture-idea-draft'
+import type {CaptureIdeaDraft} from '@alexandria/common/capture-idea-draft-schema'
 import {captureIdeaFormSchema} from './capture-idea-form-schema'
 
 const KETTLE_DRAFT: CaptureIdeaDraft = {
@@ -10,6 +10,7 @@ const KETTLE_DRAFT: CaptureIdeaDraft = {
   coreStatement: 'A kettle that remembers how each person takes tea',
   ideaType: 'software',
   scale: null,
+  problems: [],
   questions: [{text: 'Who shares the kettle?'}],
   assumptions: [{text: 'People drink tea every day'}]
 }

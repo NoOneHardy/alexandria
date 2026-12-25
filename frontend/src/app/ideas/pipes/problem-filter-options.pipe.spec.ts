@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
-import {buildIdea} from '../testing/build-idea'
-import {buildIdeaProblem} from '../testing/build-idea-problem'
+import {buildIdea} from '../../shared/testing/build-idea'
+import {buildIdeaProblem} from '../../shared/testing/build-idea-problem'
 import {ProblemFilterOptionsPipe} from './problem-filter-options.pipe'
 
 const TEA_PROBLEM = buildIdeaProblem({id: 'tea', title: 'Cold tea'})

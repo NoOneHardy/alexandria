@@ -67,7 +67,7 @@ button {
   }
 }
 
-.undo {
+.action {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -82,6 +82,20 @@ kbd {
   .bar {
     gap: 2px;
     padding-inline-start: 14px;
+  }
+
+  // Two buttons beside a long Title would leave it a word per line, so they
+  // stand below it, across the whole width.
+  .with-actions {
+    flex-wrap: wrap;
+
+    .text {
+      flex: 1 1 calc(100% - 60px);
+    }
+
+    .action {
+      order: 1;
+    }
   }
 
   // A phone has no Ctrl key.

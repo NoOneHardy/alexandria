@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest'
-import {listErrorMessages} from '../../shared/testing/list-error-messages'
+import {listErrorMessages} from '../testing/list-error-messages'
 import {requireIdeaType} from './require-idea-type'
 
 describe('requireIdeaType', () => {

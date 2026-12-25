@@ -7,9 +7,8 @@
     <nav aria-label="Main">
       <a
         routerLink="/ideas"
-        routerLinkActive="active"
-        ariaCurrentWhenActive="page"
-        [routerLinkActiveOptions]="{exact: true}"
+        [class.active]="ideasShown()"
+        [attr.aria-current]="ideasShown() ? 'page' : null"
         >Ideas</a
       >
       <a
@@ -32,6 +31,17 @@
       >
     </nav>
     <span class="spacer"></span>
+    <button
+      #captureButton
+      matButton="outlined"
+      type="button"
+      class="capture"
+      aria-label="Capture"
+      (click)="openCapture()"
+    >
+      <alx-icon matButtonIcon name="plus" />
+      <span class="capture-label">Capture</span>
+    </button>
     <button
       matIconButton
       type="button"
@@ -77,4 +87,5 @@
 <main #main tabindex="-1">
   <router-outlet (activate)="moveFocusToMain(main)" />
 </main>
+<router-outlet name="sheet" />
 <alx-message />

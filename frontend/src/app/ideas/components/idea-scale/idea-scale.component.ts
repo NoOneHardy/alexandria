@@ -14,16 +14,12 @@ import {chooseBuildingForm} from '@alexandria/common/choose-building-form'
 import {findLifecycleStage} from '@alexandria/common/find-lifecycle-stage'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {lifecycleStageSchema} from '@alexandria/common/lifecycle-stage-schema'
+import {SCALE_HINTS} from '@alexandria/common/scale-hints'
 import {SCALE_LABELS} from '@alexandria/common/scale-labels'
 import {type Scale, scaleSchema} from '@alexandria/common/scale-schema'
 import {BuildingComponent} from '../../../shared/components/building/building.component'
 
 const {spark, explored, shaped} = lifecycleStageSchema.enum
-
-const SCALE_HINTS: Record<Scale, string> = {
-  small: 'One person or a small team could make it',
-  large: 'It needs more people, money or time than that'
-}
 
 /** The Scale of an Idea, chosen by the Buildings it leads to. */
 @Component({

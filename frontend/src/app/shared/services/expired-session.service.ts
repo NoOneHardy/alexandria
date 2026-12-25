@@ -9,6 +9,7 @@ import {Router} from '@angular/router'
 import {loginReasonSchema} from '@alexandria/common/login-reason-schema'
 import {type Observable, tap} from 'rxjs'
 import {SessionService} from './session.service'
+import {SHEET_OUTLET} from './sheet-outlet'
 
 const API_PATH = '/api/'
 const LOGIN_API_PATH = '/api/auth/'
@@ -36,7 +37,11 @@ export class ExpiredSessionService {
             this.session.account() !== null
           ) {
             this.session.end()
-            void this.router.navigate(['/login'], {
+            // Going to '/login' alone would leave an open sheet over it.
+            const login = [
+              {outlets: {primary: ['login'], [SHEET_OUTLET]: null}}
+            ]
+            void this.router.navigate(login, {
               queryParams: {
                 returnTo: this.router.url,
                 reason: loginReasonSchema.enum.expired

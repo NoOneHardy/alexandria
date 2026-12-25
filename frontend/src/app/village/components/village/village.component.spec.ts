@@ -13,6 +13,7 @@ import {settle} from '../../../shared/testing/settle'
 import type {VillageState} from '../../models/village-state'
 import {buildTestBuilding} from '../../testing/build-test-building'
 import {buildTestPlan} from '../../testing/build-test-plan'
+import {IdeasService} from '../../../shared/services/ideas.service'
 import {VillageComponent} from './village.component'
 
 const KETTLE_PLAN = buildTestPlan({
@@ -47,6 +48,25 @@ describe('VillageComponent', () => {
       http: TestBed.inject(HttpTestingController)
     }
   }
+
+  it('shows the first Idea once it is captured over the empty Village', async () => {
+    const {village, http} = openVillage()
+    flushResponse(http.expectOne('/api/village'), {
+      ...KETTLE_PLAN,
+      buildings: []
+    })
+    await settle()
+    TestBed.tick()
+    expect(village.state()).toBe('first-use')
+    http.expectNone('/api/village')
+
+    TestBed.inject(IdeasService).acknowledgeCapture('kettle')
+    TestBed.tick()
+    flushResponse(http.expectOne('/api/village'), KETTLE_PLAN)
+    await settle()
+
+    expect(village.state()).toBe('loaded')
+  })
 
   it('is loading until the Village arrives', async () => {
     const {village, http} = openVillage()

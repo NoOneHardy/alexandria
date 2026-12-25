@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
-import {buildIdea} from '../testing/build-idea'
-import {buildIdeaProblem} from '../testing/build-idea-problem'
+import {buildIdea} from '../../shared/testing/build-idea'
+import {buildIdeaProblem} from '../../shared/testing/build-idea-problem'
 import {FilterIdeasPipe} from './filter-ideas.pipe'
 
 const NO_FILTER = {search: '', ideaType: null, problemId: null}

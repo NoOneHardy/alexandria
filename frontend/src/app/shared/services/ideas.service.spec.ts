@@ -7,7 +7,7 @@ import {TestBed} from '@angular/core/testing'
 import type {CaptureIdea} from '@alexandria/common/capture-idea-schema'
 import {IDEA_TITLE_TAKEN_TYPE} from '@alexandria/common/idea-title-taken-type'
 import {beforeEach, describe, expect, it} from 'vitest'
-import {flushResponse} from '../../shared/testing/flush-response'
+import {flushResponse} from '../testing/flush-response'
 import {buildContribution} from '../testing/build-contribution'
 import {buildIdea} from '../testing/build-idea'
 import {buildIdeaProblem} from '../testing/build-idea-problem'
@@ -175,7 +175,10 @@ describe('IdeasService', () => {
       assumptions: []
     })
     flushResponse(request, {...SAVED_IDEA, id: 'idea-2', stage: null})
-    expect(await capturing).toEqual({status: 'captured'})
+    expect(await capturing).toMatchObject({
+      status: 'captured',
+      idea: {id: 'idea-2'}
+    })
 
     expect(ideas.ideas().map((idea) => idea.id)).toEqual(['idea-1', 'idea-2'])
   })

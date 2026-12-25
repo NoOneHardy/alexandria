@@ -46,6 +46,57 @@ describe('MessageService', () => {
     expect(messages.message()).toBeNull()
   })
 
+  it('keeps a message with actions for 20 seconds', () => {
+    messages.show({
+      text: '“Kettle” is captured as a Spark',
+      actions: [{label: 'Open the Idea', run: () => undefined}]
+    })
+
+    vi.advanceTimersByTime(19_999)
+    expect(messages.message()).not.toBeNull()
+
+    vi.advanceTimersByTime(1)
+    expect(messages.message()).toBeNull()
+  })
+
+  it('keeps a message that stays until the next one', () => {
+    messages.show({text: 'Still capturing “Kettle” …', stays: true})
+    vi.advanceTimersByTime(60_000)
+    expect(messages.message()?.text).toBe('Still capturing “Kettle” …')
+
+    messages.show({text: '“Kettle” was not captured'})
+    vi.advanceTimersByTime(9_000)
+    expect(messages.message()).toBeNull()
+  })
+
+  it('shows a message about the next page once that page is open', async () => {
+    const navigation = TestBed.inject(Router).navigateByUrl('/ideas')
+    const shown = messages.showAfterNavigation({text: 'Captured'})
+    expect(messages.message()).toBeNull()
+
+    await navigation
+    await shown
+
+    expect(messages.message()?.text).toBe('Captured')
+  })
+
+  it('shows what was kept for after the login in the app loaded next, once', async () => {
+    messages.keepForAfterLogin('“Kettle” was not captured')
+    for (const expected of ['“Kettle” was not captured', undefined]) {
+      TestBed.resetTestingModule()
+      TestBed.configureTestingModule({providers: [provideRouter([])]})
+      const loadedAnew = TestBed.inject(MessageService)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(loadedAnew.message()?.text).toBe(expected)
+    }
+  })
+
+  it('shows such a message at once when no page is opening', async () => {
+    await messages.showAfterNavigation({text: 'Captured'})
+
+    expect(messages.message()?.text).toBe('Captured')
+  })
+
   it.each(['focus', 'pointer'] as const)(
     'keeps a message while the %s holds it and for its whole time again afterwards',
     (holder) => {

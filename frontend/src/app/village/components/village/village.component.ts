@@ -1,8 +1,18 @@
-import {Component, DOCUMENT, computed, inject, signal} from '@angular/core'
+import {
+  Component,
+  DOCUMENT,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked
+} from '@angular/core'
 import {MatButton} from '@angular/material/button'
 import {RouterLink} from '@angular/router'
 import type {VillagePlan} from '@alexandria/common/village-plan-schema'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
+import {IdeasService} from '../../../shared/services/ideas.service'
+import {SheetService} from '../../../shared/services/sheet.service'
 import type {VillageState} from '../../models/village-state'
 import {supportsWebGl} from '../../scene/supports-web-gl'
 import {VillageService} from '../../services/village.service'
@@ -18,6 +28,8 @@ import {VillageSceneComponent} from '../village-scene/village-scene.component'
 })
 export class VillageComponent {
   private readonly villageService = inject(VillageService)
+  private readonly sheets = inject(SheetService)
+  private readonly lastCapturedId = inject(IdeasService).lastCapturedId
   private readonly canDraw = supportsWebGl(inject(DOCUMENT))
   protected readonly plan = signal<VillagePlan | undefined>(undefined)
   private readonly loadFailed = signal(false)
@@ -31,6 +43,16 @@ export class VillageComponent {
 
   constructor() {
     if (this.canDraw) void this.loadPlan()
+    const capturedBefore = this.lastCapturedId()
+    // The first Idea, captured over the empty Village, stands there at once.
+    effect(() => {
+      if (this.lastCapturedId() === capturedBefore) return
+      if (untracked(this.state) === 'first-use') void this.loadPlan()
+    })
+  }
+
+  protected openCapture(): void {
+    void this.sheets.open('capture')
   }
 
   protected async loadPlan(): Promise<void> {

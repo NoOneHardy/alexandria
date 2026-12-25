@@ -8,6 +8,7 @@ import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
 import {logInAndCaptureRichIdea} from './log-in-and-capture-rich-idea.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
+import {openCapture} from './open-capture.ts'
 import {randomSuffix} from './random-suffix.ts'
 
 const PAGE_WIDTH = 1240
@@ -109,6 +110,8 @@ test('nothing scrolls sideways on a 320 px wide phone', async ({
   await expectNoSidewaysScroll(page)
 
   await navigation.getByRole('link', {name: 'Ideas', exact: true}).click()
+  const form = await openCapture(page)
+  await form.getByRole('button', {name: 'Add more', exact: true}).click()
   await page.getByRole('button', {name: 'Add a Question', exact: true}).click()
   await page.getByLabel('Question 1', {exact: true}).fill(KETTLE_QUESTION)
   await page
@@ -116,6 +119,7 @@ test('nothing scrolls sideways on a 320 px wide phone', async ({
     .click()
   await page.getByLabel('Assumption 1', {exact: true}).fill(KETTLE_ASSUMPTION)
   await expectNoSidewaysScroll(page)
+  await form.getByRole('button', {name: 'Cancel', exact: true}).click()
 
   await page.getByRole('button', {name: 'Merge Ideas', exact: true}).click()
   await expect(

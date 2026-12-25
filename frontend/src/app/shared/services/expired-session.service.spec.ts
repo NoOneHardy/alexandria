@@ -36,7 +36,8 @@ describe('ExpiredSessionService', () => {
         provideHttpClientTesting(),
         provideRouter([
           {path: 'login', children: []},
-          {path: 'ideas/:id', children: []}
+          {path: 'ideas/:id', children: []},
+          {path: 'capture', outlet: 'sheet', children: []}
         ])
       ]
     })
@@ -71,6 +72,21 @@ describe('ExpiredSessionService', () => {
     )
     expect(session.account()).toBeNull()
     expect(session.endedWithoutLogOut()).toBe(true)
+  })
+
+  it('leaves an open sheet behind, and comes back to it', async () => {
+    await router.navigateByUrl('/ideas/42(sheet:capture)')
+    await logIn()
+
+    await requestAnswering('/api/ideas', 401)
+
+    expect(router.parseUrl(router.url).root.children).not.toHaveProperty(
+      'sheet'
+    )
+    expect(router.parseUrl(router.url).queryParams).toEqual({
+      returnTo: '/ideas/42(sheet:capture)',
+      reason: 'expired'
+    })
   })
 
   it('still fails the request, so that its caller keeps what was typed', async () => {

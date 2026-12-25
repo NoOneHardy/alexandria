@@ -9,6 +9,7 @@ import {MessageComponent} from './message.component'
 interface MessageBar {
   undoFromKeyboard: (event: KeyboardEvent) => void
   holdOrRelease: (event: Event) => void
+  takeAction: (run: () => void) => void
 }
 
 describe('MessageComponent', () => {
@@ -99,6 +100,15 @@ describe('MessageComponent', () => {
     expect(undo).not.toHaveBeenCalled()
     expect(event.defaultPrevented).toBe(false)
     opened.close()
+  })
+
+  it('closes the message when one of its actions is taken', () => {
+    const open = vi.fn()
+
+    bar.takeAction(open)
+
+    expect(open).toHaveBeenCalledOnce()
+    expect(messages.message()).toBeNull()
   })
 
   describe('while the message has the focus or the pointer', () => {

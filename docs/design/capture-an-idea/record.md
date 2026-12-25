@@ -38,6 +38,8 @@ The chosen design is **A with the list of related Ideas from B**. The user's wor
 | Capturing                     | Saving takes long                                            | "Capturing …"; a second press does nothing, and "Cancel" turns into "Close"                                |
 | Closed while capturing        | The form is closed before the answer is in                   | "Still capturing …", then the result                                                                       |
 | Not saved, logged out         | Capturing fails                                              | The reason above the buttons. Everything typed stays, and the button tries again                           |
+| No answer                     | Nobody knows whether the Idea was saved                      | The same place says so. Trying again first looks for the Idea                                              |
+| Captured before a change      | A retry with changed text finds the Idea of the first try    | The first Idea is named with a link to it. Everything typed stays, and "Capture" then adds a second Idea   |
 | Title taken meanwhile         | An Agent used the Title just before                          | The form stays, with the reason at the Title                                                               |
 | Captured                      | The Idea is saved                                            | The person is back where they were. A message names the Idea, its stage and the number of Links            |
 | Captured, but not linked      | The Idea is saved and a Link isn't                           | Which Link is missing, with "Try to link again". The message stays until it is closed or used              |

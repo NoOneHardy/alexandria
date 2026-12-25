@@ -1,7 +1,7 @@
 import {TestBed} from '@angular/core/testing'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
-import {buildContribution} from '../testing/build-contribution'
-import {buildIdea} from '../testing/build-idea'
+import {buildContribution} from '../../shared/testing/build-contribution'
+import {buildIdea} from '../../shared/testing/build-idea'
 import {IdeaVisitsService} from './idea-visits.service'
 
 const FIRST_USE = '2026-12-10T08:00:00.000Z'

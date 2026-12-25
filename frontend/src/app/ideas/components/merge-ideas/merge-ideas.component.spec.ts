@@ -12,7 +12,7 @@ import {IDEA_TITLE_TAKEN_TYPE} from '@alexandria/common/idea-title-taken-type'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {flushResponse} from '../../../shared/testing/flush-response'
 import type {MergeIdeasDraft} from '../../models/merge-ideas-draft'
-import {buildIdea} from '../../testing/build-idea'
+import {buildIdea} from '../../../shared/testing/build-idea'
 import {MergeIdeasComponent} from './merge-ideas.component'
 
 const KETTLE = buildIdea({id: 'kettle'})

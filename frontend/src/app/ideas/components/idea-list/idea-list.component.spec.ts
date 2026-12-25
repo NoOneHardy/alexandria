@@ -19,9 +19,9 @@ import type {IdeaListState} from '../../models/idea-list-state'
 import type {IdeaGroupChoice} from '../../models/idea-group-choice'
 import type {IdeaListFilter} from '../../models/idea-list-filter'
 import {IdeaListViewService} from '../../services/idea-list-view.service'
-import {IdeasService} from '../../services/ideas.service'
-import {buildContribution} from '../../testing/build-contribution'
-import {buildIdea} from '../../testing/build-idea'
+import {IdeasService} from '../../../shared/services/ideas.service'
+import {buildContribution} from '../../../shared/testing/build-contribution'
+import {buildIdea} from '../../../shared/testing/build-idea'
 import {IdeaListComponent} from './idea-list.component'
 
 const KETTLE = buildIdea({id: 'kettle'})

@@ -1,17 +1,27 @@
 @if (messages.message(); as message) {
-  <div #bar class="bar">
+  <div #bar class="bar" [class.with-actions]="message.actions !== undefined">
     <span class="text">{{ message.text }}</span>
     @if (message.undo; as undo) {
       <button
         matButton
         type="button"
-        class="undo"
+        class="action"
         aria-keyshortcuts="Control+Z"
         (click)="messages.undo()"
       >
         {{ undo.label ?? 'Undo' }}
       </button>
       <kbd aria-hidden="true">Ctrl Z</kbd>
+    }
+    @for (action of message.actions; track action.label) {
+      <button
+        matButton
+        type="button"
+        class="action"
+        (click)="takeAction(action.run)"
+      >
+        {{ action.label }}
+      </button>
     }
     <button
       matIconButton

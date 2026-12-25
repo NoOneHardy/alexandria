@@ -1,13 +1,20 @@
 import {inject, Injectable, signal} from '@angular/core'
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop'
-import {NavigationEnd, Router} from '@angular/router'
-import {filter} from 'rxjs'
+import {
+  NavigationCancel,
+  NavigationEnd,
+  NavigationError,
+  Router
+} from '@angular/router'
+import {filter, firstValueFrom} from 'rxjs'
 import type {Message} from '../models/message'
+import {DraftService} from './draft.service'
 
 type MessageHolder = 'focus' | 'pointer'
 
-const UNDO_TIME = 20_000
+const TIME_TO_ACT = 20_000
 const PLAIN_TIME = 9_000
+const AFTER_LOGIN_KEY = 'message-after-login'
 
 /**
  * The one message at the bottom of the screen that says what a change did and
@@ -17,6 +24,8 @@ const PLAIN_TIME = 9_000
  */
 @Injectable({providedIn: 'root'})
 export class MessageService {
+  private readonly router = inject(Router)
+  private readonly drafts = inject(DraftService)
   private readonly shownMessage = signal<Message | null>(null)
   readonly message = this.shownMessage.asReadonly()
   private readonly elementsToKeepClear = new Set<HTMLElement>()
@@ -24,19 +33,48 @@ export class MessageService {
   private readonly holders = new Set<MessageHolder>()
 
   constructor() {
-    inject(Router)
-      .events.pipe(
+    this.router.events
+      .pipe(
         filter((event) => event instanceof NavigationEnd),
         takeUntilDestroyed()
       )
       .subscribe(() => {
         this.dismiss()
       })
+    const kept = this.drafts.read(AFTER_LOGIN_KEY)
+    if (kept === null) return
+    this.drafts.discard(AFTER_LOGIN_KEY)
+    void this.showAfterNavigation({text: kept, stays: true})
+  }
+
+  /** For what the end of the session kept from being said: logging in loads the app anew. */
+  keepForAfterLogin(text: string): void {
+    this.drafts.keep(AFTER_LOGIN_KEY, text)
   }
 
   show(message: Message): void {
     this.shownMessage.set(message)
     this.restartClosing()
+  }
+
+  /**
+   * Shows the message on the page that a running navigation leads to, whose
+   * end would close it.
+   */
+  async showAfterNavigation(message: Message): Promise<void> {
+    if (this.router.currentNavigation() !== null) {
+      await firstValueFrom(
+        this.router.events.pipe(
+          filter(
+            (event) =>
+              event instanceof NavigationEnd ||
+              event instanceof NavigationCancel ||
+              event instanceof NavigationError
+          )
+        )
+      )
+    }
+    this.show(message)
   }
 
   dismiss(): void {
@@ -84,12 +122,15 @@ export class MessageService {
 
   private restartClosing(): void {
     clearTimeout(this.closingTimer)
-    if (this.holders.size > 0) return
+    const message = this.shownMessage()
+    if (this.holders.size > 0 || message?.stays) return
+    const offersSomething =
+      message?.undo !== undefined || message?.actions !== undefined
     this.closingTimer = setTimeout(
       () => {
         this.dismiss()
       },
-      this.shownMessage()?.undo === undefined ? PLAIN_TIME : UNDO_TIME
+      offersSomething ? TIME_TO_ACT : PLAIN_TIME
     )
   }
 }

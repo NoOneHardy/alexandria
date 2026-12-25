@@ -1,4 +1,6 @@
 import {expect, test} from '@playwright/test'
+import {fillCaptureForm} from './fill-capture-form.ts'
+import {openCapture} from './open-capture.ts'
 import {expectCapturedIdea} from './expect-captured-idea.ts'
 import {addLink} from './add-link.ts'
 import {askQuestion} from './ask-question.ts'
@@ -456,22 +458,33 @@ for (const scheme of ['dark', 'light'] as const) {
       const idea = `${KETTLE_STATEMENT} ${run}`
       const title = `${KETTLE_TITLE} ${run}`
       await logInAndOpenIdeas(page)
-      await page.getByLabel('Title', {exact: true}).fill(title)
-      await page.getByLabel('Core Statement', {exact: true}).fill(idea)
-      await page.getByRole('radio', {name: 'Software', exact: true}).check()
-      await page
-        .getByRole('button', {name: 'Add a Question', exact: true})
-        .click()
-      await expect(page.getByLabel('Question 1', {exact: true})).toBeFocused()
-      await page.keyboard.type(`${KETTLE_QUESTION} ${run}`)
-      await page
-        .getByRole('button', {name: 'Add an Assumption', exact: true})
-        .click()
-      await expect(page.getByLabel('Assumption 1', {exact: true})).toBeFocused()
-      await page.keyboard.type(`${KETTLE_ASSUMPTION} ${run}`)
+      const form = await openCapture(page)
+      await expectNoAxeViolations(page)
+      await form.getByRole('button', {name: 'Capture', exact: true}).click()
       await expectNoAxeViolations(page)
 
-      await page.getByRole('button', {name: 'Capture', exact: true}).click()
+      await fillCaptureForm(form, {title, coreStatement: idea})
+      await form.getByRole('button', {name: 'Add more', exact: true}).click()
+      await form
+        .getByRole('button', {name: 'Add a Question', exact: true})
+        .click()
+      await expect(form.getByLabel('Question 1', {exact: true})).toBeFocused()
+      await page.keyboard.type(`${KETTLE_QUESTION} ${run}`)
+      await form
+        .getByRole('button', {name: 'Add an Assumption', exact: true})
+        .click()
+      await expect(form.getByLabel('Assumption 1', {exact: true})).toBeFocused()
+      await page.keyboard.type(`${KETTLE_ASSUMPTION} ${run}`)
+      await form
+        .getByRole('button', {name: 'Link a Problem', exact: true})
+        .click()
+      await expectNoAxeViolations(page)
+
+      await form.getByRole('button', {name: 'Capture', exact: true}).click()
+      await expect(
+        getMessage(page, `“${title}” is captured as a Spark`)
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
       await expectCapturedIdea(page, title)
       await page.getByRole('link', {name: title, exact: true}).click()
       await expect(
@@ -493,6 +506,159 @@ for (const scheme of ['dark', 'light'] as const) {
         `${KETTLE_ASSUMPTION} ${run}`,
         'Change state or note'
       )
+      await expectNoAxeViolations(page)
+    })
+
+    test('the capture form passes the accessibility scan with a taken Title, while it saves, when it failed and on the phone', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      const takenTitle = `${KETTLE_TITLE} ${run}`
+      await logInAndOpenIdeas(page)
+      await captureIdea(page, takenTitle, `${KETTLE_STATEMENT} ${run}`)
+      await page.setViewportSize({width: 390, height: 780})
+      const form = await openCapture(page)
+      await fillCaptureForm(form, {
+        title: takenTitle,
+        coreStatement: `A second kettle ${run}`,
+        ideaType: 'Other'
+      })
+      await expect(
+        form.getByRole('link', {name: 'Look at it in a new tab', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await form.getByLabel('Title', {exact: true}).fill(`Second kettle ${run}`)
+      const saveAllowed = Promise.withResolvers<undefined>()
+      await page.route('**/api/ideas', async (route) => {
+        await saveAllowed.promise
+        await route.abort()
+      })
+      await form.getByRole('button', {name: 'Capture', exact: true}).click()
+      await expect(
+        form.getByRole('button', {name: 'Capturing …', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      saveAllowed.resolve(undefined)
+      await expect(
+        form.getByRole('button', {name: 'Try again', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('the message while a closed form is captured and the form on a very low screen with the Title of a merged Idea pass the accessibility scan', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      const title = `${KETTLE_TITLE} ${run}`
+      await logInAndOpenIdeas(page)
+      const form = await openCapture(page)
+      // Not while the page still loads: its requests would then pass unheld.
+      const saveAllowed = Promise.withResolvers<undefined>()
+      await page.route('**/api/ideas', async (route) => {
+        if (route.request().method() === 'POST') await saveAllowed.promise
+        await route.continue()
+      })
+      await fillCaptureForm(form, {title, coreStatement: KETTLE_STATEMENT})
+      await form.getByRole('button', {name: 'Capture', exact: true}).click()
+      await form.getByRole('button', {name: 'Close', exact: true}).click()
+      await expect(
+        getMessage(page, `Still capturing “${title}” …`)
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      saveAllowed.resolve(undefined)
+      await expect(
+        getMessage(page, `“${title}” is captured as a Spark`)
+      ).toBeVisible()
+      await page.unroute('**/api/ideas')
+
+      const teapot = `Self-warming teapot ${run}`
+      const merged = `Warm tea set ${run}`
+      await captureIdea(page, teapot, `A teapot that stays warm ${run}`)
+      await mergeIdeas(page, {
+        titles: [title, teapot],
+        merged,
+        coreStatement: `Tea things that stay warm ${run}`
+      })
+      await page.goto('/problems')
+      await page.setViewportSize({width: 640, height: 320})
+      const second = await openCapture(page)
+      await second.getByLabel('Title', {exact: true}).fill(title)
+      await expect(
+        second.getByRole('link', {
+          name: `Look at “${merged}”, which it was merged into in a new tab`,
+          exact: true
+        })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('the capture form passes the accessibility scan with a linked Problem, without the Problems, after an ended session and when a lost try was saved', async ({
+      page,
+      context
+    }) => {
+      const run = randomSuffix()
+      const problem = `${KETTLE_PROBLEM_TITLE} ${run}`
+      await logInAndOpenIdeas(page)
+      await page.goto('/problems')
+      await addProblem(page, problem)
+      const form = await openCapture(page)
+      const more = form.getByRole('button', {name: 'Add more', exact: true})
+      const linkProblem = form.getByRole('button', {
+        name: 'Link a Problem',
+        exact: true
+      })
+      await more.click()
+      await linkProblem.click()
+      await form
+        .getByRole('button')
+        .filter({has: page.getByText(problem, {exact: true})})
+        .click()
+      await expect(
+        form.getByRole('list', {name: 'Linked Problems', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await more.click()
+      await page.route('**/api/problems', (route) => route.abort())
+      await more.click()
+      await expect(
+        form.getByText(
+          'The Problems can’t be loaded right now. You can link one later on the Idea’s page.',
+          {exact: true}
+        )
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await fillCaptureForm(form, {
+        title: `${KETTLE_TITLE} ${run}`,
+        coreStatement: KETTLE_STATEMENT
+      })
+      // Every answer to a logged-in request sets the session cookie again.
+      await page.waitForLoadState('networkidle')
+      await context.clearCookies()
+      await form.getByRole('button', {name: 'Capture', exact: true}).click()
+      await logInThroughFake(page)
+      await expect(form.getByRole('alert')).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page.route('**/api/ideas', async (route) => {
+        if (route.request().method() === 'POST') await route.fetch()
+        await route.abort()
+      })
+      await form.getByRole('button', {name: 'Capture', exact: true}).click()
+      const tryAgain = form.getByRole('button', {
+        name: 'Try again',
+        exact: true
+      })
+      await expect(tryAgain).toBeVisible()
+      await page.unroute('**/api/ideas')
+      await form.getByLabel('Title', {exact: true}).fill(`Second kettle ${run}`)
+      await tryAgain.click()
+      await expect(
+        form.getByRole('link', {name: 'Look at it in a new tab', exact: true})
+      ).toBeVisible()
       await expectNoAxeViolations(page)
     })
 
