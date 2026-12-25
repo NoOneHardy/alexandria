@@ -1,0 +1,33 @@
+<mat-form-field subscriptSizing="dynamic">
+  <mat-label>Which Problem does it address?</mat-label>
+  <!-- Enter would submit a form around the search. -->
+  <input
+    #searchField
+    matInput
+    type="search"
+    autocomplete="off"
+    [formField]="searchForm.search"
+    (keydown.enter)="$event.preventDefault()"
+  />
+</mat-form-field>
+@if (matchingProblems().length > 0) {
+  <mat-action-list aria-label="Problems to link" class="matches">
+    @for (problem of matchingProblems(); track problem.id) {
+      <button
+        mat-list-item
+        type="button"
+        [disabled]="disabled()"
+        (click)="chosen.emit(problem)"
+      >
+        <span matListItemTitle>{{ problem.title }}</span>
+        <span matListItemLine>{{ problem.statement }}</span>
+      </button>
+    }
+  </mat-action-list>
+} @else if (problems().length === 0) {
+  <p role="status">Every Problem is linked already.</p>
+} @else {
+  <p role="status">
+    No Problem matches “{{ searchForm.search().value().trim() }}”.
+  </p>
+}

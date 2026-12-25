@@ -1,6 +1,5 @@
 import type {Signal} from '@angular/core'
 import {type ComponentFixture, TestBed} from '@angular/core/testing'
-import type {FieldTree} from '@angular/forms/signals'
 import {provideRouter} from '@angular/router'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {beforeEach, describe, expect, it} from 'vitest'
@@ -21,8 +20,7 @@ const SLOW_KETTLE = buildIdeaProblem({
 })
 
 interface IdeaProblems {
-  matchingProblems: Signal<Idea['problems']>
-  searchForm: FieldTree<{search: string}>
+  unlinkedProblems: Signal<Idea['problems']>
   link: (problemId: string) => Promise<void>
 }
 
@@ -68,24 +66,7 @@ describe('IdeaProblemsComponent', () => {
     fixture.componentInstance.openForm()
 
     expect(isFormOpen()).toBe(true)
-    expect(panel.matchingProblems()).toEqual([LOUD_KETTLE, SLOW_KETTLE])
-  })
-
-  it('searches the Titles and statements of the Problems to link', () => {
-    fixture.componentInstance.openForm()
-
-    panel.searchForm.search().value.set('WHISTLE')
-
-    expect(panel.matchingProblems()).toEqual([LOUD_KETTLE])
-  })
-
-  it('starts each time with an empty search', () => {
-    fixture.componentInstance.openForm()
-    panel.searchForm.search().value.set('whistle')
-
-    fixture.componentInstance.openForm()
-
-    expect(panel.searchForm.search().value()).toBe('')
+    expect(panel.unlinkedProblems()).toEqual([LOUD_KETTLE, SLOW_KETTLE])
   })
 
   it('links the chosen Problem and closes the form', async () => {
