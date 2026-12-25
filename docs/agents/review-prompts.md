@@ -19,7 +19,7 @@ Diff: `git diff <base> <head>`
 Commits:
 <commits>
 
-Standards: CODING_STANDARDS.md, AGENTS.md, GLOSSARY.md for the domain words, and the docs/agents/ files that AGENTS.md points to for the kind of change, such as docs/agents/idea-parts.md. On top of them, look for these code smells. The repo's standards override them, and each is a judgement call: Mysterious Name, Duplicated Code, Feature Envy, Data Clumps, Primitive Obsession, Repeated Switches, Shotgun Surgery, Divergent Change, Speculative Generality, Message Chains, Middle Man, Refused Bequest. Skip what tooling already enforces.
+Standards: CODING_STANDARDS.md, AGENTS.md, GLOSSARY.md for the domain words, and the docs/agents/ files that AGENTS.md points to for the kind of change, such as docs/agents/idea-parts.md. For a change to the look, the source is the screen's prototype in docs/design/, then DESIGN.md: report every departure that the screen's record doesn't note as approved, and everything the change shows that the prototype doesn't. On top of them, look for these code smells. The repo's standards override them, and each is a judgement call: Mysterious Name, Duplicated Code, Feature Envy, Data Clumps, Primitive Obsession, Repeated Switches, Shotgun Surgery, Divergent Change, Speculative Generality, Message Chains, Middle Man, Refused Bequest. Skip what tooling already enforces.
 
 Report every place the diff breaks a documented standard, citing the file and the rule, and every smell, quoting the hunk. Number the findings S1, S2, … and grade each: hard (breaks a documented standard) or judgement call.
 

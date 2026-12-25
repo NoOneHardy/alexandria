@@ -5,9 +5,12 @@ colors:
   primary: '#0F6B45'
   primary-hover: '#0B5035'
   primary-tint: '#E0F1E8'
+  on-primary-tint: '#0B5035'
   on-primary: '#FFFFFF'
   background: '#F3F5F3'
   surface: '#FFFFFF'
+  surface-inset: '#F3F5F3'
+  hover: '#E8ECE9'
   text: '#171A18'
   text-muted: '#58605A'
   line: '#DFE4E0'
@@ -23,9 +26,12 @@ colors:
   dark-primary: '#6FD3A2'
   dark-primary-hover: '#93E2BB'
   dark-primary-tint: '#1E3A2D'
+  dark-on-primary-tint: '#B5EBD0'
   dark-on-primary: '#0C1A13'
   dark-background: '#121212'
   dark-surface: '#1F1F1F'
+  dark-surface-inset: '#2A2A2A'
+  dark-hover: '#333333'
   dark-text: '#EDEDED'
   dark-text-muted: '#A8A8A8'
   dark-line: '#383838'
@@ -63,14 +69,29 @@ typography:
     fontFamily: Figtree
     fontSize: 16px
     fontWeight: 600
-    lineHeight: 1.3
+    lineHeight: 1.5
+  button:
+    fontFamily: Figtree
+    fontSize: 16px
+    fontWeight: 550
+    lineHeight: 1.5
   supporting:
     fontFamily: Figtree
     fontSize: 14px
     fontWeight: 400
     lineHeight: 1.5
+  hint:
+    fontFamily: Figtree
+    fontSize: 13px
+    fontWeight: 400
+    lineHeight: 1.5
 rounded:
+  swatch: 4px
+  small: 8px
   control: 12px
+  message: 14px
+  menu: 16px
+  dialog: 18px
   section: 20px
   lead: 24px
 spacing:
@@ -80,6 +101,7 @@ components:
   button-primary:
     backgroundColor: '{colors.primary}'
     textColor: '{colors.on-primary}'
+    typography: '{typography.button}'
     rounded: '{rounded.control}'
     padding: 8px 16px
   button-primary-hover:
@@ -87,11 +109,56 @@ components:
   button:
     backgroundColor: '{colors.surface}'
     textColor: '{colors.text}'
+    typography: '{typography.button}'
     rounded: '{rounded.control}'
     padding: 8px 16px
+  button-small:
+    backgroundColor: '{colors.surface}'
+    textColor: '{colors.text}'
+    typography: '{typography.button}'
+    rounded: '{rounded.control}'
+    padding: 5px 14px
+  button-delete:
+    backgroundColor: '{colors.error}'
+    textColor: '{colors.on-primary}'
+    typography: '{typography.button}'
+    rounded: '{rounded.control}'
+    padding: 8px 16px
+  icon-button:
+    textColor: '{colors.text-muted}'
+    rounded: '{rounded.control}'
+    size: 40px
+  field:
+    backgroundColor: '{colors.surface}'
+    textColor: '{colors.text}'
+    typography: '{typography.body}'
+    rounded: '{rounded.control}'
+    padding: 9px 12px
+    height: 44px
+  menu:
+    backgroundColor: '{colors.surface}'
+    textColor: '{colors.text}'
+    rounded: '{rounded.menu}'
+    padding: 6px
+  dialog:
+    backgroundColor: '{colors.surface}'
+    textColor: '{colors.text}'
+    rounded: '{rounded.dialog}'
+    padding: 24px
+    width: 460px
+  sheet:
+    backgroundColor: '{colors.surface}'
+    textColor: '{colors.text}'
+    rounded: '{rounded.lead}'
+    width: 620px
+  message:
+    backgroundColor: '{colors.text}'
+    textColor: '{colors.background}'
+    rounded: '{rounded.message}'
+    padding: 6px 8px 6px 18px
   requirement:
     backgroundColor: '{colors.primary-tint}'
-    textColor: '{colors.primary-hover}'
+    textColor: '{colors.on-primary-tint}'
     rounded: '{rounded.control}'
   lead:
     backgroundColor: '{colors.surface}'
@@ -105,9 +172,25 @@ components:
 
 Alexandria feels friendly, steady and hopeful. A screen shows what needs the person now. Everything else is one step away.
 
+## Which source counts
+
+How a screen looks is decided in this order:
+
+1. **Its prototype**, `docs/design/<screen>/prototype.html`: sizes, spacing, weights, icons, layout, order and wording, on desktop and phone, in light and dark mode. Only its example content and its "Prototype: show a state" bar don't count.
+2. **This file**, where no prototype shows something, and for future prototypes.
+
+The record beside the prototype decides how the screen behaves.
+
+- **Where prototypes differ**, Merge Ideas counts over Mature an Idea, Graduate an Idea over both, and Problems over Capture an Idea for how Problems are added and linked. Log in and connect has buttons of its own, as its screens stand outside the app.
+- **A departure from a prototype** needs the maintainer's approval first, also where the prototype breaks a rule of ours or fails the accessibility scan. Once approved, it is noted in the screen's record under "Departures from the prototype", with what differs and why.
+- **Something the app shows and its prototype doesn't** goes, unless the maintainer decides otherwise. When it may have to stay, such as a function that would be lost, ask before removing it.
+- **Something the prototype shows and an open issue builds**, such as the arrow beside "Capture", is not a difference until that issue.
+
 ## Colors
 
 - The page is pale grey-green with white surfaces. In dark mode it is near-black with neutral grey surfaces, without a tint.
+- A row, an entry or a control without a surface of its own takes the hover color under the pointer. What is set into a surface, such as an open form or raw text, takes the inset color.
+- Drawings that show a change stand on the building panel color.
 - A filled green button marks the next action: one per screen, plus one in an open form. Plain green is for what waits for a decision, links, checks and "new".
 - Rust is for Refuted and other warnings, red for errors and deleting. An icon or a word always goes with the color.
 - Software is blue, Physical Product green, Business amber, Creative Work pink and Other olive. These colors appear only in Building drawings and in a small swatch next to the type's name, never on text or buttons.
@@ -115,11 +198,14 @@ Alexandria feels friendly, steady and hopeful. A screen shows what needs the per
 
 ## Typography
 
-Figtree is the only typeface, regular for reading and semibold for what someone scans for. Screen titles are 28 to 34 px (21 to 27 px on the phone), main text is 16 px, supporting text 13 to 15 px.
+Figtree is the only typeface, regular for reading and semibold for what someone scans for. Screen titles are 28 to 34 px (21 to 27 px on the phone), main text is 16 px, supporting text 13 to 15 px. Buttons and links that act have weight 550, labels and Titles in a list 600, such Titles with a line height of 1.3. The name Alexandria is 21 px with weight 750.
+
+Screen titles are set a little tighter: -0.02em at 34 px, -0.015em at 28 px.
 
 ## Layout
 
-- Content is at most 1240 px wide.
+- Content is at most 1240 px wide, with 24 px at each side. It starts 4 px below the header.
+- The phone ends at 760 px. There, content has 16 px at each side and starts right below the header.
 - The Village is the one screen without the 1240 px limit: its scene fills everything below the header, and controls lie on it as small raised surfaces.
 - What needs a decision comes first, with its action right there.
 - Groups are buttons with counts above the list, so nobody scrolls past one group to reach another. On the phone they are a menu with the same counts. Two groups that fit side by side stay buttons on the phone.
@@ -129,11 +215,132 @@ Figtree is the only typeface, regular for reading and semibold for what someone 
 
 ## Elevation & Depth
 
-Only the most important surface has a soft shadow. Lists have neither cards nor borders. In a list with the opened item beside it, the opened row is outlined.
+Only the most important surface has a soft shadow. Lists have neither cards nor borders. In a list with the opened item beside it, the opened row is outlined with 1.5 px in the text color.
+
+| Shadow                                           | Light                                        | Dark                                 |
+| ------------------------------------------------ | -------------------------------------------- | ------------------------------------ |
+| The most important surface                       | `0 1px 2px #17221b14, 0 12px 32px #17221b0f` | `0 1px 2px #0006, 0 12px 32px #0004` |
+| What floats: menus, dialogs, sheets and messages | `0 10px 30px #17221b22`                      | `0 10px 30px #000a`                  |
 
 ## Shapes
 
-Main surfaces have 20 to 24 px corners, buttons and fields 12 px.
+Main surfaces have 20 to 24 px corners, buttons and fields 12 px, small marks such as tags 8 px and the swatch of an Idea Type 4 px. Menus have 16 px, dialogs 18 px and messages 14 px.
+
+## Shared controls
+
+These are the values of the prototypes. "Line" and "field line" are the colors of that name, and text is 16 px with a line height of 1.5 unless a size is given.
+
+### Buttons and links
+
+| Control            | Size and padding                                  | Look                                                                                                                                                 |
+| ------------------ | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Button             | at least 40 px tall, 8 px 16 px, 8 px to its icon | Surface, 1 px field line, 12 px corners, weight 550. It looks the same under the pointer                                                             |
+| Filled button      | the same                                          | Primary with its text on it; primary hover under the pointer                                                                                         |
+| Button to delete   | the same                                          | Error with the filled button's text color                                                                                                            |
+| Small button       | at least 36 px tall, 5 px 14 px                   | Like the button. 8 px above it when it stands below a text                                                                                           |
+| Main action        | at least 48 px tall                               | The filled button that ends a sheet or moves an Idea on                                                                                              |
+| Quiet button       | at least 40 px tall, 8 px 16 px                   | No surface and no border, muted text                                                                                                                 |
+| Icon button        | 40 × 40 px                                        | No surface, muted icon, 12 px corners. Hover color and text color under the pointer                                                                  |
+| Link that acts     | 6 px above and below                              | Primary, weight 550, underlined 3 px below the text                                                                                                  |
+| "Add …" line       | at least 40 px tall, 6 px 10 px 6 px 0            | Primary, weight 550, 8 px after its icon, underlined under the pointer                                                                               |
+| Link in a text     |                                                   | Primary, underlined                                                                                                                                  |
+| Group with a count | at least 40 px tall, 6 px 13 px                   | Muted, weight 550, 12 px corners, the count in weight 400, the hover color under the pointer. The chosen one is the text color with the page's on it |
+| Small switch       | at least 36 px tall, 6 px 14 px                   | Muted, weight 550, 12 px corners. The chosen one has the hover color behind it and the text color                                                    |
+
+- Buttons beside each other stand 8 px apart and wrap.
+- On the phone, groups that stay buttons have 6 px 10 px inside and 15 px text.
+- "Capture" and the arrow beside it are one button in two parts: 12 px corners only at the outside and one line between them. The arrow's part is at least 40 px wide, 36 px on the phone.
+- On the phone, the final action of a long view is docked at the bottom edge: a button at least 48 px tall and as wide as the window, on the surface color with 10 px 16 px around it and a 1 px line above.
+- "Skip to content" appears with the focus, 12 px from the top left corner: the surface color, 8 px corners, 10 px 14 px inside.
+- A control that no prototype shows is at least 40 px tall.
+- A button that is saving is dimmed to 65% and says so ("Saving …").
+- The screens outside the app have buttons of their own: at least 44 px tall, 8 px 18 px, weight 600, 10 px to the icon and between buttons. Their border turns to the text color under the pointer.
+- What has the keyboard's focus has a 2 px outline in primary, 2 px away from it, in both modes.
+
+### Icons
+
+Icons are drawn as lines on a 24 px grid: 1.9 wide, with round ends and corners, in the color of the text beside them. They are 18 px in size, 16 px in a hint, a warning or a link back, 14 to 15 px in a tag, 20 px in the Village's controls and 22 px for the arrow between two Buildings.
+
+### Fields
+
+- The label stands above the field in weight 600: 16 px in a sheet, 14 px in a form that opens on a page. It is 6 px away in a sheet, 8 px on a page. The field for the Graduation Link has the label of a sheet.
+- A field, a text area and a select are at least 44 px tall with 9 px 12 px inside, on the surface color, with a 1 px field line and 12 px corners. The text area of a sheet starts at 70 px and grows with its text.
+- A placeholder is muted.
+- The hint stands below in 13 px, muted. The count stands at its end, and turns to the error color in weight 600 when the text is too long.
+- An error takes the place of the hint in the error color and weight 550, and the field's border turns to the error color.
+- A search field has its icon 12 px from the left, and its text starts at 40 px.
+- A select that filters a list is at least 40 px tall, as wide as its text and at most 150 px, and muted. Once it filters, its text and border are primary. On the phone the filters share the whole row, and a 44 px button opens them; it is primary while one filters.
+- A form that opens on a page is set into it: the inset color, a 1 px line, 16 px corners, 14 px inside, 8 px between its parts and 8 px above and below it.
+
+### Choices
+
+- Checkboxes, radio buttons and selects are the browser's own. Checkboxes and radio buttons are 18 px in size, in primary, 10 px before their text. Their row is at least 40 px tall.
+- A choice shown as a button, such as an Idea Type, is at least 44 px tall with 8 px 14 px 8 px 12 px inside (8 px 11 px 8 px 10 px on the phone), a 1 px field line, 12 px corners and weight 550. Under the pointer its border is primary. The chosen one has a 2 px border in primary on the primary tint. Choices stand 8 px apart, 6 px on the phone. In the form of a Merge they are 40 px tall with 6 px 12 px inside, 15 px text and 6 px between them; the chosen one has weight 600 and no tint.
+- A choice with a drawing or an explanation, such as the Scale, has 14 px inside, 14 px corners and 12 px between the drawing and the text. The chosen one has the 2 px border without the tint. Where it says how two Ideas are linked, it has 12 px 14 px inside (9 px 14 px on the phone), 12 px corners, and the tint when chosen.
+- The swatch of an Idea Type is 14 px in size, 8 px before the name.
+
+### Menus
+
+- A menu opens 4 px below its button, aligned to the button's right edge. It is as wide as its text and at most 300 px, on the surface color, with a 1 px line, 16 px corners, 6 px inside and the floating shadow.
+- An entry is at least 40 px tall with 9 px 12 px inside, 12 px corners and weight 400, 10 px between its muted icon and its text. Under the pointer and with the focus it has the hover color. A second line is 13 px and muted.
+- The menu of the arrow beside "Capture" is at least 220 px wide, and on the phone ends 88 px right of its button. The menu of groups on the phone is at least 240 px wide, starts at its button's left edge and lies over it; its button is 44 px tall in weight 650 and its entries have 8 px 12 px inside.
+- Entries that delete are in the error color, below a 1 px line with 6 px around it.
+
+### Dialogs
+
+- A dialog is 460 px wide, one that lists consequences 520 px and one that shows an Idea 560 px, always with 16 px to the window's sides. It has the surface color, a 1 px line, 18 px corners (20 px when it shows an Idea or deletes a Problem), 24 px inside and the floating shadow. The page behind it is dimmed with black at 47%.
+- Its title is 20 px in weight 700, line height 1.25, 8 px above the text. Its buttons stand at the right, 20 px below the text.
+- A dialog that shows an Idea or a Problem has a title of 22 px right beside its drawing, and 18 px inside on the phone.
+- The dialog that graduates an Idea has its buttons 16 px below the text. On the phone it has 18 px 18 px 0 inside, and its buttons share the width and stay at the bottom edge, with 12 px 18 px 16 px around them.
+
+### Sheets
+
+|                       | Desktop                                     | Phone                                                      |
+| --------------------- | ------------------------------------------- | ---------------------------------------------------------- |
+| Width                 | 620 px                                      | the whole window                                           |
+| Height                | at most 860 px and the window less 68 px    | the window less 28 px, at the bottom edge                  |
+| Distance from the top | at least 44 px                              |                                                            |
+| Border                | 1 px line all around                        | 1 px line at the top                                       |
+| Corners               | 24 px                                       | 24 px at the top                                           |
+| Head                  | 14 px 24 px                                 | 12 px 18 px 8 px                                           |
+| Content               | 18 px 24 px 8 px, 14 px between fields      | 12 px 18 px 6 px, 10 px between fields                     |
+| Foot with buttons     | 10 px 24 px 18 px, the buttons at the right | 6 px 18 px 12 px, the main action as wide as there is room |
+
+- The head has the building panel color and a title of 20 px (18 px on the phone) in weight 700. A 1 px line stands above the foot. Only the content scrolls. In a window up to 460 px high the sheet fills the window with square corners, and up to 340 px all three scroll together.
+- The page behind it is dimmed like behind a dialog. On the phone the sheet rises 40 px within 0.22 s.
+- A side panel, such as History, is 560 px wide and as tall as the window, at its right edge, with 18 px corners at the left. Its head has 16 px 16 px 12 px 24 px inside and a line below it, its content 8 px 24 px 24 px.
+
+### Messages
+
+- A message lies at the bottom in the middle, 24 px from the edge (80 px on the phone), at most 560 px wide, 640 px with two actions. It has the text color with the page's color on it, 14 px corners, 6 px 8 px 6 px 18 px inside, 6 px between its parts and the floating shadow. It rises 8 px within 0.2 s.
+- Its actions are underlined in weight 650, at least 40 px tall with 10 px at each side. Their focus outline has the message's own text color.
+- On the phone, the message on an Idea's page or after a Merge has 14 px at the left, 2 px between its parts and 8 px at each side of an action.
+- With two actions it has 8 px 8 px 8 px 18 px inside. On the phone it has 8 px 48 px 8 px 18 px, the button that closes it stands in the top right corner, and the actions stand below the text, 14 px apart.
+- It keeps clear of what is docked below it: on the phone it stands 12 px from the edge in the dialog that graduates, and on the Village 50 px, or above the timeline with 158 px on the desktop and 166 px on the phone.
+- What failed stands where it was started: on the surface color with a 1.5 px outline in the error color, 12 px corners and 10 px 14 px inside, with its icon in the error color. A warning looks the same in rust.
+
+### Rows, panels and tags
+
+- A row to choose from in a search inside a form has 9 px 10 px inside, 12 px corners and the hover color under the pointer. With a Building drawing it is at least 48 px tall with 6 px 10 px 6 px 8 px inside, and 12 px between the drawing and the text. One that can't be chosen is muted, its drawing grey at 60%.
+- An Idea in the list has 6 px 12 px inside (5 px 4 px on the phone), 14 px corners, 14 px between its drawing and the text, and the surface color under the pointer. A Problem in the list is at least 58 px tall, with 8 px 12 px inside, 14 px corners and the hover color.
+- A related Idea is at least 52 px tall with 7 px 8 px inside, 12 px corners and the hover color.
+- While something loads, shapes of the hover color with 12 px corners stand in its place and fade to 45% and back every 1.4 s.
+- Where there is nothing, one muted sentence and the way on stand 12 px apart, with 28 px 16 px inside.
+- An open Proposal on an Idea's page stands on the surface color with a 1.5 px outline in primary, 20 px corners and 20 px 24 px inside. An Idea with a Refuted Assumption has the same outline in rust, with 16 px 20 px inside.
+- A note beside the content, such as why an Idea can't be changed, has the hover color, 12 px corners and 12 px 14 px inside.
+- A tag is 13 px and muted, 5 px after its icon. Blocking and Refuted have weight 600, Refuted in rust and Blocking with a rust icon. A tag that names a Link has weight 600, the primary tint, 8 px corners and 3 px 9 px inside.
+- What lies on the Village has the surface color, 16 px corners and the floating shadow; the card of a Building has 20 px corners.
+
+### Closed rows
+
+- The rows of one record stand on one surface with 20 px corners and 4 px 24 px inside (2 px 18 px on the phone), with a 1 px line between them that ends where the text does.
+- A row is at least 56 px tall. Its name has weight 600 and is 116 px wide (100 px on the phone), so that the summaries line up 16 px beside it (10 px on the phone). The summary is muted and stays on one line. The arrow at the end is muted and turns when the row opens. What opens has 18 px below it.
+
+### Header
+
+- From left to right: Alexandria, the links Ideas, Problems, Proposals and Village, then at the right edge "Capture", the switch between light and dark mode and the Account.
+- It is as wide as the content, with 10 px above and below, and no line under it. Links have 9 px 14 px inside, 2 px between them, weight 550 and are muted; the current one has the text color. Under the pointer they have the hover color and the text color.
+- On the phone it has 8 px 8 px 8 px 16 px inside. The Account's button becomes a menu that holds the links as well as logging out, and "Capture" is a 40 px icon button in the text color with the page's color on it.
 
 ## Motion & Micro-interaction
 
@@ -157,7 +364,7 @@ The Village can replay how it grew, only when someone starts it or drags the tim
 - **Deleting what is still in use:** "Delete …" is always there. While something is still linked, its dialog lists what is linked and leads to it, and has no button to delete.
 - **Choosing Ideas:** Search comes first and is ready to type in. Below it stand the likely Ideas with the reason for each. Ideas that can't be chosen appear in the search results, greyed out and with the reason.
 - **Short tasks from anywhere:** A short task that can start on any screen, such as capturing, opens as a sheet over the current screen, on desktop as a dialog. Only Cancel, Escape or Back closes it, never a tap beside it. Afterwards the person is back where they were.
-- **Header:** "Capture" opens the form for an Idea with one press. The arrow beside it opens a menu with everything that can be started from any screen, such as "Add a Problem".
+- **Capture and add:** "Capture" opens the form for an Idea with one press. The arrow beside it opens a menu with everything that can be started from any screen, such as "Add a Problem".
 - **Required and optional:** Required parts are visible together, and the top of the form says which ones are still missing. Everything optional waits behind one "Add more" line.
 - **Choosing one of a few:** Up to about five options are buttons that are all visible. Nothing is preselected when the choice is required.
 - **Related Ideas:** While someone writes a new Idea, up to three related Ideas are listed openly in the form. When several are captured in a row, the last two are listed below them. The whole row opens the Idea over the form, where it can be read and linked, and a linked row names its Link. They never block saving.

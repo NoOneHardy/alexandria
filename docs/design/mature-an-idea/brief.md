@@ -15,7 +15,7 @@
 - **Content:** English UI with the terms of `GLOSSARY.md` and about 35 invented Ideas. They cover every type and stage, titles at the 60-character limit, near-duplicates, an Idea with almost nothing in it, one with 200 history entries, and Notes of up to 5,000 characters.
 - **Limits:**
   - Every feature stays, and so do the domain model, the backend and the MCP tools.
-  - It can be built with Angular Material, in light and dark mode.
+  - It can be built with the app's own controls, in light and dark mode.
   - It is accessible by keyboard and screen reader.
   - The Village is not the start page.
   - Notes are content on the Idea, newest first. The change log is closed by default, one step away, newest first, with one short line per change.

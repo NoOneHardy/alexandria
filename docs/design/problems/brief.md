@@ -18,7 +18,7 @@
   - Title (60 characters) and statement (300 characters) are required. Similar Problems never block adding. Only an identical Title does.
   - A Problem written in the capture form is saved only together with the Idea, and never twice.
   - A Problem can't be deleted while Ideas are linked to it. Merged originals count as linked, and can only be deleted, not unlinked.
-  - It can be built with Angular Material, in light and dark mode.
+  - It can be built with the app's own controls, in light and dark mode.
   - It is accessible by keyboard and screen reader.
 - **Success**, on phone and desktop:
   - Problems without an Idea can be found without scrolling through the others.

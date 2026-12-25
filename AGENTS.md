@@ -44,6 +44,13 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 
 How code should be written in this repo. See `CODING_STANDARDS.md`.
 
+### Look
+
+For how a screen looks, its prototype in `docs/design/<screen>/prototype.html` is the source; `DESIGN.md` covers what no prototype shows. Before changing how a screen looks, read `DESIGN.md` § Which source counts, the screen's prototype and its record.
+
+- Build it like the prototype. A departure needs the maintainer's approval first, and is then noted in the screen's record under "Departures from the prototype".
+- What the app shows and the prototype doesn't goes, unless the maintainer decides otherwise: ask before removing something that may have to stay.
+
 ### Idea parts and actions
 
 Adding a part or a field of an Idea, like Questions or Scale, a kind or field of its Contributions, an action on one, like Shelve, or a feature of its own that concerns Ideas, like Proposals: start at `docs/agents/idea-parts.md`, which says which checklist fits.

@@ -24,8 +24,7 @@ $-field-line: light-dark(#858d87, #7a7a7a);
 $-warning: light-dark(#a14a12, #f0a875);
 $-error: light-dark(#b3261e, #ff9d94);
 
-// Not in DESIGN.md, from its prototypes: what lies under the pointer, and what
-// is set into a surface.
+// What lies under the pointer, and what is set into a surface.
 $-hover: light-dark(#e8ece9, #333);
 $-surface-inset: light-dark(#f3f5f3, #2a2a2a);
 
@@ -131,15 +130,23 @@ $-type-roles: (
     )
   );
 
-  // Tokens Material has no slot for. Components use these and --mat-sys-*.
+  // Tokens of our own. Files on the list of the lint check for Angular Material
+  // also use --mat-sys-*; one that leaves the list gets a token here for each.
+  // The warning colour is for Refuted, conflicts and other warnings.
   --alx-primary-hover: #{$-primary-hover};
   --alx-warning: #{$-warning};
   --alx-surface-inset: #{$-surface-inset};
+
+  // One colour per Idea Type, for its Buildings and its swatch.
   --alx-idea-software: light-dark(#3f7fae, #6ea9d4);
   --alx-idea-physical-product: light-dark(#2f8a63, #5fb990);
   --alx-idea-business: light-dark(#a86f14, #d9a650);
   --alx-idea-creative-work: light-dark(#b05c80, #d58aaa);
   --alx-idea-other: light-dark(#6d8450, #9ab37c);
+
+  // The parts of a Building drawing that don't take the Idea Type's colour. The
+  // panel is the ground behind drawings that show a change, and the size is how
+  // wide a screen's drawings are unless it says otherwise.
   --alx-building-roof: light-dark(#4d5650, #8c948f);
   --alx-building-trim: light-dark(#fbf3e4, #d9d2c4);
   --alx-building-trim-line: light-dark(#b8b2a4, #777);
@@ -159,7 +166,9 @@ $-type-roles: (
   --alx-building-panel: light-dark(#e6efe9, #292929);
   --alx-building-size: 40px;
 
-  // The window light is what a lit window gives off: nothing by day.
+  // The Village's materials, its light by day and in the evening, its ground
+  // and the blocks shown while it loads (skyline). The window light is what a
+  // lit window gives off: nothing by day.
   --alx-village-roof: light-dark(#4d5650, #8c948f);
   --alx-village-trim: light-dark(#fbf3e4, #d9d2c4);
   --alx-village-glass: light-dark(#5b7186, #3a3428);
@@ -177,19 +186,30 @@ $-type-roles: (
   --alx-village-groundlight: light-dark(#9ba596, #3c3a38);
   --alx-village-ground: light-dark(#dde6dc, #1c1c1c);
   --alx-village-skyline: light-dark(#c5d1c4, #2c2c2c);
+
+  // The soft shadow of the most important surface and of what floats above the
+  // page, such as a dialog.
   --alx-shadow:
     0 1px 2px light-dark(rgb(23 34 27 / 8%), rgb(0 0 0 / 40%)),
     0 12px 32px light-dark(rgb(23 34 27 / 6%), rgb(0 0 0 / 27%));
   --alx-font: #{$-family};
+
+  // Smaller on the phone: the title of a page, the title in the most important
+  // surface, the heading of a section and a Core Statement or statement.
   --alx-title-page: #{$-title-page-weight} 34px/1.15 var(--alx-font);
   --alx-title-lead: #{$-bold} 28px/1.2 var(--alx-font);
   --alx-title-section: #{$-bold} 20px/1.25 var(--alx-font);
   --alx-statement: #{$-regular} 19px/1.5 var(--alx-font);
+
+  // Corners: of the swatch of an Idea Type, of small marks such as tags, of
+  // controls, of sections and of the most important surface.
   --alx-shape-swatch: 4px;
   --alx-shape-small: 8px;
   --alx-shape-control: 12px;
   --alx-shape-section: 20px;
   --alx-shape-lead: 24px;
+
+  // The least height of what is pressed.
   --alx-target: 40px;
   --alx-page-width: 1240px;
   --alx-page-padding: 24px;

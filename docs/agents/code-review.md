@@ -28,6 +28,11 @@ The review is done when every finding in the saved reports has an outcome in the
 
 With the change committed, run `pnpm screenshots:compare <scratchpad>/screens`. It saves the main screens in dark and light mode from the commit the branch started from and from `HEAD`, both at once in stacks and copies of its own, so the worktree stays free. Look at every pair it lists in `before/` and `after/`: a difference the ticket doesn't ask for is a bug to fix before the review. Look at a screen or state the script doesn't open, such as an open dialog, separately.
 
+A change to the look is also compared with the screen's prototype, `docs/design/<screen>/prototype.html`: open both in the same state, on desktop and phone, in light and dark mode. The prototype is the source for the look, and `DESIGN.md` covers what it doesn't show. Settle each difference before the review:
+
+- **Not approved**: fix it, or ask the maintainer. A departure they approve is noted in the screen's record under "Departures from the prototype".
+- **In the app but not in the prototype**: it goes, unless the maintainer decides otherwise. Ask before removing something that may have to stay, such as a function that would be lost.
+
 ## The final report
 
 This format replaces the aggregate step of the `code-review` skill, including its rule against reranking.

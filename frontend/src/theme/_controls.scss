@@ -1,8 +1,8 @@
 @use '@angular/material' as mat;
 
-// Checkboxes and radio buttons stay Material components in the plain green of
-// DESIGN.md. Material's own DOM classes are styled here only, never from a
-// component.
+// Checkboxes and radio buttons are Material's in the plain green of DESIGN.md
+// until the browser's own replace them (ADR-0005). Material's own DOM classes
+// are styled here only, never from a component.
 @mixin root {
   @include mat.checkbox-overrides(
     (

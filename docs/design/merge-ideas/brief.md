@@ -14,7 +14,7 @@
 - **Content:** English UI with the terms of `GLOSSARY.md` and invented Ideas. They cover Merges of two, three and six Ideas, near-duplicates, originals from Spark to Ready, a shared Problem, a Refuted Assumption, and Proposals that overlap.
 - **Limits:**
   - The domain model, the backend and the MCP tools stay as they are. A Merge therefore can't be undone, and in a Merge Proposal only the Title and the Core Statement can be edited.
-  - It can be built with Angular Material, in light and dark mode.
+  - It can be built with the app's own controls, in light and dark mode.
   - It is accessible by keyboard and screen reader.
 - **Success**, on desktop and phone:
   - A person can start a Merge from an Idea, find and add the others, and finish it.
