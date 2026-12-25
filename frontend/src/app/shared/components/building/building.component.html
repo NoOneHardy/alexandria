@@ -1,0 +1,42 @@
+@for (group of drawingGroups(); track $index) {
+  <span class="group">
+    <span
+      class="drawings"
+      [class.pair]="group.drawings.length > 1"
+      [attr.role]="group.label === null ? null : 'img'"
+      [attr.aria-label]="group.label"
+      [attr.aria-hidden]="group.label === null ? 'true' : null"
+    >
+      @for (drawing of group.drawings; track drawing.form) {
+        <span class="drawing">
+          <svg
+            aria-hidden="true"
+            [attr.viewBox]="shapes.viewBox"
+            [attr.class]="drawing.state + ' ' + drawing.form"
+          >
+            <g class="building">
+              @for (shape of shapes.forms[drawing.form]; track $index) {
+                <path [attr.class]="shape.part" [attr.d]="shape.path" />
+              }
+            </g>
+            @if (drawing.state === 'shelved') {
+              <path
+                [attr.class]="shapes.boards.part"
+                [attr.d]="shapes.boards.path"
+              />
+            }
+            <path
+              [attr.class]="shapes.ground.part"
+              [attr.d]="shapes.ground.path"
+            />
+          </svg>
+        </span>
+      }
+    </span>
+    @if (group.address !== null) {
+      <span class="plate"
+        ><bdi>{{ group.address }}</bdi></span
+      >
+    }
+  </span>
+}
