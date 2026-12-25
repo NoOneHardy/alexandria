@@ -123,13 +123,13 @@ export class SheetService {
     return sheetHistorySchema.parse(this.location.getState() ?? {})
   }
 
-  /** Whether the screen itself, sheet or not, has this address. */
-  covers(path: string): boolean {
+  /** The path of the screen itself, without that of a sheet over it. */
+  getScreenPath(): string {
     // Read for its signal, so that whoever asks learns of the next page.
     this.router.lastSuccessfulNavigation()
     const screen = this.router.parseUrl(this.router.url).root.children[
       PRIMARY_OUTLET
     ]
-    return screen?.segments.map((segment) => segment.path).join('/') === path
+    return screen?.segments.map(({path}) => path).join('/') ?? ''
   }
 }

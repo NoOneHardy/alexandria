@@ -2,88 +2,73 @@
   >Skip to list view</a
 >
 <header>
-  <div class="bar">
-    <h1>Alexandria</h1>
-    <nav aria-label="Main">
+  <a class="app-name" routerLink="/ideas">Alexandria</a>
+  <nav aria-label="Main">
+    @for (screen of screens; track screen.path) {
       <a
-        routerLink="/ideas"
-        [class.active]="ideasShown()"
-        [attr.aria-current]="ideasShown() ? 'page' : null"
-        >Ideas</a
+        [routerLink]="['/', screen.path]"
+        [attr.aria-current]="shownScreen() === screen ? 'page' : null"
+        >{{ screen.name }}</a
       >
-      <a
-        routerLink="/village"
-        routerLinkActive="active"
-        ariaCurrentWhenActive="page"
-        >Village</a
-      >
-      <a
-        routerLink="/problems"
-        routerLinkActive="active"
-        ariaCurrentWhenActive="page"
-        >Problems</a
-      >
-      <a
-        routerLink="/proposals"
-        routerLinkActive="active"
-        ariaCurrentWhenActive="page"
-        >Proposals</a
-      >
-    </nav>
-    <span class="spacer"></span>
-    <button
-      #captureButton
-      matButton="outlined"
-      type="button"
-      class="capture"
-      aria-label="Capture"
-      (click)="openCapture()"
-    >
-      <alx-icon matButtonIcon name="plus" />
-      <span class="capture-label">Capture</span>
-    </button>
-    <button
-      matIconButton
-      type="button"
-      class="mode"
-      [attr.aria-label]="
-        mode() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
-      "
-      (click)="toggleMode()"
-    >
-      @if (mode() === 'dark') {
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          aria-hidden="true"
-        >
-          <circle cx="12" cy="12" r="4.5" />
-          <path
-            d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"
-          />
-        </svg>
-      } @else {
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          aria-hidden="true"
-        >
-          <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />
-        </svg>
-      }
-    </button>
-    <span class="account">{{ account()?.displayName }}</span>
-    <button matButton type="button" (click)="logOut()">Log out</button>
-  </div>
+    }
+  </nav>
+  <button
+    #captureButton
+    type="button"
+    class="alx-button capture"
+    aria-label="Capture"
+    (click)="openCapture()"
+  >
+    <alx-icon name="plus" />
+    <span class="capture-label">Capture</span>
+  </button>
+  <button
+    type="button"
+    class="alx-icon-button"
+    [attr.aria-label]="
+      mode() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
+    "
+    (click)="toggleMode()"
+  >
+    <alx-icon [name]="mode() === 'dark' ? 'sun' : 'moon'" />
+  </button>
+  <button
+    type="button"
+    class="alx-icon-button"
+    [attr.aria-label]="onPhone() ? 'Other screens and account' : 'Account'"
+    [alxMenuTrigger]="accountMenu"
+  >
+    <alx-icon [name]="onPhone() ? 'menu' : 'account'" />
+  </button>
 </header>
+<ng-template #accountMenu>
+  <div cdkMenu class="alx-menu">
+    @if (onPhone()) {
+      @for (screen of screens; track screen.path) {
+        <button
+          cdkMenuItem
+          type="button"
+          class="alx-menu-entry"
+          [attr.aria-current]="shownScreen() === screen ? 'page' : null"
+          (cdkMenuItemTriggered)="openScreen(screen.path)"
+        >
+          {{ screen.name }}
+        </button>
+      }
+    }
+    <button
+      cdkMenuItem
+      type="button"
+      class="alx-menu-entry"
+      (cdkMenuItemTriggered)="logOut()"
+    >
+      <span>
+        <span>Log out</span>
+        <span class="alx-menu-hint">{{ account()?.displayName }}</span>
+      </span>
+    </button>
+  </div>
+</ng-template>
 <main #main tabindex="-1">
   <router-outlet (activate)="moveFocusToMain(main)" />
 </main>

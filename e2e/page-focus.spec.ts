@@ -8,6 +8,8 @@ import {randomSuffix} from './random-suffix.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {SECOND_KETTLE_STATEMENT} from './second-kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
+import {getAccountButton} from './get-account-button.ts'
+import {getLogOutEntry} from './get-log-out-entry.ts'
 
 const getPageHeading = (page: Page, name: string) =>
   page.getByRole('main').getByRole('heading', {level: 1, name, exact: true})
@@ -131,7 +133,8 @@ test('the focus moves to the heading of the login page after logging out', async
   page
 }) => {
   await logInAndOpenIdeas(page)
-  await page.getByRole('button', {name: 'Log out', exact: true}).press('Enter')
+  await getAccountButton(page).press('Enter')
+  await getLogOutEntry(page).press('Enter')
   await expect(getPageHeading(page, 'Log in to Alexandria')).toBeFocused()
 })
 

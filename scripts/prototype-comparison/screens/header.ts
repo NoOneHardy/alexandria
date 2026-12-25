@@ -1,4 +1,6 @@
 import type {Page} from '@playwright/test'
+import {getAccountButton} from '../../../e2e/get-account-button.ts'
+import type {ScreenName} from '../../../e2e/screen-name.ts'
 import type {ComparedPart} from '../compared-part.ts'
 import type {ComparedScreen} from '../compared-screen.ts'
 import {findOnBothSides} from '../find-on-both-sides.ts'
@@ -6,14 +8,14 @@ import {findOnBothSides} from '../find-on-both-sides.ts'
 const getMainNavigation = (page: Page) =>
   page.getByRole('navigation', {name: 'Main', exact: true})
 
-const buildLink = (
-  name: 'Ideas' | 'Problems' | 'Proposals' | 'Village'
-): ComparedPart => ({
+const buildLink = (name: ScreenName): ComparedPart => ({
   name: `Link to ${name}`,
   ...findOnBothSides((page) =>
     getMainNavigation(page).getByText(name, {exact: true})
   ),
-  below: 'window'
+  below: 'window',
+  // The Account menu holds them on the phone.
+  onlyOn: 'desktop'
 })
 
 export const headerScreen: ComparedScreen = {
@@ -25,9 +27,7 @@ export const headerScreen: ComparedScreen = {
     {
       name: 'Header',
       below: 'window',
-      ...findOnBothSides((page) => page.getByRole('banner')),
-      // The app's reaches over the whole window, and only its line shows that.
-      leaveOut: ['width', 'distance from the left', 'space inside left']
+      ...findOnBothSides((page) => page.getByRole('banner'))
     },
     {
       name: 'Alexandria',
@@ -78,20 +78,13 @@ export const headerScreen: ComparedScreen = {
     },
     {
       name: 'Account',
-      ...findOnBothSides((page) =>
-        page.getByRole('banner').getByRole('button', {name: 'account'})
-      ),
+      ...findOnBothSides(getAccountButton),
       below: 'window'
     },
     {
       name: 'Icon of the Account',
       alongside: 'Account',
-      ...findOnBothSides((page) =>
-        page
-          .getByRole('banner')
-          .getByRole('button', {name: 'account'})
-          .locator('svg')
-      )
+      ...findOnBothSides((page) => getAccountButton(page).locator('svg'))
     }
   ]
 }

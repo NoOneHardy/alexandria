@@ -11,6 +11,7 @@ import {openNewIdea} from './open-new-idea.ts'
 import {openRow} from './open-row.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {saveFirstStep} from './save-first-step.ts'
+import {logOut} from './log-out.ts'
 
 const WROTE_EARLIER = 'This is what you wrote earlier.'
 
@@ -189,7 +190,7 @@ test('a draft outlives a session that ended, and logging out on purpose removes 
   await firstStep.press('Escape')
   const ideaUrl = page.url()
 
-  await page.getByRole('button', {name: 'Log out', exact: true}).click()
+  await logOut(page)
   await expect(page.getByRole('status')).toHaveText('You’re logged out.')
   await logInThroughFake(page)
   await page.goto(ideaUrl)

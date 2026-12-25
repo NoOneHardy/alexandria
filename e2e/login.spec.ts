@@ -2,6 +2,8 @@ import {expect, type Page, test} from '@playwright/test'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {logInThroughFake} from './log-in.ts'
 import {submitLoginForm} from './submit-login-form.ts'
+import {getLogOutEntry} from './get-log-out-entry.ts'
+import {openAccountMenu} from './open-account-menu.ts'
 
 test('a person logs in, sees their Account and logs out again', async ({
   page
@@ -15,9 +17,10 @@ test('a person logs in, sees their Account and logs out again', async ({
   await logInThroughFake(page, {name: 'Ada Lovelace'})
 
   await expect(page).toHaveURL('/ideas')
-  await expect(page.getByText('Ada Lovelace', {exact: true})).toBeVisible()
+  const menu = await openAccountMenu(page)
+  await expect(menu.getByText('Ada Lovelace', {exact: true})).toBeVisible()
 
-  await page.getByRole('button', {name: 'Log out', exact: true}).click()
+  await getLogOutEntry(page).click()
 
   await expect(page).toHaveURL('/login?reason=logged-out')
   await expect(page.getByRole('status')).toHaveText('You’re logged out.')

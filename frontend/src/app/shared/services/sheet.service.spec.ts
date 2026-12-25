@@ -1,5 +1,5 @@
 import {Location} from '@angular/common'
-import {Component} from '@angular/core'
+import {Component, computed} from '@angular/core'
 import {TestBed} from '@angular/core/testing'
 import {provideRouter, Router} from '@angular/router'
 import {RouterTestingHarness} from '@angular/router/testing'
@@ -132,12 +132,23 @@ describe('SheetService', () => {
   })
 
   it.each([
-    {url: '/ideas', covered: true},
-    {url: '/ideas(sheet:capture)', covered: true},
-    {url: '/ideas/kettle(sheet:capture)', covered: false}
-  ])('knows whether $url shows the Ideas', async ({url, covered}) => {
+    {url: '/', path: ''},
+    {url: '/ideas', path: 'ideas'},
+    {url: '/ideas(sheet:capture)', path: 'ideas'},
+    {url: '/ideas/kettle(sheet:capture)', path: 'ideas/kettle'}
+  ])('knows that the screen of $url is $path', async ({url, path}) => {
     await RouterTestingHarness.create(url)
 
-    expect(sheets.covers('ideas')).toBe(covered)
+    expect(sheets.getScreenPath()).toBe(path)
+  })
+
+  it('tells whoever asked for the path of the screen about the next one', async () => {
+    const harness = await RouterTestingHarness.create('/ideas')
+    const path = computed(() => sheets.getScreenPath())
+    expect(path()).toBe('ideas')
+
+    await harness.navigateByUrl('/problems')
+
+    expect(path()).toBe('problems')
   })
 })
