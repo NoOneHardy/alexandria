@@ -4,6 +4,7 @@ import {captureIdea} from './capture-idea.ts'
 import {chooseFromKeyboard} from './choose-from-keyboard.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
+import {expectInHistory} from './expect-in-history.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {tabUntilFocused} from './tab-until-focused.ts'
 
@@ -98,11 +99,7 @@ test('a person merges three Ideas and opens the new Spark', async ({page}) => {
       .getByRole('list', {name: 'Merged Into', exact: true})
       .getByRole('link', {name: merged, exact: true})
   ).toBeVisible()
-  await expect(
-    page
-      .getByRole('list', {name: 'Notes and history', exact: true})
-      .getByText(`Merged Into "${merged}" in a Merge`, {exact: true})
-  ).toBeVisible()
+  await expectInHistory(page, `Merged Into "${merged}" in a Merge`)
 })
 
 test('a person merges two Ideas with the keyboard alone', async ({page}) => {

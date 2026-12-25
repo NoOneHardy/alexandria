@@ -1414,6 +1414,15 @@ describe('IdeaDetailComponent', () => {
       expect(messages.message()?.undo).toBeUndefined()
     })
 
+    it('adds a Note without Undo, since the backend keeps every Note', async () => {
+      const adding = detail.addNote('A kettle that sings')
+      answerWrite('/api/ideas/kettle/notes', {})
+      await adding
+
+      expect(messages.message()?.text).toBe('Note added')
+      expect(messages.message()?.undo).toBeUndefined()
+    })
+
     it('rewords a Question and sets the old words again on Undo', async () => {
       const editing = detail.editQuestion({id: 'q1', text: 'Does it sing?'})
       answerWrite('/api/ideas/kettle/questions/q1/text', {})

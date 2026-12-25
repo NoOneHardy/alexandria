@@ -2,12 +2,9 @@ import {expect, type Locator, type Page, test} from '@playwright/test'
 import {captureIdea} from './capture-idea.ts'
 import {logInAndProposeMerge} from './log-in-and-propose-merge.ts'
 import {MERGE_PROPOSAL_REASON} from './merge-proposal-reason.ts'
+import {expectInHistory} from './expect-in-history.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {tabUntilFocused} from './tab-until-focused.ts'
-
-function locateHistory(page: Page): Locator {
-  return page.getByRole('list', {name: 'Notes and history', exact: true})
-}
 
 function locateIdeaLink(page: Page, title: string): Locator {
   return page.getByRole('link', {name: title, exact: true})
@@ -71,12 +68,11 @@ test('a person finds a proposed Merge on the Proposals page and approves it with
   await page.goto('/ideas')
   await locateIdeaLink(page, merged).click()
   await expect(page.getByText(coreStatement, {exact: true})).toBeVisible()
-  await expect(
-    locateHistory(page).getByText(
-      `Approved the Proposal by E2E Agent to merge "${kettle}" and "${teapot}" into "${merged}"`,
-      {exact: true}
-    )
-  ).toBeVisible()
+  await expectInHistory(
+    page,
+    `Approved the Proposal by E2E Agent to merge "${kettle}" and "${teapot}" into "${merged}"`,
+    {line: 'Approved a Merge Proposal by E2E Agent'}
+  )
 })
 
 test('a person approves a Merge whose Title was taken after giving it another, and stays on the frozen Idea', async ({
@@ -118,12 +114,11 @@ test('a person approves a Merge whose Title was taken after giving it another, a
   await expect(
     page.getByRole('heading', {name: kettle, exact: true, level: 1})
   ).toBeFocused()
-  await expect(
-    locateHistory(page).getByText(
-      `Approved the Proposal by E2E Agent to merge "${kettle}" and "${teapot}" into "${merged}", with the Title edited to "${editedTitle}"`,
-      {exact: true}
-    )
-  ).toBeVisible()
+  await expectInHistory(
+    page,
+    `Approved the Proposal by E2E Agent to merge "${kettle}" and "${teapot}" into "${merged}", with the Title edited to "${editedTitle}"`,
+    {line: 'Approved a Merge Proposal by E2E Agent'}
+  )
   await locateIdeaLink(page, editedTitle).first().click()
   await expect(
     page.getByRole('heading', {name: editedTitle, exact: true, level: 1})
@@ -164,14 +159,14 @@ test('a person rejects a proposed Merge with a reason with the keyboard alone', 
     page.getByRole('heading', {name: 'Proposals', exact: true})
   ).toBeFocused()
   const rejection = `Rejected the Proposal by E2E Agent to merge "${kettle}" and "${teapot}" into "${merged}", because: ${rejectionReason}`
-  await expect(
-    locateHistory(page).getByText(rejection, {exact: true})
-  ).toBeVisible()
+  await expectInHistory(page, rejection, {
+    line: 'Rejected a Merge Proposal by E2E Agent'
+  })
   await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
   await locateIdeaLink(page, teapot).click()
-  await expect(
-    locateHistory(page).getByText(rejection, {exact: true})
-  ).toBeVisible()
+  await expectInHistory(page, rejection, {
+    line: 'Rejected a Merge Proposal by E2E Agent'
+  })
   await expect(
     page.getByText('No Proposal is open.', {exact: true})
   ).toBeVisible()

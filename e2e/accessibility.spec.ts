@@ -50,6 +50,11 @@ import {logInThroughFake} from './log-in.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {mergeIdeas} from './merge-ideas.ts'
 import {openRequestWithWrongReturnAddress} from './open-request-with-wrong-return-address.ts'
+import {addNote} from './add-note.ts'
+import {openHistory} from './open-history.ts'
+import {serveLongHistory} from './serve-long-history.ts'
+import {LONG_KETTLE_NOTE} from './long-kettle-note.ts'
+import {writeNote} from './write-note.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {serveVillage} from './serve-village.ts'
 import {REWRITTEN_KETTLE_HAND_OFF_BRIEF} from './rewritten-kettle-hand-off-brief.ts'
@@ -509,6 +514,7 @@ for (const scheme of ['dark', 'light'] as const) {
         'Questions',
         'Assumptions',
         'First Step',
+        'Notes',
         'Links'
       ]) {
         await openRow(page, row)
@@ -546,6 +552,9 @@ for (const scheme of ['dark', 'light'] as const) {
         .getByRole('button', {name: 'Link a Problem', exact: true})
         .click()
       await page
+        .getByRole('button', {name: 'Write a Note', exact: true})
+        .click()
+      await page
         .getByRole('button', {name: 'Link another Idea', exact: true})
         .click()
       await chooseForIdea(page, 'Rename')
@@ -557,6 +566,57 @@ for (const scheme of ['dark', 'light'] as const) {
       ).toBeVisible()
       await expectNoAxeViolations(page)
 
+      await page.setViewportSize({width: 320, height: 700})
+      await expectNoSidewaysScroll(page)
+      await expectNoAxeViolations(page)
+    })
+
+    test('the Notes and the History of an Idea pass the accessibility scan, long and short, and on a narrow phone', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      await openNewIdea(page, run)
+      for (const note of ['It sings', 'It hums', 'It whistles', KETTLE_NOTE]) {
+        await addNote(page, note)
+      }
+      await writeNote(page, LONG_KETTLE_NOTE)
+      await page.getByRole('button', {name: 'Add Note', exact: true}).click()
+      await expect(
+        page.getByRole('button', {name: 'Show all', exact: true})
+      ).toBeVisible()
+      await expect(
+        page.getByRole('button', {name: 'Show 2 older Notes', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      const history = await openHistory(page)
+      await expect(history.getByRole('listitem')).toHaveCount(1)
+      await expectNoAxeViolations(page)
+
+      await serveLongHistory(page, 60)
+      await page.reload()
+      await openHistory(page)
+      await expect(
+        history.getByRole('button', {
+          name: 'Show 25 older changes',
+          exact: true
+        })
+      ).toBeVisible()
+      await history.getByText('Asked a Question', {exact: true}).first().click()
+      await expectNoAxeViolations(page)
+      for (const name of ['Show 25 older changes', 'Show 10 older changes']) {
+        await history.getByRole('button', {name, exact: true}).click()
+      }
+      await expect(
+        history.getByRole('heading', {name: 'Without a date', exact: true})
+      ).toBeVisible()
+      await history.getByText('Captured the Idea', {exact: true}).click()
+      await expectNoAxeViolations(page)
+      await history.getByRole('radio', {name: 'Agents', exact: true}).click()
+      await expect(
+        history.getByText('Ada Lovelace', {exact: true})
+      ).toHaveCount(0)
+      await expectNoAxeViolations(page)
       await page.setViewportSize({width: 320, height: 700})
       await expectNoSidewaysScroll(page)
       await expectNoAxeViolations(page)
@@ -1163,6 +1223,7 @@ for (const scheme of ['dark', 'light'] as const) {
         idea: `${KETTLE_STATEMENT} ${run}`,
         problem: `${KETTLE_PROBLEM_TITLE} ${run}`
       })
+      await addNote(page, KETTLE_NOTE)
       await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
       await captureIdea(page, teapot, `A teapot that stays warm ${run}`)
       await mergeIdeas(page, {
@@ -1188,6 +1249,7 @@ for (const scheme of ['dark', 'light'] as const) {
         'Questions',
         'Assumptions',
         'First Step',
+        'Notes',
         'Links'
       ]) {
         await openRow(page, row)
@@ -1350,11 +1412,16 @@ for (const scheme of ['dark', 'light'] as const) {
     }) => {
       await logInAndCaptureIdeaWithAgentBrief(page, KETTLE_HAND_OFF_BRIEF)
       await attachHandOffBrief(page, REWRITTEN_KETTLE_HAND_OFF_BRIEF)
-      await page.getByText('The replaced Hand-off Brief', {exact: true}).click()
+      const history = await openHistory(page)
+      await history
+        .getByText('Replaced the Hand-off Brief', {exact: true})
+        .click()
       await expect(
-        page.getByText(KETTLE_HAND_OFF_BRIEF, {exact: true})
+        history.getByText(KETTLE_HAND_OFF_BRIEF, {exact: true})
       ).toBeVisible()
       await expectNoAxeViolations(page)
+      await page.keyboard.press('Escape')
+      await expect(history).toBeHidden()
       await page.getByRole('tab', {name: 'Generated', exact: true}).click()
       await expect(
         page.getByLabel('Generated Hand-off Brief', {exact: true})

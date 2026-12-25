@@ -4,8 +4,11 @@ import {assumptionStateSchema} from '@alexandria/common/assumption-state-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {SCALE_LABELS} from '@alexandria/common/scale-labels'
 import type {IdeaRow} from '../models/idea-row'
+import {listNotes} from '../services/list-notes'
+import {DayLabelPipe} from './day-label.pipe'
 
 const NONE_YET = 'None yet'
+const dayLabel = new DayLabelPipe()
 
 /** What a part of an Idea holds, in the one line its closed row shows. */
 @Pipe({name: 'ideaRowSummary'})
@@ -22,6 +25,8 @@ export class IdeaRowSummaryPipe implements PipeTransform {
         return summariseAssumptions(idea)
       case 'first-step':
         return idea.firstStep ?? 'Not written yet'
+      case 'notes':
+        return summariseNotes(idea)
       case 'links':
         return (
           idea.links.map(({linkedIdea}) => linkedIdea.title).join(', ') ||
@@ -35,6 +40,16 @@ function summariseQuestions({questions}: Idea): string {
   if (questions.length === 0) return NONE_YET
   const open = questions.filter(({answer}) => answer === null).length
   return `${String(open)} open, ${String(questions.length - open)} answered`
+}
+
+function summariseNotes({contributions}: Idea): string {
+  const notes = listNotes(contributions)
+  const [newest] = notes
+  if (newest === undefined) return NONE_YET
+  const count = String(notes.length)
+  return newest.createdAt === null
+    ? count
+    : `${count}, last ${dayLabel.transform(newest.createdAt)}`
 }
 
 function summariseAssumptions({assumptions}: Idea): string {

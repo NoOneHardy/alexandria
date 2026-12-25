@@ -3,6 +3,7 @@ import {expect, type Locator, type Page, test} from '@playwright/test'
 import {KETTLE_PROPOSAL_REASON} from './kettle-proposal-reason.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {logInAndOpenProposedIdea} from './log-in-and-open-proposed-idea.ts'
+import {expectInHistory} from './expect-in-history.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {tabUntilFocused} from './tab-until-focused.ts'
 
@@ -10,10 +11,6 @@ const PROPOSED_STATEMENT = 'A kettle that brews tea the way each person likes'
 
 function locateProposals(page: Page): Locator {
   return page.getByRole('list', {name: 'Proposals', exact: true})
-}
-
-function locateHistory(page: Page): Locator {
-  return page.getByRole('list', {name: 'Notes and history', exact: true})
 }
 
 async function expectDecided(page: Page): Promise<void> {
@@ -52,12 +49,11 @@ test('a person reads what an Agent proposed and approves it with the keyboard al
 
   await expectDecided(page)
   await expect(page.getByText(proposed, {exact: true})).toBeVisible()
-  await expect(
-    locateHistory(page).getByText(
-      `Approved the Proposal by E2E Agent to rewrite the Core Statement from "${KETTLE_STATEMENT} ${run}" to "${proposed}"`,
-      {exact: true}
-    )
-  ).toBeVisible()
+  await expectInHistory(
+    page,
+    `Approved the Proposal by E2E Agent to rewrite the Core Statement from "${KETTLE_STATEMENT} ${run}" to "${proposed}"`,
+    {line: 'Approved a Proposal by E2E Agent'}
+  )
 })
 
 test('a person edits a proposed Core Statement and approves it with the keyboard alone', async ({
@@ -110,12 +106,11 @@ test('a person edits a proposed Core Statement and approves it with the keyboard
 
   await expectDecided(page)
   await expect(page.getByText(edited, {exact: true})).toBeVisible()
-  await expect(
-    locateHistory(page).getByText(
-      `Approved the Proposal by E2E Agent to rewrite the Core Statement from "${KETTLE_STATEMENT} ${run}" to "${proposed}", edited to "${edited}"`,
-      {exact: true}
-    )
-  ).toBeVisible()
+  await expectInHistory(
+    page,
+    `Approved the Proposal by E2E Agent to rewrite the Core Statement from "${KETTLE_STATEMENT} ${run}" to "${proposed}", edited to "${edited}"`,
+    {line: 'Approved a Proposal by E2E Agent'}
+  )
 })
 
 test('a person rejects a Proposal with a reason with the keyboard alone', async ({
@@ -149,12 +144,11 @@ test('a person rejects a Proposal with a reason with the keyboard alone', async 
   await expect(
     page.getByText(`${KETTLE_STATEMENT} ${run}`, {exact: true})
   ).toBeVisible()
-  await expect(
-    locateHistory(page).getByText(
-      `Rejected the Proposal by E2E Agent to rewrite the Core Statement to "${proposed}", because: ${rejectionReason}`,
-      {exact: true}
-    )
-  ).toBeVisible()
+  await expectInHistory(
+    page,
+    `Rejected the Proposal by E2E Agent to rewrite the Core Statement to "${proposed}", because: ${rejectionReason}`,
+    {line: 'Rejected a Proposal by E2E Agent'}
+  )
 })
 
 test('an open Proposal leaves the view when a person rewrites the Core Statement', async ({

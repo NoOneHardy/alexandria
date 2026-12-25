@@ -17,6 +17,7 @@ const ROWS: Record<IdeaRow, true> = {
   questions: true,
   assumptions: true,
   'first-step': true,
+  notes: true,
   links: true
 }
 
