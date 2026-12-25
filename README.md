@@ -9,7 +9,7 @@
 
 **A self-hosted home for your ideas, where you and your AI Agents help them grow until they are ready to act on.**
 
-[![CI](https://github.com/NoOneHardy/alexandria/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/NoOneHardy/alexandria/actions/workflows/ci.yml?query=branch%3Adevelop) [![Licence: GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-0059c7)](LICENSE) [![MCP server](https://img.shields.io/badge/MCP-server-0090b8)](#-connecting-an-agent)
+[![CI](https://github.com/NoOneHardy/alexandria/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/NoOneHardy/alexandria/actions/workflows/ci.yml?query=branch%3Adevelop) [![Licence: GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-0f6b45)](LICENSE) [![MCP server](https://img.shields.io/badge/MCP-server-0b5035)](#-connecting-an-agent)
 
 [Self-hosting](#-self-hosting) · [Connect an Agent](#-connecting-an-agent) · [Development](#-development)
 
