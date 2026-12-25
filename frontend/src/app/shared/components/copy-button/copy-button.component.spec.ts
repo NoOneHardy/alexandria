@@ -15,6 +15,7 @@ describe('CopyButtonComponent', () => {
   let button: CopyButton
   let copiedTexts: string[]
   let copySucceeds: boolean
+  let attempts: ('copied' | 'failed')[]
 
   beforeEach(() => {
     vi.useFakeTimers()
@@ -36,6 +37,10 @@ describe('CopyButtonComponent', () => {
     const fixture = TestBed.createComponent(CopyButtonComponent)
     fixture.componentRef.setInput('text', TOM_GITHUB_ID)
     fixture.componentRef.setInput('label', 'Copy ID')
+    attempts = []
+    fixture.componentInstance.copyAttempted.subscribe((outcome) => {
+      attempts.push(outcome)
+    })
     button = fixture.componentInstance as unknown as CopyButton
   })
 
@@ -62,6 +67,14 @@ describe('CopyButtonComponent', () => {
     expect(button.outcome()).toBe('failed')
     vi.advanceTimersByTime(2000)
     expect(button.outcome()).toBeNull()
+  })
+
+  it('tells its parent how each copy went', () => {
+    button.copy()
+    copySucceeds = false
+    button.copy()
+
+    expect(attempts).toEqual(['copied', 'failed'])
   })
 
   it('keeps saying so for two seconds after the latest of two copies', () => {

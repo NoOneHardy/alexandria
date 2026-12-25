@@ -4,7 +4,7 @@ import {RouterLink} from '@angular/router'
 import type {RefusedLogin} from '@alexandria/common/refused-login-schema'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
 import {RefusedLoginService} from '../../services/refused-login.service'
-import {CopyButtonComponent} from '../copy-button/copy-button.component'
+import {CopyButtonComponent} from '../../../shared/components/copy-button/copy-button.component'
 import {OutsideAppComponent} from '../outside-app/outside-app.component'
 
 @Component({
