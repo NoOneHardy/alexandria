@@ -93,6 +93,11 @@
   color: var(--mat-sys-on-surface-variant);
 }
 
+.history {
+  flex: none;
+  margin-inline-start: auto;
+}
+
 .more {
   flex: none;
   color: var(--mat-sys-on-surface-variant);

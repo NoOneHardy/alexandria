@@ -29,7 +29,7 @@ test('a person cancels deleting an Idea, then deletes it and its Problem is left
   await startDeletingShownIdea(page)
   await expect(
     confirmation.getByText(
-      'Its Questions, Assumptions, Notes and history go with it. This can’t be undone.',
+      'Its Questions, Assumptions, Notes and History go with it. This can’t be undone.',
       {exact: true}
     )
   ).toBeVisible()

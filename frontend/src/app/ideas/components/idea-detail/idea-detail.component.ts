@@ -90,6 +90,7 @@ import {IdeaAssumptionsComponent} from '../idea-assumptions/idea-assumptions.com
 import {IdeaContributionsComponent} from '../idea-contributions/idea-contributions.component'
 import {IdeaFirstStepComponent} from '../idea-first-step/idea-first-step.component'
 import {IdeaHandOffBriefComponent} from '../idea-hand-off-brief/idea-hand-off-brief.component'
+import {IdeaHistoryComponent} from '../idea-history/idea-history.component'
 import {IdeaLinksComponent} from '../idea-links/idea-links.component'
 import {IdeaProblemsComponent} from '../idea-problems/idea-problems.component'
 import {IdeaProposalsComponent} from '../idea-proposals/idea-proposals.component'
@@ -124,6 +125,7 @@ const SAVING_TEXT = 'Saving …'
     IdeaContributionsComponent,
     IdeaFirstStepComponent,
     IdeaHandOffBriefComponent,
+    IdeaHistoryComponent,
     IdeaLinksComponent,
     IdeaProblemsComponent,
     IdeaProposalsComponent,
@@ -697,7 +699,7 @@ export class IdeaDetailComponent {
     const moreButton = this.moreButton()?.nativeElement
     const confirmed = await this.confirmations.confirm({
       title: `Delete “${idea.title}”?`,
-      message: `Its Questions, Assumptions, Notes and history go with it. ${this.nameStaleProposals()}This can’t be undone.`,
+      message: `Its Questions, Assumptions, Notes and History go with it. ${this.nameStaleProposals()}This can’t be undone.`,
       confirmLabel: 'Delete for good',
       cancelLabel: 'Keep it',
       deletes: true,
