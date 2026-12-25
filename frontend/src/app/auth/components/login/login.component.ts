@@ -6,6 +6,7 @@ import {
 } from '@alexandria/common/login-reason-schema'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
 import {OutsideAppComponent} from '../outside-app/outside-app.component'
+import {WarningSignComponent} from '../warning-sign/warning-sign.component'
 
 interface LoginMessage {
   text: string
@@ -38,7 +39,12 @@ const LOGIN_MESSAGES: Record<LoginReason, LoginMessage> = {
 
 @Component({
   selector: 'alx-login',
-  imports: [MatButton, OutsideAppComponent, PageFocusDirective],
+  imports: [
+    MatButton,
+    OutsideAppComponent,
+    PageFocusDirective,
+    WarningSignComponent
+  ],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss'
 })

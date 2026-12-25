@@ -5,13 +5,13 @@ import type {Page} from '@playwright/test'
 // and the wait for it starts before the click.
 export async function answerConnectRequest(
   page: Page,
-  answer: 'Allow' | 'Deny'
+  buttonName: string
 ): Promise<URL> {
   const [callback] = await Promise.all([
     page.waitForRequest((request) =>
       request.url().includes('/e2e-agent-callback?')
     ),
-    page.getByRole('button', {name: answer, exact: true}).click()
+    page.getByRole('button', {name: buttonName, exact: true}).click()
   ])
   return new URL(callback.url())
 }

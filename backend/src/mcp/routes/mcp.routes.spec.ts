@@ -42,18 +42,21 @@ describe('whoami', () => {
     await mcp.close()
   })
 
-  it('names an Agent registered without a name an unnamed agent', async () => {
-    app = buildTestApp()
-    const {accessToken} = await connectAgent(app, {metadata: {}})
-    const mcp = await connectMcpClient(app, accessToken)
+  it.each([{}, {client_name: '   '}])(
+    'names an Agent registered with %o an unnamed agent',
+    async (metadata) => {
+      app = buildTestApp()
+      const {accessToken} = await connectAgent(app, {metadata})
+      const mcp = await connectMcpClient(app, accessToken)
 
-    const result = await mcp.callTool({name: 'whoami', arguments: {}})
+      const result = await mcp.callTool({name: 'whoami', arguments: {}})
 
-    expect(whoamiOutputSchema.parse(result.structuredContent).agent.name).toBe(
-      'Unnamed agent'
-    )
-    await mcp.close()
-  })
+      expect(
+        whoamiOutputSchema.parse(result.structuredContent).agent.name
+      ).toBe('Unnamed agent')
+      await mcp.close()
+    }
+  )
 })
 
 describe('/mcp', () => {

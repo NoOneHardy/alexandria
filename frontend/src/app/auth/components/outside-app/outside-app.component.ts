@@ -52,7 +52,8 @@ const DEAD_END_STREET: readonly InventedBuilding[] = [
   selector: 'alx-outside-app',
   imports: [BuildingComponent],
   templateUrl: './outside-app.component.html',
-  styleUrl: './outside-app.component.scss'
+  styleUrl: './outside-app.component.scss',
+  host: {class: 'alx-outside'}
 })
 export class OutsideAppComponent {
   // A screen where the person can't go on, such as a refusal: its street is

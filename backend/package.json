@@ -22,6 +22,7 @@
     "gltf-validator": "2.0.0-dev.3.10",
     "mdast-util-from-markdown": "2.1.0",
     "oidc-provider": "9.16.1",
+    "tldts": "7.6.10",
     "zod": "4.6.7"
   },
   "devDependencies": {

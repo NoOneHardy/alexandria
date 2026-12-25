@@ -12,6 +12,7 @@ import type {Database} from '../../db/models/database.ts'
 import {parsePath} from '../../shared/parse-path.ts'
 import type {Auth} from '../models/auth.ts'
 import {createOidcAdapter} from './create-oidc-adapter.ts'
+import {describeReturnAddress} from './describe-return-address.ts'
 import {dropImpliedClientScopes} from './drop-implied-client-scopes.ts'
 import {InteractionNotFoundError} from './errors/interaction-not-found.error.ts'
 import {InvalidAccessTokenError} from './errors/invalid-access-token.error.ts'
@@ -363,7 +364,10 @@ export function createAuthorizationServer({
         actor: {
           accountId,
           displayName: account.displayName,
-          agent: {clientId, name: client.clientName ?? UNNAMED_AGENT}
+          agent: {
+            clientId,
+            name: findGivenName(client.clientName) ?? UNNAMED_AGENT
+          }
         },
         scopes: [...accessToken.scopes],
         expiresAt: exp
@@ -373,13 +377,17 @@ export function createAuthorizationServer({
     async getConnectInteraction(http, uid) {
       const interaction = await findInteraction(http, uid)
       if (interaction.prompt.name === 'login') return {prompt: 'login'}
+      const accountId = findConsentingAccountId(interaction)
       const client = await provider.Client.find(
         String(interaction.params['client_id'])
       )
       return {
         prompt: 'consent',
-        agentName: client?.clientName ?? UNNAMED_AGENT,
-        redirectHost: new URL(String(interaction.params['redirect_uri'])).host
+        agentName: findGivenName(client?.clientName),
+        accountName: auth.findAllowedAccount(accountId)?.displayName ?? null,
+        returnAddress: describeReturnAddress(
+          String(interaction.params['redirect_uri'])
+        )
       }
     },
 
@@ -399,10 +407,7 @@ export function createAuthorizationServer({
 
     async decide(http, uid, decision) {
       const interaction = await findInteraction(http, uid)
-      const accountId = interaction.session?.accountId
-      if (interaction.prompt.name !== 'consent' || accountId === undefined) {
-        throw new InteractionNotFoundError('This authorization asks no consent')
-      }
+      const accountId = findConsentingAccountId(interaction)
       if (decision === 'deny') {
         return provider.interactionResult(
           http.req,
@@ -437,6 +442,24 @@ export function createAuthorizationServer({
       )
     }
   }
+}
+
+/** @throws {InteractionNotFoundError} unless the interaction asks an Account for consent. */
+function findConsentingAccountId(interaction: {
+  prompt: {name: string}
+  session?: {accountId: string} | undefined
+}): string {
+  const accountId = interaction.session?.accountId
+  if (interaction.prompt.name !== 'consent' || accountId === undefined) {
+    throw new InteractionNotFoundError('This authorization asks no consent')
+  }
+  return accountId
+}
+
+// A name of only spaces counts as none.
+function findGivenName(clientName: string | undefined): string | null {
+  const name = clientName?.trim() ?? ''
+  return name === '' ? null : name
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

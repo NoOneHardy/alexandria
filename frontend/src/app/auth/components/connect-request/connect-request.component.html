@@ -1,38 +1,244 @@
-<main class="alx-surface alx-solo">
-  @switch (state().step) {
-    @case ('consent') {
-      @if (consent(); as consent) {
-        <p class="alx-eyebrow">Connect Request · MCP</p>
-        <h1 alxPageFocus>Connect {{ consent.agentName }}?</h1>
-        <p>
-          <strong>{{ consent.agentName }}</strong> wants to read and add to
-          Alexandria as you. What it does is recorded under your Account and its
-          name.
+@if (consent(); as consent) {
+  <p class="alx-app-name">Alexandria</p>
+  <main class="consent">
+    <section class="who" [class.long-name]="nameIsVeryLong()">
+      <div class="heading">
+        <h1 alxPageFocus>
+          @if (consent.agentName === null) {
+            Connect an Agent without a name?
+          } @else {
+            Connect {{ consent.agentName }}?
+          }
+        </h1>
+        <p class="alx-meta">
+          @if (consent.agentName === null) {
+            Alexandria can’t tell which Agent this is.
+          } @else {
+            The Agent chose this name itself. Alexandria can’t check it.
+          }
         </p>
-        <p class="return">
-          After you decide, you are sent back to
-          <strong>{{ consent.redirectHost }}</strong>.
-        </p>
-        <div class="alx-actions">
-          <button matButton="filled" type="button" (click)="decide('allow')">
-            Allow
-          </button>
-          <button matButton="outlined" type="button" (click)="decide('deny')">
-            Deny
-          </button>
+      </div>
+      <dl>
+        <div>
+          <dt>Comes from</dt>
+          <dd id="return-address">
+            @switch (consent.returnAddress.kind) {
+              @case ('website') {
+                @if (websiteParts(); as parts) {
+                  <span class="value address"
+                    ><span class="beside-main-domain">{{
+                      parts.subdomains
+                    }}</span
+                    ><wbr /><strong>{{ parts.mainDomain }}</strong
+                    ><span class="beside-main-domain">{{
+                      parts.port
+                    }}</span></span
+                  >
+                }
+                <span class="alx-meta">
+                  @if (nameDoubt() === null) {
+                    Check that you know this address.
+                  }
+                  You go back there after you decide.
+                </span>
+              }
+              @case ('device') {
+                <strong class="value">This device</strong>
+                <span class="alx-meta">
+                  You go back to a page on this device after you decide, at
+                  {{ consent.returnAddress.address }}.
+                </span>
+              }
+              @case ('app') {
+                <strong class="value">This device</strong>
+                <span class="alx-meta">
+                  An app here opens again after you decide, at
+                  {{ consent.returnAddress.address }}.
+                </span>
+              }
+            }
+          </dd>
         </div>
+        <div>
+          <dt>Acts as</dt>
+          <dd>
+            <strong class="value">{{
+              consent.accountName ?? 'Your Account'
+            }}</strong>
+            <span class="alx-meta"
+              >What it does is recorded under your name and its own.</span
+            >
+          </dd>
+        </div>
+      </dl>
+    </section>
+    <section class="permissions">
+      <h2>What it can do</h2>
+      <p class="reads">It can read all Ideas, Problems and Proposals.</p>
+      <ul>
+        <li>
+          <div class="before-after bricks" aria-hidden="true">
+            <alx-building form="brick" ideaType="software" state="dashed" />
+            <ng-container [ngTemplateOutlet]="becomes" />
+            <alx-building form="brick" ideaType="software" />
+          </div>
+          <div>
+            <h3>Capture Ideas and add Problems</h3>
+            <p>A new Idea starts as a Spark.</p>
+          </div>
+        </li>
+        <li>
+          <div class="before-after" aria-hidden="true">
+            <alx-building
+              form="construction-site"
+              ideaType="physical-product"
+            />
+            <ng-container [ngTemplateOutlet]="becomes" />
+            <alx-building form="hut" ideaType="physical-product" />
+          </div>
+          <div>
+            <h3>Change Ideas and Problems</h3>
+            <p>
+              Rename them, add to Ideas, shelve Ideas or move them on, such as
+              from Explored to Shaped.
+            </p>
+          </div>
+        </li>
+        <li>
+          <div class="before-after" aria-hidden="true">
+            <alx-building form="house" ideaType="business" />
+            <ng-container [ngTemplateOutlet]="becomes" />
+            <alx-building form="mansion" ideaType="business" />
+          </div>
+          <div>
+            <h3>Graduate Ideas</h3>
+            <p>
+              <strong>This is final.</strong> A Graduated Idea can’t go back to
+              Ready.
+            </p>
+          </div>
+        </li>
+      </ul>
+      <h2>What stays with you</h2>
+      <ul>
+        <li class="stays">
+          <div class="before-after small" aria-hidden="true">
+            <alx-building form="hut" ideaType="creative-work" />
+            <alx-building form="hut" ideaType="software" />
+            <ng-container [ngTemplateOutlet]="becomes" />
+            <alx-building form="brick" ideaType="software" state="dashed" />
+          </div>
+          <div>
+            <h3>Approve Proposals, such as a Merge</h3>
+            <p>It can suggest one. Nothing changes until you approve it.</p>
+          </div>
+        </li>
+        <li class="stays">
+          <div class="before-after" aria-hidden="true">
+            <alx-building form="hut" ideaType="other" state="dashed" />
+          </div>
+          <div>
+            <h3>Delete anything</h3>
+            <p>No Agent can delete an Idea or a Problem.</p>
+          </div>
+        </li>
+      </ul>
+    </section>
+    <section
+      #answerBar
+      class="answer"
+      [class.too-tall]="answerBarTooTall()"
+      aria-label="Your answer"
+    >
+      @if (consent.answerNotSent) {
+        <p class="alx-warning alx-warning-error" role="alert">
+          <alx-warning-sign />
+          <span
+            >Your answer couldn’t be sent. Check your connection and answer
+            again.</span
+          >
+        </p>
       }
-    }
-    @case ('failed') {
+      @if (nameDoubt(); as nameDoubt) {
+        <p class="alx-warning" id="name-doubt">
+          <alx-warning-sign />
+          <span>
+            @if (nameDoubt === 'no-name') {
+              This Agent gave no name. Connect it only if you started this
+              yourself just now.
+            } @else {
+              This address belongs to
+              {{ websiteParts()?.mainDomain }}, and that doesn’t fit
+              @if (nameFitsButton()) {
+                the name “{{ consent.agentName }}”.
+              } @else {
+                this Agent’s name.
+              }
+              Connect it only if you know it.
+            }
+          </span>
+        </p>
+      }
+      @if (!consent.answerNotSent) {
+        <p class="alx-meta summary" id="summary">
+          It can read everything and change Ideas and Problems.
+          <strong>Graduating one is final.</strong>
+        </p>
+        <p class="alx-meta">Access stays, and you won’t be asked again.</p>
+      }
+      <div class="alx-actions">
+        <button
+          matButton="filled"
+          type="button"
+          disabledInteractive
+          [disabled]="consent.sending !== null"
+          [attr.aria-describedby]="describedBy()"
+          (click)="decide('allow')"
+        >
+          {{ consent.sending === 'allow' ? 'Connecting …' : connectLabel() }}
+        </button>
+        <button
+          matButton="outlined"
+          type="button"
+          disabledInteractive
+          [disabled]="consent.sending !== null"
+          [attr.aria-describedby]="describedBy()"
+          (click)="decide('deny')"
+        >
+          {{ consent.sending === 'deny' ? 'Sending …' : 'Don’t connect' }}
+        </button>
+      </div>
+    </section>
+  </main>
+} @else {
+  <main class="alx-surface alx-solo">
+    @if (state().step === 'failed') {
       <h1 alxPageFocus>Connect Request not found</h1>
       <p>
         This Connect Request expired or was started in another browser. Start
         connecting again from the Agent.
       </p>
-    }
-    @default {
+    } @else {
       <h1 alxPageFocus>Connecting an Agent</h1>
       <p aria-live="polite" class="waiting">Just a moment…</p>
     }
-  }
-</main>
+  </main>
+}
+
+<ng-template #becomes>
+  <svg
+    class="becomes"
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.9"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M5 12h14" />
+    <path d="m12 5 7 7-7 7" />
+  </svg>
+</ng-template>

@@ -1,3 +1,5 @@
+@use '@angular/material' as mat;
+
 // Page-wide rules and the shared surfaces components build on.
 @mixin rules {
   body {
@@ -109,6 +111,35 @@
     padding: 24px;
     border-radius: var(--alx-shape-section);
     background: var(--mat-sys-surface-container);
+  }
+
+  // A screen outside the app, which has no header: it fills the window, and
+  // its buttons are taller than inside the app.
+  .alx-outside {
+    display: flex;
+    flex-direction: column;
+    min-block-size: 100dvh;
+
+    @include mat.button-overrides(
+      (
+        filled-container-height: 44px,
+        outlined-container-height: 44px
+      )
+    );
+  }
+
+  // The name Alexandria, all that such a screen has of the app.
+  .alx-app-name {
+    box-sizing: border-box;
+    inline-size: 100%;
+    max-inline-size: var(--alx-page-width);
+    margin: 0 auto;
+    padding: 28px var(--alx-page-padding) 0;
+    font: var(--mat-sys-title-large);
+
+    @media (width <= 760px) {
+      padding-block-start: 16px;
+    }
   }
 
   // A screen outside the shell that still stands on a surface, such as a

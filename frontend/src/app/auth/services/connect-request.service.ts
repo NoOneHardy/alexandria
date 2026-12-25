@@ -1,4 +1,4 @@
-import {HttpClient} from '@angular/common/http'
+import {HttpClient, HttpErrorResponse} from '@angular/common/http'
 import {Injectable, inject, signal} from '@angular/core'
 import {connectInteractionSchema} from '@alexandria/common/connect-interaction-schema'
 import {connectRedirectSchema} from '@alexandria/common/connect-redirect-schema'
@@ -6,6 +6,9 @@ import type {ConsentChoice} from '@alexandria/common/consent-choice-schema'
 import {firstValueFrom} from 'rxjs'
 import {NavigationService} from '../../shared/services/navigation.service'
 import type {ConnectRequestState} from '../models/connect-request-state'
+
+// The server's answer to a Connect Request it no longer knows.
+const CONNECT_REQUEST_GONE_STATUS = 400
 
 @Injectable({providedIn: 'root'})
 export class ConnectRequestService {
@@ -27,8 +30,11 @@ export class ConnectRequestService {
       if (interaction.prompt === 'consent') {
         this.writableState.set({
           step: 'consent',
+          sending: null,
+          answerNotSent: false,
           agentName: interaction.agentName,
-          redirectHost: interaction.redirectHost
+          accountName: interaction.accountName,
+          returnAddress: interaction.returnAddress
         })
         return
       }
@@ -39,12 +45,28 @@ export class ConnectRequestService {
   }
 
   async decide(interactionUid: string, decision: ConsentChoice): Promise<void> {
+    const consent = this.writableState()
+    if (consent.step !== 'consent' || consent.sending !== null) return
+    const sending: ConnectRequestState = {
+      ...consent,
+      sending: decision,
+      answerNotSent: false
+    }
+    this.writableState.set(sending)
     try {
       await this.leaveThrough(`${buildApiPath(interactionUid)}/consent`, {
         decision
       })
-    } catch {
-      this.writableState.set({step: 'failed'})
+    } catch (error) {
+      // Another Connect Request may have been opened since.
+      if (this.writableState() !== sending) return
+      // An answer that never arrived can be sent again.
+      this.writableState.set(
+        error instanceof HttpErrorResponse &&
+          error.status === CONNECT_REQUEST_GONE_STATUS
+          ? {step: 'failed'}
+          : {...consent, sending: null, answerNotSent: true}
+      )
     }
   }
 
