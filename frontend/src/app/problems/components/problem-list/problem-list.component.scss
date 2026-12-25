@@ -18,9 +18,7 @@ ul {
 
 li a {
   color: var(--mat-sys-on-surface);
-  font-family: var(--alx-font-display);
-  font-size: 17px;
-  font-weight: 500;
+  font: var(--mat-sys-title-medium);
   text-decoration: none;
 
   &:hover {

@@ -6,9 +6,8 @@ strong {
   box-sizing: border-box;
   width: 100%;
   padding: 14px 16px;
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: var(--alx-shape-field);
-  background: var(--mat-sys-surface-container-high);
+  border-radius: var(--alx-shape-control);
+  background: var(--alx-surface-inset);
 }
 
 .waiting::before {

@@ -84,7 +84,7 @@
             !isEditing(question, 'text') && !isEditing(question, 'answer')
           ) {
             <mat-checkbox
-              class="alx-pill"
+              class="alx-toggle"
               [checked]="question.blocking"
               [aria-label]="'Blocking: ' + question.text"
               (change)="changeBlocking(question, $event)"

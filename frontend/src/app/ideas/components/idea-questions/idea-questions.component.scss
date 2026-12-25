@@ -25,12 +25,12 @@ form {
 }
 
 .label {
-  font-weight: 600;
+  font: var(--mat-sys-label-large);
 }
 
 .hint {
   color: var(--mat-sys-on-surface-variant);
-  font-size: 13px;
+  font: var(--mat-sys-body-small);
 }
 
 button {

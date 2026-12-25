@@ -2,12 +2,12 @@
   position: absolute;
   z-index: 1;
   top: 12px;
-  left: 24px;
+  left: var(--alx-page-padding);
   display: inline-flex;
   align-items: center;
   height: var(--alx-target);
   padding: 0 16px;
-  border-radius: var(--alx-shape-pill);
+  border-radius: var(--alx-shape-control);
   background: var(--mat-sys-primary);
   color: var(--mat-sys-on-primary);
   font: var(--mat-sys-label-large);
@@ -25,41 +25,34 @@ header {
   border-bottom: 1px solid var(--mat-sys-outline-variant);
 }
 
-mat-toolbar {
+.bar {
+  display: flex;
   box-sizing: border-box;
   flex-wrap: wrap;
-  gap: 8px 24px;
+  align-items: center;
+  gap: 4px 6px;
   max-width: var(--alx-page-width);
-  height: auto;
   min-height: 68px;
   margin: 0 auto;
-  padding: 12px 24px;
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--mat-sys-primary);
+  padding: 12px var(--alx-page-padding);
 }
 
 h1 {
-  color: var(--mat-sys-on-surface);
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  margin-inline-end: 22px;
+  font: var(--alx-title-section);
 }
 
 nav {
   display: flex;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 2px;
 
   a {
     display: inline-flex;
     align-items: center;
-    height: var(--alx-target);
-    padding: 0 16px;
-    border-radius: var(--alx-shape-pill);
+    min-height: var(--alx-target);
+    padding: 0 14px;
+    border-radius: var(--alx-shape-control);
     color: var(--mat-sys-on-surface-variant);
     font: var(--mat-sys-label-large);
     text-decoration: none;
@@ -69,10 +62,14 @@ nav {
       color: var(--mat-sys-on-surface);
     }
 
+    // The line marks the current page for those who can't tell the colours
+    // apart.
     &.active {
-      background: var(--mat-sys-primary-container);
-      color: var(--mat-sys-on-primary-container);
-      font-weight: 600;
+      color: var(--mat-sys-on-surface);
+      text-decoration: underline;
+      text-decoration-color: var(--mat-sys-primary);
+      text-decoration-thickness: 2px;
+      text-underline-offset: 6px;
     }
   }
 }
@@ -82,23 +79,34 @@ nav {
 }
 
 .mode {
-  border: 1px solid var(--mat-sys-outline-variant);
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .account {
   color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-body-medium);
+  overflow-wrap: anywhere;
 }
 
 main {
   box-sizing: border-box;
   max-width: var(--alx-page-width);
   margin: 0 auto;
-  padding: 40px 24px 64px;
+  padding: 40px var(--alx-page-padding) 64px;
 
   // It takes the focus only from the skip link and from a page change, and is
   // no target itself.
   &:focus {
     outline: none;
+  }
+}
+
+@media (width <= 760px) {
+  h1 {
+    margin-inline-end: 8px;
+  }
+
+  nav a {
+    padding: 0 9px;
   }
 }

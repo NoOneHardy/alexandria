@@ -5,7 +5,7 @@
 .village {
   position: relative;
   overflow: hidden;
-  border-radius: var(--alx-shape-page);
+  border-radius: var(--alx-shape-section);
 }
 
 canvas {
@@ -49,7 +49,7 @@ canvas {
   left: 0;
   max-width: 280px;
   padding: 8px 12px;
-  border-radius: var(--alx-shape-chip);
+  border-radius: var(--alx-shape-small);
   background: var(--mat-sys-inverse-surface);
   color: var(--mat-sys-inverse-on-surface);
   font: var(--mat-sys-body-small);
@@ -58,5 +58,5 @@ canvas {
 }
 
 .hover-title {
-  font-weight: 600;
+  font: var(--mat-sys-label-small);
 }
