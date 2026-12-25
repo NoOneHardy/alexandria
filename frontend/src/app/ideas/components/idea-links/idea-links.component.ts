@@ -1,7 +1,9 @@
 import {
+  afterNextRender,
   Component,
   computed,
-  type ElementRef,
+  inject,
+  Injector,
   input,
   output,
   signal,
@@ -21,8 +23,13 @@ import {
 } from '@alexandria/common/link-relationship-schema'
 import type {Link} from '@alexandria/common/link-schema'
 import {linkTypeSchema} from '@alexandria/common/link-type-schema'
+import {IconComponent} from '../../../shared/components/icon/icon.component'
 import type {LinkDraft} from '../../models/link-draft'
 import {GroupLinksByRelationshipPipe} from '../../pipes/group-links-by-relationship.pipe'
+import {FormOpenerDirective} from '../../directives/form-opener.directive'
+import {OpenFormDirective} from '../../directives/open-form.directive'
+import {IdeaFormsService} from '../../services/idea-forms.service'
+import {IdeaSaveRefusalComponent} from '../idea-save-refusal/idea-save-refusal.component'
 import {validateLink} from '../../validation/validate-link'
 
 const MERGE_RELATIONSHIPS: ReadonlySet<LinkRelationship> = new Set([
@@ -39,8 +46,12 @@ const EMPTY_LINK_DRAFT: LinkDraft = {
   selector: 'alx-idea-links',
   imports: [
     FormField,
+    FormOpenerDirective,
     FormRoot,
+    IdeaSaveRefusalComponent,
+    OpenFormDirective,
     GroupLinksByRelationshipPipe,
+    IconComponent,
     MatButton,
     MatError,
     MatFormField,
@@ -50,9 +61,13 @@ const EMPTY_LINK_DRAFT: LinkDraft = {
     RouterLink
   ],
   templateUrl: './idea-links.component.html',
-  styleUrl: './idea-links.component.scss'
+  styleUrl: './idea-links.component.scss',
+  host: {class: 'alx-entries'}
 })
 export class IdeaLinksComponent {
+  protected readonly forms = inject(IdeaFormsService)
+  private readonly injector = inject(Injector)
+  private readonly linkType = viewChild(MatSelect)
   readonly links = input.required<Link[]>()
   readonly linkableIdeas = input.required<Pick<Idea, 'id' | 'title'>[] | null>()
   readonly mergedOriginalIds = input.required<ReadonlySet<string>>()
@@ -61,18 +76,17 @@ export class IdeaLinksComponent {
     input.required<
       (link: Pick<AddLink, 'type' | 'linkedIdeaId'>) => Promise<boolean>
     >()
-  readonly removed = output<string>()
+  readonly removed = output<Link>()
   protected readonly mergeRelationships = MERGE_RELATIONSHIPS
   protected readonly types = linkTypeSchema.options
   protected readonly relationshipLabels = LINK_RELATIONSHIP_LABELS
+  protected readonly formKey = computed(() => this.forms.buildRowKey('links'))
   protected readonly hasConflict = computed(() =>
     this.links().some(
       ({relationship}) =>
         relationship === linkRelationshipSchema.enum['conflicts-with']
     )
   )
-  private readonly heading =
-    viewChild.required<ElementRef<HTMLHeadingElement>>('heading')
   protected readonly linkForm = form(
     signal(EMPTY_LINK_DRAFT),
     (link) => {
@@ -86,16 +100,24 @@ export class IdeaLinksComponent {
         action: async (link) => {
           const {type, linkedIdeaId} = link().value()
           if (linkedIdeaId === null) return
-          if (await this.addLink()({type, linkedIdeaId})) {
-            link().reset(EMPTY_LINK_DRAFT)
-          }
+          const formKey = this.formKey()
+          const added = await this.forms.sendFrom(formKey, () =>
+            this.addLink()({type, linkedIdeaId})
+          )
+          if (added) this.forms.close(formKey)
         }
       }
     }
   )
 
-  // The Remove button leaves with its Link, so focus needs a place that stays.
-  focusHeading(): void {
-    this.heading().nativeElement.focus()
+  // The Remove button leaves with its Link, so the focus goes on to the
+  // button that links another Idea.
+  focusOpener(): void {
+    this.forms.focusOpener(this.formKey())
+  }
+
+  protected prepareForm(): void {
+    this.linkForm().reset(EMPTY_LINK_DRAFT)
+    afterNextRender(() => this.linkType()?.focus(), {injector: this.injector})
   }
 }

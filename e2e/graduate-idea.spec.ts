@@ -103,9 +103,19 @@ test('a person graduates a Ready Idea with a link and copies its Hand-off Brief'
   ).toBeHidden()
   // eslint-disable-next-line no-restricted-syntax -- no stage may be offered, whatever its name
   await expect(page.getByRole('button', {name: /^Move/})).toHaveCount(0)
+  await page
+    .getByRole('button', {name: 'More for this Idea', exact: true})
+    .click()
   await expect(
-    page.getByRole('button', {name: 'Change Idea Type', exact: true})
-  ).toBeHidden()
+    page.getByRole('menuitem', {name: 'Rename', exact: true})
+  ).toBeVisible()
+  await expect(
+    page.getByRole('menuitem', {name: 'Change the Idea Type', exact: true})
+  ).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(
+    page.getByText('A Graduated Idea keeps its Idea Type.', {exact: true})
+  ).toBeVisible()
 
   const brief = page.getByRole('region', {name: 'Hand-off Brief', exact: true})
   const titleHeading = `# Tea\\-minded kettle ${run}`

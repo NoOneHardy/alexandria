@@ -2,23 +2,7 @@
 
 :host {
   display: block;
-}
-
-ul {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-li {
-  gap: 8px;
-  padding: 16px;
-}
-
-form {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  min-inline-size: 0;
 }
 
 mat-radio-group {
@@ -50,8 +34,4 @@ mat-radio-group {
     color: $color;
     font: var(--mat-sys-label-medium);
   }
-}
-
-button {
-  align-self: flex-start;
 }

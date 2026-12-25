@@ -1,3 +1,5 @@
+import {linkProblem} from './link-problem.ts'
+import {openRow} from './open-row.ts'
 import {expect, test} from '@playwright/test'
 import {addProblem} from './add-problem.ts'
 import {captureIdea} from './capture-idea.ts'
@@ -67,6 +69,7 @@ test('a person links an Idea to a Problem, goes from its street to the Idea and 
   ).toBeVisible()
 
   await street.getByRole('link', {name: title, exact: true}).click()
+  await openRow(page, 'Problems')
   await page
     .getByRole('button', {name: `Unlink ${problemTitle}`, exact: true})
     .click()
@@ -252,6 +255,7 @@ test('a person sees that merged originals don’t count as Ideas of a Problem, a
   ).toBeVisible()
 
   await shown.getByRole('link', {name: merged, exact: true}).click()
+  await openRow(page, 'Problems')
   await page
     .getByRole('button', {name: `Unlink ${problem}`, exact: true})
     .click()
@@ -330,11 +334,7 @@ test('a long word in an Idea’s Title stays in its place on the street, on the 
   await page
     .getByRole('link', {name: `${KETTLE_TITLE} ${run}`, exact: true})
     .click()
-  await page
-    .getByRole('combobox', {name: 'Problem to link', exact: true})
-    .click()
-  await page.getByRole('option', {name: problem, exact: true}).click()
-  await page.getByRole('button', {name: 'Link Problem', exact: true}).click()
+  await linkProblem(page, problem)
   await page
     .getByRole('list', {name: 'Problems', exact: true})
     .getByRole('link', {name: problem, exact: true})

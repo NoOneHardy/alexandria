@@ -1,6 +1,15 @@
 import {expect, test} from '@playwright/test'
 import {expectCapturedIdea} from './expect-captured-idea.ts'
 import {addLink} from './add-link.ts'
+import {askQuestion} from './ask-question.ts'
+import {chooseForEntry} from './choose-for-entry.ts'
+import {getMessage} from './get-message.ts'
+import {chooseForIdea} from './choose-for-idea.ts'
+import {expectNoSidewaysScroll} from './expect-no-sideways-scroll.ts'
+import {KETTLE_FIRST_STEP} from './kettle-first-step.ts'
+import {LONG_KETTLE_QUESTION} from './long-kettle-question.ts'
+import {openRow} from './open-row.ts'
+import {saveFirstStep} from './save-first-step.ts'
 import {addProblem} from './add-problem.ts'
 import {attachHandOffBrief} from './attach-hand-off-brief.ts'
 import {createAuthorizationRequest} from './create-authorization-request.ts'
@@ -467,18 +476,254 @@ for (const scheme of ['dark', 'light'] as const) {
 
       await page
         .getByRole('button', {
-          name: `Answer ${KETTLE_QUESTION} ${run}`,
+          name: `Answer: ${KETTLE_QUESTION} ${run}`,
           exact: true
         })
         .click()
       await expectNoAxeViolations(page)
       await page.getByRole('button', {name: 'Cancel', exact: true}).click()
+      await openRow(page, 'Assumptions')
+      await chooseForEntry(
+        page,
+        `${KETTLE_ASSUMPTION} ${run}`,
+        'Change state or note'
+      )
+      await expectNoAxeViolations(page)
+    })
+
+    test('the parts of an Idea pass the accessibility scan closed, open, with every form, and on a narrow phone', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      const kettle = buildKettle(run)
+      await logInAndCaptureRichIdea(page, kettle)
+      await page.reload()
+      await expect(
+        page.getByRole('button', {name: 'Questions', exact: true})
+      ).toHaveAttribute('aria-expanded', 'false')
+      await expectNoAxeViolations(page)
+
+      for (const row of [
+        'Problems',
+        'Scale',
+        'Questions',
+        'Assumptions',
+        'First Step',
+        'Links'
+      ]) {
+        await openRow(page, row)
+      }
+      await expectNoAxeViolations(page)
+
       await page
         .getByRole('button', {
-          name: `Mark ${KETTLE_ASSUMPTION} ${run}`,
+          name: `More for “${KETTLE_QUESTION}”`,
           exact: true
         })
         .click()
+      await expect(
+        page.getByRole('menuitem', {name: 'Reword', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.getByRole('menuitem', {name: 'Reword', exact: true}).click()
+      await page
+        .getByRole('button', {
+          name: `Answer: ${LONG_KETTLE_QUESTION}`,
+          exact: true
+        })
+        .click()
+      await page
+        .getByRole('button', {name: 'Ask a Question', exact: true})
+        .click()
+      await chooseForEntry(page, KETTLE_ASSUMPTION, 'Reword')
+      await page
+        .getByRole('button', {name: 'Add an Assumption', exact: true})
+        .click()
+      await page
+        .getByRole('button', {name: 'Rewrite the First Step', exact: true})
+        .click()
+      await page
+        .getByRole('button', {name: 'Link a Problem', exact: true})
+        .click()
+      await page
+        .getByRole('button', {name: 'Link another Idea', exact: true})
+        .click()
+      await chooseForIdea(page, 'Rename')
+      await chooseForIdea(page, 'Rewrite the Core Statement')
+      await chooseForIdea(page, 'Change the Idea Type')
+      await page.getByRole('radio', {name: 'Other', exact: true}).check()
+      await expect(
+        page.getByRole('button', {name: 'Change Idea Type', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page.setViewportSize({width: 320, height: 700})
+      await expectNoSidewaysScroll(page)
+      await expectNoAxeViolations(page)
+    })
+
+    test('an Idea passes the accessibility scan while a change is saved, when it was not saved, with a draft that came back or was discarded, and with a long answer', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      const question = `${KETTLE_QUESTION} ${run}`
+      await openNewIdea(page, run)
+      await askQuestion(page, question)
+      await page
+        .getByRole('button', {name: `Answer: ${question}`, exact: true})
+        .click()
+      await page
+        .getByLabel('Answer', {exact: true})
+        .fill('Everyone in a shared flat drinks tea. '.repeat(20))
+      await page.getByRole('button', {name: 'Save answer', exact: true}).click()
+      const showAll = page.getByRole('button', {name: 'Show all', exact: true})
+      await expect(showAll).toBeVisible()
+      await expectNoAxeViolations(page)
+      await showAll.click()
+      await expect(
+        page.getByRole('button', {name: 'Show less', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      const row = await openRow(page, 'First Step')
+      const write = row.getByRole('button', {
+        name: 'Write the First Step',
+        exact: true
+      })
+      const firstStep = row.getByRole('textbox', {
+        name: 'First Step',
+        exact: true
+      })
+      const save = row.getByRole('button', {
+        name: 'Save First Step',
+        exact: true
+      })
+      await page.route('**/api/ideas/*/first-step', (route) =>
+        route.fulfill({status: 500})
+      )
+      await write.click()
+      await firstStep.fill(KETTLE_FIRST_STEP)
+      await save.click()
+      await expect(
+        row.getByText(
+          'The change was not saved. What you wrote is still here.',
+          {exact: true}
+        )
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.setViewportSize({width: 320, height: 700})
+      await expectNoSidewaysScroll(page)
+      await expectNoAxeViolations(page)
+      await page.setViewportSize({width: 1280, height: 720})
+      await page.unroute('**/api/ideas/*/first-step')
+
+      await firstStep.press('Escape')
+      await page.reload()
+      await openRow(page, 'First Step')
+      await write.click()
+      await expect(
+        row.getByText('This is what you wrote earlier.', {exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await row.getByRole('button', {name: 'Cancel', exact: true}).click()
+      await expect(
+        getMessage(page, 'Text discarded').getByRole('button', {
+          name: 'Undo',
+          exact: true
+        })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      let releaseSave = (): void => undefined
+      const saveHeld = new Promise<void>((resolve) => {
+        releaseSave = resolve
+      })
+      await page.route('**/api/ideas/*/first-step*', async (route) => {
+        await saveHeld
+        await route.continue()
+      })
+      await write.click()
+      await firstStep.fill(KETTLE_FIRST_STEP)
+      await save.click()
+      await expect(
+        row.getByRole('button', {name: 'Saving …', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      releaseSave()
+      await expect(getMessage(page, 'First Step saved')).toBeVisible()
+      await page.unroute('**/api/ideas/*/first-step*')
+
+      let releaseClearing = (): void => undefined
+      const clearingHeld = new Promise<void>((resolve) => {
+        releaseClearing = resolve
+      })
+      await page.route('**/api/ideas/*/first-step*', async (route) => {
+        await clearingHeld
+        await route.continue()
+      })
+      await row
+        .getByRole('button', {name: 'Clear First Step', exact: true})
+        .click()
+      await expect(getMessage(page, 'Saving …')).toBeVisible()
+      await expectNoAxeViolations(page)
+      releaseClearing()
+      await expect(getMessage(page, 'First Step cleared')).toBeVisible()
+
+      await page.route('**/api/ideas/*/questions/*/blocking', (route) =>
+        route.fulfill({status: 500})
+      )
+      await openRow(page, 'Questions')
+      await chooseForEntry(page, question, 'Mark Blocking')
+      await expect(page.getByRole('alert')).toHaveText(
+        'The change was not saved. Try again.'
+      )
+      await expectNoAxeViolations(page)
+
+      await page.route('**/api/ideas/*/proposals', (route) => route.abort())
+      await chooseForIdea(page, 'Rewrite the Core Statement')
+      await page
+        .getByRole('textbox', {name: 'Core Statement', exact: true})
+        .fill(`A kettle that listens ${run}`)
+      await page.getByRole('button', {name: 'Rewrite', exact: true}).click()
+      await expect(
+        page.getByRole('button', {name: 'Load again', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('an Idea that an Agent changed meanwhile passes the accessibility scan where it says so', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      await openNewIdea(page, run)
+      const elsewhere = await page.context().newPage()
+      await elsewhere.goto(page.url())
+      await saveFirstStep(elsewhere, KETTLE_FIRST_STEP)
+      await elsewhere.close()
+
+      await chooseForIdea(page, 'Rename')
+      await page
+        .getByRole('textbox', {name: 'Title', exact: true})
+        .fill(`Remembering kettle ${run}`)
+      await page.getByRole('button', {name: 'Rename', exact: true}).click()
+      await expect(
+        page.getByRole('button', {name: 'Load the new version', exact: true})
+      ).toBeVisible()
+      await expect(
+        page.getByRole('list', {name: 'What changed', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page
+        .getByRole('button', {name: 'Load the new version', exact: true})
+        .click()
+      await expect(
+        page.getByText('The Idea is up to date', {exact: true})
+      ).toBeVisible()
+      await expect(
+        page.getByRole('textbox', {name: 'Title', exact: true})
+      ).toHaveValue(`Remembering kettle ${run}`)
       await expectNoAxeViolations(page)
     })
 
@@ -773,6 +1018,7 @@ for (const scheme of ['dark', 'light'] as const) {
       await captureIdea(page, title, `A second kettle ${run}`)
       await page.getByRole('link', {name: title, exact: true}).click()
 
+      await chooseForIdea(page, 'Rename')
       await page
         .getByRole('textbox', {name: 'Title', exact: true})
         .fill(takenTitle)
@@ -816,11 +1062,16 @@ for (const scheme of ['dark', 'light'] as const) {
       await captureIdea(page, title, `${KETTLE_STATEMENT} ${run}`)
       await captureIdea(page, linkedTitle, `A teapot that stays warm ${run}`)
       await page.getByRole('link', {name: title, exact: true}).click()
+      const links = await openRow(page, 'Links')
+      await links
+        .getByRole('button', {name: 'Link another Idea', exact: true})
+        .click()
       await page.getByRole('button', {name: 'Add Link', exact: true}).click()
       await expect(
         page.getByText('Choose an Idea to link.', {exact: true})
       ).toBeVisible()
       await expectNoAxeViolations(page)
+      await page.getByRole('button', {name: 'Cancel', exact: true}).click()
 
       for (const type of ['Builds On', 'Alternative To', 'Conflicts With']) {
         await addLink(page, type, linkedTitle)
@@ -836,6 +1087,10 @@ for (const scheme of ['dark', 'light'] as const) {
         .getByRole('link', {name: linkedTitle, exact: true})
         .first()
         .click()
+      await expect(
+        page.getByRole('heading', {level: 1, name: linkedTitle, exact: true})
+      ).toBeVisible()
+      await openRow(page, 'Links')
       await expect(
         page.getByRole('list', {name: 'Built On By', exact: true})
       ).toBeVisible()
@@ -928,8 +1183,17 @@ for (const scheme of ['dark', 'light'] as const) {
       await expect(
         page.getByRole('heading', {level: 1, name: kettle, exact: true})
       ).toBeVisible()
+      for (const row of [
+        'Problems',
+        'Questions',
+        'Assumptions',
+        'First Step',
+        'Links'
+      ]) {
+        await openRow(page, row)
+      }
       await expect(
-        page.getByRole('button', {name: 'Rename', exact: true})
+        page.getByRole('button', {name: 'Link a Problem', exact: true})
       ).toHaveCount(0)
       await expectNoAxeViolations(page)
 
@@ -1225,6 +1489,7 @@ for (const scheme of ['dark', 'light'] as const) {
         })
       ).toBeVisible()
       await expectNoAxeViolations(page)
+      await openRow(page, 'Problems')
       await page
         .getByRole('button', {name: `Unlink ${problem}`, exact: true})
         .click()

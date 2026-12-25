@@ -9,6 +9,7 @@ import {KETTLE_TITLE} from './kettle-title.ts'
 import {chooseMoveBackOrShelve} from './choose-move-back-or-shelve.ts'
 import {getScaleChoice} from './get-scale-choice.ts'
 import {getMessage} from './get-message.ts'
+import {askQuestion} from './ask-question.ts'
 
 test('a person sets a Scale, answers a Blocking Question and moves an Explored Idea to Shaped', async ({
   page
@@ -19,14 +20,7 @@ test('a person sets a Scale, answers a Blocking Question and moves an Explored I
   const title = `${KETTLE_TITLE} ${run}`
   const question = `${KETTLE_QUESTION} ${run}`
   await logInAndCaptureExploredIdea(page, {title, idea, problem})
-  await page.getByLabel('New Question', {exact: true}).fill(question)
-  await page
-    .getByRole('checkbox', {
-      name: 'Blocking: it must be answered before the Idea can be Shaped',
-      exact: true
-    })
-    .check()
-  await page.getByRole('button', {name: 'Add Question', exact: true}).click()
+  await askQuestion(page, question, {blocking: true})
 
   const missing = page
     .getByRole('list', {name: 'Needed for Shaped', exact: true})

@@ -1,6 +1,7 @@
 import {expect, test, type Page} from '@playwright/test'
 import {buildKettle} from './build-kettle.ts'
 import {chooseScale} from './choose-scale.ts'
+import {saveFirstStep} from './save-first-step.ts'
 import {expectNoSidewaysScroll} from './expect-no-sideways-scroll.ts'
 import {getMessage} from './get-message.ts'
 import {getStage} from './get-stage.ts'
@@ -155,10 +156,7 @@ test('the message never lies on the button for the next stage', async ({
   await page.setViewportSize({width: 1280, height: 560})
   await logInAndCaptureExploredIdea(page, buildKettle(randomSuffix()))
   await chooseScale(page, 'Small')
-  await page
-    .getByRole('textbox', {name: 'First Step', exact: true})
-    .fill(KETTLE_FIRST_STEP)
-  await page.getByRole('button', {name: 'Save First Step', exact: true}).click()
+  await saveFirstStep(page, KETTLE_FIRST_STEP)
   await page.evaluate(() => {
     window.scrollTo(0, 0)
   })

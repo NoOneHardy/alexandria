@@ -1,0 +1,22 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+:host:empty {
+  display: none;
+}
+
+.text {
+  display: flex;
+  flex: 1 1 220px;
+  flex-direction: column;
+  gap: 4px;
+  min-inline-size: 0;
+}
+
+ul {
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+  overflow-wrap: anywhere;
+}

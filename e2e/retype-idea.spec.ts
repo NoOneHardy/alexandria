@@ -1,5 +1,7 @@
 import {getIdeaGroup} from './get-idea-group.ts'
 import {expect, type Page, test} from '@playwright/test'
+import {chooseForIdea} from './choose-for-idea.ts'
+import {getMessage} from './get-message.ts'
 import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
 import {logInAndCaptureReadyIdea} from './log-in-and-capture-ready-idea.ts'
 import {randomSuffix} from './random-suffix.ts'
@@ -9,14 +11,12 @@ import {SECOND_KETTLE_STATEMENT} from './second-kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
 
 async function retypeTo(page: Page, ideaType: string): Promise<void> {
-  await page.getByRole('combobox', {name: 'Idea Type', exact: true}).click()
-  await page.getByRole('option', {name: ideaType, exact: true}).click()
+  await chooseForIdea(page, 'Change the Idea Type')
+  await page.getByRole('radio', {name: ideaType, exact: true}).check()
   await page
     .getByRole('button', {name: 'Change Idea Type', exact: true})
     .click()
-  await expect(
-    page.getByText(`Idea Type: ${ideaType}`, {exact: true})
-  ).toBeVisible()
+  await expect(getMessage(page, `Idea Type is now ${ideaType}`)).toBeVisible()
 }
 
 test('a person retypes an Explored Idea to Other and back, and it returns as a Spark with its Problem', async ({
@@ -59,10 +59,8 @@ test('a person retypes an Explored Idea to Other and back, and it returns as a S
     page.getByText('Current stage: Spark', {exact: true})
   ).toBeVisible()
   await expect(
-    page
-      .getByRole('list', {name: 'Problems', exact: true})
-      .getByRole('link', {name: problem, exact: true})
-  ).toBeVisible()
+    page.getByRole('button', {name: 'Problems', exact: true})
+  ).toHaveAccessibleDescription(problem)
 })
 
 test('a Graduation Link typed on a Ready Idea outlives retyping it to Other and back', async ({

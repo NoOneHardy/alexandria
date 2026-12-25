@@ -1,0 +1,36 @@
+@if (refusal(); as refusal) {
+  @if (refusal.kind === 'conflict') {
+    <div role="alert" class="alx-warning alx-warning-action">
+      <div class="text">
+        <p>
+          This Idea changed while you had it open, so your change was not saved.
+          @if (keepsText()) {
+            What you wrote is still here.
+          }
+        </p>
+        @if (refusal.changes.length > 0) {
+          <ul aria-label="What changed">
+            @for (change of refusal.changes; track $index) {
+              <li>{{ change }}</li>
+            }
+          </ul>
+        }
+      </div>
+      <button
+        matButton="outlined"
+        type="button"
+        (click)="forms.requestNewVersion()"
+      >
+        Load the new version
+      </button>
+    </div>
+  } @else {
+    <p role="alert" class="alx-error">
+      @if (keepsText()) {
+        The change was not saved. What you wrote is still here.
+      } @else {
+        The change was not saved. Try again.
+      }
+    </p>
+  }
+}

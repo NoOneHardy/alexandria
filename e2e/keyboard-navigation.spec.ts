@@ -1,7 +1,6 @@
 import {expect, test} from '@playwright/test'
 import {addProblem} from './add-problem.ts'
 import {captureIdea} from './capture-idea.ts'
-import {chooseFromKeyboard} from './choose-from-keyboard.ts'
 import {KETTLE_FIRST_STEP} from './kettle-first-step.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {KETTLE_REPOSITORY_LINK} from './kettle-repository-link.ts'
@@ -46,17 +45,28 @@ test('a person takes an Idea from the list through every stage and back to the l
     page.getByRole('heading', {level: 1, name: title, exact: true})
   ).toBeVisible()
 
-  const problemToLink = page.getByRole('combobox', {
-    name: 'Problem to link',
+  const problems = page.getByRole('region', {name: 'Problems', exact: true})
+  const linkProblem = problems.getByRole('button', {
+    name: 'Link a Problem',
     exact: true
   })
-  await tabUntilFocused(page, problemToLink)
-  await chooseFromKeyboard(page, problemToLink, problem)
+  await tabUntilFocused(page, linkProblem)
+  await page.keyboard.press('Enter')
+  await expect(
+    problems.getByRole('searchbox', {
+      name: 'Which Problem does it address?',
+      exact: true
+    })
+  ).toBeFocused()
+  await page.keyboard.type(problem)
   await page.keyboard.press('Tab')
   await expect(
-    page.getByRole('button', {name: 'Link Problem', exact: true})
+    problems
+      .getByRole('button')
+      .filter({has: page.getByText(problem, {exact: true})})
   ).toBeFocused()
   await page.keyboard.press('Enter')
+  await expect(linkProblem).toBeFocused()
   await tabUntilFocused(
     page,
     page.getByRole('button', {name: 'Move to Explored', exact: true}),
@@ -93,7 +103,9 @@ test('a person takes an Idea from the list through every stage and back to the l
 
   await tabUntilFocused(
     page,
-    page.getByRole('button', {name: 'Write the First Step', exact: true})
+    page
+      .getByRole('list', {name: 'Needed for Ready', exact: true})
+      .getByRole('button', {name: 'Write the First Step', exact: true})
   )
   await page.keyboard.press('Enter')
   await expect(

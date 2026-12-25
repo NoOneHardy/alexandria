@@ -1,59 +1,81 @@
-<section aria-labelledby="problems-heading" class="alx-surface">
-  <h2 #heading id="problems-heading" tabindex="-1">Problems</h2>
-  @if (problems().length === 0) {
-    <p>No Problem is linked yet.</p>
-  } @else {
-    <ul aria-labelledby="problems-heading">
-      @for (problem of problems(); track problem.id) {
-        <li class="alx-row">
+@if (problems().length === 0) {
+  <p class="alx-meta">No Problem is linked yet.</p>
+} @else {
+  <ul aria-label="Problems">
+    @for (problem of problems(); track problem.id) {
+      <li class="alx-row">
+        <div class="alx-row-text">
           <a [routerLink]="['/problems', problem.id]">{{ problem.title }}</a>
-          @if (!readOnly()) {
+          <p class="alx-meta">{{ problem.statement }}</p>
+        </div>
+        @if (!readOnly()) {
+          <button
+            matButton
+            type="button"
+            [attr.aria-label]="'Unlink ' + problem.title"
+            (click)="unlinked.emit(problem.id)"
+          >
+            Unlink
+          </button>
+        }
+      </li>
+    }
+  </ul>
+}
+
+@if (!readOnly()) {
+  @if (forms.isOpen(formKey())) {
+    <div role="group" aria-label="Link a Problem" [alxOpenForm]="formKey()">
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>Which Problem does it address?</mat-label>
+        <input
+          #searchField
+          matInput
+          type="search"
+          autocomplete="off"
+          [formField]="searchForm.search"
+        />
+      </mat-form-field>
+      @if (matchingProblems().length > 0) {
+        <mat-action-list aria-label="Problems to link" class="matches">
+          @for (problem of matchingProblems(); track problem.id) {
             <button
-              matButton
+              mat-list-item
               type="button"
-              [attr.aria-label]="'Unlink ' + problem.title"
-              (click)="unlinked.emit(problem.id)"
+              [disabled]="linking()"
+              (click)="link(problem.id)"
             >
-              Unlink
+              <span matListItemTitle>{{ problem.title }}</span>
+              <span matListItemLine>{{ problem.statement }}</span>
             </button>
           }
-        </li>
+        </mat-action-list>
+      } @else if (unlinkedProblems().length === 0) {
+        <p role="status">Every Problem is linked already.</p>
+      } @else {
+        <p role="status">
+          No Problem matches “{{ searchForm.search().value().trim() }}”.
+        </p>
       }
-    </ul>
-  }
-
-  @if (!readOnly()) {
-    @if (unlinkedProblems().length === 0) {
-      <p>
-        Every Problem is linked already.
-        <a routerLink="/problems">Add a Problem</a>
+      <p class="alx-meta">
+        Missing one? <a routerLink="/problems">Add a Problem</a> first.
       </p>
-    } @else {
-      <form [formRoot]="linkProblemForm" class="alx-inline-form">
-        <mat-form-field>
-          <mat-label>Problem to link</mat-label>
-          <mat-select [formField]="linkProblemForm.problemId">
-            @for (problem of unlinkedProblems(); track problem.id) {
-              <mat-option [value]="problem.id">{{ problem.title }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <button
-          matButton="filled"
-          type="submit"
-          disabledInteractive
-          [disabled]="linkProblemForm().submitting()"
-        >
-          Link Problem
+      <alx-idea-save-refusal [formKey]="formKey()" />
+      <div class="alx-actions">
+        <button matButton type="button" (click)="forms.close(formKey())">
+          Cancel
         </button>
-        @let problemId = linkProblemForm.problemId();
-        @if (problemId.touched()) {
-          @for (error of problemId.errors(); track error.kind) {
-            <p role="alert" class="alx-error">{{ error.message }}</p>
-          }
-        }
-      </form>
-      <p>Missing one? <a routerLink="/problems">Add a Problem</a> first.</p>
-    }
+      </div>
+    </div>
+  } @else {
+    <button
+      matButton
+      type="button"
+      [alxFormOpener]="formKey()"
+      (click)="prepareForm()"
+    >
+      <alx-icon matButtonIcon name="plus" />
+      Link a Problem
+    </button>
   }
-</section>
+}

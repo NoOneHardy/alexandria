@@ -1,151 +1,38 @@
-<section aria-labelledby="questions-heading" class="alx-surface">
-  <h2 #heading id="questions-heading" tabindex="-1">Questions</h2>
-  @if (questions().length === 0) {
-    <p>No Question is asked yet.</p>
-  } @else {
-    <ul aria-labelledby="questions-heading">
-      @for (question of questions(); track question.id) {
-        <li class="alx-card">
-          @if (isEditing(question, 'text')) {
-            @let textDraft = draftForms.text.draft();
-            <form [formRoot]="draftForms.text">
-              <mat-form-field>
-                <mat-label>Question</mat-label>
-                <textarea
-                  matInput
-                  alxAutofocus
-                  rows="2"
-                  [formField]="draftForms.text.draft"
-                ></textarea>
-                <mat-hint align="end">
-                  {{ textDraft.value().trim().length }} / {{ textLimit }}
-                </mat-hint>
-                @for (error of textDraft.errors(); track error.kind) {
-                  <mat-error>{{ error.message }}</mat-error>
-                }
-              </mat-form-field>
-              <button
-                matButton="filled"
-                type="submit"
-                disabledInteractive
-                [disabled]="draftForms.text().submitting()"
-              >
-                Save Question
-              </button>
-              <button matButton type="button" (click)="closeEditor()">
-                Cancel
-              </button>
-            </form>
-          } @else {
-            <p>{{ question.text }}</p>
-          }
+@if (questions().length === 0) {
+  <p class="alx-meta">No Question is asked yet.</p>
+} @else {
+  <ul aria-label="Questions">
+    @for (question of questions(); track question.id) {
+      <li>
+        <alx-idea-question
+          [question]="question"
+          [readOnly]="readOnly()"
+          [editQuestion]="editQuestion()"
+          [answerQuestion]="answerQuestion()"
+          (reopened)="reopened.emit(question.id)"
+          (blockingChanged)="
+            blockingChanged.emit({id: question.id, blocking: $event})
+          "
+        />
+      </li>
+    }
+  </ul>
+}
 
-          @if (isEditing(question, 'answer')) {
-            @let answerDraft = draftForms.answer.draft();
-            <form [formRoot]="draftForms.answer">
-              <mat-form-field>
-                <mat-label>Answer</mat-label>
-                <textarea
-                  matInput
-                  alxAutofocus
-                  rows="3"
-                  [formField]="draftForms.answer.draft"
-                ></textarea>
-                <mat-hint align="end">
-                  {{ answerDraft.value().trim().length }} / {{ answerLimit }}
-                </mat-hint>
-                @for (error of answerDraft.errors(); track error.kind) {
-                  <mat-error>{{ error.message }}</mat-error>
-                }
-              </mat-form-field>
-              <button
-                matButton="filled"
-                type="submit"
-                disabledInteractive
-                [disabled]="draftForms.answer().submitting()"
-              >
-                Save answer
-              </button>
-              <button matButton type="button" (click)="closeEditor()">
-                Cancel
-              </button>
-            </form>
-          } @else if (question.answer === null) {
-            <p class="alx-meta">Open</p>
-          } @else {
-            <p>Answer: {{ question.answer }}</p>
-          }
-
-          @if (readOnly()) {
-            @if (question.blocking) {
-              <p class="alx-meta">Blocking</p>
-            }
-          } @else if (
-            !isEditing(question, 'text') && !isEditing(question, 'answer')
-          ) {
-            <mat-checkbox
-              class="alx-toggle"
-              [checked]="question.blocking"
-              [aria-label]="'Blocking: ' + question.text"
-              (change)="changeBlocking(question, $event)"
-            >
-              Blocking
-            </mat-checkbox>
-            <button
-              matButton
-              type="button"
-              [id]="buildButtonId(question.id, 'answer')"
-              [attr.aria-label]="
-                (question.answer === null
-                  ? 'Answer '
-                  : 'Revise the answer to ') + question.text
-              "
-              (click)="openEditor(question, 'answer')"
-            >
-              {{ question.answer === null ? 'Answer' : 'Revise answer' }}
-            </button>
-            @if (question.answer !== null) {
-              <button
-                matButton
-                type="button"
-                [attr.aria-label]="'Reopen ' + question.text"
-                (click)="reopen(question)"
-              >
-                Reopen
-              </button>
-            }
-            <button
-              matButton
-              type="button"
-              [id]="buildButtonId(question.id, 'text')"
-              [attr.aria-label]="'Edit ' + question.text"
-              (click)="openEditor(question, 'text')"
-            >
-              Edit
-            </button>
-          }
-        </li>
-      }
-    </ul>
-  }
-
-  @if (!readOnly()) {
-    @let newText = newQuestionForm.text();
-    <form [formRoot]="newQuestionForm">
-      <mat-form-field>
-        <mat-label>New Question</mat-label>
-        <textarea
-          matInput
-          rows="2"
-          [formField]="newQuestionForm.text"
-        ></textarea>
-        <mat-hint align="end">
-          {{ newText.value().trim().length }} / {{ textLimit }}
-        </mat-hint>
-        @for (error of newText.errors(); track error.kind) {
-          <mat-error>{{ error.message }}</mat-error>
-        }
-      </mat-form-field>
+@if (!readOnly()) {
+  @if (forms.isOpen(newQuestionKey())) {
+    <alx-idea-draft-form
+      label="New Question"
+      saveLabel="Add Question"
+      [formKey]="newQuestionKey()"
+      [limit]="textLimit"
+      [validateText]="validateText"
+      [choice]="newQuestionForm.blocking().value() ? blockingChoice : ''"
+      [save]="saveNewQuestion"
+      (choiceChange)="
+        newQuestionForm.blocking().value.set($event === blockingChoice)
+      "
+    >
       <mat-checkbox
         aria-label="Blocking: it must be answered before the Idea can be Shaped"
         [formField]="newQuestionForm.blocking"
@@ -157,14 +44,11 @@
           >
         </span>
       </mat-checkbox>
-      <button
-        matButton="filled"
-        type="submit"
-        disabledInteractive
-        [disabled]="newQuestionForm().submitting()"
-      >
-        Add Question
-      </button>
-    </form>
+    </alx-idea-draft-form>
+  } @else {
+    <button matButton type="button" [alxFormOpener]="newQuestionKey()">
+      <alx-icon matButtonIcon name="plus" />
+      Ask a Question
+    </button>
   }
-</section>
+}

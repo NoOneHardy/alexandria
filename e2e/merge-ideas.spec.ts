@@ -1,3 +1,4 @@
+import {openRow} from './open-row.ts'
 import {expect, type Page, test} from '@playwright/test'
 import {captureIdea} from './capture-idea.ts'
 import {chooseFromKeyboard} from './choose-from-keyboard.ts'
@@ -83,6 +84,7 @@ test('a person merges three Ideas and opens the new Spark', async ({page}) => {
     page.getByText('Current stage: Spark', {exact: true})
   ).toBeVisible()
   const originals = page.getByRole('list', {name: 'Merged From', exact: true})
+  await openRow(page, 'Links')
   await expect(originals.getByRole('link')).toHaveText(titles)
   await expect(originals.getByRole('button')).toHaveCount(0)
 
@@ -90,6 +92,7 @@ test('a person merges three Ideas and opens the new Spark', async ({page}) => {
   await expect(
     page.getByRole('heading', {level: 1, name: teapot, exact: true})
   ).toBeVisible()
+  await openRow(page, 'Links')
   await expect(
     page
       .getByRole('list', {name: 'Merged Into', exact: true})

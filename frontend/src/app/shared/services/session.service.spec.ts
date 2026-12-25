@@ -6,6 +6,7 @@ import {
 import {TestBed} from '@angular/core/testing'
 import {beforeEach, describe, expect, it} from 'vitest'
 import {flushResponse} from '../testing/flush-response'
+import {DraftService} from './draft.service'
 import {SessionService} from './session.service'
 
 const ada = {id: 'a1', displayName: 'Ada Lovelace', avatarUrl: null}
@@ -25,6 +26,7 @@ describe('SessionService', () => {
 
   beforeEach(() => {
     localStorage.clear()
+    sessionStorage.clear()
     openBrowserTab()
   })
 
@@ -103,6 +105,32 @@ describe('SessionService', () => {
       await loadAnswering(null, 401)
 
       expect(session.endedWithoutLogOut()).toBe(false)
+    })
+  })
+
+  describe('text that is not saved yet', () => {
+    const ANSWER_KEY = 'kettle:question-1:answer'
+
+    it('is removed by logging out on purpose', async () => {
+      await loadAnswering(ada)
+      TestBed.inject(DraftService).keep(ANSWER_KEY, 'Because it boils')
+
+      await logOut()
+
+      expect(TestBed.inject(DraftService).read(ANSWER_KEY)).toBeNull()
+    })
+
+    it('stays when the session ended by itself', async () => {
+      await loadAnswering(ada)
+      TestBed.inject(DraftService).keep(ANSWER_KEY, 'Because it boils')
+
+      session.end()
+      openBrowserTab()
+      await loadAnswering(ada)
+
+      expect(TestBed.inject(DraftService).read(ANSWER_KEY)).toBe(
+        'Because it boils'
+      )
     })
   })
 })

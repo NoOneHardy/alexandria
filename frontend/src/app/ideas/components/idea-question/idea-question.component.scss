@@ -1,0 +1,9 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+.blocking {
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-label-medium);
+}

@@ -1,3 +1,4 @@
+import {chooseForIdea} from './choose-for-idea.ts'
 import {type Page, expect, test} from '@playwright/test'
 import type {RoadStage} from '../common/src/road-stage-schema.ts'
 import {TITLE_MAX_LENGTH} from '../common/src/title-max-length.ts'
@@ -214,6 +215,7 @@ test('a stage change and a new Title, wrapped if it is long, show on the Buildin
     page.getByText('Current stage: Spark', {exact: true})
   ).toBeVisible()
   const longWord = run.padEnd(TITLE_MAX_LENGTH, 'kettle')
+  await chooseForIdea(page, 'Rename')
   await page.getByRole('textbox', {name: 'Title', exact: true}).fill(longWord)
   await page.getByRole('button', {name: 'Rename', exact: true}).click()
   await expect(

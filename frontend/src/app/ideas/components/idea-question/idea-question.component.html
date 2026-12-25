@@ -1,0 +1,89 @@
+@let shown = question();
+@if (!readOnly() && forms.isOpen(textKey())) {
+  <alx-idea-draft-form
+    label="Reword the Question"
+    saveLabel="Save Question"
+    [formKey]="textKey()"
+    [limit]="textLimit"
+    [validateText]="validateText"
+    [savedText]="shown.text"
+    [save]="saveText"
+  />
+} @else {
+  @let answering = !readOnly() && forms.isOpen(answerKey());
+  <div class="alx-row">
+    <div class="alx-row-text">
+      @if (shown.blocking) {
+        <p class="alx-tag blocking">Blocking</p>
+      }
+      <p class="alx-row-lead">{{ shown.text }}</p>
+      @if (shown.answer !== null) {
+        <span class="alx-visually-hidden">Answer:</span>
+        <alx-long-text [text]="shown.answer" />
+      } @else if (readOnly()) {
+        <p class="alx-meta">Open</p>
+      } @else if (!answering) {
+        <button
+          matButton="outlined"
+          type="button"
+          [alxFormOpener]="answerKey()"
+          [attr.aria-label]="'Answer: ' + shown.text"
+        >
+          Answer
+        </button>
+      }
+    </div>
+    @if (!readOnly()) {
+      <button
+        matIconButton
+        type="button"
+        [id]="moreButtonId()"
+        [attr.aria-label]="'More for “' + shown.text + '”'"
+        [matMenuTriggerFor]="moreMenu"
+      >
+        <alx-icon name="more" [size]="20" />
+      </button>
+      <mat-menu #moreMenu="matMenu" xPosition="before">
+        @if (shown.answer !== null) {
+          <button
+            mat-menu-item
+            type="button"
+            [alxFormOpener]="answerKey()"
+            [focusReturnsTo]="moreButtonId()"
+          >
+            Revise the answer
+          </button>
+          <button mat-menu-item type="button" (click)="reopened.emit()">
+            Reopen
+          </button>
+        }
+        <button
+          mat-menu-item
+          type="button"
+          (click)="blockingChanged.emit(!shown.blocking)"
+        >
+          {{ shown.blocking ? 'Mark not Blocking' : 'Mark Blocking' }}
+        </button>
+        <button
+          mat-menu-item
+          type="button"
+          [alxFormOpener]="textKey()"
+          [focusReturnsTo]="moreButtonId()"
+        >
+          Reword
+        </button>
+      </mat-menu>
+    }
+  </div>
+  @if (answering) {
+    <alx-idea-draft-form
+      label="Answer"
+      saveLabel="Save answer"
+      [formKey]="answerKey()"
+      [limit]="answerLimit"
+      [validateText]="validateAnswer"
+      [savedText]="shown.answer ?? ''"
+      [save]="saveAnswer"
+    />
+  }
+}

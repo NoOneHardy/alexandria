@@ -70,9 +70,7 @@ test('a person finds a proposed Merge on the Proposals page and approves it with
 
   await page.goto('/ideas')
   await locateIdeaLink(page, merged).click()
-  await expect(
-    page.getByRole('textbox', {name: 'Core Statement', exact: true})
-  ).toHaveValue(coreStatement)
+  await expect(page.getByText(coreStatement, {exact: true})).toBeVisible()
   await expect(
     locateHistory(page).getByText(
       `Approved the Proposal by E2E Agent to merge "${kettle}" and "${teapot}" into "${merged}"`,

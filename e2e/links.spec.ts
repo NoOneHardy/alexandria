@@ -1,5 +1,7 @@
 import {expect, type Locator, type Page, test} from '@playwright/test'
 import {addLink} from './add-link.ts'
+import {getMessage} from './get-message.ts'
+import {openRow} from './open-row.ts'
 import {captureIdea} from './capture-idea.ts'
 import {chooseFromKeyboard} from './choose-from-keyboard.ts'
 import {KETTLE_FIRST_STEP} from './kettle-first-step.ts'
@@ -63,6 +65,10 @@ test('a person links two Ideas, moves between them and removes the Link', async 
   await getLink(page, 'Builds On', teapot).click()
   await expectIdeaOpen(page, teapot)
   await expect(page.getByLabel('New note', {exact: true})).toHaveValue('')
+  await expect(
+    page.getByRole('button', {name: 'Links', exact: true})
+  ).toHaveAccessibleDescription(kettle)
+  await openRow(page, 'Links')
   await expect(getLink(page, 'Built On By', kettle)).toBeVisible()
   await expect(
     history.getByText(`Added a Link: Built On By "${kettle}"`, {exact: true})
@@ -72,6 +78,7 @@ test('a person links two Ideas, moves between them and removes the Link', async 
   await expect(page.getByText(CONFLICT_WARNING, {exact: true})).toBeVisible()
   await getLink(page, 'Conflicts With', kettle).click()
   await expectIdeaOpen(page, kettle)
+  await openRow(page, 'Links')
   await expect(getLink(page, 'Conflicts With', teapot)).toBeVisible()
   await expect(page.getByText(CONFLICT_WARNING, {exact: true})).toBeVisible()
 
@@ -89,31 +96,69 @@ test('a person links two Ideas, moves between them and removes the Link', async 
       exact: true
     })
   ).toBeVisible()
+
+  await getMessage(page, 'Link removed')
+    .getByRole('button', {name: 'Undo', exact: true})
+    .click()
+  await expect(getLink(page, 'Conflicts With', teapot)).toBeVisible()
 })
 
-test('a First Step that was not saved stays behind when following a Link', async ({
+test('a First Step that is not saved yet stays with its Idea when a Link is followed there and back', async ({
   page
 }) => {
-  const {teapot} = await logInAndOpenFirstOfTwoIdeas(page)
+  const {kettle, teapot} = await logInAndOpenFirstOfTwoIdeas(page)
   const firstStep = page.getByRole('textbox', {name: 'First Step', exact: true})
+  const writeFirstStep = page.getByRole('button', {
+    name: 'Write the First Step',
+    exact: true
+  })
   await addLink(page, 'Builds On', teapot)
+  await openRow(page, 'First Step')
+  await writeFirstStep.click()
   await firstStep.fill(KETTLE_FIRST_STEP)
 
   await getLink(page, 'Builds On', teapot).click()
 
   await expectIdeaOpen(page, teapot)
+  await expect(firstStep).toHaveCount(0)
+  await openRow(page, 'First Step')
+  await writeFirstStep.click()
   await expect(firstStep).toHaveValue('')
+
+  await openRow(page, 'Links')
+  await getLink(page, 'Built On By', kettle).click()
+
+  await expectIdeaOpen(page, kettle)
+  await expect(firstStep).toHaveCount(0)
+  await openRow(page, 'First Step')
+  await writeFirstStep.click()
+  await expect(firstStep).toHaveValue(KETTLE_FIRST_STEP)
+  await expect(
+    page.getByText('This is what you wrote earlier.', {exact: true})
+  ).toBeVisible()
 })
 
 test('adding a Link needs an Idea, and a Link the Idea has already is refused', async ({
   page
 }) => {
   const {teapot} = await logInAndOpenFirstOfTwoIdeas(page)
+  const links = await openRow(page, 'Links')
+  await links
+    .getByRole('button', {name: 'Link another Idea', exact: true})
+    .click()
 
   await page.getByRole('button', {name: 'Add Link', exact: true}).click()
   await expect(
     page.getByText('Choose an Idea to link.', {exact: true})
   ).toBeVisible()
+  const linkType = page.getByRole('combobox', {name: 'Link type', exact: true})
+  await linkType.click()
+  await expect(page.getByRole('listbox')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('listbox')).toBeHidden()
+  await expect(linkType).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(linkType).toBeHidden()
 
   await addLink(page, 'Alternative To', teapot)
   await expect(getLink(page, 'Alternative To', teapot)).toBeVisible()
@@ -155,6 +200,7 @@ test('an Idea still opens when the other Ideas cannot be loaded', async ({
   await page.reload()
 
   await expectIdeaOpen(page, kettle)
+  await openRow(page, 'Links')
   await expect(
     page.getByText(
       'The other Ideas could not be loaded, so none can be linked now.',
@@ -173,7 +219,18 @@ test('a person adds, follows and removes a Link with the keyboard alone', async 
     exact: true
   })
 
-  await tabUntilFocused(page, linkType)
+  await tabUntilFocused(
+    page,
+    page.getByRole('button', {name: 'Links', exact: true})
+  )
+  await page.keyboard.press('Enter')
+  const linkAnother = page.getByRole('button', {
+    name: 'Link another Idea',
+    exact: true
+  })
+  await tabUntilFocused(page, linkAnother)
+  await page.keyboard.press('Enter')
+  await expect(linkType).toBeFocused()
   await chooseFromKeyboard(page, linkType, 'Alternative To')
   await page.keyboard.press('Tab')
   await expect(linkedIdea).toBeFocused()
@@ -185,6 +242,7 @@ test('a person adds, follows and removes a Link with the keyboard alone', async 
   await page.keyboard.press('Enter')
 
   await expect(getLink(page, 'Alternative To', teapot)).toBeVisible()
+  await expect(linkAnother).toBeFocused()
   await tabUntilFocused(page, getLink(page, 'Alternative To', teapot), {
     backwards: true
   })
@@ -195,6 +253,11 @@ test('a person adds, follows and removes a Link with the keyboard alone', async 
 
   await tabUntilFocused(
     page,
+    page.getByRole('button', {name: 'Links', exact: true})
+  )
+  await page.keyboard.press('Enter')
+  await tabUntilFocused(
+    page,
     page.getByRole('button', {
       name: `Remove Link: Alternative To ${kettle}`,
       exact: true
@@ -202,9 +265,7 @@ test('a person adds, follows and removes a Link with the keyboard alone', async 
   )
   await page.keyboard.press('Enter')
   await expect(getLink(page, 'Alternative To', kettle)).toBeHidden()
-  await expect(
-    page.getByRole('heading', {name: 'Links', exact: true})
-  ).toBeFocused()
+  await expect(linkAnother).toBeFocused()
 })
 
 test('the focus moves to the error when a linked Idea cannot be loaded', async ({
@@ -225,4 +286,20 @@ test('the focus moves to the error when a linked Idea cannot be loaded', async (
       exact: true
     })
   ).toBeFocused()
+})
+
+test('a Link that could not be added says so in its form', async ({page}) => {
+  const {teapot} = await logInAndOpenFirstOfTwoIdeas(page)
+  await page.route('**/api/ideas/*/links', (route) =>
+    route.fulfill({status: 500})
+  )
+
+  await addLink(page, 'Builds On', teapot)
+
+  await expect(
+    page.getByRole('region', {name: 'Links', exact: true}).getByRole('alert')
+  ).toHaveText('The change was not saved. Try again.')
+  await expect(
+    page.getByRole('button', {name: 'Add Link', exact: true})
+  ).toBeVisible()
 })

@@ -1,0 +1,11 @@
+<p>{{ shownText() }}</p>
+@if (isLong()) {
+  <button
+    matButton
+    type="button"
+    [attr.aria-expanded]="shownWhole()"
+    (click)="shownWhole.set(!shownWhole())"
+  >
+    {{ shownWhole() ? 'Show less' : 'Show all' }}
+  </button>
+}

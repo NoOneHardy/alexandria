@@ -1,5 +1,6 @@
 import {expect, type Page} from '@playwright/test'
 import {addProblem} from './add-problem.ts'
+import {linkProblem} from './link-problem.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 
 export async function logInAndCaptureExploredIdea(
@@ -26,11 +27,7 @@ export async function logInAndCaptureExploredIdea(
     .getByRole('link', {name: 'Ideas', exact: true})
     .click()
   await page.getByRole('link', {name: title, exact: true}).click()
-  await page
-    .getByRole('combobox', {name: 'Problem to link', exact: true})
-    .click()
-  await page.getByRole('option', {name: problem, exact: true}).click()
-  await page.getByRole('button', {name: 'Link Problem', exact: true}).click()
+  await linkProblem(page, problem)
   await page
     .getByRole('button', {name: 'Move to Explored', exact: true})
     .click()

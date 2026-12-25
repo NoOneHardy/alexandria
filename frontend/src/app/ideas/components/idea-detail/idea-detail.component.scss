@@ -7,7 +7,7 @@
 }
 
 .back,
-.notice,
+.alx-notice,
 .loading {
   grid-column: 1 / -1;
 }
@@ -23,17 +23,6 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     vertical-align: bottom;
-  }
-}
-
-.notice {
-  align-items: flex-start;
-  padding: 44px 32px;
-  border-radius: var(--alx-shape-lead);
-  box-shadow: var(--alx-shadow);
-
-  h1 {
-    font: var(--alx-title-lead);
   }
 }
 
@@ -69,6 +58,24 @@
   gap: 20px;
   min-inline-size: 0;
   margin-block-start: 20px;
+}
+
+.rows {
+  border-radius: var(--alx-shape-section);
+  background: var(--mat-sys-surface-container);
+
+  > * + * {
+    border-block-start: 1px solid var(--mat-sys-outline-variant);
+  }
+}
+
+.building-set {
+  padding-inline: 24px;
+}
+
+.idea-types {
+  display: flex;
+  flex-direction: column;
 }
 
 .kind-row {
@@ -131,33 +138,12 @@
   display: none;
 }
 
-.conflict {
-  flex-wrap: wrap;
-  justify-content: space-between;
-}
-
-.stacked {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-
-  button {
-    align-self: flex-start;
-  }
-}
-
 .lines {
   display: grid;
   gap: 14px;
 }
 
-.placeholder {
-  display: block;
-  block-size: 22px;
-  border-radius: var(--alx-shape-control);
-  background: var(--mat-sys-surface-container-high);
-  animation: pulse 1.4s infinite alternate;
-
+.alx-placeholder {
   &.card {
     block-size: 300px;
     border-radius: var(--alx-shape-lead);
@@ -172,12 +158,6 @@
     block-size: 180px;
     margin-block-start: 12px;
     border-radius: var(--alx-shape-section);
-  }
-}
-
-@keyframes pulse {
-  to {
-    opacity: 0.45;
   }
 }
 
@@ -226,11 +206,7 @@
     margin-block-start: 18px;
   }
 
-  .notice {
-    padding: 24px 20px;
-  }
-
-  .placeholder.card {
+  .alx-placeholder.card {
     block-size: 220px;
   }
 }

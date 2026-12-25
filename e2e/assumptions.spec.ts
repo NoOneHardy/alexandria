@@ -1,5 +1,9 @@
 import {expect, test} from '@playwright/test'
+import {addAssumption} from './add-assumption.ts'
 import {captureIdea} from './capture-idea.ts'
+import {chooseForEntry} from './choose-for-entry.ts'
+import {getMessage} from './get-message.ts'
+import {markAssumption} from './mark-assumption.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
@@ -25,55 +29,50 @@ test('a person adds an Assumption, refutes it with a note, sees the warning, rew
     exact: true
   })
 
-  await page.getByLabel('New Assumption', {exact: true}).fill(assumption)
-  await page.getByRole('button', {name: 'Add Assumption', exact: true}).click()
-  await expect(assumptions.getByText(assumption, {exact: true})).toBeVisible()
+  await addAssumption(page, assumption)
   await expect(
     assumptions.getByText('State: Untested', {exact: true})
   ).toBeVisible()
-  await expect(page.getByLabel('New Assumption', {exact: true})).toHaveValue('')
+  await expect(getMessage(page, 'Assumption added')).toBeVisible()
   await expect(page.getByText(DETAIL_WARNING, {exact: true})).toBeHidden()
 
-  await page
-    .getByRole('button', {name: `Mark ${assumption}`, exact: true})
-    .click()
-  await page.getByRole('radio', {name: 'Refuted', exact: true}).check()
-  await page.getByLabel('Note', {exact: true}).fill(KETTLE_REFUTING_NOTE)
-  await page.getByRole('button', {name: 'Save state', exact: true}).click()
+  await markAssumption(page, assumption, 'Refuted', KETTLE_REFUTING_NOTE)
   await expect(
-    assumptions.getByText('State: Refuted', {exact: true})
+    assumptions.getByText(KETTLE_REFUTING_NOTE, {exact: true})
   ).toBeVisible()
   await expect(
-    assumptions.getByText(`Note: ${KETTLE_REFUTING_NOTE}`, {exact: true})
-  ).toBeVisible()
-  await expect(
-    page.getByRole('button', {name: `Mark ${assumption}`, exact: true})
+    page.getByRole('button', {name: `More for “${assumption}”`, exact: true})
   ).toBeFocused()
   await expect(page.getByText(DETAIL_WARNING, {exact: true})).toBeVisible()
 
   await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
   await page.getByRole('link', {name: title, exact: true}).click()
 
-  await page
-    .getByRole('button', {name: `Edit ${assumption}`, exact: true})
-    .click()
-  await page.getByLabel('Assumption', {exact: true}).fill(reworded)
+  const row = page.getByRole('button', {name: 'Assumptions', exact: true})
+  await expect(row).toHaveAttribute('aria-expanded', 'false')
+  await expect(row).toHaveAccessibleDescription('1 Refuted')
+  await row.click()
+  await chooseForEntry(page, assumption, 'Reword')
+  await page.getByLabel('Reword the Assumption', {exact: true}).fill(reworded)
   await page.getByRole('button', {name: 'Save Assumption', exact: true}).click()
   await expect(assumptions.getByText(reworded, {exact: true})).toBeVisible()
   await expect(
     assumptions.getByText('State: Refuted', {exact: true})
   ).toBeVisible()
 
-  await page
-    .getByRole('button', {name: `Mark ${reworded}`, exact: true})
-    .click()
-  await page.getByRole('radio', {name: 'Confirmed', exact: true}).check()
-  await page.getByLabel('Note', {exact: true}).fill('')
-  await page.getByRole('button', {name: 'Save state', exact: true}).click()
+  await markAssumption(page, reworded, 'Confirmed')
   await expect(
-    assumptions.getByText('State: Confirmed', {exact: true})
-  ).toBeVisible()
-  // eslint-disable-next-line no-restricted-syntax -- no note may be shown, whatever its text
-  await expect(assumptions.getByText(/^Note:/)).toBeHidden()
+    assumptions.getByText(KETTLE_REFUTING_NOTE, {exact: true})
+  ).toBeHidden()
   await expect(page.getByText(DETAIL_WARNING, {exact: true})).toBeHidden()
+
+  await getMessage(page, 'Assumption is Confirmed')
+    .getByRole('button', {name: 'Undo', exact: true})
+    .click()
+  await expect(
+    assumptions.getByText('State: Refuted', {exact: true})
+  ).toBeVisible()
+  await expect(
+    assumptions.getByText(KETTLE_REFUTING_NOTE, {exact: true})
+  ).toBeVisible()
 })

@@ -1,3 +1,4 @@
+import {openRow} from './open-row.ts'
 import {expect, test} from '@playwright/test'
 import {attachBuildingSet} from './attach-building-set.ts'
 import {captureIdea} from './capture-idea.ts'
@@ -73,6 +74,7 @@ test('a merged original shows its Custom Building Set and leaves the section out
   })
   const originals = page.getByRole('list', {name: 'Merged From', exact: true})
 
+  await openRow(page, 'Links')
   await originals.getByRole('link', {name: kettle, exact: true}).click()
   await expect(
     page.getByRole('heading', {level: 1, name: kettle, exact: true})
@@ -85,6 +87,7 @@ test('a merged original shows its Custom Building Set and leaves the section out
   ).toBeVisible()
 
   await page.goBack()
+  await openRow(page, 'Links')
   await originals.getByRole('link', {name: teapot, exact: true}).click()
   await expect(
     page.getByRole('heading', {level: 1, name: teapot, exact: true})

@@ -2,12 +2,14 @@ import {HttpClient, HttpErrorResponse} from '@angular/common/http'
 import {DOCUMENT, Injectable, inject, signal} from '@angular/core'
 import {type Account, accountSchema} from '@alexandria/common/account-schema'
 import {firstValueFrom} from 'rxjs'
+import {DraftService} from './draft.service'
 
 const LOGGED_IN_STORAGE_KEY = 'alexandria-logged-in'
 
 @Injectable({providedIn: 'root'})
 export class SessionService {
   private readonly http = inject(HttpClient)
+  private readonly drafts = inject(DraftService)
   private readonly storage = inject(DOCUMENT).defaultView?.localStorage
   private readonly current = signal<Account | null>(null)
   readonly account = this.current.asReadonly()
@@ -34,6 +36,7 @@ export class SessionService {
     await firstValueFrom(this.http.post('/api/auth/logout', null))
     this.current.set(null)
     this.storage?.removeItem(LOGGED_IN_STORAGE_KEY)
+    this.drafts.discardAll()
   }
 
   // The server no longer knows the session. The mark that this browser was
