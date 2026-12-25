@@ -13,7 +13,7 @@ import {buildVillageBuilding} from './build-village-building.ts'
 import {holdBackFailingVillage} from './hold-back-failing-village.ts'
 import {logInThroughFake} from './log-in.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
-import {openVillage} from './open-village.ts'
+import {openVillageWithParkedCars} from './open-village-with-parked-cars.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {serveVillage} from './serve-village.ts'
 import {trackVillageDrawing} from './track-village-drawing.ts'
@@ -137,10 +137,7 @@ test('a person finds the Ideas that address a Problem in its named Neighbourhood
     problem
   })
 
-  await page
-    .getByRole('navigation', {name: 'Main', exact: true})
-    .getByRole('link', {name: 'Village', exact: true})
-    .click()
+  await openVillageWithParkedCars(page)
 
   const name = page.getByText(problem, {exact: true})
   await expect(name).toBeVisible()
@@ -165,10 +162,7 @@ test('a person hovers a Building to identify its Idea and clicks it to open the 
   const statement = `${KETTLE_STATEMENT} ${run}`
   const ideaId = await logInAndCaptureIdeaForVillage(page, title, statement)
 
-  await page
-    .getByRole('navigation', {name: 'Main', exact: true})
-    .getByRole('link', {name: 'Village', exact: true})
-    .click()
+  await openVillageWithParkedCars(page)
   await expect(page.locator('canvas[aria-hidden="true"]')).toBeVisible()
   const building = await hoverVillageBuilding(page, ideaId)
   const hoverTitle = page.getByText(title, {exact: true})
@@ -202,7 +196,7 @@ test('a stage change and a new Title, wrapped if it is long, show on the Buildin
   })
   const ideaId = new URL(page.url()).pathname.split('/').at(-1) ?? ''
 
-  await openVillage(page)
+  await openVillageWithParkedCars(page)
   const building = await hoverVillageBuilding(page, ideaId)
   await expect(page.getByText(title, {exact: true})).toBeVisible()
   await expect(
@@ -222,7 +216,7 @@ test('a stage change and a new Title, wrapped if it is long, show on the Buildin
     page.getByRole('heading', {level: 1, name: longWord, exact: true})
   ).toBeVisible()
 
-  await openVillage(page)
+  await openVillageWithParkedCars(page)
   await hoverVillageBuilding(page, ideaId)
   const hoverTitle = page.getByText(longWord, {exact: true})
   await expect(hoverTitle).toBeVisible()
@@ -371,7 +365,7 @@ test('leaving a Village with decorated roads and cars frees the geometries and m
   })
   const navigation = page.getByRole('navigation', {name: 'Main', exact: true})
 
-  await navigation.getByRole('link', {name: 'Village', exact: true}).click()
+  await openVillageWithParkedCars(page)
   await hoverVillageBuilding(page, ideaId)
   const drawn = await countWebGlResources()
   expect(drawn?.geometryBuffers).toBeGreaterThan(0)

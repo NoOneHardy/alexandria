@@ -290,6 +290,8 @@ export class IdeaDetailComponent {
     }
   )
 
+  private readonly savedIdeaType = computed(() => this.idea()?.ideaType ?? null)
+
   constructor() {
     effect(() => {
       const ideaId = this.ideaId()
@@ -299,7 +301,7 @@ export class IdeaDetailComponent {
       void this.reload(ideaId)
     })
     effect(() => {
-      this.ideaTypeForm().reset({ideaType: this.idea()?.ideaType ?? null})
+      this.ideaTypeForm().reset({ideaType: this.savedIdeaType()})
     })
     this.forms.newVersionRequested.pipe(takeUntilDestroyed()).subscribe(() => {
       void this.loadNewVersion()
