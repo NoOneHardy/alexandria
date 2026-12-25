@@ -149,6 +149,21 @@ describe('IdeaDetailComponent', () => {
     TestBed.tick()
   }
 
+  async function retypeKettleToOther(): Promise<Idea> {
+    const retyped: Idea = {
+      ...KETTLE,
+      ideaType: 'other',
+      stage: null,
+      version: 2
+    }
+    detail.ideaTypeForm.ideaType().value.set('other')
+    const submitting = submit(detail.ideaTypeForm)
+    flushResponse(http.expectOne(`/api/ideas/${KETTLE.id}/type`), retyped)
+    await submitting
+    TestBed.tick()
+    return retyped
+  }
+
   it('leads back to the Problem whose street led to the Idea', async () => {
     const coldTea = buildIdeaProblem({id: 'tea', title: 'Cold tea'})
     fixture.componentRef.setInput('problem', coldTea.id)
@@ -879,23 +894,35 @@ describe('IdeaDetailComponent', () => {
   })
 
   it('reads the Proposals again after the Idea was retyped to Other, which turns its Merge Proposals stale', async () => {
-    const retyped = {
-      ...KETTLE,
-      ideaType: 'other' as const,
-      stage: null,
-      version: 2
-    }
     await answerLoad(KETTLE, [MERGE_PROPOSAL])
-    detail.ideaTypeForm.ideaType().value.set('other')
 
-    const submitting = submit(detail.ideaTypeForm)
-    flushResponse(http.expectOne(`/api/ideas/${KETTLE.id}/type`), retyped)
-    await submitting
+    const retyped = await retypeKettleToOther()
 
     // The form can be sent again while the Proposals are still being read.
     expect(detail.ideaTypeForm().submitting()).toBe(false)
     await answerLoad(retyped, [])
     expect(detail.proposals()).toEqual([])
+  })
+
+  it('keeps an Idea Type chosen while the Idea is read again after it was retyped to Other', async () => {
+    await answerLoad(KETTLE)
+    const retyped = await retypeKettleToOther()
+
+    detail.ideaTypeForm.ideaType().value.set('business')
+    await answerLoad(retyped)
+
+    expect(detail.ideaTypeForm.ideaType().value()).toBe('business')
+  })
+
+  it('offers the saved Idea Type, also in place of one chosen for the Idea before', async () => {
+    await answerLoad(KETTLE)
+    expect(detail.ideaTypeForm.ideaType().value()).toBe('software')
+    detail.ideaTypeForm.ideaType().value.set('business')
+
+    goTo(TEAPOT)
+    await answerLoad(TEAPOT)
+
+    expect(detail.ideaTypeForm.ideaType().value()).toBe('software')
   })
 
   it('reads the Proposals again after a direct rewrite, which turns them stale', async () => {
