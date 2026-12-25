@@ -258,6 +258,68 @@
     color: var(--mat-sys-error);
   }
 
+  // What a page says in place of its content: that there is none yet, that it
+  // is gone or that it could not be loaded, with the one way on.
+  .alx-notice {
+    align-items: flex-start;
+    padding: 44px 32px;
+    border-radius: var(--alx-shape-lead);
+    box-shadow: var(--alx-shadow);
+
+    h1 {
+      font: var(--alx-title-lead);
+    }
+
+    @media (width <= 760px) {
+      padding: 24px 20px;
+    }
+  }
+
+  // A grey shape where content is still loading. The component gives it its
+  // size.
+  .alx-placeholder {
+    display: block;
+    block-size: 22px;
+    border-radius: var(--alx-shape-control);
+    background: var(--mat-sys-surface-container-high);
+    animation: alx-placeholder-pulse 1.4s infinite alternate;
+  }
+
+  @keyframes alx-placeholder-pulse {
+    to {
+      opacity: 0.45;
+    }
+  }
+
+  // A link that reaches over the whole of what it names, such as a row of a
+  // list. What it reaches over is positioned, so that the link ends there.
+  .alx-stretched-link {
+    color: inherit;
+    font: var(--mat-sys-label-large);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+
+    &:hover {
+      color: inherit;
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: var(--alx-shape-control);
+    }
+
+    &:focus-visible {
+      outline: none;
+
+      &::after {
+        outline: 2px solid var(--mat-sys-primary);
+        outline-offset: 2px;
+      }
+    }
+  }
+
   // Text for screen readers only, such as "Current stage:" before a stage
   // that sighted people read off its place, or the heading of a screen that
   // is all picture.
