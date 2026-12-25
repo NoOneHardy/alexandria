@@ -81,6 +81,23 @@
     font: var(--mat-sys-label-medium);
   }
 
+  // The colour of an Idea Type as a small mark beside its name:
+  // alx-swatch with alx-swatch-<idea type>.
+  .alx-swatch {
+    display: inline-block;
+    flex: none;
+    inline-size: 14px;
+    block-size: 14px;
+    border-radius: var(--alx-shape-swatch);
+  }
+
+  @each $idea-type in software, physical-product, business, creative-work, other
+  {
+    .alx-swatch-#{$idea-type} {
+      background: var(--alx-idea-#{$idea-type});
+    }
+  }
+
   // Tag such as an Idea Type or a counter.
   .alx-tag {
     color: var(--mat-sys-on-surface-variant);
@@ -216,6 +233,17 @@
     color: var(--mat-sys-error);
   }
 
+  // Text for screen readers only, such as "Current stage:" before a stage
+  // that sighted people read off its place.
+  .alx-visually-hidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   .alx-actions {
     display: flex;
     flex-wrap: wrap;
@@ -262,6 +290,15 @@
   // The filled button darkens as a whole instead of getting a state layer.
   .mat-mdc-unelevated-button:not(:disabled, .mat-mdc-button-disabled):hover {
     --mat-button-filled-container-color: var(--alx-primary-hover);
+  }
+
+  // The button that confirms a deletion is red, also under the pointer.
+  .mat-mdc-unelevated-button.alx-danger:not(
+      :disabled,
+      .mat-mdc-button-disabled
+    ) {
+    --mat-button-filled-container-color: var(--mat-sys-error);
+    --mat-button-filled-label-text-color: var(--mat-sys-on-error);
   }
 
   .mat-mdc-outlined-button:not(:disabled, .mat-mdc-button-disabled) {

@@ -1,4 +1,4 @@
-import {HttpClient} from '@angular/common/http'
+import {HttpClient, HttpErrorResponse} from '@angular/common/http'
 import {Injectable, inject, signal} from '@angular/core'
 import type {AddAssumptionBody} from '@alexandria/common/add-assumption-body-schema'
 import type {AddLinkBody} from '@alexandria/common/add-link-body-schema'
@@ -89,10 +89,18 @@ export class IdeasService {
     return this.latestLoad
   }
 
-  async get(ideaId: string): Promise<Idea> {
-    return ideaSchema.parse(
-      await firstValueFrom(this.http.get(`/api/ideas/${ideaId}`))
-    )
+  /** Null when the Idea is gone, which is no failure of the read. */
+  async get(ideaId: string): Promise<Idea | null> {
+    try {
+      return ideaSchema.parse(
+        await firstValueFrom(this.http.get(`/api/ideas/${ideaId}`))
+      )
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 404) {
+        return null
+      }
+      throw error
+    }
   }
 
   async getBuildingSet(ideaId: string): Promise<CustomBuildingSet | null> {

@@ -180,6 +180,7 @@ $-type-roles: (
   --alx-title-lead: #{$-bold} 28px/1.2 var(--alx-font);
   --alx-title-section: #{$-bold} 20px/1.25 var(--alx-font);
   --alx-statement: #{$-regular} 19px/1.5 var(--alx-font);
+  --alx-shape-swatch: 4px;
   --alx-shape-small: 8px;
   --alx-shape-control: 12px;
   --alx-shape-section: 20px;
@@ -215,16 +216,30 @@ $-type-roles: (
       container-elevation-shadow: var(--alx-shadow)
     )
   );
+  @include mat.menu-overrides(
+    (
+      container-shape: var(--alx-shape-control),
+      container-color: var(--mat-sys-surface-container),
+      container-elevation-shadow: var(--alx-shadow),
+      item-label-text-font: var(--alx-font),
+      item-label-text-size: 1rem,
+      item-label-text-weight: 400,
+      item-label-text-tracking: 0
+    )
+  );
   @include mat.button-overrides(
     (
       filled-container-shape: var(--alx-shape-control),
       outlined-container-shape: var(--alx-shape-control),
       text-container-shape: var(--alx-shape-control),
+      tonal-container-shape: var(--alx-shape-control),
       filled-container-height: var(--alx-target),
       outlined-container-height: var(--alx-target),
       text-container-height: var(--alx-target),
+      tonal-container-height: var(--alx-target),
       filled-horizontal-padding: 16px,
       outlined-horizontal-padding: 16px,
+      tonal-horizontal-padding: 16px,
       filled-hover-state-layer-opacity: 0,
       outlined-label-text-color: var(--mat-sys-on-surface),
       outlined-state-layer-color: var(--mat-sys-on-surface),

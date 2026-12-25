@@ -1,40 +1,21 @@
-import {
-  type LifecycleStage,
-  lifecycleStageSchema
-} from '@alexandria/common/lifecycle-stage-schema'
+import type {LifecycleStage} from '@alexandria/common/lifecycle-stage-schema'
+import {listStageRequirements} from '@alexandria/common/list-stage-requirements'
 import type {StageRequirement} from '@alexandria/common/stage-requirement-schema'
 import type {GateFacts} from './models/gate-facts.ts'
 
-const GATES: Record<
-  LifecycleStage,
-  {requirement: StageRequirement; isMet: (facts: GateFacts) => boolean}[]
-> = {
-  spark: [],
-  explored: [
-    {requirement: 'problem', isMet: ({problemCount}) => problemCount > 0}
-  ],
-  shaped: [
-    {requirement: 'scale', isMet: ({hasScale}) => hasScale},
-    {
-      requirement: 'answered-blocking-questions',
-      isMet: ({unansweredBlockingQuestionCount}) =>
-        unansweredBlockingQuestionCount === 0
-    }
-  ],
-  ready: [{requirement: 'first-step', isMet: ({hasFirstStep}) => hasFirstStep}],
-  // The link Graduation needs is checked by the graduate contract.
-  graduated: []
+const GATES: Record<StageRequirement, (facts: GateFacts) => boolean> = {
+  problem: ({problemCount}) => problemCount > 0,
+  scale: ({hasScale}) => hasScale,
+  'answered-blocking-questions': ({unansweredBlockingQuestionCount}) =>
+    unansweredBlockingQuestionCount === 0,
+  'first-step': ({hasFirstStep}) => hasFirstStep
 }
 
-// Gates add up, so an Idea that lost a Problem still reports it later on.
 export function listMissingRequirements(
   targetStage: LifecycleStage,
   facts: GateFacts
 ): StageRequirement[] {
-  const stages = lifecycleStageSchema.options
-  return stages
-    .slice(0, stages.indexOf(targetStage) + 1)
-    .flatMap((stage) => GATES[stage])
-    .filter(({isMet}) => !isMet(facts))
-    .map(({requirement}) => requirement)
+  return listStageRequirements(targetStage).filter(
+    (requirement) => !GATES[requirement](facts)
+  )
 }

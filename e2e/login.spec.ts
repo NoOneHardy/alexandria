@@ -119,6 +119,10 @@ test('a session that runs out while the page stays open leads to the login page 
   await expect(
     page.getByRole('heading', {name: 'Ideas', exact: true})
   ).toBeVisible()
+  // Every answer to a logged-in request sets the session cookie again, so an
+  // answer that arrives after the cookies were cleared would log the page
+  // back in.
+  await page.waitForLoadState('networkidle')
   await context.clearCookies()
 
   await page

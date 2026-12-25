@@ -1,12 +1,213 @@
+@use '@angular/material' as mat;
+
 :host {
   display: block;
+  min-inline-size: 0;
+
+  --alx-building-size: 132px;
 }
 
-:host([hidden]) {
-  display: none;
+section {
+  overflow: hidden;
+  border-radius: var(--alx-shape-lead);
+  background: var(--mat-sys-surface-container);
+  box-shadow: var(--alx-shadow);
 }
 
-.missing {
-  padding-inline-start: 20px;
-  list-style: disc;
+.growth {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 12px;
+  padding: 28px 20px 20px;
+  background: var(--alx-building-panel);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-inline-size: 0;
+  margin: 0;
+  text-align: center;
+}
+
+.now {
+  transform-origin: bottom;
+}
+
+.grown {
+  animation: grow 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+
+@keyframes grow {
+  from {
+    transform: scaleY(0.55);
+    opacity: 0.3;
+  }
+}
+
+.outlines {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.pair {
+  --alx-building-size: 66px;
+}
+
+figcaption {
+  margin-block-start: 10px;
+}
+
+.stage-name {
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-label-large);
+
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible {
+    border-radius: var(--alx-shape-small);
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+.next .stage-name {
+  font: var(--mat-sys-body-large);
+}
+
+.form-name {
+  font: var(--mat-sys-body-small);
+}
+
+// Level with the middle of the drawings, above the captions.
+.arrow {
+  flex: none;
+  margin-block-end: 92px;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.gates {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.met {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 4px;
+  color: var(--mat-sys-on-surface-variant);
+
+  alx-icon {
+    color: var(--mat-sys-primary);
+  }
+}
+
+.wide {
+  inline-size: 100%;
+}
+
+.gates .wide {
+  justify-content: space-between;
+  text-align: start;
+}
+
+// The one filled button of the card is higher than other buttons, as in the
+// prototypes.
+.main {
+  @include mat.button-overrides(
+    (
+      filled-container-height: 48px
+    )
+  );
+}
+
+.quiet {
+  @include mat.button-overrides(
+    (
+      text-label-text-color: var(--mat-sys-on-surface-variant)
+    )
+  );
+}
+
+.graduate {
+  display: flex;
+  flex-direction: column;
+}
+
+.continues {
+  overflow-wrap: anywhere;
+}
+
+.shelve {
+  display: block;
+  padding-block: 6px;
+
+  small {
+    display: block;
+    color: var(--mat-sys-on-surface-variant);
+    font: var(--mat-sys-body-small);
+  }
+}
+
+@media (width > 760px) and (width <= 1180px) {
+  :host {
+    --alx-building-size: 104px;
+  }
+
+  .growth {
+    gap: 6px;
+    padding-inline: 10px;
+  }
+
+  .pair {
+    --alx-building-size: 56px;
+  }
+
+  .arrow {
+    margin-block-end: 76px;
+  }
+}
+
+@media (width <= 760px) {
+  :host {
+    --alx-building-size: 70px;
+  }
+
+  section {
+    border-radius: var(--alx-shape-section);
+  }
+
+  .growth {
+    padding: 10px 14px;
+  }
+
+  .pair {
+    --alx-building-size: 48px;
+  }
+
+  figcaption {
+    margin-block-start: 6px;
+  }
+
+  .arrow {
+    margin-block-end: 52px;
+  }
 }

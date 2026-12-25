@@ -1,0 +1,113 @@
+import {
+  afterRenderEffect,
+  Component,
+  DOCUMENT,
+  ElementRef,
+  inject,
+  viewChild
+} from '@angular/core'
+import {MatButton, MatIconButton} from '@angular/material/button'
+import {MatDialog} from '@angular/material/dialog'
+import {MessageService} from '../../services/message.service'
+import {IconComponent} from '../icon/icon.component'
+
+const GAP_ABOVE_MESSAGE = 12
+
+/**
+ * Shows the message of `MessageService` at the bottom of the screen, once for
+ * the whole app.
+ */
+@Component({
+  selector: 'alx-message',
+  imports: [IconComponent, MatButton, MatIconButton],
+  templateUrl: './message.component.html',
+  styleUrl: './message.component.scss',
+  host: {
+    role: 'status',
+    '(document:keydown)': 'undoFromKeyboard($event)',
+    '(mouseenter)': 'holdOrRelease($event)',
+    '(mouseleave)': 'holdOrRelease($event)',
+    '(focusin)': 'holdOrRelease($event)',
+    '(focusout)': 'holdOrRelease($event)'
+  }
+})
+export class MessageComponent {
+  protected readonly messages = inject(MessageService)
+  private readonly dialog = inject(MatDialog)
+  private readonly document = inject(DOCUMENT)
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef)
+  private readonly bar = viewChild<ElementRef<HTMLElement>>('bar')
+
+  constructor() {
+    afterRenderEffect(() => {
+      // A message that replaces another one keeps the bar, so the message
+      // itself says when to look again.
+      const bar = this.messages.message() === null ? undefined : this.bar()
+      if (bar === undefined) return
+      this.releaseLostFocus()
+      this.scrollClearOf(bar.nativeElement)
+    })
+  }
+
+  protected undoFromKeyboard(event: KeyboardEvent): void {
+    if (
+      !(event.ctrlKey || event.metaKey) ||
+      event.shiftKey ||
+      event.key.toLowerCase() !== 'z' ||
+      isTextField(event.target) ||
+      // What a dialog covers is out of reach until it closes.
+      this.dialog.openDialogs.length > 0 ||
+      this.messages.message()?.undo === undefined
+    ) {
+      return
+    }
+    event.preventDefault()
+    void this.messages.undo()
+  }
+
+  // The message stays open while the pointer or the focus is on it.
+  protected holdOrRelease({type}: Event): void {
+    switch (type) {
+      case 'mouseenter':
+        this.messages.hold('pointer')
+        break
+      case 'mouseleave':
+        this.messages.release('pointer')
+        break
+      case 'focusin':
+        this.messages.hold('focus')
+        break
+      case 'focusout':
+        this.messages.release('focus')
+        break
+    }
+  }
+
+  // A button that leaves with its message, as Undo does once pressed, tells
+  // of no focus leaving.
+  private releaseLostFocus(): void {
+    if (!this.host.nativeElement.contains(this.document.activeElement)) {
+      this.messages.release('focus')
+    }
+  }
+
+  private scrollClearOf(bar: HTMLElement): void {
+    const window = this.document.defaultView
+    if (window === null) return
+    const barTop = bar.getBoundingClientRect().top
+    const covered = this.messages
+      .listElementsToKeepClear()
+      .map((element) => element.getBoundingClientRect())
+      .filter(({top}) => top < window.innerHeight)
+      .map(({bottom}) => bottom - barTop + GAP_ABOVE_MESSAGE)
+      .filter((distance) => distance > 0)
+    if (covered.length > 0) window.scrollBy({top: Math.max(...covered)})
+  }
+}
+
+function isTextField(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLElement &&
+    target.closest('input, textarea, select, [contenteditable]') !== null
+  )
+}

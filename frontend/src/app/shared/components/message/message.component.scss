@@ -1,0 +1,91 @@
+@use '@angular/material' as mat;
+
+// Above the page and its sticky parts, below Material's overlays (1000), so
+// that a dialog covers the message.
+$-layer: 60;
+
+:host {
+  position: fixed;
+  z-index: $-layer;
+  inset: auto 0 24px;
+  display: flex;
+  justify-content: center;
+  padding: 0 16px;
+  pointer-events: none;
+
+  // The bar is dark on a light page and light on a dark one, so its buttons
+  // take its text colour.
+  @include mat.button-overrides(
+    (
+      text-label-text-color: var(--mat-sys-inverse-on-surface),
+      text-state-layer-color: var(--mat-sys-inverse-on-surface),
+      text-ripple-color: var(--mat-sys-inverse-on-surface),
+      text-horizontal-padding: 10px
+    )
+  );
+  @include mat.icon-button-overrides(
+    (
+      icon-color: var(--mat-sys-inverse-on-surface),
+      state-layer-color: var(--mat-sys-inverse-on-surface),
+      ripple-color: var(--mat-sys-inverse-on-surface),
+      state-layer-size: var(--alx-target)
+    )
+  );
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-inline-size: 560px;
+  padding: 6px 8px 6px 18px;
+  border-radius: var(--alx-shape-control);
+  background: var(--mat-sys-inverse-surface);
+  box-shadow: var(--alx-shadow);
+  color: var(--mat-sys-inverse-on-surface);
+  pointer-events: auto;
+  animation: rise 0.2s;
+}
+
+@keyframes rise {
+  from {
+    translate: 0 8px;
+    opacity: 0;
+  }
+}
+
+.text {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+button {
+  flex: none;
+
+  &:focus-visible {
+    outline-color: currentcolor;
+  }
+}
+
+.undo {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+kbd {
+  flex: none;
+  font: var(--mat-sys-body-small);
+  opacity: 0.8;
+}
+
+@media (width <= 760px) {
+  .bar {
+    gap: 2px;
+    padding-inline-start: 14px;
+  }
+
+  // A phone has no Ctrl key.
+  kbd {
+    display: none;
+  }
+}

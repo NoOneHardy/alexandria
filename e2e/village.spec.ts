@@ -15,6 +15,7 @@ import {openVillage} from './open-village.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {trackVillageDrawing} from './track-village-drawing.ts'
 import {trackWebGlResources} from './track-web-gl-resources.ts'
+import {chooseMoveBackOrShelve} from './choose-move-back-or-shelve.ts'
 
 test('a person opens the Village and finds the way back to the list of Ideas', async ({
   page
@@ -139,9 +140,7 @@ test('a stage change and a new Title, wrapped if it is long, show on the Buildin
   ).toBeVisible()
   await expect(page.getByText(statement, {exact: true})).toHaveCount(0)
   await page.mouse.click(building.x, building.y)
-  await page
-    .getByRole('button', {name: 'Move back to Spark', exact: true})
-    .click()
+  await chooseMoveBackOrShelve(page, 'Move back to Spark')
   await expect(
     page.getByText('Current stage: Spark', {exact: true})
   ).toBeVisible()

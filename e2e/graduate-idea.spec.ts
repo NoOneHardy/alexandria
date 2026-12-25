@@ -6,6 +6,7 @@ import {KETTLE_TITLE} from './kettle-title.ts'
 import {logInAndCaptureReadyIdea} from './log-in-and-capture-ready-idea.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {SECOND_KETTLE_STATEMENT} from './second-kettle-statement.ts'
+import {chooseMoveBackOrShelve} from './choose-move-back-or-shelve.ts'
 
 test('a person copies the Hand-off Brief of a Ready Idea without giving a link', async ({
   page,
@@ -56,9 +57,7 @@ Small
 Ask five tea drinkers how they take their tea
 `)
 
-  await page
-    .getByRole('button', {name: 'Move back to Shaped', exact: true})
-    .click()
+  await chooseMoveBackOrShelve(page, 'Move back to Shaped')
   await expect(
     page.getByText('Current stage: Shaped', {exact: true})
   ).toBeVisible()
@@ -99,7 +98,7 @@ test('a person graduates a Ready Idea with a link and copies its Hand-off Brief'
     page.getByRole('link', {name: KETTLE_REPOSITORY_LINK, exact: true})
   ).toHaveAttribute('href', KETTLE_REPOSITORY_LINK)
   await expect(
-    page.getByRole('button', {name: 'Shelve', exact: true})
+    page.getByRole('button', {name: 'Move back or shelve', exact: true})
   ).toBeHidden()
   // eslint-disable-next-line no-restricted-syntax -- no stage may be offered, whatever its name
   await expect(page.getByRole('button', {name: /^Move/})).toHaveCount(0)

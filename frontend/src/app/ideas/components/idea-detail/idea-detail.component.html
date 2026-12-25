@@ -1,272 +1,115 @@
-<p class="back"><a routerLink="/ideas">All Ideas</a></p>
-@if (loadFailed()) {
-  <p alxPageFocus role="alert" class="alx-error">
-    The Idea could not be loaded. It may have been deleted.
-  </p>
+@if (loadFailure() === 'gone') {
+  <section class="alx-surface notice">
+    <h1 alxPageFocus>This Idea is gone</h1>
+    <p>It may have been deleted.</p>
+    <a matButton="outlined" routerLink="/ideas">Back to the Ideas</a>
+  </section>
+} @else if (loadFailure() === 'failed') {
+  <section class="alx-surface notice">
+    <h1 alxPageFocus>This Idea could not be loaded</h1>
+    <p>Alexandria can’t be reached right now. Nothing is lost.</p>
+    <button matButton="filled" type="button" (click)="reload()">
+      Try again
+    </button>
+  </section>
 } @else {
+  <p class="back"><a routerLink="/ideas">All Ideas</a></p>
   @if (idea(); as idea) {
-    <div class="heading">
-      <p class="alx-eyebrow">
-        {{ ideaTypeLabels[idea.ideaType] }} ·
-        {{ idea.stage | stageLabel }}
-        @if (idea.scale !== null) {
-          · {{ scaleLabels[idea.scale] }}
-        }
-      </p>
+    <div class="head">
+      <div class="kind-row">
+        <p class="kind">
+          <span [class]="'alx-swatch alx-swatch-' + idea.ideaType"></span>
+          {{ ideaTypeLabels[idea.ideaType] }}
+        </p>
+        <button
+          #more
+          matIconButton
+          type="button"
+          class="more"
+          aria-label="More for this Idea"
+          [matMenuTriggerFor]="moreMenu"
+        >
+          <alx-icon name="more" [size]="20" />
+        </button>
+        <mat-menu #moreMenu="matMenu" xPosition="before">
+          <button
+            mat-menu-item
+            type="button"
+            class="delete"
+            (click)="delete(idea)"
+          >
+            Delete …
+          </button>
+        </mat-menu>
+      </div>
       <h1 #heading alxPageFocus>{{ idea.title }}</h1>
       <p class="core-statement">{{ idea.coreStatement }}</p>
-    </div>
-    @if (isMergedOriginal()) {
-      <div class="alx-surface merged">
-        <p>
+      @if (isMergedOriginal()) {
+        <p class="merged">
           @if (mergedInto(); as newIdea) {
-            This Idea was merged into
+            Merged into
             <a [routerLink]="['/ideas', newIdea.id]">{{ newIdea.title }}</a>.
           } @else {
-            This Idea was merged into “{{ idea.mergedIntoTitle }}”, which has
-            since been deleted.
+            Merged into “{{ idea.mergedIntoTitle }}”, which has since been
+            deleted.
           }
-          It stays as a record and can only be deleted.
-        </p>
-      </div>
-    }
-    <div role="status">
-      @if (!isMergedOriginal() && (idea | hasRefutedAssumption)) {
-        <p class="alx-warning">
-          Warning: an Assumption is Refuted, so this Idea may need rethinking.
+          It stays as a record and can’t be changed.
         </p>
       }
-    </div>
-
-    @if (changedElsewhere()) {
-      <div role="alert" class="alx-warning conflict">
-        <p>This Idea changed since you opened it. Nothing was saved.</p>
-        <button matButton="outlined" type="button" (click)="reload()">
-          Reload the Idea
-        </button>
-      </div>
-    }
-    @if (refreshFailed()) {
-      <div role="alert" class="alx-warning conflict">
-        <p>
-          The change was saved, but the Idea could not be loaded again. Parts of
-          this page may be out of date.
-        </p>
-        <button matButton="outlined" type="button" (click)="reload()">
-          Reload the Idea
-        </button>
-      </div>
-    }
-    @if (saveFailed()) {
-      <p role="alert" class="alx-error">The change was not saved. Try again.</p>
-    }
-
-    @if (!isMergedOriginal()) {
-      <section aria-labelledby="title-heading" class="alx-surface">
-        <h2 id="title-heading">Title</h2>
-        <form [formRoot]="titleForm" class="alx-inline-form">
-          <alx-title-field [field]="titleForm.title" />
-          <button
-            matButton="filled"
-            type="submit"
-            disabledInteractive
-            [disabled]="titleForm().submitting()"
-          >
-            Rename
-          </button>
-        </form>
-      </section>
-
-      <section aria-labelledby="core-statement-heading" class="alx-surface">
-        <h2 id="core-statement-heading">Core Statement</h2>
-        <form [formRoot]="coreStatementForm" class="stacked">
-          <alx-core-statement-field [field]="coreStatementForm.coreStatement" />
-          <button
-            matButton="filled"
-            type="submit"
-            disabledInteractive
-            [disabled]="coreStatementForm().submitting()"
-          >
-            Rewrite
-          </button>
-        </form>
-      </section>
-
-      <alx-idea-proposals
-        [proposals]="proposals()"
-        [approveProposal]="approveProposal"
-        [rejectProposal]="rejectProposal"
-      />
-
-      <section aria-labelledby="idea-type-heading" class="alx-surface">
-        <h2 id="idea-type-heading">Idea Type</h2>
-        <p>Idea Type: {{ ideaTypeLabels[idea.ideaType] }}</p>
-        @if (idea.stage === graduated) {
-          <p>A Graduated Idea keeps its Idea Type.</p>
-        } @else {
-          <form [formRoot]="ideaTypeForm" class="alx-inline-form">
-            <mat-form-field>
-              <mat-label>Idea Type</mat-label>
-              <mat-select [formField]="ideaTypeForm.ideaType">
-                @for (ideaType of ideaTypes; track ideaType) {
-                  <mat-option [value]="ideaType">{{
-                    ideaTypeLabels[ideaType]
-                  }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-            <button
-              matButton="filled"
-              type="submit"
-              disabledInteractive
-              [disabled]="ideaTypeForm().submitting()"
-            >
-              Change Idea Type
-            </button>
-          </form>
-          <p>
-            Retyped to Other, an Idea leaves the Lifecycle and loses its stage;
-            its Scale, First Step, Problems, Questions and Assumptions stay.
-            Retyped from Other, it enters the Lifecycle as a Spark.
+      @if (mergedFrom().length > 0) {
+        <div class="merged-from">
+          <p id="merged-from-heading">Merged from</p>
+          <ul aria-labelledby="merged-from-heading">
+            @for (original of mergedFrom(); track original.id) {
+              <li>
+                <a [routerLink]="['/ideas', original.id]">
+                  @if (original.listed; as listed) {
+                    @let building = listed | ideaBuilding;
+                    <alx-building
+                      [form]="building.form"
+                      [ideaType]="building.ideaType"
+                      [state]="building.state"
+                    />
+                  }
+                  {{ original.title }}
+                </a>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+      <div role="status">
+        @if (!isMergedOriginal() && (idea | hasRefutedAssumption)) {
+          <p class="alx-warning">
+            Warning: an Assumption is Refuted, so this Idea may need rethinking.
           </p>
         }
-      </section>
-    }
+      </div>
 
-    <alx-idea-stage
-      [readOnly]="isMergedOriginal()"
-      [stage]="idea.stage"
-      [shelvedFrom]="idea.shelvedFrom"
-      [missingRequirements]="idea.missingRequirements"
-      [graduationLink]="idea.graduationLink"
-      [graduate]="graduate"
-      (moved)="moveTo(idea, $event)"
-      (shelved)="shelve(idea)"
-      (revived)="revive(idea)"
-    />
-
-    @if (idea.handOffBrief; as handOffBrief) {
-      <alx-idea-hand-off-brief
-        class="brief"
-        [graduated]="idea.stage === graduated"
-        [handOffBrief]="handOffBrief"
-        [agentHandOffBrief]="idea.agentHandOffBrief"
-      />
-    }
-
-    @if (!isMergedOriginal()) {
-      <section aria-labelledby="scale-heading" class="alx-surface">
-        <h2 id="scale-heading">Scale</h2>
-        <p>
-          @if (idea.scale === null) {
-            No Scale is set yet.
-          } @else {
-            Scale: {{ scaleLabels[idea.scale] }}
-          }
-        </p>
-        <form [formRoot]="scaleForm" class="alx-inline-form">
-          <mat-form-field>
-            <mat-label>Scale</mat-label>
-            <mat-select [formField]="scaleForm.scale">
-              @for (scale of scales; track scale) {
-                <mat-option [value]="scale">{{
-                  scaleLabels[scale]
-                }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          <button
-            matButton="filled"
-            type="submit"
-            disabledInteractive
-            [disabled]="scaleForm().submitting()"
-          >
-            Set Scale
+      @if (changedElsewhere()) {
+        <div role="alert" class="alx-warning conflict">
+          <p>This Idea changed since you opened it. Nothing was saved.</p>
+          <button matButton="outlined" type="button" (click)="reload()">
+            Reload the Idea
           </button>
-          @let scale = scaleForm.scale();
-          @if (scale.touched()) {
-            @for (error of scale.errors(); track error.kind) {
-              <p role="alert" class="alx-error">{{ error.message }}</p>
-            }
-          }
-        </form>
-      </section>
-    }
-
-    @if (!isMergedOriginal() || customBuildingSet() !== null) {
-      <section aria-labelledby="building-set-heading" class="alx-surface">
-        <h2 id="building-set-heading">Custom Building Set</h2>
-        <p>
-          @if (customBuildingSet(); as buildingSet) {
-            {{ buildingSet.agentName }} built a Custom Building Set for this
-            Idea.
-          } @else {
-            This Idea has no Custom Building Set.
-          }
+        </div>
+      }
+      @if (refreshFailed()) {
+        <div role="alert" class="alx-warning conflict">
+          <p>
+            The change was saved, but the Idea could not be loaded again. Parts
+            of this page may be out of date.
+          </p>
+          <button matButton="outlined" type="button" (click)="reload()">
+            Reload the Idea
+          </button>
+        </div>
+      }
+      @if (saveFailed()) {
+        <p role="alert" class="alx-error">
+          The change was not saved. Try again.
         </p>
-      </section>
-    }
-
-    @if (!isMergedOriginal() || idea.firstStep !== null) {
-      <alx-idea-first-step
-        [readOnly]="isMergedOriginal()"
-        [firstStep]="idea.firstStep"
-        [saveFirstStep]="saveFirstStep"
-        (cleared)="clearFirstStep(idea)"
-      />
-    }
-
-    @if (!isMergedOriginal() || idea.problems.length > 0) {
-      <alx-idea-problems
-        [readOnly]="isMergedOriginal()"
-        [problems]="idea.problems"
-        [allProblems]="allProblems()"
-        [linkProblem]="linkProblem"
-        (unlinked)="unlinkProblem(idea, $event)"
-      />
-    }
-
-    @if (!isMergedOriginal() || idea.links.length > 0) {
-      <alx-idea-links
-        [readOnly]="isMergedOriginal()"
-        [links]="idea.links"
-        [linkableIdeas]="linkableIdeas()"
-        [mergedOriginalIds]="mergedOriginalIds()"
-        [addLink]="addLink"
-        (removed)="removeLink(idea, $event)"
-      />
-    }
-
-    @if (!isMergedOriginal() || idea.questions.length > 0) {
-      <alx-idea-questions
-        [readOnly]="isMergedOriginal()"
-        [questions]="idea.questions"
-        [addQuestion]="addQuestion"
-        [editQuestion]="editQuestion"
-        [answerQuestion]="answerQuestion"
-        (reopened)="reopenQuestion(idea, $event)"
-        (blockingChanged)="setQuestionBlocking(idea, $event)"
-      />
-    }
-
-    @if (!isMergedOriginal() || idea.assumptions.length > 0) {
-      <alx-idea-assumptions
-        [readOnly]="isMergedOriginal()"
-        [assumptions]="idea.assumptions"
-        [addAssumption]="addAssumption"
-        [editAssumption]="editAssumption"
-        [setAssumptionState]="setAssumptionState"
-      />
-    }
-
-    <alx-idea-contributions
-      [readOnly]="isMergedOriginal()"
-      [contributions]="idea.contributions"
-      [addNote]="addNote"
-    />
-
-    <section aria-labelledby="delete-heading" class="alx-surface">
-      <h2 id="delete-heading">Delete</h2>
+      }
       @if (deleteRefusal() === 'conflict') {
         <div role="alert" class="alx-warning conflict">
           <p>This Idea changed since you opened it. It was not deleted.</p>
@@ -279,9 +122,190 @@
           The Idea was not deleted. Try again.
         </p>
       }
-      <button matButton="outlined" type="button" (click)="delete(idea)">
-        Delete Idea
-      </button>
-    </section>
+    </div>
+
+    <alx-idea-stage
+      class="stage"
+      [idea]="idea"
+      [readOnly]="isMergedOriginal()"
+      [grown]="grown()"
+      [graduate]="graduate"
+      (moved)="moveTo(idea, $event)"
+      (shelved)="shelve(idea)"
+      (revived)="revive(idea)"
+      (requirementOpened)="openRequirement($event)"
+    />
+
+    <div class="sections">
+      @if (!isMergedOriginal()) {
+        <section aria-labelledby="title-heading" class="alx-surface">
+          <h2 id="title-heading">Title</h2>
+          <form [formRoot]="titleForm" class="alx-inline-form">
+            <alx-title-field [field]="titleForm.title" />
+            <button
+              matButton="filled"
+              type="submit"
+              disabledInteractive
+              [disabled]="titleForm().submitting()"
+            >
+              Rename
+            </button>
+          </form>
+        </section>
+
+        <section aria-labelledby="core-statement-heading" class="alx-surface">
+          <h2 id="core-statement-heading">Core Statement</h2>
+          <form [formRoot]="coreStatementForm" class="stacked">
+            <alx-core-statement-field
+              [field]="coreStatementForm.coreStatement"
+            />
+            <button
+              matButton="filled"
+              type="submit"
+              disabledInteractive
+              [disabled]="coreStatementForm().submitting()"
+            >
+              Rewrite
+            </button>
+          </form>
+        </section>
+
+        <alx-idea-proposals
+          [proposals]="proposals()"
+          [approveProposal]="approveProposal"
+          [rejectProposal]="rejectProposal"
+        />
+
+        <section aria-labelledby="idea-type-heading" class="alx-surface">
+          <h2 id="idea-type-heading">Idea Type</h2>
+          <p>Idea Type: {{ ideaTypeLabels[idea.ideaType] }}</p>
+          @if (idea.stage === graduated) {
+            <p>A Graduated Idea keeps its Idea Type.</p>
+          } @else {
+            <form [formRoot]="ideaTypeForm" class="alx-inline-form">
+              <mat-form-field>
+                <mat-label>Idea Type</mat-label>
+                <mat-select [formField]="ideaTypeForm.ideaType">
+                  @for (ideaType of ideaTypes; track ideaType) {
+                    <mat-option [value]="ideaType">{{
+                      ideaTypeLabels[ideaType]
+                    }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <button
+                matButton="filled"
+                type="submit"
+                disabledInteractive
+                [disabled]="ideaTypeForm().submitting()"
+              >
+                Change Idea Type
+              </button>
+            </form>
+            <p>
+              Retyped to Other, an Idea leaves the Lifecycle and loses its
+              stage; its Scale, First Step, Problems, Questions and Assumptions
+              stay. Retyped from Other, it enters the Lifecycle as a Spark.
+            </p>
+          }
+        </section>
+      }
+
+      @if (idea.handOffBrief; as handOffBrief) {
+        <alx-idea-hand-off-brief
+          class="brief"
+          [graduated]="idea.stage === graduated"
+          [handOffBrief]="handOffBrief"
+          [agentHandOffBrief]="idea.agentHandOffBrief"
+        />
+      }
+
+      @if (!isMergedOriginal()) {
+        <alx-idea-scale [idea]="idea" (chosen)="chooseScale(idea, $event)" />
+      }
+
+      @if (!isMergedOriginal() || customBuildingSet() !== null) {
+        <section aria-labelledby="building-set-heading" class="alx-surface">
+          <h2 id="building-set-heading">Custom Building Set</h2>
+          <p>
+            @if (customBuildingSet(); as buildingSet) {
+              {{ buildingSet.agentName }} built a Custom Building Set for this
+              Idea.
+            } @else {
+              This Idea has no Custom Building Set.
+            }
+          </p>
+        </section>
+      }
+
+      @if (!isMergedOriginal() || idea.firstStep !== null) {
+        <alx-idea-first-step
+          [readOnly]="isMergedOriginal()"
+          [firstStep]="idea.firstStep"
+          [saveFirstStep]="saveFirstStep"
+          (cleared)="clearFirstStep(idea)"
+        />
+      }
+
+      @if (!isMergedOriginal() || idea.problems.length > 0) {
+        <alx-idea-problems
+          [readOnly]="isMergedOriginal()"
+          [problems]="idea.problems"
+          [allProblems]="allProblems()"
+          [linkProblem]="linkProblem"
+          (unlinked)="unlinkProblem(idea, $event)"
+        />
+      }
+
+      @if (!isMergedOriginal() || idea.links.length > 0) {
+        <alx-idea-links
+          [readOnly]="isMergedOriginal()"
+          [links]="idea.links"
+          [linkableIdeas]="linkableIdeas()"
+          [mergedOriginalIds]="mergedOriginalIds()"
+          [addLink]="addLink"
+          (removed)="removeLink(idea, $event)"
+        />
+      }
+
+      @if (!isMergedOriginal() || idea.questions.length > 0) {
+        <alx-idea-questions
+          [readOnly]="isMergedOriginal()"
+          [questions]="idea.questions"
+          [addQuestion]="addQuestion"
+          [editQuestion]="editQuestion"
+          [answerQuestion]="answerQuestion"
+          (reopened)="reopenQuestion(idea, $event)"
+          (blockingChanged)="setQuestionBlocking(idea, $event)"
+        />
+      }
+
+      @if (!isMergedOriginal() || idea.assumptions.length > 0) {
+        <alx-idea-assumptions
+          [readOnly]="isMergedOriginal()"
+          [assumptions]="idea.assumptions"
+          [addAssumption]="addAssumption"
+          [editAssumption]="editAssumption"
+          [setAssumptionState]="setAssumptionState"
+        />
+      }
+
+      <alx-idea-contributions
+        [readOnly]="isMergedOriginal()"
+        [contributions]="idea.contributions"
+        [addNote]="addNote"
+      />
+    </div>
+  } @else {
+    <div class="loading" aria-busy="true">
+      <p role="status" class="alx-visually-hidden">Loading</p>
+      <span class="placeholder card"></span>
+      <span class="lines">
+        <span class="placeholder title"></span>
+        <span class="placeholder"></span>
+        <span class="placeholder"></span>
+        <span class="placeholder section"></span>
+      </span>
+    </div>
   }
 }

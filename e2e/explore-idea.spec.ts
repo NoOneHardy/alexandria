@@ -5,6 +5,7 @@ import {randomSuffix} from './random-suffix.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {SECOND_KETTLE_STATEMENT} from './second-kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
+import {chooseMoveBackOrShelve} from './choose-move-back-or-shelve.ts'
 
 test('a person links a Problem to a Spark, moves it to Explored and back', async ({
   page
@@ -32,8 +33,14 @@ test('a person links a Problem to a Spark, moves it to Explored and back', async
   await page.getByRole('link', {name: title, exact: true}).click()
 
   await expect(
-    page.getByRole('list', {name: 'Still missing for Explored:', exact: true})
-  ).toHaveText(['A linked Problem'])
+    page
+      .getByRole('list', {name: 'Needed for Explored', exact: true})
+      .getByRole('listitem')
+  ).toHaveText(['Link a Problem'])
+  await page.getByRole('button', {name: 'Link a Problem', exact: true}).click()
+  await expect(
+    page.getByRole('combobox', {name: 'Problem to link', exact: true})
+  ).toBeFocused()
   await expect(
     page.getByRole('button', {name: 'Move to Explored', exact: true})
   ).toHaveCount(0)
@@ -58,13 +65,15 @@ test('a person links a Problem to a Spark, moves it to Explored and back', async
   ).toBeVisible()
   await expect(
     page
-      .getByRole('list', {name: 'Still missing for Shaped:', exact: true})
+      .getByRole('list', {name: 'Needed for Shaped', exact: true})
       .getByRole('listitem')
-  ).toHaveText(['A linked Problem', 'A Scale'])
+  ).toHaveText([
+    'Link a Problem',
+    'Choose the Scale',
+    'No Blocking Question is open'
+  ])
 
-  await page
-    .getByRole('button', {name: 'Move back to Spark', exact: true})
-    .click()
+  await chooseMoveBackOrShelve(page, 'Move back to Spark')
   await expect(
     page.getByText('Current stage: Spark', {exact: true})
   ).toBeVisible()

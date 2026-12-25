@@ -1,0 +1,16 @@
+/** What the confirmation of a final action says. */
+export interface Confirmation {
+  title: string
+  /** What the action changes for good, side effects elsewhere included. */
+  message: string
+  /** Names the result and says that it is final, such as "Delete for good". */
+  confirmLabel: string
+  cancelLabel: string
+  /** A confirmation that deletes has a red button. */
+  deletes: boolean
+  /**
+   * Takes the focus when the dialog closes. Only for a confirmation opened
+   * from something that is gone by then, such as an entry of a menu.
+   */
+  returnFocusTo?: HTMLElement
+}

@@ -32,8 +32,10 @@ test('a person retypes an Explored Idea to Other and back, and it returns as a S
 
   await retypeTo(page, 'Other')
   await expect(
-    page.getByRole('heading', {name: 'Stage', exact: true})
-  ).toBeHidden()
+    page.getByText('Current stage: Other', {exact: true})
+  ).toBeVisible()
+  // eslint-disable-next-line no-restricted-syntax -- no stage may be offered, whatever its name
+  await expect(page.getByRole('button', {name: /^Move/})).toHaveCount(0)
 
   await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
   await expect(
@@ -77,7 +79,7 @@ test('a Graduation Link typed on a Ready Idea outlives retyping it to Other and 
   await link.fill(KETTLE_REPOSITORY_LINK)
 
   await retypeTo(page, 'Other')
-  await expect(page.locator('alx-idea-stage')).toBeHidden()
+  await expect(link).toBeHidden()
   await retypeTo(page, 'Software')
   for (const stage of ['Explored', 'Shaped', 'Ready']) {
     await page

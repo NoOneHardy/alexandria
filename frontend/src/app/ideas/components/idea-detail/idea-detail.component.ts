@@ -3,7 +3,7 @@ import {
   Component,
   computed,
   effect,
-  type ElementRef,
+  ElementRef,
   inject,
   Injector,
   input,
@@ -12,17 +12,20 @@ import {
   viewChild
 } from '@angular/core'
 import {form, FormField, FormRoot} from '@angular/forms/signals'
-import {MatButton} from '@angular/material/button'
+import {MatButton, MatIconButton} from '@angular/material/button'
 import {MatFormField, MatLabel} from '@angular/material/form-field'
-import {MatDialog, MatDialogConfig} from '@angular/material/dialog'
+import {MatMenu, MatMenuItem, MatMenuTrigger} from '@angular/material/menu'
 import {MatOption, MatSelect} from '@angular/material/select'
 import {Router, RouterLink} from '@angular/router'
 import type {AddLink} from '@alexandria/common/add-link-schema'
 import type {ApproveProposal} from '@alexandria/common/approve-proposal-schema'
 import type {Assumption} from '@alexandria/common/assumption-schema'
+import type {BuildingForm} from '@alexandria/common/building-form-schema'
+import {chooseBuildingForm} from '@alexandria/common/choose-building-form'
 import type {CustomBuildingSet} from '@alexandria/common/custom-building-set-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {isMergedOriginal as isIdeaMergedOriginal} from '@alexandria/common/is-merged-original'
+import {isMovableStage} from '@alexandria/common/is-movable-stage'
 import {linkRelationshipSchema} from '@alexandria/common/link-relationship-schema'
 import {
   type IdeaType,
@@ -36,24 +39,26 @@ import type {Problem} from '@alexandria/common/problem-schema'
 import type {Proposal} from '@alexandria/common/proposal-schema'
 import type {Question} from '@alexandria/common/question-schema'
 import type {RejectProposal} from '@alexandria/common/reject-proposal-schema'
-import {type Scale, scaleSchema} from '@alexandria/common/scale-schema'
+import type {Scale} from '@alexandria/common/scale-schema'
 import type {SetAssumptionState} from '@alexandria/common/set-assumption-state-schema'
-import {firstValueFrom} from 'rxjs'
-import {ConfirmDialogComponent} from '../../../shared/components/confirm-dialog/confirm-dialog.component'
-import type {ConfirmDialogData} from '../../../shared/models/confirm-dialog-data'
+import type {StageRequirement} from '@alexandria/common/stage-requirement-schema'
+import {STAGE_LABELS} from '@alexandria/common/stage-labels'
+import {BuildingComponent} from '../../../shared/components/building/building.component'
+import {IconComponent} from '../../../shared/components/icon/icon.component'
+import {IdeaBuildingPipe} from '../../../shared/pipes/idea-building.pipe'
+import {ConfirmationService} from '../../../shared/services/confirmation.service'
+import {MessageService} from '../../../shared/services/message.service'
 import type {SaveResult} from '../../../shared/models/save-result'
 import type {WriteOutcome} from '../../../shared/models/write-outcome'
 import {ProblemsService} from '../../../shared/services/problems.service'
 import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
 import {SCALE_LABELS} from '@alexandria/common/scale-labels'
 import {HasRefutedAssumptionPipe} from '../../pipes/has-refuted-assumption.pipe'
-import {StageLabelPipe} from '../../pipes/stage-label.pipe'
 import type {QuestionAnswer} from '../../models/question-answer'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
 import type {TitleTakenOutcome} from '../../../shared/models/title-taken-outcome'
 import {IdeasService} from '../../services/ideas.service'
 import {ProposalsService} from '../../../shared/services/proposals.service'
-import {requireScale} from '../../validation/require-scale'
 import {buildIdeaTitleTakenError} from '../../../shared/validation/build-idea-title-taken-error'
 import {validateCoreStatement} from '../../../shared/validation/validate-core-statement'
 import {validateIdeaTitle} from '../../../shared/validation/validate-idea-title'
@@ -66,19 +71,24 @@ import {IdeaLinksComponent} from '../idea-links/idea-links.component'
 import {IdeaProblemsComponent} from '../idea-problems/idea-problems.component'
 import {IdeaProposalsComponent} from '../idea-proposals/idea-proposals.component'
 import {IdeaQuestionsComponent} from '../idea-questions/idea-questions.component'
+import {IdeaScaleComponent} from '../idea-scale/idea-scale.component'
 import {IdeaStageComponent} from '../idea-stage/idea-stage.component'
 import {TitleFieldComponent} from '../../../shared/components/title-field/title-field.component'
 
 const {graduated} = lifecycleStageSchema.enum
+const stages = lifecycleStageSchema.options
 const {other} = ideaTypeSchema.enum
 
 @Component({
   selector: 'alx-idea-detail',
   imports: [
+    BuildingComponent,
     CoreStatementFieldComponent,
     FormField,
     FormRoot,
     HasRefutedAssumptionPipe,
+    IconComponent,
+    IdeaBuildingPipe,
     IdeaAssumptionsComponent,
     IdeaContributionsComponent,
     IdeaFirstStepComponent,
@@ -87,15 +97,19 @@ const {other} = ideaTypeSchema.enum
     IdeaProblemsComponent,
     IdeaProposalsComponent,
     IdeaQuestionsComponent,
+    IdeaScaleComponent,
     IdeaStageComponent,
     MatButton,
     MatFormField,
+    MatIconButton,
     MatLabel,
+    MatMenu,
+    MatMenuItem,
+    MatMenuTrigger,
     MatOption,
     MatSelect,
     PageFocusDirective,
     RouterLink,
-    StageLabelPipe,
     TitleFieldComponent
   ],
   templateUrl: './idea-detail.component.html',
@@ -105,19 +119,25 @@ export class IdeaDetailComponent {
   private readonly ideas = inject(IdeasService)
   private readonly problemsService = inject(ProblemsService)
   private readonly proposalsService = inject(ProposalsService)
-  private readonly dialog = inject(MatDialog)
+  private readonly confirmations = inject(ConfirmationService)
+  private readonly messages = inject(MessageService)
   private readonly router = inject(Router)
   private readonly injector = inject(Injector)
   readonly ideaId = input.required<string>()
   protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
   protected readonly ideaTypes = ideaTypeSchema.options
   protected readonly graduated = graduated
-  protected readonly scaleLabels = SCALE_LABELS
-  protected readonly scales = scaleSchema.options
   protected readonly idea = signal<Idea | null>(null)
   protected readonly proposals = signal<Proposal[]>([])
   protected readonly customBuildingSet = signal<CustomBuildingSet | null>(null)
-  protected readonly loadFailed = signal(false)
+  protected readonly loadFailure = signal<'gone' | 'failed' | null>(null)
+  // The form the last change gave the Building, if that change was a move:
+  // it lets the Building grow.
+  protected readonly grownForm = signal<BuildingForm | null>(null)
+  protected readonly grown = computed(() => {
+    const idea = this.idea()
+    return idea !== null && this.grownForm() === chooseBuildingForm(idea)
+  })
   protected readonly saveFailed = signal(false)
   protected readonly refreshFailed = signal(false)
   protected readonly changedElsewhere = signal(false)
@@ -127,7 +147,13 @@ export class IdeaDetailComponent {
   protected readonly allProblems = signal<Problem[]>([])
   private readonly heading =
     viewChild<ElementRef<HTMLHeadingElement>>('heading')
+  private readonly moreButton = viewChild<
+    unknown,
+    ElementRef<HTMLButtonElement>
+  >('more', {read: ElementRef})
   private readonly questionsPanel = viewChild(IdeaQuestionsComponent)
+  private readonly problemsPanel = viewChild(IdeaProblemsComponent)
+  private readonly scalePanel = viewChild(IdeaScaleComponent)
   private readonly linksPanel = viewChild(IdeaLinksComponent)
   private readonly firstStepPanel = viewChild(IdeaFirstStepComponent)
   private readonly stagePanel = viewChild(IdeaStageComponent)
@@ -161,6 +187,19 @@ export class IdeaDetailComponent {
           relationship === linkRelationshipSchema.enum['merged-into']
       )?.linkedIdea ?? null
   )
+  // The originals are drawn as they stand in the list, once that is loaded.
+  protected readonly mergedFrom = computed(() => {
+    const ideas = this.ideas.ideas()
+    return (this.idea()?.links ?? [])
+      .filter(
+        ({relationship}) =>
+          relationship === linkRelationshipSchema.enum['merged-from']
+      )
+      .map(({linkedIdea}) => ({
+        ...linkedIdea,
+        listed: ideas.find(({id}) => id === linkedIdea.id) ?? null
+      }))
+  })
 
   protected readonly titleForm = form(
     signal({title: ''}),
@@ -218,22 +257,6 @@ export class IdeaDetailComponent {
     }
   )
 
-  protected readonly scaleForm = form(
-    signal<{scale: Scale | null}>({scale: null}),
-    (scaling) => {
-      requireScale(scaling.scale)
-    },
-    {
-      submission: {
-        action: async (scaling) => {
-          const {scale} = scaling().value()
-          if (scale === null) return
-          await this.save((idea) => this.ideas.setScale(idea, scale))
-        }
-      }
-    }
-  )
-
   private readonly savedTitle = computed(() => this.idea()?.title ?? '')
 
   private readonly savedCoreStatement = computed(
@@ -259,9 +282,6 @@ export class IdeaDetailComponent {
     effect(() => {
       this.ideaTypeForm().reset({ideaType: this.idea()?.ideaType ?? null})
     })
-    effect(() => {
-      this.scaleForm().reset({scale: this.idea()?.scale ?? null})
-    })
   }
 
   // A link to another Idea keeps this component, so nothing of the previous
@@ -271,29 +291,39 @@ export class IdeaDetailComponent {
     this.idea.set(null)
     this.proposals.set([])
     this.customBuildingSet.set(null)
-    this.loadFailed.set(false)
+    this.loadFailure.set(null)
+    this.grownForm.set(null)
   }
 
   // Loads can answer out of order, so only the newest one is shown, and one
   // that was read before the latest save leaves the saved Idea alone.
   protected async reload(
     ideaId = this.ideaId(),
-    failed = this.loadFailed
+    afterSave = false
   ): Promise<void> {
     const loadNumber = ++this.latestLoadNumber
     this.changedElsewhere.set(false)
     this.deleteRefusal.set(null)
     this.saveFailed.set(false)
     this.refreshFailed.set(false)
+    if (!afterSave) this.loadFailure.set(null)
+    const ideaRead = this.ideas.get(ideaId)
+    const otherReads = Promise.all([
+      this.problemsService.list(),
+      this.proposalsService.listOpenForIdea(ideaId),
+      this.ideas.getBuildingSet(ideaId),
+      this.loadOtherIdeas()
+    ])
+    // A gone Idea is told from its own read, whatever the others answer.
+    otherReads.catch(() => undefined)
     try {
-      const [idea, problems, proposals, customBuildingSet, otherIdeasLoaded] =
-        await Promise.all([
-          this.ideas.get(ideaId),
-          this.problemsService.list(),
-          this.proposalsService.listOpenForIdea(ideaId),
-          this.ideas.getBuildingSet(ideaId),
-          this.loadOtherIdeas()
-        ])
+      const idea = await ideaRead
+      if (idea === null) {
+        if (loadNumber === this.latestLoadNumber) this.showAsGone()
+        return
+      }
+      const [problems, proposals, customBuildingSet, otherIdeasLoaded] =
+        await otherReads
       if (loadNumber !== this.latestLoadNumber) return
       this.idea.update((saved) =>
         saved?.id === idea.id && saved.version > idea.version ? saved : idea
@@ -302,15 +332,22 @@ export class IdeaDetailComponent {
       this.proposals.set(proposals)
       this.customBuildingSet.set(customBuildingSet)
       this.otherIdeasLoaded.set(otherIdeasLoaded)
-      this.loadFailed.set(false)
+      this.loadFailure.set(null)
     } catch {
-      if (loadNumber === this.latestLoadNumber) failed.set(true)
+      if (loadNumber !== this.latestLoadNumber) return
+      if (afterSave) this.refreshFailed.set(true)
+      else this.loadFailure.set('failed')
     }
+  }
+
+  private showAsGone(): void {
+    this.idea.set(null)
+    this.loadFailure.set('gone')
   }
 
   // The change is saved, so a failed read must not hide the Idea.
   private refreshAfterSave(): Promise<void> {
-    return this.reload(this.ideaId(), this.refreshFailed)
+    return this.reload(this.ideaId(), true)
   }
 
   protected readonly linkProblem = (problemId: string): Promise<boolean> =>
@@ -364,28 +401,110 @@ export class IdeaDetailComponent {
   }
 
   protected async moveTo(idea: Idea, stage: LifecycleStage): Promise<void> {
-    await this.changeStage(() => this.ideas.moveStage(idea, stage))
+    const previousStage = idea.stage
+    if (!(await this.changeStage(() => this.ideas.moveStage(idea, stage)))) {
+      return
+    }
+    this.showWithUndo(idea, `Moved to ${STAGE_LABELS[stage]}`, () =>
+      isMovableStage(previousStage)
+        ? this.moveStageByStage(stage, previousStage)
+        : false
+    )
+  }
+
+  // The backend moves forward one stage at a time and back in one step.
+  private async moveStageByStage(
+    from: LifecycleStage,
+    to: LifecycleStage
+  ): Promise<boolean> {
+    const start = stages.indexOf(from)
+    const end = stages.indexOf(to)
+    const path = end < start ? [to] : stages.slice(start + 1, end + 1)
+    for (const stage of path) {
+      const moved = await this.changeStage((idea) =>
+        this.ideas.moveStage(idea, stage)
+      )
+      if (!moved) return false
+    }
+    return true
   }
 
   protected async shelve(idea: Idea): Promise<void> {
-    await this.changeStage(() => this.ideas.shelve(idea))
+    if (!(await this.changeStage(() => this.ideas.shelve(idea)))) return
+    this.showWithUndo(idea, 'Shelved', () =>
+      this.changeStage((shelved) => this.ideas.revive(shelved))
+    )
   }
 
   protected async revive(idea: Idea): Promise<void> {
-    await this.changeStage(() => this.ideas.revive(idea))
+    if (!(await this.changeStage(() => this.ideas.revive(idea)))) return
+    this.showWithUndo(
+      idea,
+      idea.shelvedFrom === null
+        ? 'Revived'
+        : `Revived to ${STAGE_LABELS[idea.shelvedFrom]}`,
+      () => this.changeStage((revived) => this.ideas.shelve(revived))
+    )
+  }
+
+  protected async chooseScale(idea: Idea, scale: Scale): Promise<void> {
+    const previous = idea.scale
+    if (!(await this.save(() => this.ideas.setScale(idea, scale)))) {
+      this.scalePanel()?.undoChoice()
+      return
+    }
+    const text = `Scale is now ${SCALE_LABELS[scale]}`
+    // The backend can't clear a Scale, so the first choice has no way back.
+    if (previous === null) {
+      this.messages.show({text})
+      return
+    }
+    this.showWithUndo(idea, text, () =>
+      this.save((scaled) => this.ideas.setScale(scaled, previous))
+    )
+  }
+
+  // An Undo may be pressed after the person went on to another Idea, which it
+  // must not change.
+  private showWithUndo(
+    {id}: Idea,
+    text: string,
+    undo: () => Promise<boolean> | boolean
+  ): void {
+    this.messages.show({
+      text,
+      undo: {run: async () => id === this.idea()?.id && (await undo())}
+    })
+  }
+
+  protected openRequirement(requirement: StageRequirement): void {
+    switch (requirement) {
+      case 'problem':
+        this.problemsPanel()?.focusForm()
+        break
+      case 'scale':
+        this.scalePanel()?.focusFirstChoice()
+        break
+      case 'answered-blocking-questions':
+        this.questionsPanel()?.focusFirstOpenBlockingQuestion()
+        break
+      case 'first-step':
+        this.firstStepPanel()?.focusField()
+        break
+    }
   }
 
   protected async delete(idea: Idea): Promise<void> {
-    const config = new MatDialogConfig<ConfirmDialogData>()
-    config.data = {
-      title: 'Delete this Idea?',
-      message: `“${idea.title}” and its whole history will be removed from the collection for good. Any Proposals for it are kept.`,
-      confirmLabel: 'Delete'
-    }
-    const confirmed: unknown = await firstValueFrom(
-      this.dialog.open(ConfirmDialogComponent, config).afterClosed()
-    )
-    if (confirmed !== true) return
+    const moreButton = this.moreButton()?.nativeElement
+    const confirmed = await this.confirmations.confirm({
+      title: `Delete “${idea.title}”?`,
+      message: `Its Questions, Assumptions, Notes and history go with it. ${this.nameStaleProposals()}This can’t be undone.`,
+      confirmLabel: 'Delete for good',
+      cancelLabel: 'Keep it',
+      deletes: true,
+      ...(moreButton === undefined ? {} : {returnFocusTo: moreButton})
+    })
+    if (!confirmed) return
     this.deleteRefusal.set(null)
     try {
       const {status} = await this.ideas.delete(idea)
@@ -395,6 +514,8 @@ export class IdeaDetailComponent {
         return
       }
       await this.router.navigateByUrl('/ideas')
+      // Shown after the page change, which closes any message.
+      this.messages.show({text: `“${idea.title}” deleted`})
     } catch {
       if (idea.id === this.ideaId()) this.deleteRefusal.set('failed')
     }
@@ -495,11 +616,24 @@ export class IdeaDetailComponent {
     })
   }
 
+  private nameStaleProposals(): string {
+    const count = this.proposals().length
+    if (count === 0) return ''
+    return count === 1
+      ? 'Its open Proposal turns stale. '
+      : `Its ${count.toString()} open Proposals turn stale. `
+  }
+
   private async changeStage(
     write: (idea: Idea) => Promise<WriteOutcome<Idea>>
   ): Promise<boolean> {
+    const before = this.idea()
     const changed = await this.save(write)
-    if (changed) this.stagePanel()?.focusCurrentStage()
+    const after = this.idea()
+    if (!changed || before === null || after === null) return changed
+    this.stagePanel()?.focusCurrentStage()
+    const form = chooseBuildingForm(after)
+    if (form !== chooseBuildingForm(before)) this.grownForm.set(form)
     return changed
   }
 
@@ -518,6 +652,7 @@ export class IdeaDetailComponent {
     if (outcome === null) return 'not-saved'
     if (outcome.status === 'title-taken') return 'title-taken'
     this.idea.set(outcome.value)
+    this.grownForm.set(null)
     return 'saved'
   }
 

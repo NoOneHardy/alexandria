@@ -1,29 +1,120 @@
-:host {
+:host,
+.loading {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr));
-  gap: 20px;
+  grid-template-columns: 372px minmax(0, 1fr);
+  gap: 4px 40px;
   align-items: start;
 }
 
 .back,
-.heading,
-.merged,
-[role='status'],
-[role='alert'] {
+.notice,
+.loading {
   grid-column: 1 / -1;
+}
+
+.notice {
+  align-items: flex-start;
+  padding: 44px 32px;
+  border-radius: var(--alx-shape-lead);
+  box-shadow: var(--alx-shadow);
+
+  h1 {
+    font: var(--alx-title-lead);
+  }
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  grid-row: 2;
+  grid-column: 2;
+  gap: 12px;
+  min-inline-size: 0;
+}
+
+.stage {
+  grid-row: 2 / 4;
+  grid-column: 1;
+}
+
+// The card follows down the page only where a window is high enough to show
+// all of it: a sticky card that is cut off keeps its last buttons out of
+// reach.
+@media (height >= 720px) {
+  .stage {
+    position: sticky;
+    inset-block-start: 16px;
+  }
+}
+
+.sections {
+  display: flex;
+  flex-direction: column;
+  grid-row: 3;
+  grid-column: 2;
+  gap: 20px;
+  min-inline-size: 0;
+  margin-block-start: 20px;
+}
+
+.kind-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-block-end: -12px;
+}
+
+.kind {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.more {
+  flex: none;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.delete {
+  color: var(--mat-sys-error);
+}
+
+.core-statement {
+  max-inline-size: 62ch;
+  margin-block-start: -4px;
+  font: var(--alx-statement);
+}
+
+.merged {
+  padding: 12px 14px;
+  border-radius: var(--alx-shape-control);
+  background: var(--mat-sys-surface-container-high);
+}
+
+.merged-from {
+  font: var(--mat-sys-label-large);
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    margin-block-start: 4px;
+  }
+
+  a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-block-size: var(--alx-target);
+    color: var(--mat-sys-on-surface-variant);
+    font: var(--mat-sys-body-large);
+  }
 }
 
 [role='status']:empty {
   display: none;
-}
-
-.heading h1 {
-  font: var(--alx-title-lead);
-}
-
-.core-statement {
-  margin-top: 8px;
-  font: var(--alx-statement);
 }
 
 .conflict {
@@ -41,6 +132,87 @@
   }
 }
 
-.brief {
-  grid-column: 1 / -1;
+.lines {
+  display: grid;
+  gap: 14px;
+}
+
+.placeholder {
+  display: block;
+  block-size: 22px;
+  border-radius: var(--alx-shape-control);
+  background: var(--mat-sys-surface-container-high);
+  animation: pulse 1.4s infinite alternate;
+
+  &.card {
+    block-size: 300px;
+    border-radius: var(--alx-shape-lead);
+  }
+
+  &.title {
+    inline-size: 45%;
+    block-size: 34px;
+  }
+
+  &.section {
+    block-size: 180px;
+    margin-block-start: 12px;
+    border-radius: var(--alx-shape-section);
+  }
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.45;
+  }
+}
+
+@media (width <= 1080px) {
+  :host,
+  .loading {
+    grid-template-columns: 320px minmax(0, 1fr);
+    column-gap: 24px;
+  }
+}
+
+@media (width <= 760px) {
+  :host,
+  .loading {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .stage {
+    position: static;
+    margin-block-start: 12px;
+  }
+
+  // The menu stands beside the way back, which leaves the type a line of
+  // its own height.
+  .head {
+    position: relative;
+  }
+
+  .more {
+    position: absolute;
+    inset-block-start: calc(-1 * var(--alx-target));
+    inset-inline-end: 0;
+  }
+
+  .kind-row {
+    margin-block-end: -8px;
+  }
+
+  .sections {
+    margin-block-start: 18px;
+  }
+
+  .notice {
+    padding: 24px 20px;
+  }
+
+  .placeholder.card {
+    block-size: 220px;
+  }
 }

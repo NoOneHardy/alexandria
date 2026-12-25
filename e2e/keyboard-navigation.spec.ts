@@ -10,6 +10,7 @@ import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {SECOND_KETTLE_STATEMENT} from './second-kettle-statement.ts'
 import {tabUntilFocused} from './tab-until-focused.ts'
+import {getScaleChoice} from './get-scale-choice.ts'
 
 test('a person takes an Idea from the list through every stage and back to the list with the keyboard alone', async ({
   page,
@@ -64,15 +65,15 @@ test('a person takes an Idea from the list through every stage and back to the l
   await page.keyboard.press('Enter')
   await expect(getCurrentStage('Explored')).toBeFocused()
 
-  const scale = page.getByRole('combobox', {name: 'Scale', exact: true})
-  await tabUntilFocused(page, scale)
-  await chooseFromKeyboard(page, scale, 'Small')
-  await page.keyboard.press('Tab')
-  await expect(
-    page.getByRole('button', {name: 'Set Scale', exact: true})
-  ).toBeFocused()
+  await tabUntilFocused(
+    page,
+    page.getByRole('button', {name: 'Choose the Scale', exact: true})
+  )
   await page.keyboard.press('Enter')
-  await expect(page.getByText('Scale: Small', {exact: true})).toBeVisible()
+  const small = getScaleChoice(page, 'Small')
+  await expect(small).toBeFocused()
+  await page.keyboard.press('Space')
+  await expect(small).toBeChecked()
   await tabUntilFocused(
     page,
     page.getByRole('button', {name: 'Move to Shaped', exact: true}),
@@ -81,10 +82,23 @@ test('a person takes an Idea from the list through every stage and back to the l
   await page.keyboard.press('Enter')
   await expect(getCurrentStage('Shaped')).toBeFocused()
 
+  await page.keyboard.press('Control+z')
+  await expect(getCurrentStage('Explored')).toBeFocused()
   await tabUntilFocused(
     page,
-    page.getByRole('textbox', {name: 'First Step', exact: true})
+    page.getByRole('button', {name: 'Move to Shaped', exact: true})
   )
+  await page.keyboard.press('Enter')
+  await expect(getCurrentStage('Shaped')).toBeFocused()
+
+  await tabUntilFocused(
+    page,
+    page.getByRole('button', {name: 'Write the First Step', exact: true})
+  )
+  await page.keyboard.press('Enter')
+  await expect(
+    page.getByRole('textbox', {name: 'First Step', exact: true})
+  ).toBeFocused()
   await page.keyboard.type(KETTLE_FIRST_STEP)
   await page.keyboard.press('Tab')
   await expect(
@@ -101,9 +115,15 @@ test('a person takes an Idea from the list through every stage and back to the l
 
   await tabUntilFocused(
     page,
-    page.getByRole('button', {name: 'Shelve', exact: true})
+    page.getByRole('button', {name: 'Move back or shelve', exact: true})
   )
   await page.keyboard.press('Enter')
+  await page
+    .getByRole('menuitem', {
+      name: 'Shelve Park it. You can revive it any time.',
+      exact: true
+    })
+    .press('Enter')
   await expect(getCurrentStage('Shelved')).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(
@@ -136,18 +156,21 @@ test('a person takes an Idea from the list through every stage and back to the l
 `
   )
 
-  const deleteIdea = page.getByRole('button', {
-    name: 'Delete Idea',
+  const more = page.getByRole('button', {
+    name: 'More for this Idea',
     exact: true
   })
-  await tabUntilFocused(page, deleteIdea)
+  await tabUntilFocused(page, more, {backwards: true})
   await page.keyboard.press('Enter')
+  await page
+    .getByRole('menuitem', {name: 'Delete …', exact: true})
+    .press('Enter')
   await expect(
-    page.getByRole('dialog', {name: 'Delete this Idea?', exact: true})
+    page.getByRole('dialog', {name: `Delete “${title}”?`, exact: true})
   ).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toBeHidden()
-  await expect(deleteIdea).toBeFocused()
+  await expect(more).toBeFocused()
 
   await tabUntilFocused(
     page,

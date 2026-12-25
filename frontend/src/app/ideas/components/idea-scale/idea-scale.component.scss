@@ -1,0 +1,23 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+
+  --alx-building-size: 56px;
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 10px;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block: 8px;
+}
+
+alx-building {
+  flex: none;
+}

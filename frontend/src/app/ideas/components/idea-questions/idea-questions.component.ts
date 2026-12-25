@@ -1,12 +1,14 @@
 import {DOCUMENT} from '@angular/common'
 import {
   Component,
+  type ElementRef,
   Injector,
   afterNextRender,
   inject,
   input,
   output,
-  signal
+  signal,
+  viewChild
 } from '@angular/core'
 import {
   form,
@@ -73,6 +75,8 @@ export class IdeaQuestionsComponent {
   } | null>(null)
   private readonly document = inject(DOCUMENT)
   private readonly injector = inject(Injector)
+  private readonly heading =
+    viewChild.required<ElementRef<HTMLHeadingElement>>('heading')
   private unsavedBlockingBox: MatCheckbox | null = null
   protected readonly newQuestionForm = form(
     signal({text: '', blocking: false}),
@@ -97,6 +101,16 @@ export class IdeaQuestionsComponent {
     answer: this.createDraftForm(validateQuestionAnswer, (id, answer) =>
       this.answerQuestion()({id, answer})
     )
+  }
+
+  // Where the button for an unanswered Blocking Question leads: the answer
+  // field of the first one takes the focus as it opens.
+  focusFirstOpenBlockingQuestion(): void {
+    const question = this.questions().find(
+      ({blocking, answer}) => blocking && answer === null
+    )
+    if (question === undefined) this.heading().nativeElement.focus()
+    else this.openEditor(question, 'answer')
   }
 
   // A refused change leaves the questions input as it was, so the binding
