@@ -325,7 +325,9 @@ for (const scheme of ['dark', 'light'] as const) {
       const releaseVillage = await holdBackFailingVillage(page)
       await page.goto('/')
       await logInThroughFake(page)
-      await expect(page.getByRole('status')).toHaveText('Loading the Village')
+      await expect(page.getByRole('main').getByRole('status')).toHaveText(
+        'Loading the Village'
+      )
       await expectNoAxeViolations(page)
 
       releaseVillage()

@@ -417,7 +417,9 @@ test('a person is told that the Village is loading and, when it could not be loa
   await page.goto('/')
   await logInThroughFake(page)
 
-  await expect(page.getByRole('status')).toHaveText('Loading the Village')
+  await expect(page.getByRole('main').getByRole('status')).toHaveText(
+    'Loading the Village'
+  )
   await expect(page.locator('alx-village .skyline')).toBeVisible()
   releaseVillage()
 
