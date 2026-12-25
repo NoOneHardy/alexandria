@@ -1,7 +1,7 @@
 import {setTimeout} from 'node:timers/promises'
 import {ideaSchema} from '@alexandria/common/idea-schema'
 import {whoamiOutputSchema} from '@alexandria/common/whoami-output-schema'
-import {afterAll, describe, expect, it} from 'vitest'
+import {afterAll, describe, expect, it, vi} from 'vitest'
 import {buildContribution} from '../../ideas/testing/build-contribution.ts'
 import {getIdeaOverMcp} from '../../ideas/testing/get-idea-over-mcp.ts'
 import {KETTLE_STATEMENT} from '../../ideas/testing/kettle-statement.ts'
@@ -505,6 +505,9 @@ describe('attach_building_set', () => {
         await saveIdeaOverMcp(mcp, KETTLE_STATEMENT),
         KETTLE_BUILDING_SET
       )
+      // On a busy machine the time limit of the check would come before the
+      // reason under test.
+      vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']})
 
       const result = await mcp.callTool({
         name: 'attach_building_set',
