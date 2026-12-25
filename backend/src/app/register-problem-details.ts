@@ -43,12 +43,7 @@ import {
   BuildingSetRefusedError,
   BuildingSetsBusyError
 } from '../village/index.ts'
-import {
-  InteractionNotFoundError,
-  LoginStateInvalidError,
-  NotLoggedInError,
-  UpstreamLoginFailedError
-} from '../auth/index.ts'
+import {InteractionNotFoundError, NotLoggedInError} from '../auth/index.ts'
 
 export function registerProblemDetails(app: FastifyInstance): void {
   app.setErrorHandler((error, request, reply) => {
@@ -86,9 +81,6 @@ function mapErrorToProblem(
   }
   if (error instanceof NotLoggedInError) {
     return createProblem(401, 'Not logged in')
-  }
-  if (error instanceof LoginStateInvalidError) {
-    return createProblem(400, 'Login failed', error.message)
   }
   if (error instanceof InteractionNotFoundError) {
     return createProblem(400, 'Authorization not found', error.message)
@@ -170,9 +162,6 @@ function mapErrorToProblem(
   }
   if (error instanceof ProblemStillLinkedError) {
     return createProblem(409, 'Problem still linked', error.message)
-  }
-  if (error instanceof UpstreamLoginFailedError) {
-    return createProblem(502, 'Login failed', error.message)
   }
   if (error instanceof ZodError) {
     return createProblem(400, 'Bad Request', error.message)

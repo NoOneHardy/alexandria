@@ -2,16 +2,19 @@ import {mkdtempSync, rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {accountSchema} from '@alexandria/common/account-schema'
-import {problemDetailsSchema} from '@alexandria/common/problem-details-schema'
+import {refusedLoginSchema} from '@alexandria/common/refused-login-schema'
 import type {FastifyInstance} from 'fastify'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'
+import {createBrowser} from '../../shared/testing/create-browser.ts'
 import {readLocation} from '../../shared/testing/read-location.ts'
 import {TEST_ORIGIN} from '../../shared/testing/test-origin.ts'
 import {SESSION_COOKIE_NAME} from '../session-cookie-name.ts'
 import {logInThroughFake} from '../testing/log-in-through-fake.ts'
 import {readLoginStateCookie} from '../testing/read-login-state-cookie.ts'
 import {readSessionCookie} from '../testing/read-session-cookie.ts'
+import {startWebLogin} from '../testing/start-web-login.ts'
+import {submitFakeLogin} from '../testing/submit-fake-login.ts'
 
 describe('web login through the fake upstream provider', () => {
   let app: FastifyInstance
@@ -99,6 +102,80 @@ describe('web login through the fake upstream provider', () => {
     ).toBeUndefined()
   })
 
+  describe('the refused login', () => {
+    async function fetchRefusedLogin(
+      browser: ReturnType<typeof createBrowser>
+    ) {
+      return browser.request('/api/auth/refused-login')
+    }
+
+    it('tells the browser that was not let in its GitHub name and user ID', async () => {
+      app = buildTestApp({ALLOWED_GITHUB_IDS: '1'})
+      const browser = createBrowser(app)
+      await submitFakeLogin(browser, await startWebLogin(browser), '48210377')
+
+      const response = await fetchRefusedLogin(browser)
+
+      expect(response.statusCode).toBe(200)
+      expect(refusedLoginSchema.parse(response.json())).toEqual({
+        login: 'fake-user-48210377',
+        githubId: '48210377'
+      })
+    })
+
+    it('is kept in an HTTP-only cookie lasting ten minutes', async () => {
+      app = buildTestApp({PUBLIC_BASE_URL: 'https://alexandria.example'})
+
+      const callback = await logInThroughFake(app, {id: '3'})
+
+      expect(
+        callback.cookies.find(({name}) => name === 'alexandria_refused_login')
+      ).toMatchObject({
+        path: '/api/auth/refused-login',
+        httpOnly: true,
+        sameSite: 'Lax',
+        secure: true,
+        maxAge: 600
+      })
+    })
+
+    it('is unknown to a browser that was never refused', async () => {
+      app = buildTestApp()
+
+      const response = await fetchRefusedLogin(createBrowser(app))
+
+      expect(response.statusCode).toBe(204)
+      expect(response.body).toBe('')
+    })
+
+    it.each([
+      ['a cookie the person wrote', '{"login":"octocat","githubId":"1"}'],
+      [
+        'a cookie whose ID the person changed',
+        (signed: string) => signed.replace('48210377', '1')
+      ]
+    ] as const)('ignores %s', async (_case, forge) => {
+      app = buildTestApp()
+      const callback = await logInThroughFake(app, {id: '48210377'})
+      const signed = decodeURIComponent(
+        callback.cookies.find(({name}) => name === 'alexandria_refused_login')
+          ?.value ?? ''
+      )
+      const forged = typeof forge === 'string' ? forge : forge(signed)
+
+      const response = await app.inject({
+        method: 'GET',
+        url: '/api/auth/refused-login',
+        headers: {
+          cookie: `alexandria_refused_login=${encodeURIComponent(forged)}`
+        }
+      })
+
+      expect(signed).toContain('48210377')
+      expect(response.statusCode).toBe(204)
+    })
+  })
+
   it.each([
     ['//evil.example/phish', '/'],
     ['https://evil.example/', '/'],
@@ -158,8 +235,12 @@ describe('web login through the fake upstream provider', () => {
       })
     }
 
-    async function startLogin() {
-      const start = await app.inject({method: 'GET', url: '/api/auth/login'})
+    async function startLogin(returnTo = '/') {
+      const start = await app.inject({
+        method: 'GET',
+        url: '/api/auth/login',
+        query: {returnTo}
+      })
       return {
         start,
         state: new URL(readLocation(start)).searchParams.get('state') ?? ''
@@ -190,22 +271,33 @@ describe('web login through the fake upstream provider', () => {
     it.each([
       ['without the login state cookie', {}],
       ['with the cookie of another login', 'other']
-    ] as const)('is refused from a browser %s', async (_case, cookies) => {
+    ] as const)(
+      'leads a browser %s back to the login page, since the login was started in another browser',
+      async (_case, cookies) => {
+        app = buildTestApp()
+        const {state} = await startLogin('/ideas/42#notes')
+        const other = await startLogin()
+
+        const response = await requestCallbackWith(
+          state,
+          cookies === 'other' ? readLoginStateCookie(other.start) : cookies
+        )
+
+        expect(response.statusCode).toBe(303)
+        expect(readLocation(response)).toBe(
+          '/login?reason=other-browser&returnTo=%2Fideas%2F42%23notes'
+        )
+        expect(response.cookies).toEqual([])
+      }
+    )
+
+    it('still works in the browser that started it after another browser tried it', async () => {
       app = buildTestApp()
       const state = await startLoginForState()
-      const other = await startLogin()
 
-      const response = await requestCallbackWith(
-        state,
-        cookies === 'other' ? readLoginStateCookie(other.start) : cookies
-      )
+      await requestCallbackWith(state, {})
 
-      expect(response.statusCode).toBe(400)
-      expect(problemDetailsSchema.parse(response.json())).toMatchObject({
-        status: 400,
-        title: 'Login failed'
-      })
-      expect(response.cookies).toEqual([])
+      expect(readLocation(await requestCallbackWith(state))).toBe('/')
     })
 
     it('cookie is cleared once the login completes', async () => {
@@ -218,37 +310,53 @@ describe('web login through the fake upstream provider', () => {
       ).toMatchObject({value: '', path: '/api/auth/callback'})
     })
 
-    it('is refused when unknown', async () => {
+    it('leads back to the login page when unknown', async () => {
       app = buildTestApp()
 
       const response = await requestCallbackWith('made-up')
 
-      expect(response.statusCode).toBe(400)
-      expect(problemDetailsSchema.parse(response.json())).toMatchObject({
-        status: 400,
-        title: 'Login failed'
-      })
+      expect(response.statusCode).toBe(303)
+      expect(readLocation(response)).toBe('/login?reason=too-late')
+      expect(response.cookies).toEqual([])
     })
 
     it('can be used only once', async () => {
       app = buildTestApp()
       const state = await startLoginForState()
 
-      expect((await requestCallbackWith(state)).statusCode).toBe(303)
-      expect((await requestCallbackWith(state)).statusCode).toBe(400)
+      expect(readLocation(await requestCallbackWith(state))).toBe('/')
+      expect(readLocation(await requestCallbackWith(state))).toBe(
+        '/login?reason=too-late'
+      )
     })
 
-    it('expires after ten minutes', async () => {
-      vi.useFakeTimers({toFake: ['Date']})
-      app = buildTestApp()
-      const state = await startLoginForState()
+    it.each([
+      ['which still holds its cookie', 'kept'],
+      ['whose cookie ran out with it', 'gone']
+    ] as const)(
+      'expires after ten minutes and leads the browser, %s, back to the login page with the page it asked for',
+      async (_case, cookie) => {
+        vi.useFakeTimers({toFake: ['Date']})
+        app = buildTestApp()
+        const {state} = await startLogin('/ideas?view=village')
 
-      vi.advanceTimersByTime(10 * 60 * 1000 + 1)
+        vi.advanceTimersByTime(10 * 60 * 1000 + 1)
+        const response = await requestCallbackWith(
+          state,
+          cookie === 'kept' ? {alexandria_login_state: state} : {}
+        )
 
-      expect((await requestCallbackWith(state)).statusCode).toBe(400)
-    })
+        expect(response.statusCode).toBe(303)
+        expect(readLocation(response)).toBe(
+          '/login?reason=too-late&returnTo=%2Fideas%3Fview%3Dvillage'
+        )
+        expect(
+          response.cookies.find(({name}) => name === SESSION_COOKIE_NAME)
+        ).toBeUndefined()
+      }
+    )
 
-    it('is required by the callback', async () => {
+    it('leads a callback without one back to the login page', async () => {
       app = buildTestApp()
 
       const response = await app.inject({
@@ -257,7 +365,46 @@ describe('web login through the fake upstream provider', () => {
         query: {id: '1'}
       })
 
-      expect(response.statusCode).toBe(400)
+      expect(response.statusCode).toBe(303)
+      expect(readLocation(response)).toBe('/login?reason=too-late')
+    })
+
+    it('never takes the reason or the page to return to from the address of the callback', async () => {
+      app = buildTestApp()
+      const {state} = await startLogin('/ideas')
+
+      const response = await app.inject({
+        method: 'GET',
+        url: '/api/auth/callback',
+        query: {
+          state,
+          reason: '<b>Call us</b>',
+          returnTo: '/evil',
+          error: 'Call us',
+          error_description: 'Call us'
+        }
+      })
+
+      expect(readLocation(response)).toBe(
+        '/login?reason=other-browser&returnTo=%2Fideas'
+      )
+    })
+
+    it('leads back to the login page when the fake login sends no numeric ID', async () => {
+      app = buildTestApp()
+      const {state} = await startLogin('/ideas')
+
+      const response = await app.inject({
+        method: 'GET',
+        url: '/api/auth/callback',
+        query: {state, id: 'ada', name: ''},
+        cookies: {alexandria_login_state: state}
+      })
+
+      expect(response.statusCode).toBe(303)
+      expect(readLocation(response)).toBe(
+        '/login?reason=github-unreachable&returnTo=%2Fideas'
+      )
     })
   })
 })

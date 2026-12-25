@@ -74,6 +74,7 @@ export function buildApp(
   })
   const auth = createAuth({
     db,
+    log: app.log,
     accounts,
     upstream: createUpstreamProvider(config, app, fetch),
     allowedGithubIds: config.ALLOWED_GITHUB_IDS,
@@ -92,7 +93,7 @@ export function buildApp(
     secure: new URL(config.PUBLIC_BASE_URL).protocol === 'https:'
   }
 
-  void app.register(fastifyCookie)
+  void app.register(fastifyCookie, {secret: config.COOKIE_SECRET})
   registerProblemDetails(app)
   registerWebSessionAuthentication(app, auth, cookieOptions)
   registerOidcProvider(

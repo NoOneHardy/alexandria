@@ -8,10 +8,8 @@ import type {WebSession} from './web-session.ts'
 export interface Auth {
   startLogin(request: LoginQuery): StartedLogin
   /**
-   * @throws {LoginStateInvalidError} when the `state` doesn't match the
-   * browser's, or is unknown, used or expired.
-   * @throws {UpstreamLoginFailedError} when the upstream provider can't tell
-   * who logged in.
+   * A login that fails comes back as `failed` with its reason and the page
+   * the person asked for, never as an error.
    */
   completeLogin(
     callbackQuery: LoginCallbackQuery,

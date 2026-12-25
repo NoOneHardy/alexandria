@@ -1,22 +1,27 @@
 import {createHash, randomBytes} from 'node:crypto'
 import {and, eq, gt} from 'drizzle-orm'
-import type {Account, Accounts} from '../accounts/index.ts'
+import {loginFailureReasonSchema} from '@alexandria/common/login-failure-reason-schema'
+import type {FastifyBaseLogger} from 'fastify'
+import type {Account, Accounts, UpstreamIdentity} from '../accounts/index.ts'
 import type {Database} from '../db/models/database.ts'
 import type {Actor} from '../shared/models/actor.ts'
-import {LoginStateInvalidError} from './errors/login-state-invalid.error.ts'
 import {NotLoggedInError} from './errors/not-logged-in.error.ts'
 import {hashToken} from './hash-token.ts'
+import {LOGIN_STATE_LIFETIME_SECONDS} from './login-state-lifetime-seconds.ts'
 import type {Auth} from './models/auth.ts'
 import type {WebSession} from './models/web-session.ts'
 import {loginStates} from './tables/login-states.table.ts'
 import {webSessions} from './tables/web-sessions.table.ts'
+import {UpstreamLoginCancelledError} from './upstream/errors/upstream-login-cancelled.error.ts'
+import {UpstreamLoginFailedError} from './upstream/errors/upstream-login-failed.error.ts'
+import {UpstreamLoginTooLateError} from './upstream/errors/upstream-login-too-late.error.ts'
 import type {UpstreamProvider} from './upstream/models/upstream-provider.ts'
 
 const WEB_SESSION_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000
-const LOGIN_STATE_LIFETIME_MS = 10 * 60 * 1000
 
 interface AuthOptions {
   db: Database
+  log: FastifyBaseLogger
   accounts: Accounts
   upstream: UpstreamProvider
   allowedGithubIds: readonly string[]
@@ -25,12 +30,14 @@ interface AuthOptions {
 
 export function createAuth({
   db,
+  log,
   accounts,
   upstream,
   allowedGithubIds,
   publicBaseUrl
 }: AuthOptions): Auth {
   const allowList = new Set(allowedGithubIds)
+  const reasons = loginFailureReasonSchema.enum
   const callbackUrl = `${publicBaseUrl}/api/auth/callback`
 
   function isAllowed(identity: {provider: string; subject: string}): boolean {
@@ -81,7 +88,7 @@ export function createAuth({
           state,
           codeVerifier,
           returnTo: sanitizeReturnTo(returnTo),
-          expiresAt: new Date(Date.now() + LOGIN_STATE_LIFETIME_MS)
+          expiresAt: new Date(Date.now() + LOGIN_STATE_LIFETIME_SECONDS * 1000)
         })
         .run()
       return {
@@ -98,33 +105,67 @@ export function createAuth({
 
     async completeLogin(query, browserState) {
       if (browserState !== query.state) {
-        throw new LoginStateInvalidError(
-          'The login was started in another browser'
-        )
+        // Read, not used up: the browser that started this login can still
+        // finish it.
+        const started = db
+          .select()
+          .from(loginStates)
+          .where(eq(loginStates.state, query.state))
+          .get()
+        return {
+          outcome: 'failed',
+          reason:
+            started !== undefined && started.expiresAt > new Date()
+              ? reasons['other-browser']
+              : reasons['too-late'],
+          returnTo: started?.returnTo ?? '/'
+        }
       }
       const loginState = db
         .delete(loginStates)
-        .where(
-          and(
-            eq(loginStates.state, query.state),
-            gt(loginStates.expiresAt, new Date())
-          )
-        )
+        .where(eq(loginStates.state, query.state))
         .returning()
         .get()
-      if (loginState === undefined) {
-        throw new LoginStateInvalidError(
-          'The login took too long or was already used'
-        )
+      if (loginState === undefined || loginState.expiresAt <= new Date()) {
+        return {
+          outcome: 'failed',
+          reason: reasons['too-late'],
+          returnTo: loginState?.returnTo ?? '/'
+        }
       }
-      const identity = await upstream.identify({
-        query,
-        callbackUrl,
-        codeVerifier: loginState.codeVerifier
-      })
-      if (!isAllowed(identity)) return {outcome: 'not-allowed'}
+      const {returnTo} = loginState
+      let identity: UpstreamIdentity
+      try {
+        identity = await upstream.identify({
+          query,
+          callbackUrl,
+          codeVerifier: loginState.codeVerifier
+        })
+      } catch (error) {
+        if (error instanceof UpstreamLoginCancelledError) {
+          return {outcome: 'failed', reason: reasons.cancelled, returnTo}
+        }
+        if (error instanceof UpstreamLoginTooLateError) {
+          return {outcome: 'failed', reason: reasons['too-late'], returnTo}
+        }
+        if (error instanceof UpstreamLoginFailedError) {
+          log.warn({err: error}, 'The upstream login failed')
+          return {
+            outcome: 'failed',
+            reason: reasons['github-unreachable'],
+            returnTo
+          }
+        }
+        throw error
+      }
+      if (!isAllowed(identity)) {
+        return {
+          outcome: 'not-allowed',
+          refusedLogin: {login: identity.login, githubId: identity.subject}
+        }
+      }
       const session = startSession(accounts.recordLogin(identity))
-      return {outcome: 'logged-in', session, returnTo: loginState.returnTo}
+      return {outcome: 'logged-in', session, returnTo}
     },
 
     resumeWebSession,

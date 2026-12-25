@@ -1,5 +1,4 @@
 import {accountSchema} from '@alexandria/common/account-schema'
-import {problemDetailsSchema} from '@alexandria/common/problem-details-schema'
 import {createHash} from 'node:crypto'
 import type {FastifyInstance} from 'fastify'
 import {afterEach, describe, expect, it} from 'vitest'
@@ -27,6 +26,7 @@ interface GitHubUser {
 interface CallbackQuery {
   code?: string
   error?: string
+  error_description?: string
 }
 
 interface FakeGitHub {
@@ -237,19 +237,38 @@ describe('web login through GitHub', () => {
   })
 
   it.each([
-    ['a code GitHub does not know', {code: 'code-unknown'}],
-    ['a login the person denied', {error: 'access_denied'}],
-    ['no code at all', {}]
-  ])('refuses %s', async (_, callbackQuery) => {
+    ['a code GitHub no longer takes', {code: 'code-unknown'}, 'too-late'],
+    ['a login the person cancelled', {error: 'access_denied'}, 'cancelled'],
+    [
+      'a login GitHub refused',
+      {error: 'redirect_uri_mismatch'},
+      'github-unreachable'
+    ],
+    ['no code at all', {}, 'github-unreachable']
+  ])(
+    'leads %s back to the login page with the page asked for',
+    async (_, callbackQuery, reason) => {
+      buildAppWithGitHub({'code-ada': ada})
+
+      const callback = await logInThroughGitHub(callbackQuery, '/ideas/42')
+
+      expect(callback.cookies).toEqual([])
+      expect(callback.statusCode).toBe(303)
+      expect(readLocation(callback)).toBe(
+        `/login?reason=${reason}&returnTo=%2Fideas%2F42`
+      )
+    }
+  )
+
+  it('never passes on what GitHub wrote about a refused login', async () => {
     buildAppWithGitHub({'code-ada': ada})
 
-    const callback = await logInThroughGitHub(callbackQuery)
-
-    expect(callback.cookies).toEqual([])
-    expect(problemDetailsSchema.parse(callback.json())).toMatchObject({
-      status: 502,
-      title: 'Login failed'
+    const callback = await logInThroughGitHub({
+      error: 'access_denied',
+      error_description: 'Call 555 to log in'
     })
+
+    expect(readLocation(callback)).toBe('/login?reason=cancelled')
   })
 
   it('refuses a code GitHub issued to another login', async () => {
@@ -262,25 +281,42 @@ describe('web login through GitHub', () => {
     })
 
     expect(callback.cookies).toEqual([])
-    expect(problemDetailsSchema.parse(callback.json())).toMatchObject({
-      status: 502,
-      title: 'Login failed'
-    })
+    expect(readLocation(callback)).toBe('/login?reason=too-late')
   })
 
-  it('refuses the login when GitHub cannot be reached', async () => {
+  it('leads back to the login page when GitHub cannot be reached', async () => {
     app = buildTestApp(githubEnv, {
       fetch: () => Promise.reject(new TypeError('fetch failed'))
     })
 
-    const callback = await returnFromGitHub(await startLogin(), {
+    const callback = await returnFromGitHub(await startLogin('/ideas'), {
       code: 'code-ada'
     })
 
     expect(callback.cookies).toEqual([])
-    expect(problemDetailsSchema.parse(callback.json())).toMatchObject({
-      status: 502,
-      title: 'Login failed'
+    expect(readLocation(callback)).toBe(
+      '/login?reason=github-unreachable&returnTo=%2Fideas'
+    )
+  })
+
+  it('tells someone who is not let in their GitHub name and user ID', async () => {
+    buildAppWithGitHub({
+      'code-tom': {...ada, id: 48210377, login: 'tom-reuter'}
+    })
+
+    const callback = await logInThroughGitHub({code: 'code-tom'})
+    const refusedLogin = await app.inject({
+      method: 'GET',
+      url: '/api/auth/refused-login',
+      cookies: Object.fromEntries(
+        callback.cookies.map(({name, value}) => [name, value])
+      )
+    })
+
+    expect(readLocation(callback)).toBe('/not-allowed')
+    expect(refusedLogin.json()).toEqual({
+      login: 'tom-reuter',
+      githubId: '48210377'
     })
   })
 })

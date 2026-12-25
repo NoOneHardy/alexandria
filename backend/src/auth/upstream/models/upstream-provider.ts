@@ -7,6 +7,10 @@ export interface UpstreamProvider {
     codeChallenge: string
   }): string
   /**
+   * @throws {UpstreamLoginCancelledError} when the person cancelled at the
+   * upstream provider.
+   * @throws {UpstreamLoginTooLateError} when the upstream provider no longer
+   * takes the code, because it ran out or was used.
    * @throws {UpstreamLoginFailedError} when the callback does not prove who
    * logged in.
    */

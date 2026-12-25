@@ -1,6 +1,8 @@
 import {z} from 'zod'
 import type {UpstreamIdentity} from '../../accounts/index.ts'
+import {UpstreamLoginCancelledError} from './errors/upstream-login-cancelled.error.ts'
 import {UpstreamLoginFailedError} from './errors/upstream-login-failed.error.ts'
+import {UpstreamLoginTooLateError} from './errors/upstream-login-too-late.error.ts'
 import type {UpstreamProvider} from './models/upstream-provider.ts'
 
 interface GitHubOAuthApp {
@@ -74,6 +76,11 @@ export function createGitHubUpstreamProvider(
       accessTokenResponseSchema
     )
     if ('error' in result) {
+      if (result.error === 'bad_verification_code') {
+        throw new UpstreamLoginTooLateError(
+          'GitHub no longer takes the code: it ran out or was used'
+        )
+      }
       throw new UpstreamLoginFailedError(
         `GitHub refused the code: ${result.error_description ?? result.error}`
       )
@@ -120,6 +127,11 @@ export function createGitHubUpstreamProvider(
         throw new UpstreamLoginFailedError('GitHub sent no authorization code')
       }
       if ('error' in callback.data) {
+        if (callback.data.error === 'access_denied') {
+          throw new UpstreamLoginCancelledError(
+            'The person cancelled the login at GitHub'
+          )
+        }
         throw new UpstreamLoginFailedError(
           `GitHub refused the login: ${callback.data.error_description ?? callback.data.error}`
         )
