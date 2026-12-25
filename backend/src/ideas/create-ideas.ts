@@ -24,6 +24,7 @@ import {
   linkTypeSchema
 } from '@alexandria/common/link-type-schema'
 import {and, eq, inArray, or, sql} from 'drizzle-orm'
+import {alias} from 'drizzle-orm/sqlite-core'
 import {accounts as accountsTable} from '../accounts/index.ts'
 import type {Database} from '../db/models/database.ts'
 import type {Problem} from '@alexandria/common/problem-schema'
@@ -31,6 +32,7 @@ import type {Question} from '@alexandria/common/question-schema'
 import type {Assumption} from '@alexandria/common/assumption-schema'
 import {ProblemNotFoundError, type Problems} from '../problems/index.ts'
 import {findTitleHolder} from '../shared/find-title-holder.ts'
+import {isAnyOf} from '../shared/is-any-of.ts'
 import type {Actor} from '../shared/models/actor.ts'
 import {AssumptionNotFoundError} from './errors/assumption-not-found.error.ts'
 import {IdeaGraduatedError} from './errors/idea-graduated.error.ts'
@@ -49,10 +51,12 @@ import {StageSkippedError} from './errors/stage-skipped.error.ts'
 import {StageRequirementsMissingError} from './errors/stage-requirements-missing.error.ts'
 import {IdeaTitleTakenError} from './errors/idea-title-taken.error.ts'
 import {UnknownProblemIdsError} from './errors/unknown-problem-ids.error.ts'
+import {groupByIdea} from './group-by-idea.ts'
 import {listMissingRequirements} from './list-missing-requirements.ts'
 import {writeHandOffBrief} from '@alexandria/common/write-hand-off-brief'
 import type {GateFacts} from './models/gate-facts.ts'
 import type {IdeaListeners} from './models/idea-listeners.ts'
+import type {IdeaParts} from './models/idea-parts.ts'
 import type {Ideas} from './models/ideas.ts'
 import {assumptions as assumptionsTable} from './tables/assumptions.table.ts'
 import {contributions as contributionsTable} from './tables/contributions.table.ts'
@@ -88,6 +92,9 @@ const RELATIONSHIP_FROM_OTHER_END: Record<LinkRelationship, LinkRelationship> =
     'merged-into': 'merged-from',
     'merged-from': 'merged-into'
   }
+
+const fromIdeas = alias(ideasTable, 'from_ideas')
+const toIdeas = alias(ideasTable, 'to_ideas')
 
 const questionColumns = {
   id: questionsTable.id,
@@ -170,9 +177,12 @@ function refuseUnmergeableRow(row: IdeaRow): void {
 export function createIdeas(db: Database, problems: Problems): Ideas {
   const subscribers: Partial<IdeaListeners>[] = []
 
-  function findContributions(ideaId: string): Contribution[] {
+  function readContributionsByIdea(
+    ideaIds: string[]
+  ): (ideaId: string) => Contribution[] {
     const rows = db
       .select({
+        ideaId: contributionsTable.ideaId,
         kind: contributionsTable.kind,
         body: contributionsTable.body,
         questionId: contributionsTable.questionId,
@@ -192,25 +202,45 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         accountsTable,
         eq(contributionsTable.accountId, accountsTable.id)
       )
-      .where(eq(contributionsTable.ideaId, ideaId))
+      .where(isAnyOf(contributionsTable.ideaId, ideaIds))
       .orderBy(sql`${contributionsTable}.rowid`)
       .all()
-    return rows.map((row) => ({
-      ...row,
-      createdAt: row.createdAt?.toISOString() ?? null
-    }))
+    return groupByIdea(
+      rows.map((row) => ({
+        ...row,
+        createdAt: row.createdAt?.toISOString() ?? null
+      }))
+    )
+  }
+
+  function readLinkedProblemsByIdea(
+    ideaIds: string[]
+  ): (ideaId: string) => Idea['problems'] {
+    const problemLinks = db
+      .select({
+        ideaId: ideaProblemsTable.ideaId,
+        problemId: ideaProblemsTable.problemId
+      })
+      .from(ideaProblemsTable)
+      .where(isAnyOf(ideaProblemsTable.ideaId, ideaIds))
+      .all()
+    const linksByProblem = Map.groupBy(problemLinks, ({problemId}) => problemId)
+    return groupByIdea(
+      problems
+        .getMany([...linksByProblem.keys()])
+        .flatMap(({id, title, statement}) =>
+          (linksByProblem.get(id) ?? []).map(({ideaId}) => ({
+            ideaId,
+            id,
+            title,
+            statement
+          }))
+        )
+    )
   }
 
   function findLinkedProblems(ideaId: string): Idea['problems'] {
-    const linkedIds = db
-      .select({problemId: ideaProblemsTable.problemId})
-      .from(ideaProblemsTable)
-      .where(eq(ideaProblemsTable.ideaId, ideaId))
-      .all()
-      .map(({problemId}) => problemId)
-    return problems
-      .getMany(linkedIds)
-      .map(({id, title, statement}) => ({id, title, statement}))
+    return readLinkedProblemsByIdea([ideaId])(ideaId)
   }
 
   // Unknown ids in a capture are invalid input, not a missing resource.
@@ -240,28 +270,18 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     }
   }
 
-  function writeCurrentHandOffBrief(row: IdeaRow): string {
-    return writeHandOffBrief({
-      ...row,
-      problems: findLinkedProblems(row.id),
-      questions: findQuestions(row.id),
-      assumptions: findAssumptions(row.id)
-    })
-  }
-
-  function findHandOffBrief(row: IdeaRow): string | null {
+  function chooseHandOffBrief(row: IdeaRow, parts: IdeaParts): string | null {
     return row.stage === ready && !isMergedOriginal(row)
-      ? writeCurrentHandOffBrief(row)
+      ? writeHandOffBrief({...row, ...parts})
       : row.handOffBrief
   }
 
-  function assembleIdea(row: IdeaRow): Idea {
+  function assembleIdea(row: IdeaRow, parts: IdeaParts): Idea {
     const {agentHandOffBrief, agentHandOffBriefAgentName, ...ideaColumns} = row
-    const linkedProblems = findLinkedProblems(row.id)
-    const questions = findQuestions(row.id)
     return {
       ...ideaColumns,
-      handOffBrief: findHandOffBrief(row),
+      ...parts,
+      handOffBrief: chooseHandOffBrief(row, parts),
       agentHandOffBrief:
         agentHandOffBrief === null || agentHandOffBriefAgentName === null
           ? null
@@ -270,56 +290,89 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         !isMergedOriginal(row) && isMovableStage(row.stage)
           ? listMissingRequirements(
               findGateStage(row.stage),
-              collectGateFacts(row, linkedProblems, questions)
+              collectGateFacts(row, parts.problems, parts.questions)
             )
-          : [],
-      problems: linkedProblems,
-      questions,
-      assumptions: findAssumptions(row.id),
-      links: findLinks(row.id),
-      contributions: findContributions(row.id)
+          : []
     }
   }
 
-  function findLinks(ideaId: string): Link[] {
-    return db
+  // Reads each kind of part once for all the Ideas: a query per Idea makes the
+  // list slow, and nothing else is answered while SQLite runs.
+  function readPartsByIdea(ideaIds: string[]): (ideaId: string) => IdeaParts {
+    const getProblems = readLinkedProblemsByIdea(ideaIds)
+    const getQuestions = readQuestionsByIdea(ideaIds)
+    const getAssumptions = readAssumptionsByIdea(ideaIds)
+    const getLinks = readLinksByIdea(ideaIds)
+    const getContributions = readContributionsByIdea(ideaIds)
+    return (ideaId) => ({
+      problems: getProblems(ideaId),
+      questions: getQuestions(ideaId),
+      assumptions: getAssumptions(ideaId),
+      links: getLinks(ideaId),
+      contributions: getContributions(ideaId)
+    })
+  }
+
+  function findIdea(ideaId: string): Idea {
+    return assembleIdea(findIdeaRow(ideaId), readPartsByIdea([ideaId])(ideaId))
+  }
+
+  function readLinksByIdea(ideaIds: string[]): (ideaId: string) => Link[] {
+    const rows = db
       .select({
         id: linksTable.id,
         type: linksTable.type,
-        toIdeaId: linksTable.toIdeaId,
-        linkedIdea: {id: ideasTable.id, title: ideasTable.title}
+        fromIdea: {id: fromIdeas.id, title: fromIdeas.title},
+        toIdea: {id: toIdeas.id, title: toIdeas.title}
       })
       .from(linksTable)
-      .innerJoin(
-        ideasTable,
+      .innerJoin(fromIdeas, eq(fromIdeas.id, linksTable.fromIdeaId))
+      .innerJoin(toIdeas, eq(toIdeas.id, linksTable.toIdeaId))
+      .where(
         or(
-          and(
-            eq(linksTable.fromIdeaId, ideaId),
-            eq(ideasTable.id, linksTable.toIdeaId)
-          ),
-          and(
-            eq(linksTable.toIdeaId, ideaId),
-            eq(ideasTable.id, linksTable.fromIdeaId)
-          )
+          isAnyOf(linksTable.fromIdeaId, ideaIds),
+          isAnyOf(linksTable.toIdeaId, ideaIds)
         )
       )
       .orderBy(sql`${linksTable}.rowid`)
       .all()
-      .map(({id, type, toIdeaId, linkedIdea}) => ({
-        id,
-        relationship:
-          toIdeaId === ideaId ? RELATIONSHIP_FROM_OTHER_END[type] : type,
-        linkedIdea
-      }))
+    return groupByIdea(
+      rows.flatMap(({id, type, fromIdea, toIdea}) => [
+        {
+          ideaId: fromIdea.id,
+          id,
+          relationship: type,
+          linkedIdea: toIdea
+        },
+        {
+          ideaId: toIdea.id,
+          id,
+          relationship: RELATIONSHIP_FROM_OTHER_END[type],
+          linkedIdea: fromIdea
+        }
+      ])
+    )
+  }
+
+  function findLinks(ideaId: string): Link[] {
+    return readLinksByIdea([ideaId])(ideaId)
+  }
+
+  function readAssumptionsByIdea(
+    ideaIds: string[]
+  ): (ideaId: string) => Assumption[] {
+    return groupByIdea(
+      db
+        .select({ideaId: assumptionsTable.ideaId, ...assumptionColumns})
+        .from(assumptionsTable)
+        .where(isAnyOf(assumptionsTable.ideaId, ideaIds))
+        .orderBy(sql`rowid`)
+        .all()
+    )
   }
 
   function findAssumptions(ideaId: string): Assumption[] {
-    return db
-      .select(assumptionColumns)
-      .from(assumptionsTable)
-      .where(eq(assumptionsTable.ideaId, ideaId))
-      .orderBy(sql`rowid`)
-      .all()
+    return readAssumptionsByIdea([ideaId])(ideaId)
   }
 
   function findAssumption(ideaId: string, assumptionId: string): Assumption {
@@ -369,13 +422,21 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     }))
   }
 
+  function readQuestionsByIdea(
+    ideaIds: string[]
+  ): (ideaId: string) => Question[] {
+    return groupByIdea(
+      db
+        .select({ideaId: questionsTable.ideaId, ...questionColumns})
+        .from(questionsTable)
+        .where(isAnyOf(questionsTable.ideaId, ideaIds))
+        .orderBy(sql`rowid`)
+        .all()
+    )
+  }
+
   function findQuestions(ideaId: string): Question[] {
-    return db
-      .select(questionColumns)
-      .from(questionsTable)
-      .where(eq(questionsTable.ideaId, ideaId))
-      .orderBy(sql`rowid`)
-      .all()
+    return readQuestionsByIdea([ideaId])(ideaId)
   }
 
   function findQuestion(ideaId: string, questionId: string): Question {
@@ -643,7 +704,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     for (const original of originals) {
       freezeOriginal(actor, original, row, approvalDrafts)
     }
-    return assembleIdea(row)
+    return findIdea(row.id)
   }
 
   function announceUnmergeable(ideaId: string): void {
@@ -690,7 +751,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
           .run()
         recordContributions(actor, ideaId, drafts)
       }
-      return assembleIdea(findIdeaRow(ideaId))
+      return findIdea(ideaId)
     })
   }
 
@@ -747,7 +808,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
             input.assumptions.map(buildUntestedAssumption)
           )
         ])
-        return assembleIdea(row)
+        return findIdea(row.id)
       })
     },
     merge(actor, {originals, ...newIdea}) {
@@ -858,7 +919,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
       subscribers.push(listeners)
     },
     list({problemId, stage, ideaType, search} = {}) {
-      return db
+      const rows = db
         .select()
         .from(ideasTable)
         .where(
@@ -881,7 +942,8 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         .orderBy(sql`rowid`)
         .all()
         .filter((row) => ideaMatchesSearch(row, search))
-        .map(assembleIdea)
+      const getParts = readPartsByIdea(rows.map(({id}) => id))
+      return rows.map((row) => assembleIdea(row, getParts(row.id)))
     },
     listProblemLinks() {
       return db
@@ -893,9 +955,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         .from(ideaProblemsTable)
         .all()
     },
-    get(ideaId) {
-      return assembleIdea(findIdeaRow(ideaId))
-    },
+    get: findIdea,
     refuseUnchangeable(ideaId) {
       refuseMerged(findIdeaRow(ideaId))
     },
@@ -954,9 +1014,12 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     graduate(actor, {ideaId, link, version}) {
       return changeIdea(actor, ideaId, version, (current) => {
         refuseUnreadyForwardMove(current, findMovableStage(current), graduated)
-        const handOffBrief = writeCurrentHandOffBrief({
+        const handOffBrief = writeHandOffBrief({
           ...current,
-          graduationLink: link
+          graduationLink: link,
+          problems: findLinkedProblems(ideaId),
+          questions: findQuestions(ideaId),
+          assumptions: findAssumptions(ideaId)
         })
         db.update(ideasTable)
           .set({stage: graduated, graduationLink: link, handOffBrief})
