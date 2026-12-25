@@ -182,7 +182,7 @@ How a screen looks is decided in this order:
 The record beside the prototype decides how the screen behaves.
 
 - **Where prototypes differ**, Merge Ideas counts over Mature an Idea, Graduate an Idea over both, and Problems over Capture an Idea for how Problems are added and linked. Log in and connect has buttons of its own, as its screens stand outside the app.
-- **A departure from a prototype** needs the maintainer's approval first, also where the prototype breaks a rule of ours or fails the accessibility scan. Once approved, it is noted in the screen's record under "Departures from the prototype", with what differs and why.
+- **A departure from a prototype** needs the maintainer's approval first, also where the prototype breaks a rule of ours or fails the accessibility scan. Once approved, it is noted in the screen's record under "Departures from the prototype", with what differs and why, as [the comparison](docs/agents/prototype-comparison.md#approving-a-departure) reads it.
 - **Something the app shows and its prototype doesn't** goes, unless the maintainer decides otherwise. When it may have to stay, such as a function that would be lost, ask before removing it.
 - **Something the prototype shows and an open issue builds**, such as the arrow beside "Capture", is not a difference until that issue.
 
