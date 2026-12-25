@@ -8,12 +8,15 @@ $-regular: 400;
 $-semibold: 600;
 $-bold: 700;
 $-title-page-weight: 720;
+$-button-weight: 550;
+$-app-name-weight: 750;
 
 // The colours of DESIGN.md, each written once as light-dark(light, dark) so
 // both modes come from one theme, switched by color-scheme on the root element.
 $-primary: light-dark(#0f6b45, #6fd3a2);
 $-primary-hover: light-dark(#0b5035, #93e2bb);
 $-primary-tint: light-dark(#e0f1e8, #1e3a2d);
+$-on-primary-tint: light-dark(#0b5035, #b5ebd0);
 $-on-primary: light-dark(#fff, #0c1a13);
 $-background: light-dark(#f3f5f3, #121212);
 $-surface: light-dark(#fff, #1f1f1f);
@@ -133,9 +136,27 @@ $-type-roles: (
   // Tokens of our own. Files on the list of the lint check for Angular Material
   // also use --mat-sys-*; one that leaves the list gets a token here for each.
   // The warning colour is for Refuted, conflicts and other warnings.
+  --alx-primary: #{$-primary};
   --alx-primary-hover: #{$-primary-hover};
-  --alx-warning: #{$-warning};
+  --alx-primary-tint: #{$-primary-tint};
+  --alx-on-primary-tint: #{$-on-primary-tint};
+
+  // Also the text on the error colour.
+  --alx-on-primary: #{$-on-primary};
+  --alx-background: #{$-background};
+  --alx-surface: #{$-surface};
   --alx-surface-inset: #{$-surface-inset};
+
+  // What lies under the pointer.
+  --alx-hover: #{$-hover};
+  --alx-text: #{$-text};
+  --alx-text-muted: #{$-text-muted};
+
+  // The line separates, the field line outlines what is pressed or filled in.
+  --alx-line: #{$-line};
+  --alx-field-line: #{$-field-line};
+  --alx-error: #{$-error};
+  --alx-warning: #{$-warning};
 
   // One colour per Idea Type, for its Buildings and its swatch.
   --alx-idea-software: light-dark(#3f7fae, #6ea9d4);
@@ -187,11 +208,13 @@ $-type-roles: (
   --alx-village-ground: light-dark(#dde6dc, #1c1c1c);
   --alx-village-skyline: light-dark(#c5d1c4, #2c2c2c);
 
-  // The soft shadow of the most important surface and of what floats above the
-  // page, such as a dialog.
+  // The soft shadow of the most important surface, and the one of what floats
+  // above the page, such as a menu.
   --alx-shadow:
     0 1px 2px light-dark(rgb(23 34 27 / 8%), rgb(0 0 0 / 40%)),
     0 12px 32px light-dark(rgb(23 34 27 / 6%), rgb(0 0 0 / 27%));
+  --alx-shadow-floating: 0 10px 30px
+    light-dark(rgb(23 34 27 / 13.3%), rgb(0 0 0 / 66.7%));
   --alx-font: #{$-family};
 
   // Smaller on the phone: the title of a page, the title in the most important
@@ -201,11 +224,23 @@ $-type-roles: (
   --alx-title-section: #{$-bold} 20px/1.25 var(--alx-font);
   --alx-statement: #{$-regular} 19px/1.5 var(--alx-font);
 
+  // Main text, labels and Titles in a list, what is pressed, supporting text,
+  // and the hint below a field or a menu entry.
+  --alx-body: #{$-regular} 1rem/1.5 var(--alx-font);
+  --alx-label: #{$-semibold} 1rem/1.5 var(--alx-font);
+  --alx-button: #{$-button-weight} 1rem/1.5 var(--alx-font);
+  --alx-supporting: #{$-regular} 0.875rem/1.5 var(--alx-font);
+  --alx-hint: #{$-regular} 0.8125rem/1.5 var(--alx-font);
+
+  // The name Alexandria in the header.
+  --alx-app-name: #{$-app-name-weight} 21px/1.5 var(--alx-font);
+
   // Corners: of the swatch of an Idea Type, of small marks such as tags, of
-  // controls, of sections and of the most important surface.
+  // controls, of menus, of sections and of the most important surface.
   --alx-shape-swatch: 4px;
   --alx-shape-small: 8px;
   --alx-shape-control: 12px;
+  --alx-shape-menu: 16px;
   --alx-shape-section: 20px;
   --alx-shape-lead: 24px;
 
