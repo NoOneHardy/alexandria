@@ -18,6 +18,10 @@ function insertContributions(): void {
   databaseFile.query(
     "INSERT INTO questions (id, idea_id, text, blocking, answer) VALUES ('question-1', 'idea-1', 'Who drinks tea?', 0, NULL)"
   )
+  // Shares the client's id, so that only its model tells it apart.
+  databaseFile.query(
+    "INSERT INTO oidc_models (model, id, payload) VALUES ('AccessToken', 'agent-named', '{}')"
+  )
   databaseFile.query(
     `INSERT INTO oidc_models (model, id, payload) VALUES ('Client', 'agent-named', '{"client_id":"agent-named","client_name":"Claude"}')`
   )

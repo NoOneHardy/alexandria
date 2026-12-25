@@ -12,7 +12,8 @@ const databaseFile = migrateDatabaseFileInHooks(
   MIGRATION_BEFORE_PROBLEM_AND_LINK_TIMES
 )
 
-// idea-undated was captured before Contributions kept a time.
+// idea-undated was captured before Contributions kept a time. c-early-linked
+// comes before c-early, so that only its kind rules it out as the capture.
 function insertLinkedProblems(): void {
   databaseFile.query(
     "INSERT INTO accounts (id, provider, subject, display_name) VALUES ('account-1', 'github', '1', 'Ada Lovelace')"
@@ -33,8 +34,8 @@ function insertLinkedProblems(): void {
   databaseFile.query(
     `INSERT INTO contributions (id, idea_id, kind, body, account_id, created_at) VALUES
       ('c-late', 'idea-late', 'captured', 'A kettle that sings', 'account-1', @lateCapture),
-      ('c-early', 'idea-early', 'captured', 'A kettle that remembers', 'account-1', @earlyCapture),
       ('c-early-linked', 'idea-early', 'problem-linked', 'Tea goes cold', 'account-1', @laterLink),
+      ('c-early', 'idea-early', 'captured', 'A kettle that remembers', 'account-1', @earlyCapture),
       ('c-undated', 'idea-undated', 'captured', 'A kettle that whistles', 'account-1', NULL)`,
     {
       lateCapture: LATE_CAPTURE,
@@ -127,8 +128,8 @@ describe('the Problem and link times migration', () => {
         .all()
     ).toEqual([
       {id: 'c-late', created_at: LATE_CAPTURE},
-      {id: 'c-early', created_at: EARLY_CAPTURE},
       {id: 'c-early-linked', created_at: LATER_LINK},
+      {id: 'c-early', created_at: EARLY_CAPTURE},
       {id: 'c-undated', created_at: null}
     ])
     db.$client.close()
