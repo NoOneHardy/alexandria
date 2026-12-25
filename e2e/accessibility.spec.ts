@@ -553,12 +553,13 @@ for (const scheme of ['dark', 'light'] as const) {
       const run = randomSuffix()
       const title = `${KETTLE_TITLE} ${run}`
       await logInAndOpenIdeas(page)
+      const form = await openCapture(page)
+      // Not while the page still loads: its requests would then pass unheld.
       const saveAllowed = Promise.withResolvers<undefined>()
       await page.route('**/api/ideas', async (route) => {
         if (route.request().method() === 'POST') await saveAllowed.promise
         await route.continue()
       })
-      const form = await openCapture(page)
       await fillCaptureForm(form, {title, coreStatement: KETTLE_STATEMENT})
       await form.getByRole('button', {name: 'Capture', exact: true}).click()
       await form.getByRole('button', {name: 'Close', exact: true}).click()
