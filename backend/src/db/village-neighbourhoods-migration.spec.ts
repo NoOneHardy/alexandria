@@ -1,45 +1,27 @@
-import {mkdtempSync, rmSync} from 'node:fs'
-import {tmpdir} from 'node:os'
-import {join} from 'node:path'
-import BetterSqlite3 from 'better-sqlite3'
-import {afterEach, beforeEach, describe, expect, it} from 'vitest'
+import {describe, expect, it} from 'vitest'
 import {openDatabase} from './open-database.ts'
-import {migrateUpTo} from './testing/migrate-up-to.ts'
+import {migrateDatabaseFileInHooks} from './testing/migrate-database-file-in-hooks.ts'
 
 const MIGRATION_BEFORE_VILLAGE_NEIGHBOURHOODS = '0015_village_plots'
 
-let directory: string
-let databasePath: string
-
-beforeEach(() => {
-  directory = mkdtempSync(join(tmpdir(), 'alexandria-'))
-  databasePath = join(directory, 'alexandria.db')
-  migrateUpTo(databasePath, MIGRATION_BEFORE_VILLAGE_NEIGHBOURHOODS)
-})
-
-afterEach(() => {
-  rmSync(directory, {recursive: true, force: true})
-})
+const databaseFile = migrateDatabaseFileInHooks(
+  MIGRATION_BEFORE_VILLAGE_NEIGHBOURHOODS
+)
 
 function insertPlots(): void {
-  const client = new BetterSqlite3(databasePath)
-  try {
-    client.exec(`
-      INSERT INTO ideas (id, title, core_statement, idea_type, stage, version) VALUES
-        ('idea-kettle', 'Kettle', 'A kettle that remembers', 'software', 'spark', 1),
-        ('idea-teapot', 'Teapot', 'A teapot that keeps tea warm', 'software', 'spark', 1);
-      INSERT INTO village_plots (idea_id, slot) VALUES ('idea-kettle', 0), ('idea-teapot', 3);
-    `)
-  } finally {
-    client.close()
-  }
+  databaseFile.query(`INSERT INTO ideas (id, title, core_statement, idea_type, stage, version) VALUES
+      ('idea-kettle', 'Kettle', 'A kettle that remembers', 'software', 'spark', 1),
+      ('idea-teapot', 'Teapot', 'A teapot that keeps tea warm', 'software', 'spark', 1)`)
+  databaseFile.query(
+    "INSERT INTO village_plots (idea_id, slot) VALUES ('idea-kettle', 0), ('idea-teapot', 3)"
+  )
 }
 
 describe('the Village Neighbourhoods migration', () => {
   it('keeps every plot in the Brickyard on its slot', () => {
     insertPlots()
 
-    const db = openDatabase(databasePath)
+    const db = openDatabase(databaseFile.databasePath)
 
     expect(
       db.$client
@@ -57,7 +39,7 @@ describe('the Village Neighbourhoods migration', () => {
   it('still frees a plot when its Idea is deleted', () => {
     insertPlots()
 
-    const db = openDatabase(databasePath)
+    const db = openDatabase(databaseFile.databasePath)
     db.$client.prepare("DELETE FROM ideas WHERE id = 'idea-kettle'").run()
 
     expect(
@@ -69,7 +51,7 @@ describe('the Village Neighbourhoods migration', () => {
   it('refuses a second plot on a Brickyard slot', () => {
     insertPlots()
 
-    const db = openDatabase(databasePath)
+    const db = openDatabase(databaseFile.databasePath)
     db.$client
       .prepare(
         "INSERT INTO ideas (id, title, core_statement, idea_type, stage, version) VALUES ('idea-mug', 'Mug', 'A mug', 'software', 'spark', 1)"
@@ -87,7 +69,7 @@ describe('the Village Neighbourhoods migration', () => {
   })
 
   it('migrates an empty database', () => {
-    const db = openDatabase(databasePath)
+    const db = openDatabase(databaseFile.databasePath)
 
     expect(db.$client.prepare('SELECT * FROM village_plots').all()).toEqual([])
     db.$client.close()

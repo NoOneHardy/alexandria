@@ -1,10 +1,6 @@
-import {mkdtempSync, rmSync} from 'node:fs'
-import {tmpdir} from 'node:os'
-import {join} from 'node:path'
-import BetterSqlite3 from 'better-sqlite3'
-import {afterEach, beforeEach, describe, expect, it} from 'vitest'
+import {describe, expect, it} from 'vitest'
 import {openDatabase} from './open-database.ts'
-import {migrateUpTo} from './testing/migrate-up-to.ts'
+import {migrateDatabaseFileInHooks} from './testing/migrate-database-file-in-hooks.ts'
 
 const MIGRATION_BEFORE_TITLES = '0012_contribution_authors_and_times'
 
@@ -19,57 +15,37 @@ const PROBLEMS_BEFORE = [
   {id: 'problem-b', statement: 'Kitchens get loud at tea time', version: 7}
 ]
 
-let directory: string
-let databasePath: string
-
-beforeEach(() => {
-  directory = mkdtempSync(join(tmpdir(), 'alexandria-'))
-  databasePath = join(directory, 'alexandria.db')
-  migrateUpTo(databasePath, MIGRATION_BEFORE_TITLES)
-})
-
-afterEach(() => {
-  rmSync(directory, {recursive: true, force: true})
-})
+const databaseFile = migrateDatabaseFileInHooks(MIGRATION_BEFORE_TITLES)
 
 function insertProblemsLinkedToIdeas(): void {
-  const client = new BetterSqlite3(databasePath)
-  try {
-    const insertProblem = client.prepare(
-      'INSERT INTO problems (id, statement, version) VALUES (@id, @statement, @version)'
+  for (const problem of PROBLEMS_BEFORE) {
+    databaseFile.query(
+      'INSERT INTO problems (id, statement, version) VALUES (@id, @statement, @version)',
+      problem
     )
-    for (const problem of PROBLEMS_BEFORE) insertProblem.run(problem)
-    client
-      .prepare(
-        "INSERT INTO ideas (id, title, core_statement, idea_type, version) VALUES ('idea-1', 'Smart kettle', 'A kettle that keeps tea warm', 'software', 2)"
-      )
-      .run()
-    const link = client.prepare(
-      "INSERT INTO idea_problems (idea_id, problem_id) VALUES ('idea-1', ?)"
+  }
+  databaseFile.query(
+    "INSERT INTO ideas (id, title, core_statement, idea_type, version) VALUES ('idea-1', 'Smart kettle', 'A kettle that keeps tea warm', 'software', 2)"
+  )
+  for (const problemId of ['problem-a', 'problem-b']) {
+    databaseFile.query(
+      "INSERT INTO idea_problems (idea_id, problem_id) VALUES ('idea-1', ?)",
+      problemId
     )
-    link.run('problem-a')
-    link.run('problem-b')
-  } finally {
-    client.close()
   }
 }
 
 function readLinks(): unknown[] {
-  const client = new BetterSqlite3(databasePath, {readonly: true})
-  try {
-    return client
-      .prepare('SELECT idea_id, problem_id FROM idea_problems ORDER BY rowid')
-      .all()
-  } finally {
-    client.close()
-  }
+  return databaseFile.query(
+    'SELECT idea_id, problem_id FROM idea_problems ORDER BY rowid'
+  )
 }
 
 describe('the Problem Titles migration', () => {
   it('names existing Problems Title 0, Title 1, … in the order they were created', () => {
     insertProblemsLinkedToIdeas()
 
-    const db = openDatabase(databasePath)
+    const db = openDatabase(databaseFile.databasePath)
 
     expect(
       db.$client.prepare('SELECT id, title FROM problems ORDER BY rowid').all()
@@ -84,7 +60,7 @@ describe('the Problem Titles migration', () => {
   it('keeps every other column of every Problem, in the same order', () => {
     insertProblemsLinkedToIdeas()
 
-    const db = openDatabase(databasePath)
+    const db = openDatabase(databaseFile.databasePath)
 
     expect(
       db.$client
@@ -98,13 +74,13 @@ describe('the Problem Titles migration', () => {
     insertProblemsLinkedToIdeas()
     const before = readLinks()
 
-    openDatabase(databasePath).$client.close()
+    openDatabase(databaseFile.databasePath).$client.close()
 
     expect(readLinks()).toEqual(before)
   })
 
   it('leaves the Title required, with no default', () => {
-    const db = openDatabase(databasePath)
+    const db = openDatabase(databaseFile.databasePath)
 
     expect(
       db.$client
@@ -119,7 +95,7 @@ describe('the Problem Titles migration', () => {
   it('refuses a Title that differs from a backfilled one only by case', () => {
     insertProblemsLinkedToIdeas()
 
-    const db = openDatabase(databasePath)
+    const db = openDatabase(databaseFile.databasePath)
 
     expect(() =>
       db.$client
@@ -132,7 +108,7 @@ describe('the Problem Titles migration', () => {
   })
 
   it('migrates a database without Problems', () => {
-    const db = openDatabase(databasePath)
+    const db = openDatabase(databaseFile.databasePath)
 
     expect(db.$client.prepare('SELECT * FROM problems').all()).toEqual([])
     db.$client.close()

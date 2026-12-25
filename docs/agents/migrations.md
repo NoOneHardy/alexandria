@@ -21,7 +21,7 @@ The rebuild drops a table other tables reference. `openDatabase` turns foreign k
 
 A migration that rewrites existing rows gets a spec in `backend/src/db/`:
 
-1. `migrateUpTo(path, '<previous tag>')` from `backend/src/db/testing/migrate-up-to.ts` builds the schema as it was before the migration.
-2. Insert rows into that schema with plain SQL, including rows in tables that reference the rebuilt one.
-3. `openDatabase(path)` applies the rest.
+1. `const databaseFile = migrateDatabaseFileInHooks('<previous tag>')` from `backend/src/db/testing/migrate-database-file-in-hooks.ts` gives every test a database file with the schema as it was before the migration.
+2. Insert rows into that schema with plain SQL through `databaseFile.query`, including rows in tables that reference the rebuilt one.
+3. `openDatabase(databaseFile.databasePath)` applies the rest.
 4. Assert the backfill, that every other column and every referencing row survived, and that an empty database migrates too.
