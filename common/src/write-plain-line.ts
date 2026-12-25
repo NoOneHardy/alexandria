@@ -1,4 +1,4 @@
-import {foldLineBreaks} from '@alexandria/common/fold-line-breaks'
+import {foldLineBreaks} from './fold-line-breaks.ts'
 
 export function writePlainLine(text: string): string {
   return foldLineBreaks(text).replaceAll(

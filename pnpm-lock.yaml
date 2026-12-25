@@ -278,9 +278,6 @@ importers:
       gltf-validator:
         specifier: 2.0.0-dev.3.10
         version: 2.0.0-dev.3.10
-      mdast-util-from-markdown:
-        specifier: 2.1.0
-        version: 2.1.0(supports-color@8.1.1)
       oidc-provider:
         specifier: 9.16.1
         version: 9.16.1(supports-color@8.1.1)
@@ -306,6 +303,9 @@ importers:
 
   common:
     dependencies:
+      mdast-util-from-markdown:
+        specifier: 2.1.0
+        version: 2.1.0(supports-color@8.1.1)
       zod:
         specifier: 4.6.7
         version: 4.6.7
