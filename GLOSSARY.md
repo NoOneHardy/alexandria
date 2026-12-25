@@ -107,7 +107,7 @@ The main view, which shows every Idea as a Building whose form reflects how far 
 _Avoid_: Town, city, map
 
 **Building**:
-How an Idea appears in the Village; its form is set by the Idea's stage and Scale, and its colour by its Idea Type. From Shaped on, the model of a Custom Building Set takes the place of both. Its small details, and whether an Other-type Idea stands as trees, a statue or a lamp post, are chosen once per Idea and stay the same. While its Idea is Shelved, vines and boards lie over it.
+How an Idea appears: as a model in the Village and as a drawing elsewhere, such as in the list of Ideas; its form is set by the Idea's stage and Scale, and its colour by its Idea Type. In the Village, from Shaped on, the model of a Custom Building Set takes the place of both. There its small details, and whether an Other-type Idea stands as trees, a statue or a lamp post, are chosen once per Idea and stay the same, and while its Idea is Shelved, vines and boards lie over it. As a drawing, an Other-type Idea is a tree, a Shelved one is grey with boards over it, and a merged original, which has no Building in the Village, is grey.
 _Avoid_: House, model, structure
 
 **Brick**:
