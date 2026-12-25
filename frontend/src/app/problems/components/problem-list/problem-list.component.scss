@@ -1,28 +1,209 @@
+@use '@angular/material' as mat;
+
 :host {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
+  display: block;
 }
 
-.create {
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 0 32px;
+  align-items: start;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-inline-size: 0;
+}
+
+.find {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  mat-form-field {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  button {
+    flex: none;
+  }
+}
+
+.add {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding: 16px;
+  border-radius: var(--alx-shape-section);
+  background: var(--mat-sys-surface-container);
 }
 
-ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+.alx-notice .add {
+  align-self: stretch;
+  padding: 0;
+}
+
+.groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+
+  button {
+    @include mat.button-overrides(
+      (
+        text-label-text-color: var(--mat-sys-on-surface-variant),
+        text-state-layer-color: var(--mat-sys-on-surface),
+        text-horizontal-padding: 13px
+      )
+    );
+
+    &[aria-pressed='true'] {
+      @include mat.button-overrides(
+        (
+          text-label-text-color: var(--mat-sys-inverse-on-surface),
+          text-state-layer-color: var(--mat-sys-inverse-on-surface)
+        )
+      );
+
+      background: var(--mat-sys-inverse-surface);
+    }
+  }
+
+  .count {
+    margin-inline-start: 7px;
+    font: var(--mat-sys-body-large);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// The Title is the link, and reaches over the whole row.
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
   gap: 12px;
-}
-
-li a {
-  color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-title-medium);
-  text-decoration: none;
+  min-block-size: 58px;
+  margin-inline: -12px;
+  padding: 8px 12px;
+  border-radius: var(--alx-shape-control);
 
   &:hover {
-    color: var(--mat-sys-primary);
-    text-decoration: underline;
+    background: var(--mat-sys-surface-container-high);
+  }
+
+  // The opened row of a list with the opened item beside it is outlined.
+  &.shown {
+    background: var(--mat-sys-surface-container);
+    box-shadow: inset 0 0 0 1.5px var(--mat-sys-on-surface);
+  }
+}
+
+.text {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.row-title {
+  display: block;
+}
+
+.row-statement {
+  display: block;
+  overflow: hidden;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.buildings {
+  --alx-building-size: 30px;
+
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.idea-count {
+  min-inline-size: 18px;
+  color: var(--mat-sys-on-surface-variant);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.no-ideas {
+  font: var(--mat-sys-label-medium);
+  white-space: nowrap;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 28px 16px;
+  color: var(--mat-sys-on-surface-variant);
+
+  // A long way on, such as the one to the matches in the other group, wraps
+  // on a narrow phone and its button grows with it.
+  button {
+    @include mat.button-overrides(
+      (
+        outlined-container-height: auto
+      )
+    );
+
+    min-block-size: var(--alx-target);
+    padding-block: 8px;
+    text-align: start;
+  }
+}
+
+// On the desktop the opened Problem is the one raised surface, and follows
+// down a long list.
+.beside {
+  position: sticky;
+  inset-block-start: 16px;
+  max-block-size: calc(100dvh - 32px);
+  min-block-size: 420px;
+  overflow: auto;
+  border-radius: var(--alx-shape-lead);
+  background: var(--mat-sys-surface-container);
+  box-shadow: var(--alx-shadow);
+}
+
+.placeholder-rows {
+  display: grid;
+  gap: 12px;
+
+  .alx-placeholder {
+    block-size: 46px;
+  }
+}
+
+.placeholder-detail {
+  block-size: 360px;
+  border-radius: var(--alx-shape-lead);
+}
+
+@media (width <= 1080px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0 24px;
+  }
+}
+
+@media (width <= 760px) {
+  .columns {
+    display: block;
+  }
+
+  .placeholder-detail {
+    display: none;
   }
 }

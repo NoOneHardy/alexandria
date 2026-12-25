@@ -36,15 +36,8 @@ describe('ProblemsService', () => {
     http = TestBed.inject(HttpTestingController)
   })
 
-  it('lists the Problems matching a search', async () => {
-    const listing = problems.list('cold')
-    flushResponse(http.expectOne('/api/problems?search=cold'), [KETTLE_PROBLEM])
-
-    expect(await listing).toEqual([KETTLE_PROBLEM])
-  })
-
-  it('lists every Problem without a search', async () => {
-    const listing = problems.list('  ')
+  it('lists every Problem', async () => {
+    const listing = problems.list()
     flushResponse(http.expectOne('/api/problems'), [KETTLE_PROBLEM])
 
     expect(await listing).toEqual([KETTLE_PROBLEM])
@@ -60,7 +53,10 @@ describe('ProblemsService', () => {
     expect(request.request.body).toEqual(input)
     flushResponse(request, KETTLE_PROBLEM, 201)
 
-    expect(await creating).toEqual({status: 'created'})
+    expect(await creating).toEqual({
+      status: 'created',
+      value: KETTLE_PROBLEM
+    })
   })
 
   it('reports a Problem created with a taken Title as taken by the Problem holding it', async () => {
@@ -112,14 +108,6 @@ describe('ProblemsService', () => {
     )
 
     expect(await renaming).toEqual({status: 'conflict'})
-  })
-
-  it('reads a Problem with its linked Ideas', async () => {
-    const withIdeas = {...KETTLE_PROBLEM, linkedIdeas: []}
-    const reading = problems.get('problem-1')
-    flushResponse(http.expectOne('/api/problems/problem-1'), withIdeas)
-
-    expect(await reading).toEqual(withIdeas)
   })
 
   it('saves a rewrite of the version it read', async () => {

@@ -22,13 +22,11 @@ test('the focus moves to the heading of each page a person opens from inside a p
     problem
   })
 
-  await page.getByRole('link', {name: problem, exact: true}).press('Enter')
-  await expect(getPageHeading(page, problem)).toBeFocused()
+  await page.getByRole('link', {name: 'All Ideas', exact: true}).press('Enter')
+  await expect(getPageHeading(page, 'Ideas')).toBeFocused()
 
-  await page
-    .getByRole('link', {name: 'All Problems', exact: true})
-    .press('Enter')
-  await expect(getPageHeading(page, 'Problems')).toBeFocused()
+  await page.getByRole('link', {name: title, exact: true}).press('Enter')
+  await expect(getPageHeading(page, title)).toBeFocused()
 
   await page.getByRole('link', {name: problem, exact: true}).press('Enter')
   await expect(getPageHeading(page, problem)).toBeFocused()
@@ -36,8 +34,10 @@ test('the focus moves to the heading of each page a person opens from inside a p
   await page.getByRole('link', {name: title, exact: true}).press('Enter')
   await expect(getPageHeading(page, title)).toBeFocused()
 
-  await page.getByRole('link', {name: 'All Ideas', exact: true}).press('Enter')
-  await expect(getPageHeading(page, 'Ideas')).toBeFocused()
+  await page
+    .getByRole('link', {name: `Back to the Problem: ${problem}`, exact: true})
+    .press('Enter')
+  await expect(getPageHeading(page, problem)).toBeFocused()
 
   await page.getByRole('link', {name: title, exact: true}).press('Enter')
   await expect(getPageHeading(page, title)).toBeFocused()

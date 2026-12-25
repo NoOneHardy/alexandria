@@ -1,12 +1,14 @@
-<div>
-  <p class="alx-eyebrow">What Ideas solve</p>
-  <h1 alxPageFocus>Problems</h1>
-</div>
-
-<section aria-labelledby="add-problem-heading" class="alx-surface">
-  <h2 id="add-problem-heading">Add a Problem</h2>
-  <form [formRoot]="createForm" class="create">
-    <alx-title-field [field]="createForm.title" />
+@let streets = this.streets();
+@let shown = shownStreet();
+@let opened = problemId() !== undefined;
+<ng-template #addForm>
+  <form
+    class="add"
+    aria-labelledby="add-problem-heading"
+    [formRoot]="createForm"
+  >
+    <h2 id="add-problem-heading">Add a Problem</h2>
+    <alx-title-field [autofocused]="true" [field]="createForm.title" />
     <alx-problem-statement-field [field]="createForm.statement" />
     <div class="alx-actions">
       <button
@@ -17,6 +19,9 @@
       >
         Add Problem
       </button>
+      <button matButton="outlined" type="button" (click)="stopAdding()">
+        Cancel
+      </button>
       @if (createFailed()) {
         <p role="alert" class="alx-error">
           The Problem was not added. Try again.
@@ -24,33 +29,242 @@
       }
     </div>
   </form>
-</section>
+</ng-template>
 
-<section aria-labelledby="all-problems-heading" class="alx-surface">
-  <h2 id="all-problems-heading">All Problems</h2>
-  <mat-form-field>
-    <mat-label>Search Problems</mat-label>
-    <input matInput type="search" [formField]="search" />
-  </mat-form-field>
-  @if (loadFailed()) {
-    <p role="alert" class="alx-error">
-      The Problems could not be loaded. Reload the page to try again.
-    </p>
-  } @else if (problems().length === 0) {
-    <p role="status">
+@if (loadFailed() && streets === null) {
+  <section class="alx-surface alx-notice">
+    <h1 alxPageFocus>
       {{
-        search().value().trim() === ''
-          ? 'No Problems yet. Add the first one above.'
-          : 'No Problem matches the search.'
+        opened
+          ? 'This Problem could not be loaded'
+          : 'The Problems could not be loaded'
       }}
-    </p>
-  } @else {
-    <ul aria-label="Problems">
-      @for (problem of problems(); track problem.id) {
-        <li class="alx-card">
-          <a [routerLink]="['/problems', problem.id]">{{ problem.title }}</a>
-        </li>
+    </h1>
+    <p>Alexandria can’t be reached right now. Nothing is lost.</p>
+    <div class="alx-actions">
+      <button matButton="filled" type="button" (click)="loadStreets()">
+        Try again
+      </button>
+      @if (!adding()) {
+        <button
+          #addButton
+          matButton="outlined"
+          type="button"
+          (click)="startAdding()"
+        >
+          Add a Problem
+        </button>
       }
-    </ul>
-  }
-</section>
+    </div>
+    @if (adding()) {
+      <ng-container [ngTemplateOutlet]="addForm" />
+    }
+  </section>
+} @else if (streets === null) {
+  <div class="columns" aria-busy="true">
+    <p role="status" class="alx-visually-hidden">Loading</p>
+    <div class="placeholder-rows">
+      @for (row of [1, 2, 3, 4, 5, 6, 7, 8, 9]; track row) {
+        <span class="alx-placeholder"></span>
+      }
+    </div>
+    <span class="alx-placeholder placeholder-detail"></span>
+  </div>
+} @else if (problemGone()) {
+  <section class="alx-surface alx-notice">
+    <h1 alxPageFocus>This Problem is gone</h1>
+    <p>It may have been deleted.</p>
+    <a matButton="outlined" routerLink="/problems">Back to the Problems</a>
+  </section>
+} @else if (streets.length === 0) {
+  <section class="alx-surface alx-notice">
+    <h1 alxPageFocus>Add your first Problem</h1>
+    <p>
+      A Problem is a need, a frustration or something you noticed. Ideas can
+      then address it, and an Idea needs one before it can be Explored.
+    </p>
+    @if (adding()) {
+      <ng-container [ngTemplateOutlet]="addForm" />
+    } @else {
+      <button
+        #addButton
+        matButton="filled"
+        type="button"
+        (click)="startAdding()"
+      >
+        Add a Problem
+      </button>
+    }
+  </section>
+} @else {
+  <div class="columns">
+    @if (!(onPhone() && opened)) {
+      <div class="list">
+        @if (!opened) {
+          <h1 alxPageFocus class="alx-visually-hidden">Problems</h1>
+        }
+        @if (loadFailed()) {
+          <div role="alert" class="alx-warning alx-warning-error">
+            <p>The Problems could not be loaded again.</p>
+            <button matButton="outlined" type="button" (click)="loadStreets()">
+              Try again
+            </button>
+          </div>
+        }
+        <div class="find">
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>Search Problems</mat-label>
+            <input matInput type="search" [formField]="search" />
+          </mat-form-field>
+          <button
+            #addButton
+            matButton="outlined"
+            type="button"
+            (click)="startAdding()"
+          >
+            Add a Problem
+          </button>
+        </div>
+        @if (adding()) {
+          <ng-container [ngTemplateOutlet]="addForm" />
+        }
+        <div class="groups" role="group" aria-label="Groups of Problems">
+          @for (listed of groups(); track listed.group) {
+            <button
+              matButton
+              type="button"
+              [attr.aria-pressed]="group() === listed.group"
+              (click)="showGroup(listed.group)"
+            >
+              {{ listed.label }}
+              <span class="count">{{ listed.streets.length }}</span>
+            </button>
+          }
+        </div>
+        <p role="status" class="alx-visually-hidden">
+          @if (searchText() !== '') {
+            {{ listedStreets().length }} found
+          }
+        </p>
+        @if (listedStreets().length > 0) {
+          <ul class="rows" aria-label="Problems">
+            @for (street of listedStreets(); track street.problem.id) {
+              @let aboutId = 'problem-about-' + street.problem.id;
+              <li class="row" [class.shown]="!onPhone() && street === shown">
+                <span class="text">
+                  <a
+                    class="row-title alx-stretched-link"
+                    [id]="buildRowId(street.problem.id)"
+                    [routerLink]="['/problems', street.problem.id]"
+                    [attr.aria-current]="
+                      !onPhone() && street === shown ? 'true' : null
+                    "
+                    [attr.aria-describedby]="aboutId"
+                    (click)="focusTitleOnceOpened(street.problem.id)"
+                    >{{ street.problem.title }}</a
+                  >
+                  <span class="row-statement">{{
+                    street.problem.statement
+                  }}</span>
+                </span>
+                @if (street.ideas.length > 0) {
+                  <span class="buildings" aria-hidden="true">
+                    @for (
+                      idea of street.ideas.slice(0, buildingsInARow);
+                      track idea.id
+                    ) {
+                      @let building = idea | ideaBuilding;
+                      <alx-building
+                        [form]="building.form"
+                        [ideaType]="building.ideaType"
+                        [state]="building.state"
+                      />
+                    }
+                  </span>
+                  <span class="idea-count">
+                    <span aria-hidden="true">{{ street.ideas.length }}</span>
+                    <span class="alx-visually-hidden" [id]="aboutId">{{
+                      street.ideas.length | ideaCount
+                    }}</span>
+                  </span>
+                } @else {
+                  <span class="no-ideas" [id]="aboutId">{{
+                    street.mergedOriginals.length > 0
+                      ? 'Only merged Ideas'
+                      : 'No Ideas yet'
+                  }}</span>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <div class="empty">
+            @if (matchCountOutsideGroup() > 0) {
+              <p>No Problem without Ideas matches “{{ searchText() }}”.</p>
+              <button
+                matButton="outlined"
+                type="button"
+                (click)="showGroup('all')"
+              >
+                Show
+                {{
+                  matchCountOutsideGroup() === 1
+                    ? 'the match'
+                    : 'the ' + matchCountOutsideGroup() + ' matches'
+                }}
+                in All Problems
+              </button>
+            } @else if (searchText() !== '') {
+              <p>
+                No Problem
+                {{ group() === 'no-ideas' ? 'without Ideas ' : '' }}matches “{{
+                  searchText()
+                }}”.
+              </p>
+              <div class="alx-actions">
+                <button
+                  matButton="outlined"
+                  type="button"
+                  (click)="startAdding(searchText())"
+                >
+                  Add “{{ searchText() }}”
+                </button>
+                <button
+                  matButton="outlined"
+                  type="button"
+                  (click)="clearSearch()"
+                >
+                  Clear search
+                </button>
+              </div>
+            } @else {
+              <p>Every Problem has at least one Idea.</p>
+              <button
+                matButton="outlined"
+                type="button"
+                (click)="showGroup('all')"
+              >
+                Show all Problems
+              </button>
+            }
+          </div>
+        }
+      </div>
+    }
+    @if (shown !== undefined && (!onPhone() || opened)) {
+      <alx-problem-detail
+        [class.beside]="!onPhone()"
+        [street]="shown"
+        [opened]="opened"
+        [notice]="notice()"
+        [rename]="rename"
+        [rewrite]="rewrite"
+        (focusin)="pinShownProblem()"
+        (pointerdown)="pinShownProblem()"
+        (deleteRequested)="delete($event)"
+        (reloadRequested)="reloadShownProblem()"
+        (backToListRequested)="focusListRow(shown.problem.id)"
+      />
+    }
+  </div>
+}
