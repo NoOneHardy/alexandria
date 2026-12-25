@@ -17,7 +17,7 @@
   - Graduation is final. Afterwards the link, the stage and the Idea Type can't change, the Idea can't be Shelved or merged, and open Merge Proposals that contain it turn stale.
   - Loose ends are a warning only and never block Graduation. Reading the Hand-off Brief is never a required step.
   - Text from a Hand-off Brief never loads anything from another site.
-  - It can be built with Angular Material, in light and dark mode.
+  - It can be built with the app's own controls, in light and dark mode.
   - It is accessible by keyboard and screen reader.
 - **Success**, on desktop and phone:
   - From the card, an Idea is Graduated by pasting a link and confirming, without opening the Idea.

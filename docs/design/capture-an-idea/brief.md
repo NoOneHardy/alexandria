@@ -17,7 +17,7 @@
   - Title, Core Statement and Idea Type are required, and no Idea Type is preselected.
   - Similar Ideas never block capturing. Only an identical Title does.
   - If the Idea is saved but a Link isn't, the screen says so and offers to try the Link again. The Idea is never captured twice.
-  - It can be built with Angular Material, in light and dark mode.
+  - It can be built with the app's own controls, in light and dark mode.
   - It is accessible by keyboard and screen reader.
 - **Success**, on phone and desktop:
   - An Idea is captured with only a Title, a Core Statement and one tap for the Idea Type.

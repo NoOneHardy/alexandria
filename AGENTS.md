@@ -9,7 +9,7 @@ Use the Node version in `.nvmrc` and the pnpm version in `package.json` (`packag
 - `pnpm install --frozen-lockfile`: install all workspaces (`frontend`, `backend`, `common`)
 - `pnpm check`: all fast checks (format check, lint, typecheck, test); run before pushing. Only one runs at a time across the worktrees, and the next waits up to 5 minutes for its turn, so give the command a timeout of 10 minutes
 - `pnpm format:check` / `pnpm format`: check or write Prettier formatting
-- `pnpm lint`: ESLint, Stylelint and the dependency checks over the whole repo; while iterating, lint only the changed files with `npx eslint <files>`
+- `pnpm lint`: ESLint, Stylelint, the dependency checks and the check for Angular Material over the whole repo; while iterating, lint only the changed files with `npx eslint <files>`, and changed frontend files also with `pnpm lint:angular-material`
 - `pnpm typecheck`: TypeScript in every workspace
 - `pnpm test`: Vitest in every workspace
 - A change under `common/` reaches every workspace: run `pnpm typecheck` and `pnpm test` before committing it, not only the checks of the workspace you are working in
@@ -43,6 +43,13 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 ### Coding standards
 
 How code should be written in this repo. See `CODING_STANDARDS.md`.
+
+### Look
+
+For how a screen looks, its prototype in `docs/design/<screen>/prototype.html` is the source; `DESIGN.md` covers what no prototype shows. Before changing how a screen looks, read `DESIGN.md` § Which source counts, the screen's prototype and its record.
+
+- Build it like the prototype. A departure needs the maintainer's approval first, and is then noted in the screen's record under "Departures from the prototype".
+- What the app shows and the prototype doesn't goes, unless the maintainer decides otherwise: ask before removing something that may have to stay.
 
 ### Idea parts and actions
 

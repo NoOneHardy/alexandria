@@ -16,7 +16,7 @@
   - The backend may send more information for the screens, but its core logic stays.
   - No real Ideas and no counts before someone is logged in.
   - Agent names are shown as unverified.
-  - It can be built with Angular Material, in light and dark mode.
+  - It can be built with the app's own controls, in light and dark mode.
   - It is accessible by keyboard and screen reader.
 - **Success:**
   - Before connecting, you can name the Agent, the return address, the Account and what the Agent may change, without scrolling on the desktop.

@@ -84,7 +84,7 @@ Three detailed reviews by independent reviewers found nothing Blocking. Their Ma
 
 ## For the implementer
 
-This Prototype shows look and behavior; its code is throwaway. Delete `prototype.html` as the last step of the implementation, and keep the Brief and this record.
+This Prototype shows look and behavior; its code is throwaway.
 
 - #478 comes first: it makes the Hand-off Brief available before Graduation. Everything else here can be derived from data the app already has.
 - The backend accepts any http or https link up to 2000 characters, also `http://nas/wiki`. The field has to accept the same.
