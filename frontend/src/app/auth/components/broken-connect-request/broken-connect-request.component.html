@@ -6,10 +6,12 @@
     @if (texts(); as texts) {
       <p>{{ texts.explanation }} Nothing has been connected.</p>
       @if (texts.askedAddress; as askedAddress) {
-        <p class="alx-value-box asked-address">
-          <span class="alx-meta">Address it asked for</span>
-          <strong>{{ askedAddress }}</strong>
-        </p>
+        <div class="alx-value-box">
+          <p>
+            <span class="alx-value-label">Address it asked for</span>
+            <strong>{{ askedAddress }}</strong>
+          </p>
+        </div>
       }
       @if (texts.nameItChose; as nameItChose) {
         <p class="alx-meta">
@@ -29,7 +31,7 @@
           [text]="detailsToCopy()"
         />
       }
-      <a matButton="outlined" routerLink="/">Open Alexandria</a>
+      <a class="alx-button" routerLink="/">Open Alexandria</a>
     </div>
     @if (texts() !== null) {
       <details>

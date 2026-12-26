@@ -108,9 +108,9 @@ describe('ConnectRequestProgressComponent', () => {
     ['allow', 'Claude', 'You allowed “Claude”'],
     ['deny', 'Claude', '“Claude” was not connected'],
     ['already', 'Claude', '“Claude” is already connected'],
-    ['allow', null, 'You allowed the Agent without a name'],
-    ['deny', null, 'The Agent without a name was not connected'],
-    ['already', null, 'The Agent without a name is already connected']
+    ['allow', null, 'You allowed Unnamed Agent'],
+    ['deny', null, 'Unnamed Agent was not connected'],
+    ['already', null, 'Unnamed Agent is already connected']
   ] as const)(
     'heads the way back after %s for the Agent %s with "%s"',
     (outcome, agentName, heading) => {

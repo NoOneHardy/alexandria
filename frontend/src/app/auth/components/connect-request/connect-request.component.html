@@ -1,6 +1,9 @@
 @if (consent(); as consent) {
-  <p class="alx-app-name">Alexandria</p>
-  <main class="consent">
+  <main
+    class="consent"
+    [class.crowded]="nameIsVeryLong() && nameDoubt() !== null"
+  >
+    <p class="alx-app-name">Alexandria</p>
     <section class="who" [class.long-name]="nameIsVeryLong()">
       <div class="heading">
         <h1 alxPageFocus>
@@ -74,13 +77,24 @@
     </section>
     <section class="permissions">
       <h2>What it can do</h2>
-      <p class="reads">It can read all Ideas, Problems and Proposals.</p>
+      <p class="reads alx-muted">
+        It can read all Ideas, Problems and Proposals.
+      </p>
       <ul>
         <li>
-          <div class="before-after bricks" aria-hidden="true">
-            <alx-building form="brick" ideaType="software" state="dashed" />
+          <div class="before-after" aria-hidden="true">
+            <alx-building
+              class="alx-building-on-edge brick"
+              form="brick"
+              ideaType="software"
+              state="dashed"
+            />
             <ng-container [ngTemplateOutlet]="becomes" />
-            <alx-building form="brick" ideaType="software" />
+            <alx-building
+              class="alx-building-on-edge brick"
+              form="brick"
+              ideaType="software"
+            />
           </div>
           <div>
             <h3>Capture Ideas and add Problems</h3>
@@ -90,11 +104,16 @@
         <li>
           <div class="before-after" aria-hidden="true">
             <alx-building
+              class="alx-building-on-edge"
               form="construction-site"
               ideaType="physical-product"
             />
             <ng-container [ngTemplateOutlet]="becomes" />
-            <alx-building form="hut" ideaType="physical-product" />
+            <alx-building
+              class="alx-building-on-edge"
+              form="hut"
+              ideaType="physical-product"
+            />
           </div>
           <div>
             <h3>Change Ideas and Problems</h3>
@@ -106,9 +125,17 @@
         </li>
         <li>
           <div class="before-after" aria-hidden="true">
-            <alx-building form="house" ideaType="business" />
+            <alx-building
+              class="alx-building-on-edge"
+              form="house"
+              ideaType="business"
+            />
             <ng-container [ngTemplateOutlet]="becomes" />
-            <alx-building form="mansion" ideaType="business" />
+            <alx-building
+              class="alx-building-on-edge"
+              form="mansion"
+              ideaType="business"
+            />
           </div>
           <div>
             <h3>Graduate Ideas</h3>
@@ -122,11 +149,24 @@
       <h2>What stays with you</h2>
       <ul>
         <li class="stays">
-          <div class="before-after small" aria-hidden="true">
-            <alx-building form="hut" ideaType="creative-work" />
-            <alx-building form="hut" ideaType="software" />
+          <div class="before-after merge" aria-hidden="true">
+            <alx-building
+              class="alx-building-on-edge"
+              form="hut"
+              ideaType="creative-work"
+            />
+            <alx-building
+              class="alx-building-on-edge"
+              form="hut"
+              ideaType="software"
+            />
             <ng-container [ngTemplateOutlet]="becomes" />
-            <alx-building form="brick" ideaType="software" state="dashed" />
+            <alx-building
+              class="alx-building-on-edge brick"
+              form="brick"
+              ideaType="software"
+              state="dashed"
+            />
           </div>
           <div>
             <h3>Approve Proposals, such as a Merge</h3>
@@ -135,7 +175,12 @@
         </li>
         <li class="stays">
           <div class="before-after" aria-hidden="true">
-            <alx-building form="hut" ideaType="other" state="dashed" />
+            <alx-building
+              class="alx-building-on-edge"
+              form="hut"
+              ideaType="other"
+              state="dashed"
+            />
           </div>
           <div>
             <h3>Delete anything</h3>
@@ -151,8 +196,8 @@
       aria-label="Your answer"
     >
       @if (consent.answerNotSent) {
-        <p class="alx-warning alx-warning-error" role="alert">
-          <alx-warning-sign />
+        <p class="alx-reason alx-reason-failed" role="alert">
+          <alx-icon name="warning" [size]="20" />
           <span
             >Your answer couldn’t be sent. Check your connection and answer
             again.</span
@@ -160,8 +205,8 @@
         </p>
       }
       @if (nameDoubt(); as nameDoubt) {
-        <p class="alx-warning" id="name-doubt">
-          <alx-warning-sign />
+        <p class="alx-reason name-doubt" id="name-doubt">
+          <alx-icon name="warning" [size]="20" />
           <span>
             @if (nameDoubt === 'no-name') {
               This Agent gave no name. Connect it only if you started this
@@ -180,7 +225,7 @@
         </p>
       }
       @if (!consent.answerNotSent) {
-        <p class="alx-meta summary" id="summary">
+        <p class="summary" id="summary">
           It can read everything and change Ideas and Problems.
           <strong>Graduating one is final.</strong>
         </p>
@@ -188,20 +233,18 @@
       }
       <div class="alx-actions">
         <button
-          matButton="filled"
           type="button"
-          disabledInteractive
-          [disabled]="consent.sending !== null"
+          class="alx-button alx-button-filled"
+          [attr.aria-disabled]="consent.sending !== null"
           [attr.aria-describedby]="describedBy()"
           (click)="decide('allow')"
         >
           {{ consent.sending === 'allow' ? 'Connecting …' : connectLabel() }}
         </button>
         <button
-          matButton="outlined"
           type="button"
-          disabledInteractive
-          [disabled]="consent.sending !== null"
+          class="alx-button"
+          [attr.aria-disabled]="consent.sending !== null"
           [attr.aria-describedby]="describedBy()"
           (click)="decide('deny')"
         >

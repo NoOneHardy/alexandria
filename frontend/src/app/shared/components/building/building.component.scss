@@ -93,8 +93,12 @@ svg {
   :is(.wall, .foliage, .roof, .trim, .door, .trunk, .line) {
     fill: var(--alx-building-outline-fill);
     stroke: var(--alx-building-outline);
-    stroke-width: 1.6;
+    stroke-width: var(--alx-building-outline-width);
     stroke-dasharray: 4 3;
+  }
+
+  .door {
+    display: var(--alx-building-outline-door);
   }
 
   .line {

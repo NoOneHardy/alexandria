@@ -355,6 +355,23 @@ Icons are drawn as lines on a 24 px grid: 1.9 wide, with round ends and corners,
 - It is as wide as the content, with 10 px above and below, and no line under it. Links have 9 px 14 px inside, 2 px between them, weight 550 and are muted; the current one has the text color. Under the pointer they have the hover color and the text color.
 - On the phone it has 8 px 8 px 8 px 16 px inside. The Account's button becomes a menu that holds the links as well as logging out, and "Capture" is a 40 px icon button in the text color with the page's color on it.
 
+### Screens outside the app
+
+- The name Alexandria stands 28 px from the top (16 px on the phone). The title is 30 px in weight 700 (25 px on the phone), line height 1.2 and set tighter by 0.01em. The message is at most 560 px wide and has 40 px above and below (28 px on the phone), 16 px between its parts and 24 px above its buttons.
+- Why someone is here stands on the primary tint with 12 px corners, 12 px 14 px inside and a 20 px icon in primary, 10 px before the text. What deserves a second look has a 1.5 px outline in rust instead of the tint, and what failed one in the error color; only the icon takes that color too. What only informs is muted and has neither.
+- A value to copy stands in a box with a 1 px line, 12 px corners and 12 px 12 px 12 px 16 px inside: its label in 13.3 px, muted, above the value. A number is 22 px in weight 700, an address 17 px in weight 600.
+- What goes on has a turning circle of 18 px before it, 12 px away: 2 px wide, in the line color with a quarter in primary.
+- The street has a line of 3 px, and 14 px between the Buildings. On the phone they are drawn at 55% with 4 px between them, and the street starts 30 px left of the window.
+
+The consent screen has a layout of its own, which is no rule for other screens:
+
+- It has the card with the question and the answer at the left, 400 px wide with 24 px corners, 28 px inside and the floating shadow. What the Agent can do stands 56 px beside it. Up to 1100 px, the card is 310 px wide with 22 px inside, and 32 px stand between the two.
+- Where the Agent comes from and the Account are 19 px in weight 650, line height 1.3, under a muted name of 14 px. Of the address, only the main domain has that weight; the rest is muted in weight 400. A very long name of an Agent is a title of 21 px.
+- A warning beside the buttons is text in rust and weight 550 with a 20 px icon and no outline. With a very long name, the card stands tighter on the desktop, so that both buttons stay on the screen: 12 px between its two halves, 14 px and 8 px between their parts.
+- The headings of the rows are 21 px in weight 700 (18 px on the phone).
+- What the Agent can do is a row with a 1 px line above and 12 px above and below (9 px on the phone): Buildings on a panel of 184 × 76 px with 12 px corners (96 × 52 px on the phone, 104 × 56 px up to 1100 px), then a name in weight 600 above 15 px of muted text. What stays with the person has a 1 px line around the panel instead of its color. A Building that isn't there yet is drawn in muted dashed lines, without its door and windows.
+- The answer's buttons are as wide as the card, one below the other. On the phone they share the width of a bar at the bottom edge, on the page color with 12 px 16 px inside and a 1 px line above. The bar scrolls with the page once it takes up more than 40% of the height, and in a window up to 520 px high.
+
 ## Motion & Micro-interaction
 
 Motion only shows what an action changed, such as a Building growing after a move. It respects reduced motion.

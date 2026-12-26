@@ -1,5 +1,4 @@
 import {Component, computed, inject, signal} from '@angular/core'
-import {MatButton} from '@angular/material/button'
 import {RouterLink} from '@angular/router'
 import type {BrokenConnectRequest} from '@alexandria/common/broken-connect-request-schema'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
@@ -24,7 +23,7 @@ const TEXTS = {
     explanation:
       'Alexandria doesn’t know this Agent. It may have been registered before and been removed since.',
     advice:
-      'remove Alexandria from the Agent’s settings and add it again. If that doesn’t help, paste the details into the Agent.'
+      'remove Alexandria from the Agent’s connections and add it again. If that doesn’t help, paste the details into the Agent.'
   },
   'wrong-return-address': {
     explanation: 'wants to send you back to an address it didn’t register.',
@@ -45,7 +44,6 @@ const TEXTS = {
   imports: [
     ConnectRequestProgressComponent,
     CopyButtonComponent,
-    MatButton,
     OutsideAppComponent,
     PageFocusDirective,
     RouterLink
@@ -75,7 +73,7 @@ export class BrokenConnectRequestComponent {
     const isWrongAddress = request.kind === 'wrong-return-address'
     return {
       explanation: isWrongAddress
-        ? `${this.agentNames.quoteAtSentenceStart(request.agentName)} ${explanation}`
+        ? `${this.agentNames.quote(request.agentName)} ${explanation}`
         : explanation,
       advice,
       askedAddress: isWrongAddress ? request.returnAddress : null,

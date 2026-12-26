@@ -1,22 +1,19 @@
 // The address stands as text in a box of its own, never as a link.
-.asked-address {
-  display: grid;
-
-  strong {
-    font: var(--mat-sys-title-medium);
-  }
+.alx-value-box strong {
+  font: var(--alx-value-address);
+  font-variant-numeric: tabular-nums;
 }
 
 details {
   box-sizing: border-box;
   inline-size: 100%;
-  border-block-start: 1px solid var(--mat-sys-outline-variant);
+  border-block-start: 1px solid var(--alx-line);
   text-align: start;
 }
 
 summary {
   padding-block: 12px;
-  font: var(--mat-sys-label-large);
+  font: var(--alx-label);
   cursor: pointer;
 }
 
@@ -26,11 +23,11 @@ dl {
   gap: 4px 16px;
   margin: 0;
   padding-block-end: 12px;
-  font: var(--mat-sys-body-medium);
+  font: var(--alx-supporting);
 }
 
 dt {
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--alx-text-muted);
 }
 
 dd {

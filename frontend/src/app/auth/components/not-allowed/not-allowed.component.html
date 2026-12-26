@@ -6,9 +6,9 @@
       the owner of this Alexandria hasn’t let that account in. If you know them,
       send them this ID.
     </p>
-    <div class="alx-value-box github-id">
+    <div class="alx-value-box">
       <p>
-        <span class="alx-meta">GitHub user ID</span>
+        <span class="alx-value-label">GitHub user ID</span>
         <strong>{{ refusedLogin.githubId }}</strong>
       </p>
       <alx-copy-button label="Copy ID" [text]="refusedLogin.githubId" />
@@ -23,7 +23,5 @@
     >
     first.
   </p>
-  <a matButton="outlined" class="back-to-login" routerLink="/login"
-    >Back to login</a
-  >
+  <a class="alx-button alx-next-step" routerLink="/login">Back to login</a>
 </alx-outside-app>

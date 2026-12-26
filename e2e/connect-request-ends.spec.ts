@@ -75,8 +75,8 @@ test('the login page marks a waiting Agent whose name doesn’t fit its address,
   await expect(misfit).toBeVisible()
   // Rust, as DESIGN.md names it for the light mode.
   await expect(misfit.locator('..')).toHaveCSS(
-    'border-top-color',
-    'rgb(161, 74, 18)'
+    'box-shadow',
+    /^rgb\(161, 74, 18\)/
   )
 
   await page.goto(
@@ -419,7 +419,7 @@ test('an unknown Agent gets a page that says what to do and copies the details',
   ).toBeVisible()
   await expect(
     page.getByText(
-      'What you can do: remove Alexandria from the Agent’s settings and add it again. If that doesn’t help, paste the details into the Agent.',
+      'What you can do: remove Alexandria from the Agent’s connections and add it again. If that doesn’t help, paste the details into the Agent.',
       {exact: true}
     )
   ).toBeVisible()

@@ -9,14 +9,13 @@ import {
   viewChild
 } from '@angular/core'
 import {NgTemplateOutlet} from '@angular/common'
-import {MatButton} from '@angular/material/button'
 import type {ConsentChoice} from '@alexandria/common/consent-choice-schema'
 import {BuildingComponent} from '../../../shared/components/building/building.component'
+import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
 import {AgentNameService} from '../../services/agent-name.service'
 import {ConnectRequestService} from '../../services/connect-request.service'
 import {ConnectRequestProgressComponent} from '../connect-request-progress/connect-request-progress.component'
-import {WarningSignComponent} from '../warning-sign/warning-sign.component'
 
 const LONGEST_NAME_IN_FULL_HEADING = 40
 // The bar with the buttons sticks to the phone's bottom edge only while it
@@ -28,10 +27,9 @@ const LARGEST_STICKY_SHARE_OF_HEIGHT = 0.4
   imports: [
     BuildingComponent,
     ConnectRequestProgressComponent,
-    MatButton,
+    IconComponent,
     NgTemplateOutlet,
-    PageFocusDirective,
-    WarningSignComponent
+    PageFocusDirective
   ],
   templateUrl: './connect-request.component.html',
   styleUrl: './connect-request.component.scss',

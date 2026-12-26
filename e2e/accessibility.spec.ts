@@ -312,6 +312,29 @@ for (const scheme of ['dark', 'light'] as const) {
       ).toBeVisible()
       await expectNoAxeViolations(page)
 
+      await page.route('**/api/auth/broken-connect-request', (route) =>
+        route.fulfill({
+          json: {
+            kind: 'other',
+            error: 'invalid_request',
+            description: 'unsupported response_type',
+            agentKnown: true,
+            agentName: 'Claude',
+            returnAddress: null,
+            time: '2026-12-25T14:32:08.000Z'
+          }
+        })
+      )
+      await page.goto('/broken-request')
+      await expect(
+        page.getByText(
+          'Alexandria can’t work with what the Agent asked for. Nothing has been connected.',
+          {exact: true}
+        )
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.unroute('**/api/auth/broken-connect-request')
+
       await page.goto('/broken-request?made=up')
       await expect(
         page.getByRole('link', {name: 'Open Alexandria', exact: true})

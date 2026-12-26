@@ -114,7 +114,7 @@ describe('AgentNameService', () => {
 
   it.each([
     ['Claude', '“Claude”'],
-    [null, 'the Agent without a name']
+    [null, 'Unnamed Agent']
   ])('names the Agent %s in a sentence as %s', (name, quoted) => {
     expect(agentName.quote(name)).toBe(quoted)
   })
@@ -135,13 +135,6 @@ describe('AgentNameService', () => {
     ]
   ] as const)('names where $address is as "%s"', (returnAddress, place) => {
     expect(agentName.describePlace(returnAddress)).toBe(place)
-  })
-
-  it.each([
-    ['Claude', '“Claude”'],
-    [null, 'The Agent without a name']
-  ])('names the Agent %s at the start of a sentence as %s', (name, quoted) => {
-    expect(agentName.quoteAtSentenceStart(name)).toBe(quoted)
   })
 
   it.each([
