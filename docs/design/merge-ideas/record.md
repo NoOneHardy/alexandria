@@ -85,3 +85,10 @@ This Prototype shows look and behavior; its code is throwaway.
 - A Merge by hand sends the version of every Idea, so the backend refuses it when one has changed. Approving a Proposal sends no versions and merges the Ideas as they are. "Approve Merge …" therefore fetches the Ideas again and compares them with the ones shown. A change made while the confirmation is open still goes through unnoticed; closing that gap would need a backend change.
 - Drafts have to outlive the page they were written on, also when their Proposal turns stale.
 - This Prototype contains the start page and the Idea page of the first run with small changes: "Merged from" at the top of an Idea, the filled button on an Idea with an open Proposal, and entries in "Needs you" that open the merge view. Where the two differ, this one counts.
+
+## Departures from the prototype
+
+| Screen               | Part                    | Measure | Prototype                     | App                                  | Where      | Why                                                                                 |
+| -------------------- | ----------------------- | ------- | ----------------------------- | ------------------------------------ | ---------- | ----------------------------------------------------------------------------------- |
+| merge-with-two-ideas | "Enter" in the search   | opacity | 75%                           | 100%                                 | everywhere | At 75% its contrast fails the accessibility scan                                    |
+| merge-with-two-ideas | Name of "Use this text" | wording | Use the Core Statement of “…” | Use this text: Core Statement of “…” | everywhere | Only screen readers hear it. It contains the words on the button, for voice control |

@@ -67,6 +67,7 @@ import {refutedLineScreen} from './screens/refuted-line.ts'
 import {shelvedIdeaScreen} from './screens/shelved-idea.ts'
 import {otherIdeaScreen} from './screens/other-idea.ts'
 import {mergedIdeaScreen} from './screens/merged-idea.ts'
+import {mergeScreens} from './screens/merge-screens.ts'
 import {mergedOriginalScreen} from './screens/merged-original.ts'
 import {ideaNotMovedScreen} from './screens/idea-not-moved.ts'
 import {ideaGoneScreen} from './screens/idea-gone.ts'
@@ -173,6 +174,7 @@ export const COMPARED_SCREENS: readonly ComparedScreen[] = [
   otherIdeaScreen,
   mergedIdeaScreen,
   mergedOriginalScreen,
+  ...mergeScreens,
   ideaNotMovedScreen,
   ideaGoneScreen,
   graduatedProposalScreen,

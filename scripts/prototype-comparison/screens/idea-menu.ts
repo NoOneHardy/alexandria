@@ -28,9 +28,7 @@ export const ideaMenuScreen: ComparedScreen = {
       name: 'Menu',
       below: 'Button',
       app: '.alx-menu',
-      prototype: '.menu',
-      // "Merge with other Ideas" makes it higher.
-      leftToIssue: 510
+      prototype: '.menu'
     },
     {
       name: 'First entry',
@@ -106,16 +104,25 @@ export const ideaMenuScreen: ComparedScreen = {
       below: 'Change the Idea Type',
       app: (page) => page.getByRole('menuitem', {name: 'Merge with'}),
       prototype: (page) =>
-        page.locator('.menu').getByRole('button', {name: 'Merge with'}),
-      leftToIssue: 510
+        page.locator('.menu').getByRole('button', {name: 'Merge with'})
+    },
+    {
+      name: 'Icon of Merge with other Ideas',
+      alongside: 'Merge with other Ideas',
+      app: (page) =>
+        page.getByRole('menuitem', {name: 'Merge with'}).locator('svg'),
+      prototype: (page) =>
+        page
+          .locator('.menu')
+          .getByRole('button', {name: 'Merge with'})
+          .locator('svg')
     },
     {
       name: 'Delete …',
-      below: 'Change the Idea Type',
+      below: 'Merge with other Ideas',
       app: (page) => page.getByRole('menuitem', {name: 'Delete …'}),
       prototype: (page) =>
-        page.locator('.menu').getByRole('button', {name: 'Delete …'}),
-      leftToIssue: 510
+        page.locator('.menu').getByRole('button', {name: 'Delete …'})
     },
     {
       name: 'Icon of Delete …',
