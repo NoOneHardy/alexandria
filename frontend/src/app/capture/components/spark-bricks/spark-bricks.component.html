@@ -1,7 +1,7 @@
 <svg viewBox="30 68 62 44" aria-hidden="true">
   @for (shape of parts(); track shape.path) {
     <path
-      [attr.class]="laid()[$index] ? shape.part : 'dashed'"
+      [attr.class]="laid()[$index] ? shape.part + ' alx-laid' : 'dashed'"
       [attr.d]="shape.path"
     />
   }

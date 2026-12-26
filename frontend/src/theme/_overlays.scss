@@ -237,6 +237,39 @@
     }
   }
 
+  // The drawing in the head: a component around one svg, in which each required
+  // part of the form lays a part.
+  .alx-sheet-drawing {
+    display: block;
+    flex: none;
+    inline-size: 70px;
+    block-size: 50px;
+
+    @media (width <= 760px) {
+      inline-size: 56px;
+      block-size: 40px;
+    }
+
+    @container alx-sheet (block-size <= 460px) {
+      inline-size: 42px;
+      block-size: 30px;
+    }
+
+    svg {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+      overflow: visible;
+    }
+
+    .dashed {
+      fill: var(--alx-building-outline-fill);
+      stroke: var(--alx-building-outline);
+      stroke-width: 1.6;
+      stroke-dasharray: 4 3;
+    }
+  }
+
   .alx-sheet-title {
     display: flex;
     flex-wrap: wrap;

@@ -1,57 +1,11 @@
-:host {
-  display: block;
-  flex: none;
-  inline-size: 70px;
-  block-size: 50px;
-}
-
-svg {
-  display: block;
-  inline-size: 100%;
-  block-size: 100%;
-  overflow: visible;
-}
-
 .wall,
 .trunk,
 .foliage {
   fill: currentcolor;
 }
 
-path:not(.dashed, .ground) {
-  animation: lay 0.28s cubic-bezier(0.3, 0.9, 0.4, 1);
-}
-
-.dashed {
-  fill: var(--alx-building-outline-fill);
-  stroke: var(--alx-building-outline);
-  stroke-width: 1.6;
-  stroke-dasharray: 4 3;
-}
-
 .ground {
   stroke: var(--alx-building-ground);
   stroke-width: 2;
   stroke-linecap: round;
-}
-
-@keyframes lay {
-  from {
-    transform: translateY(-14px);
-    opacity: 0;
-  }
-}
-
-@media (width <= 760px) {
-  :host {
-    inline-size: 56px;
-    block-size: 40px;
-  }
-}
-
-@container alx-sheet (block-size <= 460px) {
-  :host {
-    inline-size: 42px;
-    block-size: 30px;
-  }
 }
