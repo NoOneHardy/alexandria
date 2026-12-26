@@ -54,8 +54,31 @@ nav {
   }
 }
 
+// One button in two parts.
 .capture {
+  display: inline-flex;
   margin-inline: auto 8px;
+}
+
+.capture-idea {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.capture-more {
+  min-inline-size: 40px;
+  padding: 0 10px;
+  border-inline-start: 0;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+.capture-menu {
+  min-inline-size: 220px;
+
+  alx-icon {
+    margin-block-start: 3px;
+  }
 }
 
 main {
@@ -85,12 +108,25 @@ main {
   // The plus alone, dark so that it is found at once. Its aria-label
   // still names it.
   .capture {
-    inline-size: var(--alx-target);
     margin-inline-end: 4px;
+  }
+
+  .capture-idea,
+  .capture-more {
     padding: 0;
     border: 0;
     background: var(--alx-text);
     color: var(--alx-background);
+  }
+
+  .capture-idea {
+    inline-size: var(--alx-target);
+  }
+
+  .capture-more {
+    inline-size: 36px;
+    min-inline-size: 36px;
+    border-inline-start: 1px solid var(--alx-field-line);
   }
 
   main {

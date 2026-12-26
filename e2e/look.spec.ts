@@ -15,6 +15,7 @@ import {getAccountButton} from './get-account-button.ts'
 import {logOut} from './log-out.ts'
 import {openAccountMenu} from './open-account-menu.ts'
 import {openMerge} from './open-merge.ts'
+import {openAddProblem} from './open-add-problem.ts'
 import {openScreen} from './open-screen.ts'
 import {openVillageWithParkedCars} from './open-village-with-parked-cars.ts'
 
@@ -107,6 +108,9 @@ test('nothing scrolls sideways on a 320 px wide phone', async ({
   await page.setViewportSize(NARROWEST_PHONE)
   await expectNoSidewaysScroll(page)
   await openAccountMenu(page)
+  await expectNoSidewaysScroll(page)
+  await page.keyboard.press('Escape')
+  await openAddProblem(page)
   await expectNoSidewaysScroll(page)
   await page.keyboard.press('Escape')
 

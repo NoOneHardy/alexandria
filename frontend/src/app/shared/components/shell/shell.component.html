@@ -12,16 +12,27 @@
       >
     }
   </nav>
-  <button
-    #captureButton
-    type="button"
-    class="alx-button capture"
-    aria-label="Capture"
-    (click)="openCapture()"
-  >
-    <alx-icon name="plus" />
-    <span class="capture-label">Capture</span>
-  </button>
+  <span class="capture">
+    <button
+      #captureButton
+      type="button"
+      class="alx-button capture-idea"
+      aria-label="Capture"
+      (click)="openSheet('capture')"
+    >
+      <alx-icon name="plus" />
+      <span class="capture-label">Capture</span>
+    </button>
+    <button
+      type="button"
+      class="alx-button capture-more"
+      aria-label="Capture an Idea or add a Problem"
+      [alxMenuTrigger]="captureMenu"
+      [menuPlace]="onPhone() ? 'past-button' : 'below-button'"
+    >
+      <alx-icon name="chevron-down" />
+    </button>
+  </span>
   <button
     type="button"
     class="alx-icon-button"
@@ -41,6 +52,28 @@
     <alx-icon [name]="onPhone() ? 'menu' : 'account'" />
   </button>
 </header>
+<ng-template #captureMenu>
+  <div cdkMenu class="alx-menu capture-menu">
+    <button
+      cdkMenuItem
+      type="button"
+      class="alx-menu-entry"
+      (cdkMenuItemTriggered)="openSheet('capture')"
+    >
+      <alx-icon name="lightbulb" />
+      Capture an Idea
+    </button>
+    <button
+      cdkMenuItem
+      type="button"
+      class="alx-menu-entry"
+      (cdkMenuItemTriggered)="openSheet('add-problem')"
+    >
+      <alx-icon name="signpost" />
+      Add a Problem
+    </button>
+  </div>
+</ng-template>
 <ng-template #accountMenu>
   <div cdkMenu class="alx-menu">
     @if (onPhone()) {

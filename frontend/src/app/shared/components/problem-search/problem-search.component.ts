@@ -9,7 +9,6 @@ import {
   viewChild
 } from '@angular/core'
 import {form, FormField} from '@angular/forms/signals'
-import {RouterLink} from '@angular/router'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {textMatchesSearch} from '@alexandria/common/text-matches-search'
 import {FieldControlDirective} from '../../directives/field-control.directive'
@@ -22,7 +21,7 @@ type SearchedProblem = Idea['problems'][number]
 /** Finds the existing Problem that an Idea will be linked to. It takes the focus when it opens. */
 @Component({
   selector: 'alx-problem-search',
-  imports: [FieldComponent, FieldControlDirective, FormField, RouterLink],
+  imports: [FieldComponent, FieldControlDirective, FormField],
   templateUrl: './problem-search.component.html',
   styleUrl: './problem-search.component.scss',
   host: {class: 'alx-form-search'}

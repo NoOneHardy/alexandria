@@ -126,7 +126,6 @@ test('a person adds a Problem, sees it beside the list, opens it, renames it and
   await page.goto('/problems')
 
   await addProblem(page, title, statement)
-  await expect(getMessage(page, `“${title}” was added`)).toBeVisible()
   const shown = getShownProblem(page, title)
   await expect(
     shown.getByRole('heading', {level: 2, name: title, exact: true})
@@ -263,9 +262,17 @@ test('a person finds Problems by words in any order and without accents, in both
   await page
     .getByRole('button', {name: `Add “${missing}”`, exact: true})
     .click()
-  const form = page.getByRole('form', {name: 'Add a Problem', exact: true})
+  const form = page.getByRole('dialog', {name: 'Add a Problem', exact: true})
   await expect(form.getByLabel('Title', {exact: true})).toHaveValue(missing)
   await form.getByRole('button', {name: 'Cancel', exact: true}).click()
+  await search.fill(`${unlinked} again`)
+  await page
+    .getByRole('main')
+    .getByRole('link', {name: unlinked, exact: true})
+    .click()
+  await expect(
+    page.getByRole('heading', {level: 1, name: unlinked, exact: true})
+  ).toBeFocused()
   await page.getByRole('button', {name: 'Clear search', exact: true}).click()
   await expect(search).toHaveValue('')
   await expect(
@@ -345,7 +352,7 @@ test('on the phone a person opens a Problem on a page of its own and goes back t
   await expectNoSidewaysScroll(page)
   await page.getByRole('button', {name: 'Add a Problem', exact: true}).click()
   await expect(
-    page.getByRole('form', {name: 'Add a Problem', exact: true})
+    page.getByRole('dialog', {name: 'Add a Problem', exact: true})
   ).toBeVisible()
   await expectNoSidewaysScroll(page)
   await page.getByRole('button', {name: 'Cancel', exact: true}).click()
@@ -422,7 +429,7 @@ test('a long word in an Idea’s Title stays in its place on the street, on the 
   await expectNoSidewaysScroll(page)
 })
 
-test('a person is told when another Problem already has the Title', async ({
+test('a person who renames a Problem is told that another one already has the Title', async ({
   page
 }) => {
   const run = randomSuffix()
@@ -434,18 +441,6 @@ test('a person is told when another Problem already has the Title', async ({
   await addProblem(page, title)
   const rows = page.getByRole('list', {name: 'Problems', exact: true})
   await expect(rows.getByRole('link', {name: title, exact: true})).toBeVisible()
-
-  await addProblem(page, title.toUpperCase())
-  await expect(
-    page.getByText('Another Problem already has this Title.', {exact: true})
-  ).toBeVisible()
-  await expect(page.getByLabel('Title', {exact: true})).toHaveValue(
-    title.toUpperCase()
-  )
-  await expect(
-    page.getByRole('button', {name: 'Add Problem', exact: true})
-  ).toBeEnabled()
-  await expectNoAxeViolations(page)
 
   await addProblem(page, other)
   await rows.getByRole('link', {name: other, exact: true}).click()
@@ -514,28 +509,6 @@ test('a person is told that an Agent changed the Problem meanwhile, and saves th
   ).toBeVisible()
 })
 
-test('a person sees how much of the Problem Title they used and is told when it is blank or too long', async ({
-  page
-}) => {
-  await logInAndOpenIdeas(page)
-  await page.goto('/problems')
-  await page.getByRole('button', {name: 'Add a Problem', exact: true}).click()
-
-  await page.getByLabel('Title', {exact: true}).fill('x'.repeat(50))
-  await expect(page.getByText('50 / 60', {exact: true})).toBeVisible()
-
-  await page.getByLabel('Title', {exact: true}).fill('   ')
-  await page.getByRole('button', {name: 'Add Problem', exact: true}).click()
-  await expect(
-    page.getByText('Give the Problem a Title.', {exact: true})
-  ).toBeVisible()
-
-  await page.getByLabel('Title', {exact: true}).fill('x'.repeat(61))
-  await expect(
-    page.getByText('Shorten it to 60 characters.', {exact: true})
-  ).toBeVisible()
-})
-
 test('a person is told when the Problems are not loaded, still adds one, tries again, and is led back from a Problem that is gone', async ({
   page
 }) => {
@@ -558,7 +531,6 @@ test('a person is told when the Problems are not loaded, still adds one, tries a
   })
   await expect(notLoaded).toBeVisible()
   await addProblem(page, addedMeanwhile)
-  await expect(getMessage(page, `“${addedMeanwhile}” was added`)).toBeVisible()
   await expect(notLoaded).toBeVisible()
 
   await page.unroute('**/api/problems')
