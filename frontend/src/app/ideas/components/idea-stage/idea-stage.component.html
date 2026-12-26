@@ -1,60 +1,15 @@
 @let shown = idea();
-@let building = shown | ideaBuilding;
 <section aria-label="Stage">
-  <div class="growth">
-    <figure>
-      <!-- A loop over the one form, so that a new form gets a new element and
-           grows: an animation doesn't start again on an element that stays. -->
-      @for (form of [building.form]; track form) {
-        <div class="now" [class.alx-grown]="grown()">
-          <alx-building
-            [form]="form"
-            [ideaType]="building.ideaType"
-            [state]="building.state"
-            [label]="building.label"
-          />
-        </div>
-      }
-      <figcaption>
-        <p #currentStage tabindex="-1" class="stage">
-          <span class="alx-visually-hidden">Current stage: </span
-          ><span class="stage-name">{{ stageName() }}</span>
-        </p>
-        @if (formLabels[building.form]; as formName) {
-          <p class="form-name">{{ formName }}</p>
-        }
-      </figcaption>
-    </figure>
-    @if (nextStage(); as next) {
-      <alx-icon class="arrow" [size]="22" name="arrow" />
-      <figure class="next">
-        <div class="outlines" [class.pair]="nextForms().length > 1">
-          @for (form of nextForms(); track form) {
-            <alx-building
-              state="dashed"
-              [form]="form"
-              [ideaType]="building.ideaType"
-            />
-          }
-        </div>
-        <figcaption>
-          <p class="stage">
-            <span class="alx-visually-hidden">Next stage: </span
-            ><span class="stage-name">{{ next | stageLabel }}</span>
-          </p>
-          <p class="form-name">
-            @for (form of nextForms(); track form) {
-              {{ $first ? '' : 'or ' }}{{ formLabels[form] }}
-            }
-          </p>
-        </figcaption>
-      </figure>
-    }
-  </div>
+  <alx-idea-growth
+    [ideaType]="shown.ideaType"
+    [now]="currentStep()"
+    [next]="nextStep()"
+    [grown]="grown()"
+  />
   @if (gates().length > 0) {
     <ul
       class="gates"
-      [attr.aria-label]="'Needed for ' + (nextStage() ?? null | stageLabel)"
+      [attr.aria-label]="'Needed for ' + (nextStage() | stageLabel)"
     >
       @for (gate of gates(); track gate.requirement) {
         <li>
@@ -66,7 +21,7 @@
           } @else {
             <button
               type="button"
-              class="alx-button missing"
+              class="alx-button alx-requirement"
               (click)="requirementOpened.emit(gate.requirement)"
             >
               {{ gate.label }}
@@ -134,7 +89,7 @@
       </button>
     }
   }
-  @if (shown.stage !== shelvedStage && nextStage() !== undefined) {
+  @if (shown.stage !== shelvedStage && nextStage() !== null) {
     <button
       type="button"
       class="alx-button alx-button-quiet"

@@ -1,8 +1,10 @@
 :host {
   display: block;
   min-inline-size: 0;
+}
 
-  --alx-building-size: 132px;
+alx-idea-growth {
+  margin-inline: -20px;
 }
 
 section {
@@ -14,76 +16,6 @@ section {
   border-radius: var(--alx-shape-lead);
   background: var(--alx-surface);
   box-shadow: var(--alx-shadow);
-}
-
-.growth {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 12px;
-  margin-inline: -20px;
-  padding: 28px 20px 20px;
-  background: var(--alx-building-panel);
-  color: var(--alx-text-muted);
-}
-
-figure {
-  min-inline-size: 0;
-  margin: 0;
-  text-align: center;
-}
-
-.now,
-.outlines {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-}
-
-// Two forms the next stage can have stand one above the other.
-.outlines {
-  flex-direction: column;
-  gap: 4px;
-  align-items: center;
-  justify-content: flex-end;
-  min-block-size: 121px;
-}
-
-.pair {
-  --alx-building-size: 66px;
-}
-
-figcaption {
-  margin-block-start: 10px;
-}
-
-.stage {
-  color: var(--alx-text);
-  font: var(--alx-stage);
-
-  &:focus {
-    outline: none;
-  }
-
-  &:focus-visible {
-    border-radius: var(--alx-shape-small);
-    outline: 2px solid var(--alx-primary);
-    outline-offset: 2px;
-  }
-}
-
-.next .stage {
-  font: var(--alx-next-stage);
-}
-
-.form-name {
-  font: var(--alx-building-form);
-}
-
-// Level with the middle of the drawings, above the captions.
-.arrow {
-  flex: none;
-  margin-block-end: 92px;
 }
 
 .gates {
@@ -103,15 +35,6 @@ figcaption {
   }
 }
 
-.missing {
-  justify-content: space-between;
-  inline-size: 100%;
-  border-color: transparent;
-  background: var(--alx-primary-tint);
-  color: var(--alx-on-primary-tint);
-  text-align: start;
-}
-
 .graduate {
   --alx-field-label: var(--alx-label);
   --alx-field-gap: 6px;
@@ -120,62 +43,8 @@ figcaption {
   gap: 12px;
 }
 
-@media (width > 760px) and (width <= 1180px) {
-  :host {
-    --alx-building-size: 104px;
-  }
-
-  .growth {
-    gap: 6px;
-    padding-inline: 10px;
-  }
-
-  .outlines {
-    min-block-size: 99px;
-  }
-
-  .pair {
-    --alx-building-size: 56px;
-  }
-
-  .arrow {
-    margin-block-end: 76px;
-  }
-}
-
 @media (width <= 760px) {
-  :host {
-    --alx-building-size: 70px;
-  }
-
   section {
     border-radius: var(--alx-shape-section);
-  }
-
-  // Whole pixels, which the proportions of a drawing don't come to.
-  .now,
-  .outlines alx-building {
-    align-items: flex-start;
-    block-size: 66px;
-  }
-
-  .pair alx-building {
-    block-size: 46px;
-  }
-
-  .outlines {
-    min-block-size: 66px;
-  }
-
-  .pair {
-    --alx-building-size: 48px;
-  }
-
-  figcaption {
-    margin-block-start: 6px;
-  }
-
-  .arrow {
-    margin-block-end: 40px;
   }
 }

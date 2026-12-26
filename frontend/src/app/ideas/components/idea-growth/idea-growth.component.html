@@ -1,0 +1,63 @@
+@let current = now();
+<div class="growth">
+  <figure [class.addressed]="current.address !== undefined">
+    <!-- A loop over the one form, so that a new form gets a new element and
+         grows: an animation doesn't start again on an element that stays. -->
+    @for (form of current.forms; track form) {
+      <div class="now" [class.alx-grown]="grown()">
+        <alx-building
+          [form]="form"
+          [ideaType]="ideaType()"
+          [state]="current.state"
+          [label]="current.label ?? null"
+        />
+      </div>
+    }
+    <figcaption>
+      <p #currentStage tabindex="-1" class="stage">
+        @if (!isExample()) {
+          <span class="alx-visually-hidden">Current stage: </span>
+        }
+        <span class="stage-name">{{ current.stage }}</span>
+      </p>
+      @for (form of current.forms; track form) {
+        @if (formLabels[form]; as formName) {
+          <p class="form-name">{{ formName }}</p>
+        }
+      }
+    </figcaption>
+    @if (current.address; as address) {
+      <p class="alx-address-plate">
+        <span class="alx-visually-hidden">Address: </span
+        ><bdi>{{ address }}</bdi>
+      </p>
+    }
+  </figure>
+  @if (next(); as next) {
+    <alx-icon class="arrow" [size]="22" name="arrow" />
+    <figure class="next">
+      <div class="outlines" [class.pair]="next.forms.length > 1">
+        @for (form of next.forms; track form) {
+          <alx-building
+            [form]="form"
+            [ideaType]="ideaType()"
+            [state]="next.state"
+          />
+        }
+      </div>
+      <figcaption>
+        <p class="stage">
+          @if (!isExample()) {
+            <span class="alx-visually-hidden">Next stage: </span>
+          }
+          <span class="stage-name">{{ next.stage }}</span>
+        </p>
+        <p class="form-name">
+          @for (form of next.forms; track form) {
+            {{ $first ? '' : 'or ' }}{{ formLabels[form] }}
+          }
+        </p>
+      </figcaption>
+    </figure>
+  }
+</div>

@@ -41,7 +41,7 @@ import {ProposalNotesPipe} from '../../pipes/proposal-notes.pipe'
 import {IdeaListViewService} from '../../../shared/services/idea-list-view.service'
 import {IdeaVisitsService} from '../../services/idea-visits.service'
 import {IdeasService} from '../../../shared/services/ideas.service'
-import {BUILDING_FORM_LABELS} from '../idea-stage/building-form-labels'
+import {BUILDING_FORM_LABELS} from '../idea-growth/building-form-labels'
 import {IdeaRowComponent} from '../idea-row/idea-row.component'
 
 const ALL_GROUPS_LABEL = 'All groups'

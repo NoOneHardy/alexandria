@@ -9,6 +9,7 @@ import type {StageRequirement} from '@alexandria/common/stage-requirement-schema
 import {beforeEach, describe, expect, it} from 'vitest'
 import {buildIdea} from '../../../shared/testing/build-idea'
 import {ideaFormsProviders} from '../../services/idea-forms-providers'
+import type {GrowthStep} from '../../models/growth-step'
 import {IdeaStageComponent} from './idea-stage.component'
 
 const GRADUATION_LINK = 'https://example.com/kettle'
@@ -20,10 +21,10 @@ const BLOCKING_QUESTION = {
 }
 
 interface IdeaStagePanel {
-  nextStage: Signal<LifecycleStage | undefined>
+  nextStage: Signal<LifecycleStage | null>
   earlierStages: Signal<LifecycleStage[]>
-  nextForms: Signal<BuildingForm[]>
-  stageName: Signal<string>
+  nextStep: Signal<GrowthStep | null>
+  currentStep: Signal<GrowthStep>
   gates: Signal<{requirement: StageRequirement; met: boolean; label: string}[]>
   graduateForm: FieldTree<{link: string}>
 }
@@ -58,7 +59,7 @@ describe('IdeaStageComponent', () => {
 
   it.each<{
     stage: IdeaStage | null
-    next: LifecycleStage | undefined
+    next: LifecycleStage | null
     earlier: LifecycleStage[]
   }>([
     {stage: 'spark', next: 'explored', earlier: []},
@@ -68,9 +69,9 @@ describe('IdeaStageComponent', () => {
       next: 'graduated',
       earlier: ['shaped', 'explored', 'spark']
     },
-    {stage: 'graduated', next: undefined, earlier: []},
-    {stage: 'shelved', next: undefined, earlier: []},
-    {stage: null, next: undefined, earlier: []}
+    {stage: 'graduated', next: null, earlier: []},
+    {stage: 'shelved', next: null, earlier: []},
+    {stage: null, next: null, earlier: []}
   ])(
     'offers the next stage and the earlier ones, the nearest first, of an Idea whose stage is $stage',
     ({stage, next, earlier}) => {
@@ -85,9 +86,9 @@ describe('IdeaStageComponent', () => {
     showIdea({stage: 'shaped'})
     fixture.componentRef.setInput('readOnly', true)
 
-    expect(panel.nextStage()).toBeUndefined()
+    expect(panel.nextStage()).toBeNull()
     expect(panel.earlierStages()).toEqual([])
-    expect(panel.nextForms()).toEqual([])
+    expect(panel.nextStep()).toBeNull()
     expect(panel.gates()).toEqual([])
   })
 
@@ -108,7 +109,7 @@ describe('IdeaStageComponent', () => {
     ({idea, nextForms}) => {
       showIdea(idea)
 
-      expect(panel.nextForms()).toEqual(nextForms)
+      expect(panel.nextStep()?.forms ?? []).toEqual(nextForms)
     }
   )
 
@@ -120,7 +121,7 @@ describe('IdeaStageComponent', () => {
   ])('names the stage of an Idea with $idea', ({idea, stageName}) => {
     showIdea(idea)
 
-    expect(panel.stageName()).toBe(stageName)
+    expect(panel.currentStep().stage).toBe(stageName)
   })
 
   it('lists everything the next stage needs, met or missing', () => {

@@ -71,6 +71,16 @@
     min-block-size: 48px;
   }
 
+  // A button for what the next stage still needs.
+  .alx-requirement {
+    justify-content: space-between;
+    inline-size: 100%;
+    border-color: transparent;
+    background: var(--alx-primary-tint);
+    color: var(--alx-on-primary-tint);
+    text-align: start;
+  }
+
   // A button that stands back, such as "Move back or shelve".
   .alx-button-quiet {
     border: 0;

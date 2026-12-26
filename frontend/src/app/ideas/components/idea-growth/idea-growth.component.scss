@@ -1,0 +1,267 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+
+  --alx-building-size: 132px;
+}
+
+.growth {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 12px;
+  padding: 28px 20px 20px;
+  background: var(--alx-building-panel);
+  color: var(--alx-text-muted);
+}
+
+figure {
+  min-inline-size: 0;
+  margin: 0;
+  text-align: center;
+}
+
+.now,
+.outlines {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+// Two forms the next stage can have stand one above the other.
+.outlines {
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  justify-content: flex-end;
+  min-block-size: 121px;
+}
+
+.pair {
+  --alx-building-size: 66px;
+}
+
+figcaption {
+  margin-block-start: 10px;
+}
+
+.alx-address-plate {
+  --alx-building-plate-width: 170px;
+
+  inline-size: fit-content;
+  box-sizing: border-box;
+  margin: 8px auto 0;
+}
+
+.stage {
+  color: var(--alx-text);
+  font: var(--alx-stage);
+
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible {
+    border-radius: var(--alx-shape-small);
+    outline: 2px solid var(--alx-primary);
+    outline-offset: 2px;
+  }
+}
+
+.next .stage {
+  font: var(--alx-next-stage);
+}
+
+.form-name {
+  font: var(--alx-building-form);
+}
+
+// Level with the middle of the drawings, above the captions.
+.arrow {
+  flex: none;
+  margin-block-end: 92px;
+}
+
+@media (width > 760px) and (width <= 1180px) {
+  :host {
+    --alx-building-size: 104px;
+  }
+
+  .growth {
+    gap: 6px;
+    padding-inline: 10px;
+  }
+
+  .outlines {
+    min-block-size: 99px;
+  }
+
+  .pair {
+    --alx-building-size: 56px;
+  }
+
+  .arrow {
+    margin-block-end: 76px;
+  }
+}
+
+@media (width <= 760px) {
+  :host {
+    --alx-building-size: 70px;
+  }
+
+  // Whole pixels, which the proportions of a drawing don't come to.
+  .now,
+  .outlines alx-building {
+    align-items: flex-start;
+    block-size: 66px;
+  }
+
+  .pair alx-building {
+    block-size: 46px;
+  }
+
+  .outlines {
+    min-block-size: 66px;
+  }
+
+  .pair {
+    --alx-building-size: 48px;
+  }
+
+  figcaption {
+    margin-block-start: 6px;
+  }
+
+  .arrow {
+    margin-block-end: 40px;
+  }
+}
+
+// On the left side of the card, as high as what stands beside it. The two forms
+// the next stage can have stand beside each other.
+:host(.in-card) {
+  display: flex;
+
+  --alx-building-size: 128px;
+
+  .growth {
+    flex: 1;
+    align-items: center;
+    padding-block-end: 24px;
+    border-radius: var(--alx-shape-lead-card) 0 0 var(--alx-shape-lead-card);
+  }
+
+  .outlines {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .pair {
+    --alx-building-size: 64px;
+  }
+
+  .arrow {
+    margin-block-end: 46px;
+  }
+}
+
+@media (width <= 1080px) {
+  :host(.in-card) {
+    .growth {
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .arrow {
+      margin: 0;
+      rotate: 90deg;
+    }
+  }
+}
+
+// Above the text of the card, in one line with the stages.
+@media (width <= 760px) {
+  :host(.in-card) {
+    --alx-building-size: 52px;
+
+    .growth {
+      flex-direction: row;
+      padding: 6px 14px;
+      border-radius: var(--alx-shape-lead-card) var(--alx-shape-lead-card) 0 0;
+    }
+
+    .now,
+    .outlines alx-building {
+      block-size: 49px;
+    }
+
+    .outlines {
+      min-block-size: 49px;
+    }
+
+    .pair {
+      --alx-building-size: 36px;
+    }
+
+    .pair alx-building {
+      block-size: 34px;
+    }
+
+    .arrow {
+      rotate: none;
+    }
+
+    figure {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-align: start;
+    }
+
+    figcaption {
+      margin: 0;
+    }
+
+    .form-name {
+      display: none;
+    }
+
+    // The drawing on the left, the stage above the plate on the right.
+    .addressed {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 8px;
+
+      .now {
+        grid-row: 1 / 3;
+      }
+
+      figcaption {
+        align-self: end;
+      }
+
+      .alx-address-plate {
+        --alx-building-plate-width: 100%;
+        --alx-building-plate-padding: 1px 8px;
+
+        place-self: start;
+        margin: 2px 0 0;
+      }
+    }
+  }
+}
+
+@media (width <= 345px) {
+  :host(.in-card) {
+    figure {
+      display: block;
+      text-align: center;
+    }
+
+    figcaption {
+      margin-block-start: 4px;
+    }
+  }
+}
