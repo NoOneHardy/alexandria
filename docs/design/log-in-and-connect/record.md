@@ -88,6 +88,19 @@ Independent reviewers did three detailed reviews. The first two each led to a ro
 
 **Unverified:** a real phone, a real screen reader, and the real redirects of GitHub and of Agents.
 
+## Departures from the prototype
+
+| Screen                       | Part                                           | Measure | Prototype    | App               | Where      | Why                                                                                                     |
+| ---------------------------- | ---------------------------------------------- | ------- | ------------ | ----------------- | ---------- | ------------------------------------------------------------------------------------------------------- |
+| not-let-in                   | "… is not connected yet."                      | shown   | yes          | no                | everywhere | The page isn't told about a waiting Agent                                                               |
+| consent-doubted              | Name of more than 24 characters in the warning | wording | the name “…” | this Agent’s name | everywhere | The name stands in the title, and the buttons stay on the screen                                        |
+| connect-answer-saved         | "Your answer is saved"                         | shown   | no           | yes               | everywhere | The answer reached Alexandria, but the way back to the Agent didn't open                                |
+| connect-tab-left-open        | Link that no longer works                      | shown   | no           | yes               | everywhere | After 60 seconds the page says to start again from the Agent, and "Open … again" goes                   |
+| connect-other-broken-request | Broken request, other kind                     | shown   | no           | yes               | everywhere | An error that is neither an unknown Agent nor a wrong return address gets a text and details of its own |
+| connect-nothing-known        | Broken request, forgotten                      | shown   | no           | yes               | everywhere | The page opened again later still says that nothing has been connected                                  |
+
+A very long name together with a warning, which the prototype never shows, stands tighter on the desktop (12, 14 and 8 px instead of 20, 20 and 14 px), so that both buttons stay on the screen.
+
 ## For the implementer
 
 This Prototype shows look and behavior; its code is throwaway.

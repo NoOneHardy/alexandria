@@ -81,6 +81,11 @@ import {proposalOvertakenScreen} from './screens/proposal-overtaken.ts'
 import {proposalNotApprovedScreen} from './screens/proposal-not-approved.ts'
 import {copyingBlockedScreen} from './screens/copying-blocked.ts'
 import {newInRowsScreen} from './screens/new-in-rows.ts'
+import {brokenRequestScreens} from './screens/broken-request-screens.ts'
+import {connectEndScreens} from './screens/connect-end-screens.ts'
+import {consentScreens} from './screens/consent-screens.ts'
+import {loginScreens} from './screens/login-screens.ts'
+import {notLetInScreen} from './screens/not-let-in.ts'
 
 export const COMPARED_SCREENS: readonly ComparedScreen[] = [
   headerScreen,
@@ -164,5 +169,10 @@ export const COMPARED_SCREENS: readonly ComparedScreen[] = [
   captureNotLoadedScreen,
   captureOtherScreen,
   captureRefusedMatchScreen,
-  capturingScreen
+  capturingScreen,
+  ...loginScreens,
+  notLetInScreen,
+  ...consentScreens,
+  ...connectEndScreens,
+  ...brokenRequestScreens
 ]
