@@ -437,6 +437,21 @@
     }
   }
 
+  // The surface of several alx-summary-row, with a line between them.
+  .alx-summary-rows {
+    padding: 4px 24px;
+    border-radius: var(--alx-shape-section);
+    background: var(--alx-surface);
+
+    > * + * {
+      border-block-start: 1px solid var(--alx-line);
+    }
+
+    @media (width <= 760px) {
+      padding: 2px 18px;
+    }
+  }
+
   // An error message as plain text.
   .alx-error {
     color: var(--mat-sys-error);

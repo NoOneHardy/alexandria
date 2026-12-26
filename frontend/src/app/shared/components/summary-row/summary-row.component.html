@@ -1,13 +1,29 @@
-<mat-expansion-panel [expanded]="open()" (expandedChange)="open.set($event)">
-  <mat-expansion-panel-header
+<div class="head">
+  <button
+    type="button"
+    [id]="buttonId"
     [attr.aria-describedby]="open() ? null : summaryId"
+    [attr.aria-expanded]="open()"
+    [attr.aria-controls]="contentId"
+    (click)="open.set(!open())"
   >
-    <mat-panel-title>{{ title() }}</mat-panel-title>
-  </mat-expansion-panel-header>
+    <span class="title">{{ title() }}</span>
+    <alx-icon name="chevron-down" />
+  </button>
+  <!-- Beside the button, not in it: the title alone names the row, so its name
+       stays the same whatever the summary says, and the summary describes it. -->
+  @if (!open()) {
+    <div class="beside" [attr.data-title]="title()">
+      <span class="summary" [id]="summaryId">{{ summary() }}</span>
+    </div>
+  }
+</div>
+<div
+  role="region"
+  class="content"
+  [id]="contentId"
+  [attr.aria-labelledby]="buttonId"
+  [hidden]="!open()"
+>
   <ng-content />
-</mat-expansion-panel>
-<!-- Beside the button, not in it: the title alone names the row, so its name
-     stays the same whatever the summary says, and the summary describes it. -->
-@if (!open()) {
-  <span class="summary" [id]="summaryId">{{ summary() }}</span>
-}
+</div>
