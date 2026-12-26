@@ -1,6 +1,6 @@
 import {formatDate} from '@angular/common'
 import {Pipe, type PipeTransform} from '@angular/core'
-import {DAY_MS} from '../services/day-ms'
+import {DAY_MS} from '../../shared/services/day-ms'
 
 const COUNTED_DAYS_MAX = 13
 

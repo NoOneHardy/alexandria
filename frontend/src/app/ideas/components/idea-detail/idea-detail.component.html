@@ -257,7 +257,7 @@
       @if (editable && !hasGraduated()) {
         <alx-idea-refuted-assumptions
           [idea]="idea"
-          [hasOpenProposal]="proposals().length > 0"
+          [openProposals]="proposals()"
           (stateRequested)="openAssumptionState($event)"
           (listRequested)="showAssumptions()"
         />
