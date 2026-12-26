@@ -6,7 +6,7 @@ import {SCALE_LABELS} from '@alexandria/common/scale-labels'
 import type {IdeaRow} from '../../shared/models/idea-row'
 import {listNotes} from '../services/list-notes'
 import {listOwnLinks} from '../services/list-own-links'
-import {DayLabelPipe} from './day-label.pipe'
+import {DayLabelPipe} from '../../shared/pipes/day-label.pipe'
 
 const NONE_YET = 'None yet'
 const dayLabel = new DayLabelPipe()

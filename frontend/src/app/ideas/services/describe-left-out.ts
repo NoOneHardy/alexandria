@@ -1,4 +1,4 @@
-import {joinTitles} from './join-titles'
+import {joinTitles} from '../../shared/services/join-titles'
 
 /** Names the Ideas that left a Merge because they can't be merged any more. */
 export function describeLeftOut(titles: readonly string[]): string {

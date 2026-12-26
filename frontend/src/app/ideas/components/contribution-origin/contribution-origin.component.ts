@@ -2,7 +2,7 @@ import {Component, inject, input} from '@angular/core'
 import type {Contribution} from '@alexandria/common/contribution-schema'
 import {SessionService} from '../../../shared/services/session.service'
 import {ContributorNamePipe} from '../../pipes/contributor-name.pipe'
-import {DayLabelPipe} from '../../pipes/day-label.pipe'
+import {DayLabelPipe} from '../../../shared/pipes/day-label.pipe'
 
 /** Who made a Contribution, through which Agent and, if that is known, when. */
 @Component({
