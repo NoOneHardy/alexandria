@@ -94,9 +94,10 @@ These changes after the last review were only tested by their author: the messag
 
 ## Departures from the prototype
 
-| Screen                          | Part    | Measure | Prototype                                                      | App               | Where | Why                                                |
-| ------------------------------- | ------- | ------- | -------------------------------------------------------------- | ----------------- | ----- | -------------------------------------------------- |
-| message with one action or none | Message | spacing | 18px at the left, 6px between its parts, 10px beside an action | 14px, 2px and 8px | phone | Every message looks the same, as on an Idea's page |
+| Screen                          | Part                                                | Measure | Prototype                                                      | App               | Where      | Why                                                                                                                           |
+| ------------------------------- | --------------------------------------------------- | ------- | -------------------------------------------------------------- | ----------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| message with one action or none | Message                                             | spacing | 18px at the left, 6px between its parts, 10px beside an action | 14px, 2px and 8px | phone      | Every message looks the same, as on an Idea's page                                                                            |
+| problems                        | Message that the Problems could not be loaded again | shown   | no                                                             | yes               | everywhere | After a change is saved the list is loaded again. When that fails, it may be out of date, and the prototype has no such state |
 
 ## For the implementer
 
