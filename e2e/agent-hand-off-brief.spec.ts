@@ -29,7 +29,7 @@ test("a person reads an Agent's Hand-off Brief first and copies it and the gener
     KETTLE_HAND_OFF_BRIEF
   )
   const brief = locateBrief(page)
-  const agentVersion = brief.getByRole('radio', {
+  const agentVersion = brief.getByRole('button', {
     name: 'By E2E Agent',
     exact: true
   })
@@ -37,7 +37,7 @@ test("a person reads an Agent's Hand-off Brief first and copies it and the gener
     name: 'Copy as Markdown',
     exact: true
   })
-  await expect(agentVersion).toBeChecked()
+  await expect(agentVersion).toHaveAttribute('aria-pressed', 'true')
   await expect(
     brief.getByText(
       'Build the temperature control first: green tea needs 80 °C, black tea 95 °C.',
@@ -53,10 +53,11 @@ test("a person reads an Agent's Hand-off Brief first and copies it and the gener
   expect(await readClipboard(page)).toBe(KETTLE_HAND_OFF_BRIEF)
 
   await tabUntilFocused(page, agentVersion, {backwards: true})
-  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Enter')
   await expect(
-    brief.getByRole('radio', {name: 'Generated', exact: true})
-  ).toBeChecked()
+    brief.getByRole('button', {name: 'Generated', exact: true})
+  ).toHaveAttribute('aria-pressed', 'true')
   await expect(
     brief.getByRole('heading', {name: 'Core Statement', exact: true})
   ).toBeVisible()

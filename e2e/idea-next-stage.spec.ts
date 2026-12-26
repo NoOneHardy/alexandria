@@ -1,3 +1,4 @@
+import {getWayBack} from './get-way-back.ts'
 import {expect, test, type Page} from '@playwright/test'
 import {buildKettle} from './build-kettle.ts'
 import {chooseScale} from './choose-scale.ts'
@@ -140,7 +141,7 @@ test('the message with Undo closes when the Idea is left', async ({page}) => {
     .getByRole('button', {name: 'Undo', exact: true})
   await expect(undo).toBeVisible()
 
-  await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
+  await getWayBack(page).click()
 
   await expect(
     page.getByRole('heading', {level: 1, name: 'Ideas', exact: true})

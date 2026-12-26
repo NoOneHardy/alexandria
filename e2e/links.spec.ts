@@ -126,7 +126,10 @@ test('a First Step that is not saved yet stays with its Idea when a Link is foll
   await writeFirstStep.click()
   await expect(firstStep).toHaveValue(KETTLE_FIRST_STEP)
   await expect(
-    page.getByText('This is what you wrote earlier.', {exact: true})
+    page.getByText(
+      'This is what you wrote earlier. The one concrete action that starts the work.',
+      {exact: true}
+    )
   ).toBeVisible()
 })
 
@@ -290,7 +293,7 @@ test('a Link that could not be added says so in its form', async ({page}) => {
 
   await expect(
     page.getByRole('region', {name: 'Links', exact: true}).getByRole('alert')
-  ).toHaveText('The change was not saved. Try again.')
+  ).toHaveText('The change was not saved.')
   await expect(
     page.getByRole('button', {name: 'Add Link', exact: true})
   ).toBeVisible()

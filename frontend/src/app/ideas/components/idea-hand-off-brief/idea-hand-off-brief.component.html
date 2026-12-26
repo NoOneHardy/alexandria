@@ -1,41 +1,48 @@
 @if (idea().agentHandOffBrief; as agentBrief) {
-  <mat-button-toggle-group
-    class="versions"
-    aria-label="Version of the Hand-off Brief"
-    hideSingleSelectionIndicator
-    [value]="version()"
-    (valueChange)="version.set($event)"
-  >
-    <mat-button-toggle value="agent">
+  <div class="versions" role="group" aria-label="Version of the Hand-off Brief">
+    <button
+      type="button"
+      class="alx-switch"
+      [attr.aria-pressed]="version() === 'agent'"
+      (click)="version.set('agent')"
+    >
       <span class="agent">By {{ agentBrief.agentName }}</span>
-    </mat-button-toggle>
-    <mat-button-toggle value="generated">Generated</mat-button-toggle>
-  </mat-button-toggle-group>
+    </button>
+    <button
+      type="button"
+      class="alx-switch"
+      [attr.aria-pressed]="version() === 'generated'"
+      (click)="version.set('generated')"
+    >
+      Generated
+    </button>
+  </div>
 }
 @if (changesSinceGraduation(); as changes) {
-  <div class="alx-meta changes">
+  <p class="changes">
     <alx-icon name="history" [size]="16" />
-    <div>
-      <p>
-        Changed on the Idea since: {{ changes }}. This Hand-off Brief stays as
-        it was at Graduation.
-      </p>
+    <span>
+      Changed on the Idea since: {{ changes }}. This Brief stays as it was
+      @if (graduatedAt(); as graduatedAt) {
+        {{ graduatedAt | dayLabel: 'in-sentence' }}.
+      } @else {
+        at Graduation.
+      }
       <button
         #historyOpener
-        matButton
         type="button"
-        class="open-history"
+        class="alx-link"
         (click)="requestHistory()"
       >
         Open the History
       </button>
-    </div>
-  </div>
+    </span>
+  </p>
 }
 @if (showsMarkdown()) {
   <pre
     #rawMarkdown
-    class="alx-code-block raw"
+    class="raw"
     tabindex="0"
     role="group"
     aria-label="Hand-off Brief as Markdown"
@@ -49,9 +56,8 @@
   @if (isLong() && !shownWhole()) {
     <button
       #showAll
-      matButton
       type="button"
-      class="show-all"
+      class="alx-link show-all"
       aria-expanded="false"
       (click)="showWhole()"
     >
@@ -65,27 +71,30 @@
     label="Copy as Markdown"
     [text]="markdown()"
     [appearance]="leads() ? 'filled' : 'outlined'"
+    [failureShownElsewhere]="true"
     (copyAttempted)="showCopyOutcome($event)"
   />
-  <button matButton type="button" class="format" (click)="switchFormat()">
+  <span role="status" class="blocked">
+    @if (copyBlocked()) {
+      Copying is blocked. The Markdown is selected, so you can copy it yourself.
+    }
+  </span>
+  <button
+    type="button"
+    class="alx-button alx-button-bare format"
+    (click)="switchFormat()"
+  >
     {{ showsMarkdown() ? 'Show it formatted' : 'Show the Markdown' }}
   </button>
   @if (whole) {
     <button
       #showLess
-      matButton
       type="button"
+      class="alx-button alx-button-bare"
       aria-expanded="true"
       (click)="shorten()"
     >
       Show less
     </button>
-  }
-</div>
-<div role="status">
-  @if (copyBlocked()) {
-    <p class="alx-error">
-      Copying is blocked. The Markdown is selected, so you can copy it yourself.
-    </p>
   }
 </div>

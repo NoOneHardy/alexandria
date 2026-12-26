@@ -24,6 +24,9 @@ const ROWS: Record<IdeaRow, true> = {
 }
 
 const PROPOSAL_KEY_PART = 'proposal'
+// The buttons that have a key as well, since a failure is shown beside them: the
+// one for the next stage, and the one that approves a Proposal as it is.
+const BUTTON_KEY_PARTS = {nextStage: 'next-stage', approval: 'approval'}
 
 function isRow(name: string | undefined): name is IdeaRow {
   return name !== undefined && Object.hasOwn(ROWS, name)
@@ -42,6 +45,8 @@ export class IdeaFormsService {
   private readonly shownRefusal = signal<SaveRefusal | null>(null)
   private readonly newVersionRequests = new Subject<void>()
   private sendingFormKey: string | null = null
+  private readonly pressedButtonKeys = signal<ReadonlySet<string>>(new Set())
+  private sendingRetry: (() => void) | null = null
   private readonly ideaId = signal('')
   readonly refusal = this.shownRefusal.asReadonly()
   /** Emits when "Load the new version" is pressed. */
@@ -92,16 +97,50 @@ export class IdeaFormsService {
   }
 
   /**
-   * Sends a change from a form, so that a failure is shown in that form.
-   * Whoever saves reads the form with `readSendingForm` before it first waits.
+   * Sends a change from a form or another place, so that a failure is shown
+   * there, with `retry` behind its "Try again". Whoever saves reads both with
+   * `readSendingForm` and `readSendingRetry` before it first waits.
    */
-  sendFrom<Result>(formKey: string, send: () => Result): Result {
+  sendFrom<Result>(
+    formKey: string | null,
+    send: () => Result,
+    retry: (() => void) | null = null
+  ): Result {
     this.sendingFormKey = formKey
+    this.sendingRetry = retry
     try {
       return send()
     } finally {
       this.sendingFormKey = null
+      this.sendingRetry = null
     }
+  }
+
+  /**
+   * Keeps the button with this key saying that its change is on its way, until
+   * the change has ended.
+   */
+  async waitAtButton<Result>(
+    buttonKey: string,
+    change: Promise<Result>
+  ): Promise<Result> {
+    this.pressedButtonKeys.update((keys) => new Set(keys).add(buttonKey))
+    try {
+      return await change
+    } finally {
+      this.pressedButtonKeys.update(
+        (keys) => new Set([...keys].filter((key) => key !== buttonKey))
+      )
+    }
+  }
+
+  /** Whether the change of this button is on its way. */
+  isWaitingAtButton(buttonKey: string): boolean {
+    return this.pressedButtonKeys().has(buttonKey)
+  }
+
+  readSendingRetry(): (() => void) | null {
+    return this.sendingRetry
   }
 
   readSendingForm(): string | null {
@@ -124,7 +163,8 @@ export class IdeaFormsService {
     const refusal = this.shownRefusal()
     if (refusal === null) return null
     if (formKey !== null) return refusal.formKey === formKey ? refusal : null
-    return refusal.formKey === null || !this.isOpen(refusal.formKey)
+    return refusal.formKey === null ||
+      (this.isForm(refusal.formKey) && !this.isOpen(refusal.formKey))
       ? refusal
       : null
   }
@@ -150,6 +190,22 @@ export class IdeaFormsService {
 
   buildProposalKey(proposalId: string, form: ProposalForm): string {
     return this.buildKey(PROPOSAL_KEY_PART, proposalId, form)
+  }
+
+  /** Names the button for the next stage, where a failed move is shown. */
+  buildNextStageKey(): string {
+    return this.buildKey(BUTTON_KEY_PARTS.nextStage)
+  }
+
+  /** Names the button that approves a Proposal as it is. */
+  buildApprovalKey(proposalId: string): string {
+    return this.buildKey(BUTTON_KEY_PARTS.approval, proposalId)
+  }
+
+  /** Whether the key names a form rather than a button. */
+  isForm(formKey: string): boolean {
+    const [, part] = formKey.split(':')
+    return !Object.values(BUTTON_KEY_PARTS).some((button) => button === part)
   }
 
   /** The Proposals of the Idea shown that the keys name forms of, each once. */

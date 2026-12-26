@@ -1,5 +1,4 @@
 @let draft = draftForm();
-@let text = draft.text();
 <form
   #formElement
   [alxOpenForm]="formKey()"
@@ -7,39 +6,39 @@
   (keydown.control.enter)="submitFromKeyboard(formElement)"
   (keydown.meta.enter)="submitFromKeyboard(formElement)"
 >
-  <mat-form-field subscriptSizing="dynamic">
-    <mat-label>{{ label() }}</mat-label>
+  <alx-field
+    [label]="label()"
+    [field]="draft.text"
+    [hint]="shownHint()"
+    [limit]="limit()"
+  >
     @if (multiline()) {
-      <textarea #field matInput rows="2" [formField]="draft.text"></textarea>
+      <textarea
+        #field
+        alxFieldControl
+        rows="2"
+        [formField]="draft.text"
+      ></textarea>
     } @else {
-      <input #field matInput autocomplete="off" [formField]="draft.text" />
+      <input
+        #field
+        alxFieldControl
+        autocomplete="off"
+        [formField]="draft.text"
+      />
     }
-    @if (restored() || hint() !== '') {
-      <mat-hint>
-        @if (restored()) {
-          <span>This is what you wrote earlier.</span>
-        }
-        {{ hint() }}
-      </mat-hint>
-    }
-    <mat-hint align="end" class="count">
-      {{ text.value().trim().length }} / {{ limit() }}
-    </mat-hint>
-    @for (error of text.errors(); track error.kind) {
-      <mat-error>{{ error.message }}</mat-error>
-    }
-  </mat-form-field>
+  </alx-field>
   <ng-content />
   <alx-idea-save-refusal [formKey]="formKey()" [keepsText]="true" />
   <div class="alx-actions">
     <button
-      matButton="filled"
       type="submit"
-      disabledInteractive
-      [disabled]="draft().submitting()"
+      class="alx-button"
+      [class.alx-button-filled]="leads()"
+      [attr.aria-disabled]="draft().submitting()"
     >
       {{ draft().submitting() ? 'Saving …' : saveLabel() }}
     </button>
-    <button matButton type="button" (click)="cancel()">Cancel</button>
+    <button type="button" class="alx-button" (click)="cancel()">Cancel</button>
   </div>
 </form>

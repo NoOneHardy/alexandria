@@ -1,3 +1,4 @@
+import {getWayBack} from './get-way-back.ts'
 import {expect, type Locator, type Page, test} from '@playwright/test'
 import {captureIdea} from './capture-idea.ts'
 import {logInAndProposeMerge} from './log-in-and-propose-merge.ts'
@@ -165,7 +166,7 @@ test('a person rejects a proposed Merge with a reason with the keyboard alone', 
   await expectInHistory(page, rejection, {
     line: 'Rejected a Merge Proposal by E2E Agent'
   })
-  await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
+  await getWayBack(page).click()
   await locateIdeaLink(page, teapot).click()
   await expectInHistory(page, rejection, {
     line: 'Rejected a Merge Proposal by E2E Agent'

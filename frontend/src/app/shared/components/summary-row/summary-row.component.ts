@@ -1,4 +1,10 @@
-import {Component, input, model} from '@angular/core'
+import {
+  Component,
+  type ElementRef,
+  input,
+  model,
+  viewChild
+} from '@angular/core'
 import {IconComponent} from '../icon/icon.component'
 
 let rowCount = 0
@@ -27,4 +33,13 @@ export class SummaryRowComponent {
   protected readonly buttonId = `${this.id}-button`
   protected readonly summaryId = `${this.id}-summary`
   protected readonly contentId = `${this.id}-content`
+  private readonly button =
+    viewChild.required<ElementRef<HTMLButtonElement>>('button')
+
+  /** Leads to the row from elsewhere on the page. */
+  focusTitle(): void {
+    const button = this.button().nativeElement
+    button.scrollIntoView({block: 'center'})
+    button.focus({preventScroll: true})
+  }
 }

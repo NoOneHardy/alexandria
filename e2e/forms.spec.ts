@@ -91,7 +91,7 @@ test('a person has the spaces around a Title left out of its count and limit', a
   ).toBeHidden()
 })
 
-test('a person sees how much of an Assumption note they used', async ({
+test('a person sees how much of an Assumption note they used once it gets long', async ({
   page
 }) => {
   const run = randomSuffix()
@@ -100,11 +100,12 @@ test('a person sees how much of an Assumption note they used', async ({
   await addAssumption(page, assumption)
   await chooseForEntry(page, assumption, 'Change state or note')
 
-  await page.getByLabel('Note', {exact: true}).fill(` ${KETTLE_NOTE} `)
+  const note = 'k'.repeat(ASSUMPTION_NOTE_MAX_LENGTH - 1)
+  await page.getByLabel('Note', {exact: true}).fill(` ${note} `)
 
   await expect(
     page.getByText(
-      `${String(KETTLE_NOTE.length)} / ${String(ASSUMPTION_NOTE_MAX_LENGTH)}`,
+      `${String(note.length)} / ${String(ASSUMPTION_NOTE_MAX_LENGTH)}`,
       {exact: true}
     )
   ).toBeVisible()

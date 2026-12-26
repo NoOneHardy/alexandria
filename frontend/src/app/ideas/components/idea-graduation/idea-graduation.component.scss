@@ -3,11 +3,13 @@
   min-inline-size: 0;
 
   --alx-building-size: 104px;
+  --alx-building-plate-width: 170px;
 }
 
 h2 {
   margin-block-end: 10px;
-  font: var(--mat-sys-title-medium);
+  font: var(--alx-title-half);
+  letter-spacing: normal;
 }
 
 // Clipped rather than hidden: what is hidden can't have its buttons stay at
@@ -15,7 +17,7 @@ h2 {
 .card {
   overflow: clip;
   border-radius: var(--alx-shape-lead);
-  background: var(--mat-sys-surface-container);
+  background: var(--alx-surface);
   box-shadow: var(--alx-shadow);
 }
 
@@ -29,20 +31,36 @@ h2 {
 
 alx-building {
   flex: none;
+  padding-block-end: 7px;
 }
 
 .where {
   min-inline-size: 0;
 }
 
+.supporting {
+  color: var(--alx-text-muted);
+  font: var(--alx-supporting);
+}
+
 .link {
+  margin-block-end: 4px;
   overflow-wrap: anywhere;
-  font: var(--mat-sys-body-large);
+  font: var(--alx-graduation-link);
+
+  b {
+    font: var(--alx-graduation-host);
+  }
 
   alx-icon {
     margin-inline-start: 5px;
     vertical-align: -2px;
   }
+}
+
+// The end of the address stays with its icon.
+.end {
+  white-space: nowrap;
 }
 
 .graduated:focus {
@@ -51,21 +69,26 @@ alx-building {
 
 .graduated:focus-visible {
   border-radius: var(--alx-shape-small);
-  outline: 2px solid var(--mat-sys-primary);
+  outline: 2px solid var(--alx-primary);
   outline-offset: 2px;
 }
 
-.brief {
-  padding: 18px 24px 24px;
+h3 {
+  padding: 18px 24px 0;
+  font: var(--alx-title-document);
+  letter-spacing: normal;
 }
 
-h3 {
-  margin-block-end: 10px;
+alx-idea-hand-off-brief {
+  padding: 10px 24px 24px;
 }
 
 @media (width <= 760px) {
   :host {
     --alx-building-size: 76px;
+    --alx-building-plate-width: 124px;
+    --alx-building-plate-gap: 4px;
+    --alx-building-plate-padding: 2px 7px;
   }
 
   .place {
@@ -73,7 +96,11 @@ h3 {
     padding: 12px 16px;
   }
 
-  .brief {
-    padding: 14px 18px 18px;
+  h3 {
+    padding: 14px 18px 0;
+  }
+
+  alx-idea-hand-off-brief {
+    padding: 8px 18px 18px;
   }
 }

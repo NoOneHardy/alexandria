@@ -91,10 +91,8 @@ test('a person deleting an Idea someone renamed meanwhile is told it was not del
     .click()
   await expect(
     page.getByText(
-      'This Idea changed since you opened it. It was not deleted.',
-      {
-        exact: true
-      }
+      'Ada Lovelace changed the Title here while you had the Idea open, so your change was not saved.',
+      {exact: true}
     )
   ).toBeVisible()
   await page

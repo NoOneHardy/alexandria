@@ -3,6 +3,7 @@ import {type ComponentFixture, TestBed} from '@angular/core/testing'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {writeHandOffBrief} from '@alexandria/common/write-hand-off-brief'
 import {beforeEach, describe, expect, it} from 'vitest'
+import {buildContribution} from '../../../shared/testing/build-contribution'
 import {buildIdea} from '../../../shared/testing/build-idea'
 import type {MarkdownBlock} from '../../models/markdown-block'
 import {IdeaHandOffBriefComponent} from './idea-hand-off-brief.component'
@@ -143,5 +144,25 @@ describe('IdeaHandOffBriefComponent', () => {
 
     show(KETTLE)
     expect(brief.changesSinceGraduation()).toBeNull()
+  })
+
+  it('knows the day of the Graduation, if it has one', () => {
+    const graduatedAt = '2026-10-07T12:00:00.000Z'
+    const showGraduatedAt = (createdAt: string | null): string | null => {
+      show({
+        ...KETTLE,
+        contributions: [
+          buildContribution({kind: 'graduated', body: 'link', createdAt})
+        ]
+      })
+      return (
+        fixture.componentInstance as unknown as {
+          graduatedAt: Signal<string | null>
+        }
+      ).graduatedAt()
+    }
+
+    expect(showGraduatedAt(graduatedAt)).toBe(graduatedAt)
+    expect(showGraduatedAt(null)).toBeNull()
   })
 })

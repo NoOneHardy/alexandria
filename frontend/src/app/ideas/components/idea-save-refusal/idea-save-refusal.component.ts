@@ -1,14 +1,14 @@
 import {Component, computed, inject, input} from '@angular/core'
-import {MatButton} from '@angular/material/button'
+import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {IdeaFormsService} from '../../services/idea-forms.service'
 
 /**
- * Says where a change was started why it was not saved: in its form, or with
- * `formKey` null at the top of the Idea's page.
+ * Says where a change was started why it was not saved: in its form, beside the
+ * button for it, or with `formKey` null at the top of the Idea's page.
  */
 @Component({
   selector: 'alx-idea-save-refusal',
-  imports: [MatButton],
+  imports: [IconComponent],
   templateUrl: './idea-save-refusal.component.html',
   styleUrl: './idea-save-refusal.component.scss'
 })

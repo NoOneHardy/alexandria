@@ -6,7 +6,8 @@
       <div
         role="heading"
         class="heading"
-        [class.top]="block.level === 1"
+        [class.title]="block.level === 1"
+        [class.section]="block.level === 2"
         [attr.aria-level]="findPageLevel(block.level)"
       >
         <alx-markdown-inlines [content]="block.content" />
@@ -16,7 +17,7 @@
       <p><alx-markdown-inlines [content]="block.content" /></p>
     }
     @case ('code') {
-      <pre class="alx-code-block" tabindex="0">{{ block.text }}</pre>
+      <pre tabindex="0">{{ block.text }}</pre>
     }
     @case ('quote') {
       <blockquote>

@@ -87,8 +87,8 @@ describe('HistoryPanelComponent', () => {
           entries.map(({change}) => change.body)
         ])
     ).toEqual([
-      ['Mar 4, 2025', ['third', 'second']],
-      ['Mar 1, 2025', ['first']]
+      ['4 Mar 2025', ['third', 'second']],
+      ['1 Mar 2025', ['first']]
     ])
   })
 
@@ -100,7 +100,7 @@ describe('HistoryPanelComponent', () => {
     ])
 
     expect(panel.days().map(({label}) => label)).toEqual([
-      'Mar 4, 2025',
+      '4 Mar 2025',
       'Without a date'
     ])
     expect(listShown()).toEqual(['third', 'second', 'first'])

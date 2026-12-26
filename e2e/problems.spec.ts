@@ -1,3 +1,4 @@
+import {getWayBack} from './get-way-back.ts'
 import {linkProblem} from './link-problem.ts'
 import {openRow} from './open-row.ts'
 import {expect, test} from '@playwright/test'
@@ -76,9 +77,7 @@ test('a person links an Idea to a Problem, goes from its street to the Idea and 
   await expect(
     page.getByText('No Problem is linked yet.', {exact: true})
   ).toBeVisible()
-  await expect(
-    page.getByRole('link', {name: 'All Ideas', exact: true})
-  ).toBeVisible()
+  await expect(getWayBack(page)).toBeVisible()
 
   await page.goBack()
   await page.reload()

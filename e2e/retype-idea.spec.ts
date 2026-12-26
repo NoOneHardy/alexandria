@@ -1,3 +1,4 @@
+import {getWayBack} from './get-way-back.ts'
 import {getIdeaGroup} from './get-idea-group.ts'
 import {expect, type Page, test} from '@playwright/test'
 import {chooseForIdea} from './choose-for-idea.ts'
@@ -38,7 +39,7 @@ test('a person retypes an Explored Idea to Other and back, and it returns as a S
   // eslint-disable-next-line no-restricted-syntax -- no stage may be offered, whatever its name
   await expect(page.getByRole('button', {name: /^Move/})).toHaveCount(0)
 
-  await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
+  await getWayBack(page).click()
   await getIdeaGroup(page, 'Other').click()
   await expect(
     page

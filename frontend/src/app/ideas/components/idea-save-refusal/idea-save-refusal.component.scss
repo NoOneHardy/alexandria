@@ -7,16 +7,15 @@
   display: none;
 }
 
-.text {
-  display: flex;
-  flex: 1 1 220px;
-  flex-direction: column;
+ul {
+  display: grid;
+  flex: 1 1 100%;
   gap: 4px;
   min-inline-size: 0;
+  color: var(--alx-text-muted);
+  font: var(--alx-supporting);
 }
 
-ul {
-  color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-body-medium);
-  overflow-wrap: anywhere;
+.alx-failure {
+  margin: 4px 0 10px;
 }

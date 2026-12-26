@@ -7,7 +7,7 @@ const ANSWER_KEY = 'kettle:questions:q1:answer'
 const TITLE_KEY = 'kettle:title'
 
 function buildRefusal(formKey: string | null): SaveRefusal {
-  return {kind: 'failed', formKey}
+  return {kind: 'failed', formKey, retry: null}
 }
 
 describe('IdeaFormsService', () => {
@@ -16,6 +16,31 @@ describe('IdeaFormsService', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({providers: [IdeaFormsService]})
     forms = TestBed.inject(IdeaFormsService)
+  })
+
+  it('shows a refusal beside the button for the next stage or the approval, and not at the top as well', () => {
+    forms.startOverFor('kettle')
+    const places = [
+      forms.buildNextStageKey(),
+      forms.buildApprovalKey('proposal-1')
+    ]
+    for (const place of places) {
+      const refusal = buildRefusal(place)
+      forms.showRefusal(refusal)
+
+      expect(forms.isForm(place)).toBe(false)
+      expect(forms.findRefusal(place)).toBe(refusal)
+      expect(forms.findRefusal(null)).toBeNull()
+    }
+  })
+
+  it('tells whoever saves how to send the change again, only while it is sent', () => {
+    const retry = (): void => undefined
+
+    const read = forms.sendFrom(null, () => forms.readSendingRetry(), retry)
+
+    expect(read).toBe(retry)
+    expect(forms.readSendingRetry()).toBeNull()
   })
 
   it('has no form open until one is asked for', () => {

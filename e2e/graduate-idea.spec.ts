@@ -1,3 +1,4 @@
+import {getWayBack} from './get-way-back.ts'
 import {getIdeaGroup} from './get-idea-group.ts'
 import {expect, test} from '@playwright/test'
 import {KETTLE_PROBLEM} from './kettle-problem.ts'
@@ -124,9 +125,6 @@ test('a person graduates a Ready Idea with a link and copies its Hand-off Brief'
     page.getByRole('menuitem', {name: 'Change the Idea Type', exact: true})
   ).toHaveCount(0)
   await page.keyboard.press('Escape')
-  await expect(
-    page.getByText('A Graduated Idea keeps its Idea Type.', {exact: true})
-  ).toBeVisible()
 
   const brief = page.getByRole('region', {name: 'Hand-off Brief', exact: true})
   const titleHeading = `# Tea\\-minded kettle ${run}`
@@ -167,7 +165,7 @@ Ask five tea drinkers how they take their tea
 <${KETTLE_REPOSITORY_LINK}>
 `)
 
-  await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
+  await getWayBack(page).click()
   await getIdeaGroup(page, 'Graduated').click()
   await expect(
     page
@@ -197,11 +195,13 @@ test('a person sees what changed on an Idea since it Graduated, and opens its Hi
   await renameShownIdea(page, `Tea kettle ${run}`)
 
   await expect(
-    page.getByText(
-      'Changed on the Idea since: Title. This Hand-off Brief stays as it was at Graduation.',
-      {exact: true}
-    )
-  ).toBeVisible()
+    page
+      .getByRole('region', {name: 'Hand-off Brief', exact: true})
+      .getByRole('paragraph')
+      .filter({has: openHistoryLink})
+  ).toHaveText(
+    'Changed on the Idea since: Title. This Brief stays as it was today. Open the History'
+  )
   await openHistoryLink.click()
   const history = page.getByRole('dialog', {name: 'History', exact: true})
   await expect(

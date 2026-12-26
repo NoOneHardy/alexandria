@@ -8,6 +8,7 @@ import type {LifecycleStage} from '@alexandria/common/lifecycle-stage-schema'
 import type {StageRequirement} from '@alexandria/common/stage-requirement-schema'
 import {beforeEach, describe, expect, it} from 'vitest'
 import {buildIdea} from '../../../shared/testing/build-idea'
+import {IdeaFormsService} from '../../services/idea-forms.service'
 import {IdeaStageComponent} from './idea-stage.component'
 
 const GRADUATION_LINK = 'https://example.com/kettle'
@@ -19,7 +20,6 @@ const BLOCKING_QUESTION = {
 }
 
 interface IdeaStagePanel {
-  mainAppearance: Signal<'filled' | 'outlined'>
   nextStage: Signal<LifecycleStage | undefined>
   earlierStages: Signal<LifecycleStage[]>
   nextForms: Signal<BuildingForm[]>
@@ -37,6 +37,7 @@ describe('IdeaStageComponent', () => {
   beforeEach(() => {
     graduationLinks = []
     saveSucceeds = true
+    TestBed.configureTestingModule({providers: [IdeaFormsService]})
     fixture = TestBed.createComponent(IdeaStageComponent)
     fixture.componentRef.setInput('readOnly', false)
     fixture.componentRef.setInput('grown', false)
@@ -79,14 +80,6 @@ describe('IdeaStageComponent', () => {
       expect(panel.earlierStages()).toEqual(earlier)
     }
   )
-
-  it('gives up its filled button while something else leads on the page', () => {
-    expect(panel.mainAppearance()).toBe('filled')
-
-    fixture.componentRef.setInput('leads', false)
-
-    expect(panel.mainAppearance()).toBe('outlined')
-  })
 
   it('offers no stage to move to when read-only', () => {
     showIdea({stage: 'shaped'})

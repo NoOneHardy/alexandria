@@ -1,3 +1,5 @@
+import {shelveSpark} from './shelve-spark.ts'
+import {getWayBack} from './get-way-back.ts'
 import {getIdeaGroup} from './get-idea-group.ts'
 import {expect, test} from '@playwright/test'
 import {hoverVillageBuilding} from './hover-village-building.ts'
@@ -54,7 +56,7 @@ test('a person shelves an Explored Idea, finds it among the Shelved and revives 
     page.getByText('Current stage: Shelved', {exact: true})
   ).toBeVisible()
 
-  await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
+  await getWayBack(page).click()
   await getIdeaGroup(page, 'Shelved').click()
   await expect(
     page
@@ -99,7 +101,7 @@ test('a person finds a Shelved Idea in the Village and opens it from its overgro
     title,
     `${SECOND_KETTLE_STATEMENT} ${run}`
   )
-  await page.getByRole('button', {name: 'Shelve', exact: true}).click()
+  await shelveSpark(page)
   await expect(
     page.getByText('Current stage: Shelved', {exact: true})
   ).toBeVisible()
@@ -120,7 +122,7 @@ test('the focus moves to the new stage when an Idea is shelved and revived', asy
 }) => {
   await openNewIdea(page, randomSuffix())
 
-  await page.getByRole('button', {name: 'Shelve', exact: true}).click()
+  await shelveSpark(page)
   await expect(
     page.getByText('Current stage: Shelved', {exact: true})
   ).toBeFocused()

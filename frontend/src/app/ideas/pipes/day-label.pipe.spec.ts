@@ -32,6 +32,14 @@ describe('DayLabelPipe', () => {
 
   it('counts the days for two weeks and then gives the date', () => {
     expect(labelDay(2026, 10, 30, 12)).toBe('13 days ago')
-    expect(labelDay(2026, 10, 29, 12)).toBe('Nov 29, 2026')
+    expect(labelDay(2026, 10, 29, 12)).toBe('29 Nov 2026')
+  })
+
+  it('puts only a date into a sentence with "on"', () => {
+    const label = (...date: [number, number, number]) =>
+      pipe.transform(new Date(...date).toISOString(), 'in-sentence')
+
+    expect(label(2026, 11, 3)).toBe('10 days ago')
+    expect(label(2026, 9, 7)).toBe('on 7 Oct 2026')
   })
 })

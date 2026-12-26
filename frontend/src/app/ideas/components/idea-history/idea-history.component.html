@@ -1,11 +1,11 @@
 @let count = changeCount();
-<button #opener matButton type="button" (click)="open()">
-  <alx-icon matButtonIcon name="history" />
+<button #opener type="button" (click)="open()">
+  <alx-icon name="history" />
   <span>History</span>
-  <span class="count">
-    {{ count }}
+  <span class="count"
+    >{{ count }}
     <span class="alx-visually-hidden">{{
       count === 1 ? 'change' : 'changes'
-    }}</span>
-  </span>
+    }}</span></span
+  >
 </button>

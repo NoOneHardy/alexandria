@@ -1,14 +1,14 @@
 import {Component, input, output, signal} from '@angular/core'
-import {MatButton} from '@angular/material/button'
+import {IconComponent} from '../../../shared/components/icon/icon.component'
 import type {OvertakenProposal} from '../../models/overtaken-proposal'
 
 /**
- * Says why a Proposal can no longer be decided, and offers to use what the
+ * Says that a Proposal can no longer be decided, and offers to use what the
  * person had written for it.
  */
 @Component({
   selector: 'alx-overtaken-proposal',
-  imports: [MatButton],
+  imports: [IconComponent],
   templateUrl: './overtaken-proposal.component.html',
   styleUrl: './overtaken-proposal.component.scss'
 })

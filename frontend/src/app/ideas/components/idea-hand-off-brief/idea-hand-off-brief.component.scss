@@ -1,19 +1,13 @@
-@use '@angular/material' as mat;
-
 :host {
   display: block;
   min-inline-size: 0;
 }
 
 .versions {
-  max-inline-size: 100%;
-  margin-block-end: 12px;
-
-  @include mat.button-toggle-overrides(
-    (
-      height: var(--alx-target)
-    )
-  );
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 12px -4px;
 }
 
 // An Agent chooses its name, which may be of any length.
@@ -29,33 +23,44 @@
   display: flex;
   gap: 8px;
   max-inline-size: 70ch;
-  margin-block-end: 6px;
+  margin-block-end: 14px;
+  color: var(--alx-text-muted);
+  font: var(--alx-supporting);
 
   alx-icon {
     flex: none;
-    margin-block-start: 2px;
+    margin-block-start: 3px;
+  }
+
+  .alx-link {
+    padding: 0;
+    font: var(--alx-link-small);
   }
 }
 
 .fades {
-  mask-image: linear-gradient(
-    var(--mat-sys-on-surface) calc(100% - 56px),
-    transparent
-  );
+  mask-image: var(--alx-fade-out);
 }
 
-.open-history,
 .show-all {
-  margin-inline-start: -12px;
+  margin-block-start: 4px;
 }
 
 .raw {
+  box-sizing: border-box;
   max-block-size: 420px;
   margin: 0;
-  overflow-y: auto;
+  padding: 16px;
+  overflow: auto;
+  border-radius: var(--alx-shape-control);
+  background: var(--alx-surface-inset);
+  font: var(--alx-code);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 .tools {
+  gap: 8px;
   margin-block-start: 16px;
 }
 
@@ -66,12 +71,36 @@
   inset-block-end: 0;
   margin-block-start: 8px;
   padding-block: 12px;
-  border-block-start: 1px solid var(--mat-sys-outline-variant);
-  background: var(--mat-sys-surface-container);
+  background: var(--alx-surface);
+  box-shadow: 0 -1px 0 var(--alx-line);
+
+  :focus-visible {
+    outline-offset: -2px;
+  }
+}
+
+.blocked {
+  color: var(--alx-error);
+  font: var(--alx-hint-error);
+
+  // Without a text it takes no place, but is there for a screen reader.
+  &:empty {
+    position: absolute;
+  }
 }
 
 @media (width <= 760px) {
-  .at-edge .format {
-    display: none;
+  .tools {
+    --alx-target: 44px;
+  }
+
+  .at-edge {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    white-space: nowrap;
+
+    .format {
+      display: none;
+    }
   }
 }

@@ -1,3 +1,9 @@
+import {KETTLE_REFUTING_NOTE} from './kettle-refuting-note.ts'
+import {markAssumption} from './mark-assumption.ts'
+import {addAssumption} from './add-assumption.ts'
+import {getStage} from './get-stage.ts'
+import {shelveSpark} from './shelve-spark.ts'
+import {getWayBack} from './get-way-back.ts'
 import {expect, test} from '@playwright/test'
 import {fillCaptureForm} from './fill-capture-form.ts'
 import {openAccountMenu} from './open-account-menu.ts'
@@ -1131,7 +1137,10 @@ for (const scheme of ['dark', 'light'] as const) {
       await openRow(page, 'First Step')
       await write.click()
       await expect(
-        row.getByText('This is what you wrote earlier.', {exact: true})
+        row.getByText(
+          'This is what you wrote earlier. The one concrete action that starts the work.',
+          {exact: true}
+        )
       ).toBeVisible()
       await expectNoAxeViolations(page)
 
@@ -1184,9 +1193,11 @@ for (const scheme of ['dark', 'light'] as const) {
       )
       await openRow(page, 'Questions')
       await chooseForEntry(page, question, 'Mark Blocking')
-      await expect(page.getByRole('alert')).toHaveText(
-        'The change was not saved. Try again.'
-      )
+      await expect(
+        page
+          .getByRole('alert')
+          .getByRole('button', {name: 'Try again', exact: true})
+      ).toBeVisible()
       await expectNoAxeViolations(page)
 
       await page.route('**/api/ideas/*/building-set', (route) => route.abort())
@@ -1209,6 +1220,7 @@ for (const scheme of ['dark', 'light'] as const) {
       const elsewhere = await page.context().newPage()
       await elsewhere.goto(page.url())
       await saveFirstStep(elsewhere, KETTLE_FIRST_STEP)
+      await addNote(elsewhere, KETTLE_NOTE)
       await elsewhere.close()
 
       await chooseForIdea(page, 'Rename')
@@ -1270,14 +1282,15 @@ for (const scheme of ['dark', 'light'] as const) {
       await expectNoAxeViolations(page)
       await page.keyboard.press('Escape')
 
-      await page.route('**/api/ideas/*/proposals', (route) => route.abort())
-      await page.reload()
-      await expect(page.getByRole('alert')).toContainText(
-        'The Proposals can’t be loaded right now'
+      await page.route('**/api/proposals/*/approve', (route) =>
+        route.fulfill({status: 500})
       )
+      await approve.click()
+      await expect(
+        proposal.getByRole('button', {name: 'Try again', exact: true})
+      ).toBeVisible()
       await expectNoAxeViolations(page)
-      await page.unroute('**/api/ideas/*/proposals')
-      await page.getByRole('button', {name: 'Try again', exact: true}).click()
+      await page.unroute('**/api/proposals/*/approve')
 
       let releaseApproval: () => void = () => undefined
       const released = new Promise<void>((resolve) => {
@@ -1686,13 +1699,13 @@ for (const scheme of ['dark', 'light'] as const) {
       await logInAndOpenIdeas(page)
       await captureIdea(page, title, idea)
       await page.getByRole('link', {name: title, exact: true}).click()
-      await page.getByRole('button', {name: 'Shelve', exact: true}).click()
+      await shelveSpark(page)
       await expect(
         page.getByRole('button', {name: 'Revive to Spark', exact: true})
       ).toBeVisible()
       await expectNoAxeViolations(page)
 
-      await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
+      await getWayBack(page).click()
       await getIdeaGroup(page, 'Shelved').click()
       await expect(
         page.getByRole('list', {name: 'Shelved', exact: true})
@@ -1815,14 +1828,14 @@ for (const scheme of ['dark', 'light'] as const) {
         problem: `${KETTLE_PROBLEM_TITLE} ${run}`
       })
       await addNote(page, KETTLE_NOTE)
-      await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
+      await getWayBack(page).click()
       await captureIdea(page, teapot, `A teapot that stays warm ${run}`)
       await mergeIdeas(page, {
         titles: [kettle, teapot],
         merged,
         coreStatement: `Tea things that stay warm ${run}`
       })
-      await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
+      await getWayBack(page).click()
       await getIdeaGroup(page, 'Merged').click()
       await expect(
         page
@@ -1851,7 +1864,8 @@ for (const scheme of ['dark', 'light'] as const) {
       await expectNoAxeViolations(page)
 
       await page
-        .getByRole('list', {name: 'Merged Into', exact: true})
+        .getByRole('main')
+        .getByRole('paragraph')
         .getByRole('link', {name: merged, exact: true})
         .click()
       await deleteShownIdea(page)
@@ -1881,9 +1895,21 @@ for (const scheme of ['dark', 'light'] as const) {
       ).toBeVisible()
       await expectNoAxeViolations(page)
 
+      await page.route('**/api/ideas/*/stage', (route) =>
+        route.fulfill({status: 500})
+      )
       await page
         .getByRole('button', {name: 'Move to Shaped', exact: true})
         .click()
+      const tryAgain = getStage(page).getByRole('button', {
+        name: 'Try again',
+        exact: true
+      })
+      await expect(tryAgain).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.unroute('**/api/ideas/*/stage')
+
+      await tryAgain.click()
       await expect(
         page
           .getByRole('status')
@@ -1906,6 +1932,40 @@ for (const scheme of ['dark', 'light'] as const) {
       await page.setViewportSize({width: 390, height: 760})
       await expect(
         page.getByText('Current stage: Shaped', {exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('the warning about a Refuted Assumption, in full and as one line, and the menu of an Idea pass the accessibility scan', async ({
+      page
+    }) => {
+      await openNewIdea(page, randomSuffix())
+      await addAssumption(page, KETTLE_ASSUMPTION)
+      await markAssumption(
+        page,
+        KETTLE_ASSUMPTION,
+        'Refuted',
+        KETTLE_REFUTING_NOTE
+      )
+      await expect(
+        page.getByRole('heading', {
+          name: 'An Assumption is Refuted',
+          exact: true
+        })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await askQuestion(page, KETTLE_QUESTION, {blocking: true})
+      await expect(
+        page.getByText('An Assumption is Refuted.', {exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page
+        .getByRole('button', {name: 'More for this Idea', exact: true})
+        .click()
+      await expect(
+        page.getByRole('menuitem', {name: 'Delete …', exact: true})
       ).toBeVisible()
       await expectNoAxeViolations(page)
     })
@@ -2014,7 +2074,7 @@ for (const scheme of ['dark', 'light'] as const) {
       await page.keyboard.press('Escape')
       await expect(history).toBeHidden()
       await renameShownIdea(page, `${KETTLE_TITLE} ${randomSuffix()}`)
-      await page.getByRole('radio', {name: 'Generated', exact: true}).click()
+      await page.getByRole('button', {name: 'Generated', exact: true}).click()
       await expect(
         page.getByRole('button', {name: 'Open the History', exact: true})
       ).toBeVisible()

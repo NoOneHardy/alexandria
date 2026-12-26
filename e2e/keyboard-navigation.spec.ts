@@ -1,3 +1,4 @@
+import {getWayBack} from './get-way-back.ts'
 import {expect, test} from '@playwright/test'
 import {addProblem} from './add-problem.ts'
 import {captureIdea} from './capture-idea.ts'
@@ -191,11 +192,7 @@ test('a person takes an Idea from the list through every stage and back to the l
   await expect(page.getByRole('dialog')).toBeHidden()
   await expect(more).toBeFocused()
 
-  await tabUntilFocused(
-    page,
-    page.getByRole('link', {name: 'All Ideas', exact: true}),
-    {backwards: true}
-  )
+  await tabUntilFocused(page, getWayBack(page), {backwards: true})
   await page.keyboard.press('Enter')
   await expect(
     page.getByRole('heading', {level: 1, name: 'Ideas', exact: true})

@@ -1,4 +1,4 @@
-import {Component, computed, input, output} from '@angular/core'
+import {Component, computed, input, output, viewChildren} from '@angular/core'
 import type {ApproveProposal} from '@alexandria/common/approve-proposal-schema'
 import type {CoreStatementProposal} from '@alexandria/common/core-statement-proposal-schema'
 import type {MergeProposal} from '@alexandria/common/merge-proposal-schema'
@@ -49,5 +49,14 @@ export class IdeaProposalsComponent {
     this.proposals().filter(
       (proposal): proposal is MergeProposal => proposal.kind === merge
     )
+  )
+  private readonly shownCoreStatementProposals = viewChildren(
+    CoreStatementProposalComponent
+  )
+  /** Whether a decision is in view, whose button is then the filled one. */
+  readonly asksForDecision = computed(
+    () =>
+      this.mergeProposals().length > 0 ||
+      this.shownCoreStatementProposals().some((proposal) => proposal.shown())
   )
 }

@@ -106,17 +106,6 @@
     font: var(--mat-sys-body-small);
   }
 
-  // Text shown as written, such as Markdown to copy.
-  .alx-code-block {
-    overflow-x: auto;
-    padding: 12px;
-    border-radius: var(--alx-shape-control);
-    background: var(--alx-surface-inset);
-    font: var(--mat-sys-body-medium);
-    overflow-wrap: anywhere;
-    white-space: pre-wrap;
-  }
-
   // Supporting text, such as a hint under a field or the label over a value.
   .alx-meta {
     color: var(--mat-sys-on-surface-variant);
@@ -257,12 +246,6 @@
     border-radius: var(--alx-shape-control);
     color: var(--alx-warning);
     font: var(--mat-sys-label-medium);
-  }
-
-  // A warning with the button that deals with it at its end.
-  .alx-warning-action {
-    flex-wrap: wrap;
-    justify-content: space-between;
   }
 
   // The same box for what failed.

@@ -155,14 +155,14 @@ test('a person is told that rejecting is final and rejects a Proposal with a rea
     proposal.getByRole('textbox', {name: 'Reason', exact: true})
   ).toBeFocused()
   await expect(
-    proposal.getByText('Rejecting is final: the Proposal can’t be reopened.', {
-      exact: true
-    })
-  ).toBeVisible()
+    proposal.getByRole('textbox', {name: 'Reason', exact: true})
+  ).toHaveAccessibleDescription(
+    'Optional. Agents can read it and do better next time. Rejecting can’t be undone.'
+  )
   await page.keyboard.type(rejectionReason)
   await page.keyboard.press('Tab')
   await expect(
-    proposal.getByRole('button', {name: 'Reject for good', exact: true})
+    proposal.getByRole('button', {name: 'Reject Proposal', exact: true})
   ).toBeFocused()
   await page.keyboard.press('Enter')
 
@@ -196,7 +196,7 @@ test('a person whose Proposal was overtaken makes what they wrote the Core State
 
   await expectDecided(page)
   await expect(page.getByRole('alert')).toContainText(
-    'The Core Statement changed meanwhile, so this Proposal can no longer be decided.'
+    'Another change overtook this Proposal, so it can no longer be decided. Nothing was saved.'
   )
   await page.reload()
   await expect(page.getByRole('alert')).toContainText(typed)
@@ -234,7 +234,12 @@ test('a Proposal on a Graduated Idea is one line that opens when pressed and lea
   await tabUntilFocused(page, line)
   await page.keyboard.press('Enter')
 
-  await expect(line).toHaveAttribute('aria-expanded', 'true')
+  await expect(
+    proposal.getByRole('heading', {
+      name: 'E2E Agent proposes a new Core Statement',
+      exact: true
+    })
+  ).toBeFocused()
   await expect(
     proposal.getByText('The Hand-off Brief stays as it was.', {exact: true})
   ).toBeVisible()
@@ -278,16 +283,13 @@ test('a person is told an approval was saved when the Idea cannot be loaded agai
   await expect(page.getByRole('alert')).toBeHidden()
 })
 
-test('a person works on an Idea whose Proposals cannot be loaded, and loads them later', async ({
+test('a person works on an Idea whose Proposals cannot be loaded, and sees them once they can', async ({
   page
 }) => {
   const {run} = await openProposedIdea(page)
   await page.route('**/api/ideas/*/proposals', (route) => route.abort())
   await page.reload()
 
-  await expect(page.getByRole('alert')).toContainText(
-    'The Proposals can’t be loaded right now'
-  )
   await chooseForIdea(page, 'Rename')
   await page
     .getByRole('textbox', {name: 'Title', exact: true})
@@ -296,8 +298,27 @@ test('a person works on an Idea whose Proposals cannot be loaded, and loads them
   await expect(getMessage(page, 'Title changed')).toBeVisible()
 
   await page.unroute('**/api/ideas/*/proposals')
-  await page.getByRole('button', {name: 'Try again', exact: true}).click()
+  await page.reload()
 
   await expect(getCoreStatementProposal(page)).toBeVisible()
-  await expect(page.getByRole('alert')).toBeHidden()
+})
+
+test('a person approves on another try, right where the Proposal says that it was not approved', async ({
+  page
+}) => {
+  const {proposed} = await openProposedIdea(page)
+  const proposal = getCoreStatementProposal(page)
+  await page.route('**/api/proposals/*/approve', (route) =>
+    route.fulfill({status: 500})
+  )
+  await proposal.getByRole('button', {name: 'Approve', exact: true}).click()
+  await expect(proposal.getByRole('alert')).toContainText(
+    'The change was not saved.'
+  )
+
+  await page.unroute('**/api/proposals/*/approve')
+  await proposal.getByRole('button', {name: 'Try again', exact: true}).click()
+
+  await expect(page.getByText(proposed, {exact: true})).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveCount(0)
 })

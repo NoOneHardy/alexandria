@@ -1,36 +1,43 @@
 @if (refusal(); as refusal) {
-  @if (refusal.kind === 'conflict') {
-    <div role="alert" class="alx-warning alx-warning-action">
-      <div class="text">
-        <p>
-          This Idea changed while you had it open, so your change was not saved.
-          @if (keepsText()) {
-            What you wrote is still here.
-          }
-        </p>
-        @if (refusal.changes.length > 0) {
-          <ul aria-label="What changed">
-            @for (change of refusal.changes; track $index) {
-              <li>{{ change }}</li>
-            }
-          </ul>
+  <div role="alert" class="alx-failure">
+    <alx-icon name="warning" />
+    @if (refusal.kind === 'conflict') {
+      <p>
+        {{
+          refusal.onlyChange === null
+            ? 'This Idea changed while you had it open'
+            : refusal.onlyChange + ' here while you had the Idea open'
+        }}, so your change was not saved.
+        @if (keepsText()) {
+          What you wrote is still here.
         }
-      </div>
+      </p>
+      @if (refusal.changes.length > 0) {
+        <ul aria-label="What changed">
+          @for (change of refusal.changes; track $index) {
+            <li>{{ change }}</li>
+          }
+        </ul>
+      }
       <button
-        matButton="outlined"
         type="button"
+        class="alx-button"
         (click)="forms.requestNewVersion()"
       >
         Load the new version
       </button>
-    </div>
-  } @else {
-    <p role="alert" class="alx-error">
-      @if (keepsText()) {
-        The change was not saved. What you wrote is still here.
-      } @else {
-        The change was not saved. Try again.
+    } @else {
+      <p>
+        The change was not saved.
+        @if (keepsText()) {
+          What you wrote is still here.
+        }
+      </p>
+      @if (refusal.retry; as retry) {
+        <button type="button" class="alx-button" (click)="retry()">
+          Try again
+        </button>
       }
-    </p>
-  }
+    }
+  </div>
 }

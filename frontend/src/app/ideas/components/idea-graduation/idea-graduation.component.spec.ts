@@ -28,7 +28,7 @@ describe('IdeaGraduationComponent', () => {
   it.each([
     ['https://example.com/', ''],
     ['https://example.com/kettle?tab=1#top', '/kettle?tab=1#top'],
-    [`https://example.com/${'k'.repeat(1900)}`, `/${'k'.repeat(37)} …`]
+    [`https://example.com/${'k'.repeat(1900)}`, `/${'k'.repeat(29)} …`]
   ])('shows what follows the host of %s, shortened', (link, shownPath) => {
     expect(showGraduation(link).shownPath()).toBe(shownPath)
   })
