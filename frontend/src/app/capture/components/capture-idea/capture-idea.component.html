@@ -36,6 +36,8 @@
         <p id="capture-missing" class="alx-sheet-missing">
           @if (missingParts(); as missing) {
             Needs {{ missing }}
+          } @else if (newProblem.needsFinishing()) {
+            Finish the new Problem
           } @else {
             <span class="alx-sheet-ready">
               <alx-icon name="check" [size]="16" />
@@ -47,6 +49,23 @@
     </header>
 
     <div #body class="alx-sheet-body">
+      @if (forProblem(); as problem) {
+        <p class="for-problem">
+          <span>
+            <span class="for-problem-label">For the Problem</span>
+            <span class="for-problem-title">{{ problem.title }}</span>
+          </span>
+          <button
+            type="button"
+            class="alx-icon-button"
+            [attr.aria-label]="'Don’t link the Problem ' + problem.title"
+            [disabled]="capturing()"
+            (click)="unlinkForProblem(problem.id)"
+          >
+            <alx-icon name="close" />
+          </button>
+        </p>
+      }
       <alx-title-field
         [field]="form.title"
         [hint]="titleHolder() === null ? '' : titleTakenMessage"
@@ -178,7 +197,7 @@
               aria-labelledby="capture-problems"
               [disabled]="capturing()"
             >
-              <alx-capture-problems [field]="form.problems" />
+              <alx-capture-problems />
             </fieldset>
           </section>
           <section class="part">
@@ -205,6 +224,39 @@
                 Alexandria didn’t answer, so the Idea may not be captured.
                 Everything you typed is still here, and trying again never
                 captures it twice.
+              }
+              @case ('problem-unanswered') {
+                Alexandria didn’t answer, so “{{ refusal.title }}” may not be
+                added, and the Idea was not captured. Everything you typed is
+                still here, and trying again never adds it twice.
+              }
+              @case ('problem-failed') {
+                “{{ refusal.title }}” was not added, because Alexandria can’t be
+                reached, and the Idea was not captured{{ refusal.added }}.
+                Everything you typed is still here.
+              }
+              @case ('problems-added') {
+                @if (refusal.count === 1) {
+                  The new Problem is added, but the Idea was not captured.
+                  Everything you typed is still here, and the Problem stays
+                  linked.
+                } @else {
+                  The new Problems are added, but the Idea was not captured.
+                  Everything you typed is still here, and the Problems stay
+                  linked.
+                }
+              }
+              @case ('problem-added-before-change') {
+                “{{ refusal.title }}” was added the first time, without what you
+                changed since.
+                <a target="_blank" [href]="'/problems/' + refusal.problemId"
+                  >Look at it<span class="alx-visually-hidden">
+                    in a new tab</span
+                  ></a
+                >
+                @if (!refusal.titleStays) {
+                  “Capture” now adds a second Problem.
+                }
               }
               @case ('logged-out') {
                 The Idea was not captured, because you are logged out.
@@ -236,9 +288,7 @@
         >
           @if (capturing()) {
             Capturing …
-          } @else if (
-            refusal()?.kind === 'failed' || refusal()?.kind === 'unanswered'
-          ) {
+          } @else if (offersRetry()) {
             Try again
           } @else if (refusal()?.kind === 'logged-out') {
             Log in and capture

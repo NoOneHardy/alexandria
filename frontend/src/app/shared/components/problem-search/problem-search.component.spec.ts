@@ -21,6 +21,7 @@ interface ProblemSearch {
   matchingProblems: Signal<Idea['problems']>
   searchForm: FieldTree<{search: string}>
   namedCount: Signal<number | null>
+  offersNew: Signal<boolean>
   choose: (problem: Idea['problems'][number]) => void
 }
 
@@ -70,4 +71,26 @@ it('says on an Idea’s page how many Problems a list of more than four holds', 
 
   fixture.componentRef.setInput('problems', problems.slice(1))
   expect(search.namedCount()).toBeNull()
+})
+
+it('offers to add what was typed unless a Problem has that Title, and only where new ones can be added', () => {
+  const fixture = TestBed.createComponent(ProblemSearchComponent)
+  fixture.componentRef.setInput('problems', [SLOW_KETTLE])
+  fixture.componentRef.setInput('anyLinked', true)
+  const search = fixture.componentInstance as unknown as ProblemSearch
+  search.searchForm.search().value.set('Kettle')
+  expect(search.offersNew()).toBe(false)
+
+  fixture.componentRef.setInput('takenTitles', ['Loud kettle', 'Slow kettle'])
+  expect(search.offersNew()).toBe(true)
+
+  search.searchForm.search().value.set(' loud KETTLE ')
+  expect(search.offersNew()).toBe(false)
+
+  search.searchForm.search().value.set('')
+  expect(search.offersNew()).toBe(false)
+
+  fixture.componentRef.setInput('problems', [])
+  fixture.componentRef.setInput('anyLinked', false)
+  expect(search.offersNew()).toBe(true)
 })

@@ -27,8 +27,7 @@ export const problemWithoutIdeasScreen: ComparedScreen = {
       name: 'Capture an Idea for this',
       app: (page) => page.getByText('Capture an Idea for this'),
       prototype: (page) => page.getByText('Capture an Idea for this'),
-      below: 'Statement',
-      leftToIssue: 509
+      below: 'Statement'
     },
     {
       name: 'Empty street',

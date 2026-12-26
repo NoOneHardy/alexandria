@@ -116,6 +116,14 @@
   />
 } @else {
   <div class="alx-actions ways-to-idea">
+    <button
+      type="button"
+      class="alx-button alx-button-filled"
+      (click)="captureFor(problem)"
+    >
+      <alx-icon name="plus" />
+      Capture an Idea for this
+    </button>
     <button type="button" class="alx-button" [alxFormOpener]="linkKey()">
       <alx-icon name="link" />
       Link an existing Idea

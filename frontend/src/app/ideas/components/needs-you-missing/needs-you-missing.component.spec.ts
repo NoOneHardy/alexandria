@@ -110,7 +110,10 @@ describe('NeedsYouMissingComponent', () => {
     flushResponse(http.expectOne('/api/problems'), [COLD_TEA])
     await settle()
 
-    TestBed.inject(ProblemsService).acknowledgeAddition(LONELY_TEA)
+    TestBed.inject(ProblemsService).acknowledgeAddition({
+      problem: LONELY_TEA,
+      withIdea: false
+    })
     TestBed.tick()
     flushResponse(http.expectOne('/api/problems'), [COLD_TEA, LONELY_TEA])
     await settle()

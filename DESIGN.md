@@ -232,21 +232,22 @@ These are the values of the prototypes. "Line" and "field line" are the colors o
 
 ### Buttons and links
 
-| Control            | Size and padding                                  | Look                                                                                                                                                 |
-| ------------------ | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Button             | at least 40 px tall, 8 px 16 px, 8 px to its icon | Surface, 1 px field line, 12 px corners, weight 550. It looks the same under the pointer                                                             |
-| Filled button      | the same                                          | Primary with its text on it; primary hover under the pointer                                                                                         |
-| Button to delete   | the same                                          | Error with the filled button's text color                                                                                                            |
-| Small button       | at least 36 px tall, 5 px 14 px                   | Like the button. 8 px above it when it stands below a text                                                                                           |
-| Main action        | at least 48 px tall                               | The filled button that ends a sheet or moves an Idea on                                                                                              |
-| Quiet button       | at least 40 px tall, 8 px 16 px                   | No surface and no border, muted text                                                                                                                 |
-| Bare button        | the button's, with 8 px at each side              | No surface and no border, primary, underlined under the pointer. It stands beside other buttons, like "Show the Markdown"                            |
-| Icon button        | 40 × 40 px                                        | No surface, muted icon, 12 px corners. Hover color and text color under the pointer                                                                  |
-| Link that acts     | 6 px above and below                              | Primary, weight 550, underlined 3 px below the text                                                                                                  |
-| "Add …" line       | at least 40 px tall, 6 px 10 px 6 px 0            | Primary, weight 550, 8 px after its icon, underlined under the pointer                                                                               |
-| Link in a text     |                                                   | Primary, underlined                                                                                                                                  |
-| Group with a count | at least 40 px tall, 6 px 13 px                   | Muted, weight 550, 12 px corners, the count in weight 400, the hover color under the pointer. The chosen one is the text color with the page's on it |
-| Small switch       | at least 36 px tall, 6 px 14 px                   | Muted, weight 550, 12 px corners. The chosen one has the hover color behind it and the text color                                                    |
+| Control                   | Size and padding                                  | Look                                                                                                                                                 |
+| ------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Button                    | at least 40 px tall, 8 px 16 px, 8 px to its icon | Surface, 1 px field line, 12 px corners, weight 550. It looks the same under the pointer                                                             |
+| Filled button             | the same                                          | Primary with its text on it; primary hover under the pointer                                                                                         |
+| Button to delete          | the same                                          | Error with the filled button's text color                                                                                                            |
+| Small button              | at least 36 px tall, 5 px 14 px                   | Like the button. 8 px above it when it stands below a text                                                                                           |
+| Main action               | at least 48 px tall                               | The filled button that ends a sheet or moves an Idea on                                                                                              |
+| Main action inside a form | the button's                                      | Like the button, with border and text in primary, like "Add and link" while capturing, where the filled button is the form's own                     |
+| Quiet button              | at least 40 px tall, 8 px 16 px                   | No surface and no border, muted text                                                                                                                 |
+| Bare button               | the button's, with 8 px at each side              | No surface and no border, primary, underlined under the pointer. It stands beside other buttons, like "Show the Markdown"                            |
+| Icon button               | 40 × 40 px                                        | No surface, muted icon, 12 px corners. Hover color and text color under the pointer                                                                  |
+| Link that acts            | 6 px above and below                              | Primary, weight 550, underlined 3 px below the text                                                                                                  |
+| "Add …" line              | at least 40 px tall, 6 px 10 px 6 px 0            | Primary, weight 550, 8 px after its icon, underlined under the pointer                                                                               |
+| Link in a text            |                                                   | Primary, underlined                                                                                                                                  |
+| Group with a count        | at least 40 px tall, 6 px 13 px                   | Muted, weight 550, 12 px corners, the count in weight 400, the hover color under the pointer. The chosen one is the text color with the page's on it |
+| Small switch              | at least 36 px tall, 6 px 14 px                   | Muted, weight 550, 12 px corners. The chosen one has the hover color behind it and the text color                                                    |
 
 - Buttons beside each other stand 8 px apart and wrap.
 - On the phone, groups that stay buttons stand 2 px apart and have 6 px 10 px inside and 15 px text.

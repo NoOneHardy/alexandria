@@ -1,0 +1,69 @@
+:host {
+  display: block;
+}
+
+.alx-open-form {
+  --alx-field-gap: 6px;
+
+  gap: 10px;
+  scroll-margin: 8px;
+}
+
+.heading {
+  font: var(--alx-label);
+}
+
+.title-holder {
+  padding: 0;
+  font: var(--alx-hint-action);
+  text-align: start;
+}
+
+.similar {
+  color: var(--alx-text-muted);
+  font: var(--alx-supporting);
+
+  .alx-link {
+    font: var(--alx-link-small);
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-block: 4px;
+
+    > span {
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+}
+
+// It names the Problem, so with a long Title it wraps beside the text.
+li .alx-link {
+  flex: 0 1 auto;
+  max-inline-size: 50%;
+  overflow-wrap: anywhere;
+  text-align: end;
+}
+
+.similar-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.title {
+  color: var(--alx-text);
+  font: var(--alx-label-small);
+}
+
+.statement {
+  display: -webkit-box;
+  overflow: hidden;
+  font: var(--alx-hint);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}

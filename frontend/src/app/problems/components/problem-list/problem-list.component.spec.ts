@@ -15,6 +15,7 @@ import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {DraftService} from '../../../shared/services/draft.service'
 import type {FormsService} from '../../../shared/services/forms.service'
 import {IdeaListViewService} from '../../../shared/services/idea-list-view.service'
+import {IdeasService} from '../../../shared/services/ideas.service'
 import {MessageService} from '../../../shared/services/message.service'
 import {ProblemsService} from '../../../shared/services/problems.service'
 import {SuggestedProblemTitleService} from '../../../shared/services/suggested-problem-title.service'
@@ -137,8 +138,8 @@ describe('ProblemListComponent', () => {
   }
 
   // As the form does that opens over the page.
-  const addProblem = (problem: Problem): void => {
-    TestBed.inject(ProblemsService).acknowledgeAddition(problem)
+  const addProblem = (problem: Problem, withIdea = false): void => {
+    TestBed.inject(ProblemsService).acknowledgeAddition({problem, withIdea})
     TestBed.tick()
   }
 
@@ -371,6 +372,16 @@ describe('ProblemListComponent', () => {
     })
   })
 
+  it('lays an Idea captured over the page on the street of its Problem', async () => {
+    await answerLoad()
+    open(LAMP.id)
+    TestBed.inject(IdeasService).acknowledgeCapture('dimmer')
+    TestBed.tick()
+
+    expect(list.justLinkedId()).toBe('dimmer')
+    http.expectOne('/api/problems')
+  })
+
   describe('adding', () => {
     beforeEach(async () => {
       await answerLoad()
@@ -412,6 +423,17 @@ describe('ProblemListComponent', () => {
 
       expect(list.search().value()).toBe('')
       expect(list.shownStreet()?.problem).toEqual(door)
+    })
+
+    it('stays on the shown Problem when another one was added on the way to an Idea', async () => {
+      open(LAMP.id)
+      const added = buildProblem({id: 'new', title: 'Zips get stuck'})
+      addProblem(added, true)
+      await answerLoad([TEA, ATTIC, LAMP, added])
+
+      expect(list.shownStreet()?.problem).toEqual(LAMP)
+      expect(list.justAddedId()).toBeNull()
+      expect(listTitles(list.listedStreets())).toContain('Zips get stuck')
     })
 
     it('hands the Title that was searched for to the form', async () => {

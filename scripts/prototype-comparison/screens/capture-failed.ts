@@ -1,5 +1,6 @@
 import type {Page} from '@playwright/test'
 import {fillCaptureForm} from '../../../e2e/fill-capture-form.ts'
+import {refusePosts} from '../../../e2e/refuse-posts.ts'
 import {openCapture} from '../../../e2e/open-capture.ts'
 import type {ComparedScreen} from '../compared-screen.ts'
 import {openCaptureInPrototypeState} from './open-capture-in-prototype-state.ts'
@@ -22,11 +23,7 @@ export const captureFailedScreen: ComparedScreen = {
   appAddress: () => '/ideas',
   prepareApp: async (page) => {
     await openCapture(page)
-    await page.route('**/api/ideas', (route) =>
-      route.request().method() === 'POST'
-        ? route.fulfill({status: 429, json: {}})
-        : route.fallback()
-    )
+    await refusePosts(page, '**/api/ideas')
     await captureInVain(page)
   },
   prototypeAddress: '#/',

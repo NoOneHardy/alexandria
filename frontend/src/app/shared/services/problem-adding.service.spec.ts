@@ -7,11 +7,12 @@ import {
 import {TestBed} from '@angular/core/testing'
 import type {CreateProblem} from '@alexandria/common/create-problem-schema'
 import {afterEach, beforeEach, describe, expect, it} from 'vitest'
-import {ProblemsService} from '../../shared/services/problems.service'
-import {buildProblem} from '../../shared/testing/build-problem'
-import {buildProblemTitleTaken} from '../../shared/testing/build-problem-title-taken'
-import {flushResponse} from '../../shared/testing/flush-response'
-import {settle} from '../../shared/testing/settle'
+import type {ProblemAdding} from '../models/problem-adding'
+import {ProblemsService} from './problems.service'
+import {buildProblem} from '../testing/build-problem'
+import {buildProblemTitleTaken} from '../testing/build-problem-title-taken'
+import {flushResponse} from '../testing/flush-response'
+import {settle} from '../testing/settle'
 import {ProblemAddingService} from './problem-adding.service'
 
 const TEA: CreateProblem = {
@@ -22,18 +23,14 @@ const SAVED_TEA = buildProblem({id: 'tea', ...TEA})
 const KITCHEN = buildProblem({id: 'kitchen', title: 'Loud kitchen'})
 
 describe('ProblemAddingService', () => {
-  let adding: ProblemAddingService
+  let adding: ProblemAdding
   let http: HttpTestingController
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [
-        ProblemAddingService,
-        provideHttpClient(),
-        provideHttpClientTesting()
-      ]
+      providers: [provideHttpClient(), provideHttpClientTesting()]
     })
-    adding = TestBed.inject(ProblemAddingService)
+    adding = TestBed.inject(ProblemAddingService).create({withIdea: false})
     http = TestBed.inject(HttpTestingController)
   })
 
@@ -68,7 +65,10 @@ describe('ProblemAddingService', () => {
     flushResponse(await expectRequest('POST'), SAVED_TEA, 201)
 
     expect(await outcome).toEqual({status: 'added', problem: SAVED_TEA})
-    expect(TestBed.inject(ProblemsService).lastAdded()).toEqual(SAVED_TEA)
+    expect(TestBed.inject(ProblemsService).lastAdded()).toEqual({
+      problem: SAVED_TEA,
+      withIdea: false
+    })
   })
 
   it('finds the Problem when only the answer was lost, and tells of it too', async () => {
@@ -77,7 +77,10 @@ describe('ProblemAddingService', () => {
     flushResponse(await expectRequest('GET'), [KITCHEN, SAVED_TEA])
 
     expect(await outcome).toEqual({status: 'added', problem: SAVED_TEA})
-    expect(TestBed.inject(ProblemsService).lastAdded()).toEqual(SAVED_TEA)
+    expect(TestBed.inject(ProblemsService).lastAdded()).toEqual({
+      problem: SAVED_TEA,
+      withIdea: false
+    })
   })
 
   it('finds the Problem of a lost try before it sends another one', async () => {

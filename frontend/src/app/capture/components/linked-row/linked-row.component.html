@@ -1,14 +1,26 @@
 <span>
   <span class="title">{{ title() }}</span>
-  @if (linkLabel(); as label) {
-    <span class="alx-option-hint">{{ label }}</span>
+  @if (note(); as note) {
+    <span class="alx-option-hint">{{ note }}</span>
   }
 </span>
-<button
-  type="button"
-  class="alx-icon-button"
-  [attr.aria-label]="removeLabel()"
-  (click)="removed.emit()"
->
-  <alx-icon name="close" />
-</button>
+<div class="actions">
+  @if (changeLabel(); as label) {
+    <button
+      type="button"
+      class="alx-icon-button"
+      [attr.aria-label]="label"
+      (click)="changeRequested.emit()"
+    >
+      <alx-icon name="pen" />
+    </button>
+  }
+  <button
+    type="button"
+    class="alx-icon-button"
+    [attr.aria-label]="removeLabel()"
+    (click)="removed.emit()"
+  >
+    <alx-icon name="close" />
+  </button>
+</div>

@@ -5,6 +5,7 @@ import {type Problem, problemSchema} from '@alexandria/common/problem-schema'
 import {problemTitleTakenSchema} from '@alexandria/common/problem-title-taken-schema'
 import type {RenameProblemBody} from '@alexandria/common/rename-problem-body-schema'
 import {firstValueFrom} from 'rxjs'
+import type {AddedProblem} from '../models/added-problem'
 import type {TitleTakenOutcome} from '../models/title-taken-outcome'
 import type {WriteOutcome} from '../models/write-outcome'
 import {VersionedWriteService} from './versioned-write.service'
@@ -15,7 +16,7 @@ export class ProblemsService {
   private readonly http = inject(HttpClient)
   private readonly versionedWrite = inject(VersionedWriteService)
   private readonly titleTaken = inject(TitleTakenService)
-  private readonly writableLastAdded = signal<Problem | null>(null)
+  private readonly writableLastAdded = signal<AddedProblem | null>(null)
   /** Tells the screen below the form that there is a new Problem. */
   readonly lastAdded = this.writableLastAdded.asReadonly()
 
@@ -26,13 +27,14 @@ export class ProblemsService {
   }
 
   async create(
-    input: CreateProblem
+    input: CreateProblem,
+    {withIdea}: Pick<AddedProblem, 'withIdea'>
   ): Promise<{status: 'created'; value: Problem} | TitleTakenOutcome> {
     try {
       const value = problemSchema.parse(
         await firstValueFrom(this.http.post('/api/problems', input))
       )
-      this.writableLastAdded.set(value)
+      this.writableLastAdded.set({problem: value, withIdea})
       return {status: 'created', value}
     } catch (error) {
       return this.titleTaken.parseTitleTakenOutcome(
@@ -43,8 +45,8 @@ export class ProblemsService {
   }
 
   /** For a Problem that turned out to be added although the answer was lost. */
-  acknowledgeAddition(problem: Problem): void {
-    this.writableLastAdded.set(problem)
+  acknowledgeAddition(added: AddedProblem): void {
+    this.writableLastAdded.set(added)
   }
 
   rewrite(

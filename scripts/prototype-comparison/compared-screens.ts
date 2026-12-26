@@ -15,6 +15,15 @@ import {captureFieldErrorsScreen} from './screens/capture-field-errors.ts'
 import {captureFieldsScreen} from './screens/capture-fields.ts'
 import {captureIdeaSearchScreen} from './screens/capture-idea-search.ts'
 import {captureProblemSearchScreen} from './screens/capture-problem-search.ts'
+import {captureProblemNoMatchScreen} from './screens/capture-problem-no-match.ts'
+import {captureNewProblemScreen} from './screens/capture-new-problem.ts'
+import {captureNewProblemErrorsScreen} from './screens/capture-new-problem-errors.ts'
+import {captureUnfinishedProblemScreen} from './screens/capture-unfinished-problem.ts'
+import {captureLinkedNewProblemScreen} from './screens/capture-linked-new-problem.ts'
+import {captureProblemAddedScreen} from './screens/capture-problem-added.ts'
+import {captureForProblemScreen} from './screens/capture-for-problem.ts'
+import {capturedForProblemScreen} from './screens/captured-for-problem.ts'
+import {captureChangedNewProblemScreen} from './screens/capture-changed-new-problem.ts'
 import {headerScreen} from './screens/header.ts'
 import {ideaQuestionFormScreen} from './screens/idea-question-form.ts'
 import {ideaScreen} from './screens/idea.ts'
@@ -238,6 +247,15 @@ export const COMPARED_SCREENS: readonly ComparedScreen[] = [
   captureFieldsScreen,
   captureFieldErrorsScreen,
   captureProblemSearchScreen,
+  captureProblemNoMatchScreen,
+  captureNewProblemScreen,
+  captureNewProblemErrorsScreen,
+  captureUnfinishedProblemScreen,
+  captureLinkedNewProblemScreen,
+  captureProblemAddedScreen,
+  captureForProblemScreen,
+  capturedForProblemScreen,
+  captureChangedNewProblemScreen,
   captureIdeaSearchScreen,
   captureSheetScreen,
   closedHandOffBriefScreen,

@@ -9,6 +9,7 @@ import {chooseFromProblemMenu} from './choose-from-problem-menu.ts'
 import {expectListedProblems} from './expect-listed-problems.ts'
 import {expectNoAxeViolations} from './expect-no-axe-violations.ts'
 import {expectNoSidewaysScroll} from './expect-no-sideways-scroll.ts'
+import {fillCaptureForm} from './fill-capture-form.ts'
 import {getMessage} from './get-message.ts'
 import {getShownProblem} from './get-shown-problem.ts'
 import {KETTLE_PROBLEM} from './kettle-problem.ts'
@@ -587,6 +588,60 @@ test('a person without Problems reads what a Problem is and adds the first one',
   await addProblem(page, title)
 
   await expect(getShownProblem(page, title)).toBeVisible()
+})
+
+test('a person captures an Idea for a Problem, is back on its street and captures another for it', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const problem = `${KETTLE_PROBLEM_TITLE} ${run}`
+  const first = `${KETTLE_TITLE} ${run}`
+  const second = `Teapot ${run}`
+  await logInAndOpenIdeas(page)
+  await page.goto('/problems')
+  await addProblem(page, problem)
+  const shown = getShownProblem(page, problem)
+  const captureForThis = shown.getByRole('button', {
+    name: 'Capture an Idea for this',
+    exact: true
+  })
+  await captureForThis.click()
+  const form = page.getByRole('dialog', {
+    name: 'Capture an Idea',
+    exact: true
+  })
+  await expect(form.getByLabel('Title', {exact: true})).toBeFocused()
+  await expect(form.getByText('For the Problem', {exact: true})).toBeVisible()
+  await fillCaptureForm(form, {title: first, coreStatement: KETTLE_STATEMENT})
+  await form.getByRole('button', {name: 'Capture', exact: true}).click()
+
+  await expect(form).toBeHidden()
+  await expect(captureForThis).toBeFocused()
+  await expect(
+    shown.getByRole('link', {name: first, exact: true})
+  ).toBeVisible()
+  await getMessage(page, `“${first}” is captured as a Spark`)
+    .getByRole('button', {
+      name: 'Capture another for this Problem',
+      exact: true
+    })
+    .click()
+  await fillCaptureForm(form, {title: second, coreStatement: KETTLE_STATEMENT})
+  await form.getByRole('button', {name: 'Capture', exact: true}).click()
+  await expect(
+    shown.getByRole('link', {name: second, exact: true})
+  ).toBeVisible()
+
+  // Taken off, the Problem leaves the form for good.
+  await captureForThis.click()
+  await form
+    .getByRole('button', {
+      name: `Don’t link the Problem ${problem}`,
+      exact: true
+    })
+    .click()
+  await expect(form.getByLabel('Title', {exact: true})).toBeFocused()
+  await expect(form.getByText('For the Problem', {exact: true})).toBeHidden()
 })
 
 test('a person links an existing Idea from the Problem, takes it back and links it again', async ({
