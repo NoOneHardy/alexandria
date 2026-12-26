@@ -9,6 +9,7 @@ $-semibold: 600;
 $-bold: 700;
 $-title-page-weight: 720;
 $-button-weight: 550;
+$-message-action-weight: 650;
 $-app-name-weight: 750;
 
 // The colours of DESIGN.md, each written once as light-dark(light, dark) so
@@ -215,6 +216,9 @@ $-type-roles: (
     0 12px 32px light-dark(rgb(23 34 27 / 6%), rgb(0 0 0 / 27%));
   --alx-shadow-floating: 0 10px 30px
     light-dark(rgb(23 34 27 / 13.3%), rgb(0 0 0 / 66.7%));
+
+  // What dims the page behind a dialog or a sheet.
+  --alx-backdrop: rgb(0 0 0 / 46.7%);
   --alx-font: #{$-family};
 
   // Smaller on the phone: the title of a page, the title in the most important
@@ -238,22 +242,33 @@ $-type-roles: (
   --alx-hint-too-long: #{$-semibold} 0.8125rem/1.5 var(--alx-font);
 
   // The label of a field and how far the field stands below it, in a form that
-  // opens on a page. A sheet has its own (_base.scss).
+  // opens on a page. A sheet has its own (_overlays.scss).
   --alx-label-small: #{$-semibold} 0.875rem/1.5 var(--alx-font);
   --alx-field-label: var(--alx-label-small);
   --alx-field-gap: 8px;
+
+  // The title of a sheet, smaller on the phone, and that of a dialog that shows
+  // an Idea. Any other dialog has the title of a section.
+  --alx-title-sheet: #{$-bold} 20px/1.25 var(--alx-font);
+  --alx-title-shown-idea: #{$-bold} 22px/1.25 var(--alx-font);
+
+  // What is pressed in a message, and the key named beside it.
+  --alx-message-action: #{$-message-action-weight} 1rem/1.5 var(--alx-font);
+  --alx-message-key: #{$-regular} 12.5px/1.5 var(--alx-font);
 
   // The name Alexandria in the header.
   --alx-app-name: #{$-app-name-weight} 21px/1.5 var(--alx-font);
 
   // Corners: of the swatch of an Idea Type, of small marks such as tags, of
-  // controls, of choices with a drawing, of menus and open forms, of sections and of the most important
-  // surface.
+  // controls, of messages, of choices with a drawing, of menus and open forms,
+  // of dialogs, of sections and of the most important surface.
   --alx-shape-swatch: 4px;
   --alx-shape-small: 8px;
   --alx-shape-control: 12px;
+  --alx-shape-message: 14px;
   --alx-shape-pick: 14px;
   --alx-shape-menu: 16px;
+  --alx-shape-dialog: 18px;
   --alx-shape-section: 20px;
   --alx-shape-lead: 24px;
 
@@ -267,6 +282,7 @@ $-type-roles: (
     --alx-title-page: #{$-title-page-weight} 27px/1.15 var(--alx-font);
     --alx-title-lead: #{$-bold} 22px/1.2 var(--alx-font);
     --alx-statement: #{$-regular} 17px/1.5 var(--alx-font);
+    --alx-title-sheet: #{$-bold} 18px/1.25 var(--alx-font);
     --alx-page-padding: 16px;
   }
 
@@ -275,13 +291,6 @@ $-type-roles: (
       outlined-container-shape: var(--alx-shape-control),
       outlined-outline-color: var(--mat-sys-outline),
       outlined-hover-outline-color: var(--mat-sys-on-surface-variant)
-    )
-  );
-  @include mat.dialog-overrides(
-    (
-      container-shape: var(--alx-shape-lead),
-      container-color: var(--mat-sys-surface-container),
-      container-elevation-shadow: var(--alx-shadow)
     )
   );
   @include mat.select-overrides(

@@ -1,5 +1,5 @@
+import {Dialog} from '@angular/cdk/dialog'
 import {type ComponentFixture, TestBed} from '@angular/core/testing'
-import {MatDialog} from '@angular/material/dialog'
 import {provideRouter} from '@angular/router'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {MessageService} from '../../services/message.service'
@@ -84,7 +84,7 @@ describe('MessageComponent', () => {
   })
 
   it('leaves Ctrl+Z alone while a dialog lies over the page', () => {
-    const dialog = TestBed.inject(MatDialog)
+    const dialog = TestBed.inject(Dialog)
     const opened = dialog.open(ConfirmDialogComponent, {
       data: {
         title: 'Delete “Kettle”?',

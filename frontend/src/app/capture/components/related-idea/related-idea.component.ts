@@ -11,16 +11,15 @@ import {
   viewChild
 } from '@angular/core'
 import {MatButton} from '@angular/material/button'
-import {MatDialog, MatDialogConfig} from '@angular/material/dialog'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {isMergedOriginal} from '@alexandria/common/is-merged-original'
 import type {LinkType} from '@alexandria/common/link-type-schema'
-import {filter} from 'rxjs'
 import {BuildingComponent} from '../../../shared/components/building/building.component'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {LongTextComponent} from '../../../shared/components/long-text/long-text.component'
 import {IdeaBuildingPipe} from '../../../shared/pipes/idea-building.pipe'
 import {IdeasService} from '../../../shared/services/ideas.service'
+import {RoutedDialogService} from '../../../shared/services/routed-dialog.service'
 import {SheetService} from '../../../shared/services/sheet.service'
 import {CaptureDraftService} from '../../services/capture-draft.service'
 import {OtherIdeasService} from '../../services/other-ideas.service'
@@ -52,7 +51,7 @@ type ReadIdea = Idea | keyof typeof STATE_HEADINGS
   styleUrl: './related-idea.component.scss'
 })
 export class RelatedIdeaComponent {
-  private readonly dialog = inject(MatDialog)
+  private readonly dialogs = inject(RoutedDialogService)
   private readonly drafts = inject(CaptureDraftService)
   private readonly destroyRef = inject(DestroyRef)
   private readonly ideas = inject(IdeasService)
@@ -135,24 +134,18 @@ export class RelatedIdeaComponent {
   }
 
   private show(): void {
-    const config = new MatDialogConfig()
-    config.ariaLabelledBy = 'related-idea-title'
-    config.autoFocus = 'first-heading'
-    config.width = '560px'
-    config.maxWidth = 'calc(100vw - 32px)'
-    // It follows its address, so nothing but a navigation closes it.
-    config.disableClose = true
-    config.closeOnNavigation = false
-    config.exitAnimationDuration = 0
-    const opened = this.dialog.open(this.content(), config)
-    const escapes = opened
-      .keydownEvents()
-      .pipe(filter(({key, isComposing}) => key === 'Escape' && !isComposing))
-      .subscribe(() => {
+    const opened = this.dialogs.open(
+      this.content(),
+      () => {
         this.close()
-      })
+      },
+      {
+        ariaLabelledBy: 'related-idea-title',
+        autoFocus: 'first-heading',
+        panelClass: ['alx-dialog', 'alx-dialog-idea']
+      }
+    )
     this.destroyRef.onDestroy(() => {
-      escapes.unsubscribe()
       opened.close()
     })
   }

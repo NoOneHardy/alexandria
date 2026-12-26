@@ -1,26 +1,11 @@
-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 16px 12px 24px;
-  border-block-end: 1px solid var(--mat-sys-outline-variant);
-}
-
-h2 {
-  margin: 0;
-  padding: 0;
-
-  // Material's strut would push the title below the close button's middle.
-  &::before {
-    display: none;
-  }
+:host {
+  display: contents;
 }
 
 .log {
   flex: 1;
   min-block-size: 0;
-  padding: 16px 24px 24px;
+  padding: 8px 24px 24px;
   overflow: auto;
   overscroll-behavior: contain;
 

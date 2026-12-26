@@ -3,7 +3,6 @@
     <span class="text">{{ message.text }}</span>
     @if (message.undo; as undo) {
       <button
-        matButton
         type="button"
         class="action"
         aria-keyshortcuts="Control+Z"
@@ -14,22 +13,17 @@
       <kbd aria-hidden="true">Ctrl Z</kbd>
     }
     @for (action of message.actions; track action.label) {
-      <button
-        matButton
-        type="button"
-        class="action"
-        (click)="takeAction(action.run)"
-      >
+      <button type="button" class="action" (click)="takeAction(action.run)">
         {{ action.label }}
       </button>
     }
     <button
-      matIconButton
       type="button"
+      class="dismiss"
       aria-label="Dismiss"
       (click)="messages.dismiss()"
     >
-      <alx-icon name="close" />
+      <alx-icon name="close" [size]="16" />
     </button>
   </div>
 }

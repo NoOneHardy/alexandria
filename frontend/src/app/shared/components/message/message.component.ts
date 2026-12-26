@@ -1,3 +1,4 @@
+import {Dialog} from '@angular/cdk/dialog'
 import {
   afterRenderEffect,
   Component,
@@ -6,8 +7,6 @@ import {
   inject,
   viewChild
 } from '@angular/core'
-import {MatButton, MatIconButton} from '@angular/material/button'
-import {MatDialog} from '@angular/material/dialog'
 import {MessageService} from '../../services/message.service'
 import {IconComponent} from '../icon/icon.component'
 
@@ -19,11 +18,14 @@ const GAP_ABOVE_MESSAGE = 12
  */
 @Component({
   selector: 'alx-message',
-  imports: [IconComponent, MatButton, MatIconButton],
+  imports: [IconComponent],
   templateUrl: './message.component.html',
   styleUrl: './message.component.scss',
   host: {
     role: 'status',
+    '[class.alx-message-shown]': 'messages.message() !== null',
+    '[class.alx-message-with-actions]':
+      'messages.message()?.actions !== undefined',
     '(document:keydown)': 'undoFromKeyboard($event)',
     '(mouseenter)': 'holdOrRelease($event)',
     '(mouseleave)': 'holdOrRelease($event)',
@@ -33,7 +35,7 @@ const GAP_ABOVE_MESSAGE = 12
 })
 export class MessageComponent {
   protected readonly messages = inject(MessageService)
-  private readonly dialog = inject(MatDialog)
+  private readonly dialog = inject(Dialog)
   private readonly document = inject(DOCUMENT)
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef)
   private readonly bar = viewChild<ElementRef<HTMLElement>>('bar')

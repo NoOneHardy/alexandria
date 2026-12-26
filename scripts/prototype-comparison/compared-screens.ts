@@ -12,6 +12,15 @@ import {ideasScreen} from './screens/ideas.ts'
 import {problemScreen} from './screens/problem.ts'
 import {problemsScreen} from './screens/problems.ts'
 import {readyIdeaScreen} from './screens/ready-idea.ts'
+import {captureSheetScreen} from './screens/capture-sheet.ts'
+import {closedHandOffBriefScreen} from './screens/closed-hand-off-brief.ts'
+import {deleteIdeaScreen} from './screens/delete-idea.ts'
+import {deleteProblemScreen} from './screens/delete-problem.ts'
+import {graduatedIdeaScreen} from './screens/graduated-idea.ts'
+import {historyScreen} from './screens/history.ts'
+import {messageWithActionsScreen} from './screens/message-with-actions.ts'
+import {messageWithUndoScreen} from './screens/message-with-undo.ts'
+import {relatedIdeaScreen} from './screens/related-idea.ts'
 
 export const COMPARED_SCREENS: readonly ComparedScreen[] = [
   headerScreen,
@@ -26,5 +35,14 @@ export const COMPARED_SCREENS: readonly ComparedScreen[] = [
   captureFieldsScreen,
   captureFieldErrorsScreen,
   captureProblemSearchScreen,
-  captureIdeaSearchScreen
+  captureIdeaSearchScreen,
+  captureSheetScreen,
+  closedHandOffBriefScreen,
+  deleteIdeaScreen,
+  deleteProblemScreen,
+  graduatedIdeaScreen,
+  historyScreen,
+  messageWithActionsScreen,
+  messageWithUndoScreen,
+  relatedIdeaScreen
 ]

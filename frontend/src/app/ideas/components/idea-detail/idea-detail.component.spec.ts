@@ -1,3 +1,4 @@
+import {Dialog} from '@angular/cdk/dialog'
 import {provideHttpClient} from '@angular/common/http'
 import {
   HttpTestingController,
@@ -6,7 +7,6 @@ import {
 import type {Signal} from '@angular/core'
 import {type ComponentFixture, TestBed} from '@angular/core/testing'
 import {type FieldTree, type SchemaPath, submit} from '@angular/forms/signals'
-import {MatDialog} from '@angular/material/dialog'
 import {provideRouter, Router} from '@angular/router'
 import type {ApproveProposal} from '@alexandria/common/approve-proposal-schema'
 import type {Problem} from '@alexandria/common/problem-schema'
@@ -688,7 +688,7 @@ describe('IdeaDetailComponent', () => {
     await answerLoad(KETTLE)
 
     const deleting = detail.delete(KETTLE)
-    const confirmation = TestBed.inject(MatDialog).openDialogs[0]
+    const confirmation = TestBed.inject(Dialog).openDialogs[0]
     expect(confirmation?.componentInstance).toMatchObject({
       confirmation: {
         title: 'Delete “Idea kettle”?',
@@ -724,7 +724,7 @@ describe('IdeaDetailComponent', () => {
       await answerLoad(KETTLE, proposals)
 
       const deleting = detail.delete(KETTLE)
-      const confirmation = TestBed.inject(MatDialog).openDialogs[0]
+      const confirmation = TestBed.inject(Dialog).openDialogs[0]
 
       expect(confirmation?.componentInstance).toMatchObject({
         confirmation: {
@@ -740,7 +740,7 @@ describe('IdeaDetailComponent', () => {
     await answerLoad(KETTLE)
 
     const deleting = detail.delete(KETTLE)
-    TestBed.inject(MatDialog).openDialogs[0]?.close(false)
+    TestBed.inject(Dialog).openDialogs[0]?.close(false)
     await deleting
 
     http.expectNone('/api/ideas/kettle?version=1')
@@ -761,7 +761,7 @@ describe('IdeaDetailComponent', () => {
       const navigating = vi.spyOn(TestBed.inject(Router), 'navigateByUrl')
       await answerLoad(KETTLE)
       const deleting = detail.delete(KETTLE)
-      TestBed.inject(MatDialog).openDialogs[0]?.close(true)
+      TestBed.inject(Dialog).openDialogs[0]?.close(true)
       const request = await vi.waitFor(() =>
         http.expectOne('/api/ideas/kettle?version=1')
       )
@@ -1305,7 +1305,7 @@ describe('IdeaDetailComponent', () => {
     expect(detail.proposalsLoadFailed()).toBe(true)
 
     const deleting = detail.delete(KETTLE)
-    const [dialog] = TestBed.inject(MatDialog).openDialogs
+    const [dialog] = TestBed.inject(Dialog).openDialogs
     expect(
       (dialog?.componentInstance as {confirmation: {message: string}})
         .confirmation.message

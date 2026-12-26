@@ -229,14 +229,13 @@
         </p>
       }
       <div class="alx-actions">
-        <button matButton="outlined" type="button" (click)="close()">
+        <button type="button" class="alx-button" (click)="close()">
           {{ capturing() ? 'Close' : 'Cancel' }}
         </button>
         <button
-          matButton="filled"
           type="submit"
-          disabledInteractive
-          [disabled]="capturing()"
+          class="alx-button alx-button-filled alx-button-main"
+          [attr.aria-disabled]="capturing()"
         >
           @if (capturing()) {
             Capturing …

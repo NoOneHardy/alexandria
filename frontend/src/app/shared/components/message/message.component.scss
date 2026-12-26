@@ -1,7 +1,5 @@
-@use '@angular/material' as mat;
-
-// Above the page and its sticky parts, below Material's overlays (1000), so
-// that a dialog covers the message.
+// Above the page and its sticky parts. A dialog, which the browser draws in
+// its top layer, covers the message.
 $-layer: 60;
 
 :host {
@@ -12,37 +10,21 @@ $-layer: 60;
   justify-content: center;
   padding: 0 16px;
   pointer-events: none;
-
-  // The bar is dark on a light page and light on a dark one, so its buttons
-  // take its text colour.
-  @include mat.button-overrides(
-    (
-      text-label-text-color: var(--mat-sys-inverse-on-surface),
-      text-state-layer-color: var(--mat-sys-inverse-on-surface),
-      text-ripple-color: var(--mat-sys-inverse-on-surface),
-      text-horizontal-padding: 10px
-    )
-  );
-  @include mat.icon-button-overrides(
-    (
-      icon-color: var(--mat-sys-inverse-on-surface),
-      state-layer-color: var(--mat-sys-inverse-on-surface),
-      ripple-color: var(--mat-sys-inverse-on-surface),
-      state-layer-size: var(--alx-target)
-    )
-  );
 }
 
+// Dark on a light page and light on a dark one.
 .bar {
+  position: relative;
   display: flex;
+  box-sizing: border-box;
   align-items: center;
   gap: 6px;
   max-inline-size: 560px;
   padding: 6px 8px 6px 18px;
-  border-radius: var(--alx-shape-control);
-  background: var(--mat-sys-inverse-surface);
-  box-shadow: var(--alx-shadow);
-  color: var(--mat-sys-inverse-on-surface);
+  border-radius: var(--alx-shape-message);
+  background: var(--alx-text);
+  box-shadow: var(--alx-shadow-floating);
+  color: var(--alx-background);
   pointer-events: auto;
   animation: rise 0.2s;
 }
@@ -56,11 +38,21 @@ $-layer: 60;
 
 .text {
   min-inline-size: 0;
+  margin-inline-end: auto;
   overflow-wrap: anywhere;
 }
 
 button {
   flex: none;
+  min-block-size: var(--alx-target);
+  padding: 0 10px;
+  border: 0;
+  border-radius: calc(var(--alx-shape-message) - 5px);
+  background: none;
+  color: inherit;
+  font: var(--alx-message-action);
+  white-space: nowrap;
+  cursor: pointer;
 
   &:focus-visible {
     outline-color: currentcolor;
@@ -72,29 +64,63 @@ button {
   text-underline-offset: 3px;
 }
 
+.dismiss {
+  display: flex;
+  align-items: center;
+}
+
 kbd {
   flex: none;
-  font: var(--mat-sys-body-small);
-  opacity: 0.8;
+  font: var(--alx-message-key);
+  opacity: 0.75;
+}
+
+.with-actions {
+  max-inline-size: 640px;
+  padding-block: 8px;
+
+  .text {
+    flex: 1 1 auto;
+    padding-block: 4px;
+  }
+
+  .dismiss {
+    align-self: flex-start;
+  }
 }
 
 @media (width <= 760px) {
-  .bar {
+  :host {
+    inset-block-end: 80px;
+  }
+
+  .bar:not(.with-actions) {
     gap: 2px;
     padding-inline-start: 14px;
+
+    button {
+      padding-inline: 8px;
+    }
   }
 
   // Two buttons beside a long Title would leave it a word per line, so they
-  // stand below it, across the whole width.
+  // stand below it.
   .with-actions {
     flex-wrap: wrap;
+    padding-inline-end: 48px;
 
     .text {
-      flex: 1 1 calc(100% - 60px);
+      flex-basis: 100%;
     }
 
     .action {
-      order: 1;
+      padding-inline: 0 14px;
+    }
+
+    .dismiss {
+      position: absolute;
+      inset-block-start: 6px;
+      inset-inline-end: 6px;
     }
   }
 
