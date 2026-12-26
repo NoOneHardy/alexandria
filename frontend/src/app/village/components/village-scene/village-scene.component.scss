@@ -29,16 +29,34 @@ canvas {
   bottom: 20px;
   display: grid;
   padding: 4px;
-  border-radius: var(--alx-shape-control);
-  background: var(--mat-sys-surface-container);
-  box-shadow: var(--alx-shadow);
-  color: var(--mat-sys-on-surface);
+  border-radius: var(--alx-shape-menu);
+  background: var(--alx-surface);
+  box-shadow: var(--alx-shadow-floating);
+
+  .alx-icon-button {
+    color: var(--alx-text);
+  }
 
   @media (width <= 760px) {
     top: 10px;
     right: 12px;
     bottom: auto;
     grid-auto-flow: column;
+    padding: 2px;
+  }
+
+  @media (width <= 350px) {
+    right: 8px;
+
+    .alx-icon-button {
+      inline-size: 36px;
+    }
+  }
+
+  // With little height, such as on a phone held sideways.
+  @media (width >= 480px) and (height <= 520px) {
+    inset: 10px auto auto 10px;
+    grid-auto-flow: row;
   }
 }
 
@@ -63,26 +81,29 @@ canvas {
   will-change: transform;
 
   &:hover {
-    background: var(--mat-sys-primary);
-    color: var(--mat-sys-on-primary);
+    background: var(--alx-primary);
+    color: var(--alx-on-primary);
     text-decoration: underline;
   }
 }
 
+// Over the buttons, where the two meet.
 .hover-text {
   position: absolute;
+  z-index: 1;
   top: 0;
   left: 0;
-  max-width: 280px;
-  padding: 8px 12px;
-  border-radius: var(--alx-shape-small);
-  background: var(--mat-sys-inverse-surface);
-  color: var(--mat-sys-inverse-on-surface);
-  font: var(--mat-sys-body-small);
+  box-sizing: border-box;
+  max-width: 260px;
+  padding: 7px 12px;
+  border-radius: var(--alx-shape-line);
+  background: var(--alx-text);
+  color: var(--alx-background);
+  font: var(--alx-village-hover);
   overflow-wrap: anywhere;
   pointer-events: none;
 }
 
 .hover-title {
-  font: var(--mat-sys-label-small);
+  font: var(--alx-village-hover-title);
 }

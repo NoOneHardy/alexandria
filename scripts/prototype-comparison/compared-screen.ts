@@ -16,5 +16,7 @@ export interface ComparedScreen {
   prepareApp?: Preparation
   prototypeAddress: string
   preparePrototype?: Preparation
+  /** Leaves the pointer where the preparation put it, for what it opens. */
+  keepsPointer?: boolean
   parts: readonly ComparedPart[]
 }

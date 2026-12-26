@@ -107,6 +107,12 @@ import {ideaNotesRowScreen} from './screens/idea-notes-row.ts'
 import {ideaLinksRowScreen} from './screens/idea-links-row.ts'
 import {ideaLinkFormScreen} from './screens/idea-link-form.ts'
 import {historyWithOlderScreen} from './screens/history-with-older.ts'
+import {villageLoadingScreen} from './screens/village-loading.ts'
+import {villageMessageScreens} from './screens/village-message-screens.ts'
+import {villageHoveredBuildingScreen} from './screens/village-hovered-building.ts'
+import {villageLowWindowScreen} from './screens/village-low-window.ts'
+import {villageNarrowWindowScreen} from './screens/village-narrow-window.ts'
+import {villageScreen} from './screens/village.ts'
 
 export const COMPARED_SCREENS: readonly ComparedScreen[] = [
   headerScreen,
@@ -216,5 +222,11 @@ export const COMPARED_SCREENS: readonly ComparedScreen[] = [
   notLetInScreen,
   ...consentScreens,
   ...connectEndScreens,
-  ...brokenRequestScreens
+  ...brokenRequestScreens,
+  villageScreen,
+  villageLowWindowScreen,
+  villageNarrowWindowScreen,
+  villageHoveredBuildingScreen,
+  villageLoadingScreen,
+  ...villageMessageScreens
 ]

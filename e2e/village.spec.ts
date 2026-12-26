@@ -21,6 +21,16 @@ import {trackVillageDrawing} from './track-village-drawing.ts'
 import {trackWebGlResources} from './track-web-gl-resources.ts'
 import {chooseMoveBackOrShelve} from './choose-move-back-or-shelve.ts'
 
+interface Point {
+  x: number
+  y: number
+}
+
+interface Box extends Point {
+  width: number
+  height: number
+}
+
 test('a person opens the Village, which fills the screen below the header, and finds the way back to the list of Ideas', async ({
   page
 }) => {
@@ -74,7 +84,12 @@ test('a person drags, scrolls and presses the buttons to move and zoom the Villa
 }) => {
   await page.emulateMedia({reducedMotion: 'reduce'})
   const {canvas, waitForFrames} = await openVillageWithRoad(page, 'busy-road')
-  const whole = await canvas.screenshot()
+  // The buttons lie on the canvas, and their edges are not always drawn alike.
+  const photographScene = () =>
+    canvas.screenshot({
+      style: 'alx-village-scene [role=group] {visibility: hidden}'
+    })
+  const whole = await photographScene()
   const box = (await canvas.boundingBox()) ?? {x: 0, y: 0, width: 0, height: 0}
   const middle = {x: box.x + box.width / 2, y: box.y + box.height / 2}
   const showWhole = page.getByRole('button', {
@@ -86,11 +101,11 @@ test('a person drags, scrolls and presses the buttons to move and zoom the Villa
   ): Promise<void> => {
     await moveOrZoom()
     await waitForFrames()
-    expect((await canvas.screenshot()).equals(whole)).toBe(false)
+    expect((await photographScene()).equals(whole)).toBe(false)
     await showWhole.click()
     await page.mouse.move(middle.x, middle.y)
     await waitForFrames()
-    expect((await canvas.screenshot()).equals(whole)).toBe(true)
+    expect((await photographScene()).equals(whole)).toBe(true)
   }
 
   await page.mouse.move(middle.x, middle.y)
@@ -104,9 +119,54 @@ test('a person drags, scrolls and presses the buttons to move and zoom the Villa
     page.getByRole('button', {name: 'Zoom in', exact: true}).click()
   )
   await expectWholeVillageAfter(() =>
-    page.getByRole('button', {name: 'Zoom out', exact: true}).click()
+    page.getByRole('button', {name: 'Zoom out', exact: true}).press('Enter')
   )
 })
+
+for (const {place, viewport, isClear} of [
+  {
+    place: 'at the right edge of a desktop',
+    viewport: {width: 1280, height: 720},
+    isClear: (building: Point, controls: Box) => building.x < controls.x
+  },
+  {
+    place: 'along the top of a phone',
+    viewport: {width: 390, height: 844},
+    isClear: (building: Point, controls: Box) =>
+      building.y > controls.y + controls.height
+  },
+  {
+    place: 'at the left edge of a phone held sideways',
+    viewport: {width: 844, height: 390},
+    isClear: (building: Point, controls: Box) =>
+      building.x > controls.x + controls.width
+  }
+]) {
+  test(`the whole Village stays clear of the buttons ${place}`, async ({
+    page
+  }) => {
+    await page.setViewportSize(viewport)
+    const isWide = viewport.width > viewport.height
+    const buildings = [-90, 90].map((distance) =>
+      buildVillageBuilding({
+        ideaId: `outermost ${String(distance)}`,
+        position: isWide ? {x: distance, z: 0} : {x: 0, z: distance}
+      })
+    )
+    await serveVillage(page, {buildings})
+    await page.goto('/village')
+    await logInThroughFake(page)
+
+    for (const {ideaId} of buildings) {
+      const building = await hoverVillageBuilding(page, ideaId)
+      const controls = await page
+        .getByRole('group', {name: 'View', exact: true})
+        .boundingBox()
+      expect(controls).not.toBeNull()
+      expect(controls !== null && isClear(building, controls)).toBe(true)
+    }
+  })
+}
 
 test('a Village dragged as far as it goes stays in sight', async ({page}) => {
   await page.emulateMedia({reducedMotion: 'reduce'})

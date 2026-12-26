@@ -11,8 +11,6 @@ import {
   viewChild,
   viewChildren
 } from '@angular/core'
-import {MatIconButton} from '@angular/material/button'
-import {MatTooltip} from '@angular/material/tooltip'
 import {Router, RouterLink} from '@angular/router'
 import type {Building} from '@alexandria/common/building-schema'
 import type {VillagePlan} from '@alexandria/common/village-plan-schema'
@@ -28,6 +26,7 @@ import {
   Vector3,
   WebGLRenderer
 } from 'three'
+import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {ThemeService} from '../../../shared/services/theme.service'
 import {createBuildings} from '../../scene/create-buildings'
 import {createCars} from '../../scene/create-cars'
@@ -67,7 +66,7 @@ const UNFRAMED_GROUND_MARGIN = 2.5
 // the pointer sets one only when it moves onto another Building.
 @Component({
   selector: 'alx-village-scene',
-  imports: [MatIconButton, MatTooltip, RouterLink],
+  imports: [IconComponent, RouterLink],
   templateUrl: './village-scene.component.html',
   styleUrl: './village-scene.component.scss'
 })
@@ -77,8 +76,6 @@ export class VillageSceneComponent {
   private readonly router = inject(Router)
   private readonly villageService = inject(VillageService)
   protected readonly hoveredBuilding = signal<Building | undefined>(undefined)
-  // Beside the buttons, so that the name of one never lies on the next.
-  protected readonly tooltipPosition = signal<'left' | 'below'>('left')
   private readonly canvas =
     viewChild.required<ElementRef<HTMLCanvasElement>>('canvas')
   private readonly colourProbe =
@@ -380,7 +377,6 @@ export class VillageSceneComponent {
     this.camera.aspect = canvas.clientWidth / canvas.clientHeight
     this.camera.updateProjectionMatrix()
     const tools = this.tools().nativeElement
-    this.tooltipPosition.set(lieInRow(tools) ? 'below' : 'left')
     this.controls?.fitTo(readFrame(canvas, tools))
     this.render()
   }
@@ -428,13 +424,8 @@ export class VillageSceneComponent {
   }
 }
 
-// The styles alone say where the buttons lie: as a column at the right edge, or
-// as a row along the top.
-function lieInRow(tools: HTMLElement): boolean {
-  return tools.clientWidth > tools.clientHeight
-}
-
-// The whole Village stays clear of the buttons.
+// The whole Village stays clear of the buttons. The styles alone say where they
+// lie: as a row along the top, or as a column at the left or the right edge.
 function readFrame(canvas: HTMLCanvasElement, tools: HTMLElement): ViewFrame {
   const canvasBounds = canvas.getBoundingClientRect()
   const toolBounds = tools.getBoundingClientRect()
@@ -443,8 +434,12 @@ function readFrame(canvas: HTMLCanvasElement, tools: HTMLElement): ViewFrame {
     WIDEST_EDGE_MARGIN_PX
   )
   const padding = {left: margin, right: margin, top: margin, bottom: margin}
-  if (lieInRow(tools)) {
+  const spaceLeft = toolBounds.left - canvasBounds.left
+  const spaceRight = canvasBounds.right - toolBounds.right
+  if (toolBounds.width > toolBounds.height) {
     padding.top = toolBounds.bottom - canvasBounds.top + GAP_BESIDE_TOOLS_PX
+  } else if (spaceLeft < spaceRight) {
+    padding.left = toolBounds.right - canvasBounds.left + GAP_BESIDE_TOOLS_PX
   } else {
     padding.right = canvasBounds.right - toolBounds.left + GAP_BESIDE_TOOLS_PX
   }

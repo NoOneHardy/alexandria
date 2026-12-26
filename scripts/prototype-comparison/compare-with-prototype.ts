@@ -55,6 +55,9 @@ await startFreshStack()
 mkdirSync(output, {recursive: true})
 
 const browser = await chromium.launch()
+// Beside pages that draw in 3D, Chromium often fails to take a picture as large
+// as both sides together, so those are taken in a browser of their own.
+const pictureBrowser = await chromium.launch()
 const setup = await browser.newContext({
   baseURL: e2eOrigin,
   viewport: VIEWPORTS.desktop,
@@ -66,8 +69,11 @@ await setup.close()
 
 // Lets the page draw its new state. What is under the pointer looks different,
 // so that goes to the corner.
-const settle = async (page: Page): Promise<void> => {
-  await page.mouse.move(0, 0)
+const settle = async (
+  page: Page,
+  {keepsPointer = false}: ComparedScreen
+): Promise<void> => {
+  if (!keepsPointer) await page.mouse.move(0, 0)
   await page.evaluate(async () => {
     await document.fonts.ready
     await new Promise((resolveFrame) => {
@@ -95,7 +101,7 @@ const compareVariant = async (
   await app.goto(screen.appAddress(content))
   await app.waitForLoadState('networkidle')
   await screen.prepareApp?.(app, size)
-  await settle(app)
+  await settle(app, screen)
 
   const prototypeContext = await browser.newContext(look)
   const prototype = await prototypeContext.newPage()
@@ -107,7 +113,7 @@ const compareVariant = async (
   // The bar that shows a state is no part of the design.
   await prototype.addStyleTag({content: '.proto { display: none }'})
   await screen.preparePrototype?.(prototype, size)
-  await settle(prototype)
+  await settle(prototype, screen)
 
   const inApp = await measureParts(app, 'app', screen.parts)
   const inPrototype = await measureParts(prototype, 'prototype', screen.parts)
@@ -129,14 +135,18 @@ const compareVariant = async (
     }
   )
 
-  const canvas = await prototypeContext.newPage()
+  const canvas = await pictureBrowser.newPage()
   await saveSideBySide(canvas, {
     prototype: await prototype.screenshot({fullPage: true}),
     app: await app.screenshot({fullPage: true}),
     width: VIEWPORTS[size].width,
     path: join(output, `${screen.name}-${size}-${mode}.png`)
   })
-  await Promise.all([appContext.close(), prototypeContext.close()])
+  await Promise.all([
+    appContext.close(),
+    prototypeContext.close(),
+    canvas.close()
+  ])
   const missing = screen.parts.filter(
     ({name, onlyOn}) =>
       (onlyOn === undefined || onlyOn === size) &&
@@ -158,7 +168,7 @@ for (const screen of screens) {
   )
   found.push(...results.flat())
 }
-await browser.close()
+await Promise.all([browser.close(), pictureBrowser.close()])
 
 const {report, undecided, approved, leftToIssues} = writeReport(found)
 const reportFile = join(output, 'differences.md')

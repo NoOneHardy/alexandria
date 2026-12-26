@@ -1507,6 +1507,12 @@ for (const scheme of ['dark', 'light'] as const) {
         page.getByRole('group', {name: 'View', exact: true})
       ).toBeVisible()
       await expectNoAxeViolations(page)
+
+      // The controls move on the phone, and again when it is held sideways.
+      await page.setViewportSize({width: 390, height: 844})
+      await expectNoAxeViolations(page)
+      await page.setViewportSize({width: 844, height: 390})
+      await expectNoAxeViolations(page)
     })
 
     test('the messages of a Village that is loading, could not be loaded or has no Building yet pass the accessibility scan', async ({

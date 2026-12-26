@@ -7,9 +7,9 @@ import {
   signal,
   untracked
 } from '@angular/core'
-import {MatButton} from '@angular/material/button'
 import {RouterLink} from '@angular/router'
 import type {VillagePlan} from '@alexandria/common/village-plan-schema'
+import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
 import {IdeasService} from '../../../shared/services/ideas.service'
 import {SheetService} from '../../../shared/services/sheet.service'
@@ -20,7 +20,12 @@ import {VillageSceneComponent} from '../village-scene/village-scene.component'
 
 @Component({
   selector: 'alx-village',
-  imports: [MatButton, PageFocusDirective, RouterLink, VillageSceneComponent],
+  imports: [
+    IconComponent,
+    PageFocusDirective,
+    RouterLink,
+    VillageSceneComponent
+  ],
   templateUrl: './village.component.html',
   styleUrl: './village.component.scss',
   // The shell gives a screen with this class everything below the header.
