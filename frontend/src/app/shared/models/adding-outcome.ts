@@ -1,5 +1,5 @@
 import type {Problem} from '@alexandria/common/problem-schema'
-import type {TitleTakenOutcome} from '../../shared/models/title-taken-outcome'
+import type {TitleTakenOutcome} from './title-taken-outcome'
 
 /**
  * `added-before-change`: the first try saved the Problem although its answer

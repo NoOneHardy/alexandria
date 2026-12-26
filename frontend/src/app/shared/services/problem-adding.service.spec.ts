@@ -7,11 +7,12 @@ import {
 import {TestBed} from '@angular/core/testing'
 import type {CreateProblem} from '@alexandria/common/create-problem-schema'
 import {afterEach, beforeEach, describe, expect, it} from 'vitest'
-import {ProblemsService} from '../../shared/services/problems.service'
-import {buildProblem} from '../../shared/testing/build-problem'
-import {buildProblemTitleTaken} from '../../shared/testing/build-problem-title-taken'
-import {flushResponse} from '../../shared/testing/flush-response'
-import {settle} from '../../shared/testing/settle'
+import type {ProblemAdding} from '../models/problem-adding'
+import {ProblemsService} from './problems.service'
+import {buildProblem} from '../testing/build-problem'
+import {buildProblemTitleTaken} from '../testing/build-problem-title-taken'
+import {flushResponse} from '../testing/flush-response'
+import {settle} from '../testing/settle'
 import {ProblemAddingService} from './problem-adding.service'
 
 const TEA: CreateProblem = {
@@ -22,18 +23,14 @@ const SAVED_TEA = buildProblem({id: 'tea', ...TEA})
 const KITCHEN = buildProblem({id: 'kitchen', title: 'Loud kitchen'})
 
 describe('ProblemAddingService', () => {
-  let adding: ProblemAddingService
+  let adding: ProblemAdding
   let http: HttpTestingController
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [
-        ProblemAddingService,
-        provideHttpClient(),
-        provideHttpClientTesting()
-      ]
+      providers: [provideHttpClient(), provideHttpClientTesting()]
     })
-    adding = TestBed.inject(ProblemAddingService)
+    adding = TestBed.inject(ProblemAddingService).create()
     http = TestBed.inject(HttpTestingController)
   })
 

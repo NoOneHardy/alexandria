@@ -1,10 +1,8 @@
-import {LiveAnnouncer} from '@angular/cdk/a11y'
 import {
   afterNextRender,
   Component,
   computed,
   DestroyRef,
-  effect,
   type ElementRef,
   inject,
   Injector,
@@ -29,20 +27,20 @@ import {FieldControlDirective} from '../../../shared/directives/field-control.di
 import {MessageService} from '../../../shared/services/message.service'
 import {SessionService} from '../../../shared/services/session.service'
 import {SheetService} from '../../../shared/services/sheet.service'
-import {TYPING_PAUSE} from '../../../shared/services/typing-pause'
+import {watchTitle} from '../../../shared/services/watch-title'
 import {SuggestedProblemTitleService} from '../../../shared/services/suggested-problem-title.service'
 import {PROBLEM_TITLE_TAKEN_MESSAGE} from '../../../shared/validation/problem-title-taken-message'
 import {validateProblemStatement} from '../../../shared/validation/validate-problem-statement'
 import {validateProblemTitle} from '../../../shared/validation/validate-problem-title'
 import {validateTitleNotTaken} from '../../../shared/validation/validate-title-not-taken'
-import type {AddingOutcome} from '../../models/adding-outcome'
+import type {AddingOutcome} from '../../../shared/models/adding-outcome'
 import type {AddingRefusal} from '../../models/adding-refusal'
 import {AddingResultService} from '../../services/adding-result.service'
 import {KeptProblemService} from '../../services/kept-problem.service'
 import {OtherProblemsService} from '../../services/other-problems.service'
-import {ProblemAddingService} from '../../services/problem-adding.service'
-import {TakenProblemTitleService} from '../../services/taken-problem-title.service'
-import {buildProblemTitleTakenError} from '../../validation/build-problem-title-taken-error'
+import {createTakenTitles} from '../../../shared/services/create-taken-titles'
+import {ProblemAddingService} from '../../../shared/services/problem-adding.service'
+import {buildProblemTitleTakenError} from '../../../shared/validation/build-problem-title-taken-error'
 import {SimilarProblemsComponent} from '../similar-problems/similar-problems.component'
 import {StreetSignComponent} from '../street-sign/street-sign.component'
 
@@ -64,27 +62,26 @@ import {StreetSignComponent} from '../street-sign/street-sign.component'
     StreetSignComponent,
     TitleFieldComponent
   ],
-  providers: [
-    OtherProblemsService,
-    ProblemAddingService,
-    TakenProblemTitleService
-  ],
+  providers: [OtherProblemsService],
   templateUrl: './add-problem.component.html',
   styleUrl: './add-problem.component.scss'
 })
 export class AddProblemComponent {
-  private readonly additions = inject(ProblemAddingService)
+  private readonly newProblem = inject(ProblemAddingService).create()
   private readonly results = inject(AddingResultService)
   private readonly others = inject(OtherProblemsService)
   private readonly keptProblems = inject(KeptProblemService)
   private readonly suggestedTitle = inject(SuggestedProblemTitleService)
-  private readonly takenTitles = inject(TakenProblemTitleService)
+  private readonly takenTitles = createTakenTitles(() =>
+    this.others
+      .problems()
+      .filter((problem) => !this.newProblem.isFromLostTry(problem))
+  )
   private readonly messages = inject(MessageService)
   private readonly router = inject(Router)
   private readonly session = inject(SessionService)
   private readonly sheets = inject(SheetService)
   private readonly injector = inject(Injector)
-  private readonly announcer = inject(LiveAnnouncer)
   protected readonly statementLimit = PROBLEM_STATEMENT_MAX_LENGTH
   protected readonly titleTakenMessage = PROBLEM_TITLE_TAKEN_MESSAGE
   private readonly formElement =
@@ -98,7 +95,7 @@ export class AddProblemComponent {
   private readonly title = computed(() => this.draft().title)
   /** The ID of the Problem that has the Title. */
   protected readonly titleHolderId = computed(() =>
-    this.takenTitles.findHolder(this.title())
+    this.takenTitles.findHolderId(this.title())
   )
 
   protected readonly form = form(
@@ -107,7 +104,7 @@ export class AddProblemComponent {
       validateProblemTitle(draft.title)
       validateTitleNotTaken(
         draft.title,
-        (title) => this.takenTitles.isKnownToBeTaken(title),
+        (title) => this.takenTitles.findHolder(title) !== null,
         PROBLEM_TITLE_TAKEN_MESSAGE
       )
       validateProblemStatement(draft.statement)
@@ -146,20 +143,10 @@ export class AddProblemComponent {
     }))
     this.takeUpKeptProblem()
     void this.others.load()
-    effect((onCleanup) => {
-      const title = this.title()
-      const timer = setTimeout(() => {
-        this.takenTitles.settle(title)
-      }, TYPING_PAUSE)
-      onCleanup(() => {
-        clearTimeout(timer)
-      })
-    })
-    // As a hint it would only be read out on the way back to the field.
-    effect(() => {
-      if (this.titleHolderId() !== null && !this.form.title().touched()) {
-        void this.announcer.announce(PROBLEM_TITLE_TAKEN_MESSAGE)
-      }
+    watchTitle(this.form.title, {
+      settle: this.takenTitles.settle,
+      isTaken: () => this.titleHolderId() !== null,
+      takenMessage: PROBLEM_TITLE_TAKEN_MESSAGE
     })
     inject(DestroyRef).onDestroy(() => {
       this.closed = true
@@ -195,7 +182,7 @@ export class AddProblemComponent {
   private async add(): Promise<ValidationError.WithFieldTree | undefined> {
     // The Title may be taken without a pause in typing having shown it.
     this.settleTitle()
-    if (this.takenTitles.isKnownToBeTaken(this.title())) {
+    if (this.takenTitles.findHolder(this.title()) !== null) {
       this.focusFirstError()
       return undefined
     }
@@ -204,7 +191,7 @@ export class AddProblemComponent {
     const input = {title: title.trim(), statement: statement.trim()}
     try {
       return await this.showOutcome(
-        await this.additions.add(input),
+        await this.newProblem.add(input),
         input.title
       )
     } catch {
@@ -247,7 +234,7 @@ export class AddProblemComponent {
 
   private async showFailure(title: string): Promise<void> {
     const loggedOut = this.session.account() === null
-    const unanswered = this.additions.readLostTry() !== null
+    const unanswered = this.newProblem.readLostTry() !== null
     if (!this.closed) {
       if (loggedOut) this.refusal.set({kind: 'logged-out'})
       else this.refusal.set({kind: unanswered ? 'unanswered' : 'failed'})
@@ -278,7 +265,7 @@ export class AddProblemComponent {
     this.keptProblems.keep({
       draft: this.draft(),
       interrupted: this.adding() || this.refusal()?.kind === 'logged-out',
-      lostTry: this.additions.readLostTry()
+      lostTry: this.newProblem.readLostTry()
     })
   }
 
@@ -291,7 +278,7 @@ export class AddProblemComponent {
     // "Add a Problem" always opens without what was typed before.
     if (kept === null || openedByPress) return
     this.draft.set(kept.draft)
-    this.additions.resumeAfter(kept.lostTry)
+    this.newProblem.resumeAfter(kept.lostTry)
     if (kept.interrupted) this.refusal.set({kind: 'logged-out'})
   }
 

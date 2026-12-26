@@ -1,10 +1,8 @@
-import {LiveAnnouncer} from '@angular/cdk/a11y'
 import {
   afterNextRender,
   Component,
   computed,
   DestroyRef,
-  effect,
   type ElementRef,
   inject,
   Injector,
@@ -39,7 +37,7 @@ import {RadioChoiceDirective} from '../../../shared/directives/radio-choice.dire
 import {countNoun} from '../../../shared/services/count-noun'
 import {MessageService} from '../../../shared/services/message.service'
 import {SessionService} from '../../../shared/services/session.service'
-import {TYPING_PAUSE} from '../../../shared/services/typing-pause'
+import {watchTitle} from '../../../shared/services/watch-title'
 import {SheetService} from '../../../shared/services/sheet.service'
 import {buildIdeaTitleTakenError} from '../../../shared/validation/build-idea-title-taken-error'
 import {IDEA_TITLE_TAKEN_MESSAGE} from '../../../shared/validation/idea-title-taken-message'
@@ -121,7 +119,6 @@ export class CaptureIdeaComponent {
   private readonly takenTitles = inject(TakenTitleService)
   private readonly sheets = inject(SheetService)
   private readonly injector = inject(Injector)
-  private readonly announcer = inject(LiveAnnouncer)
   protected readonly ideaTypes = ideaTypeSchema.options
   protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
   protected readonly ideaTypeHints = IDEA_TYPE_HINTS
@@ -206,20 +203,10 @@ export class CaptureIdeaComponent {
     this.related.capturedBefore.set(this.series.take())
     this.takeUpKeptCapture()
     this.others.load()
-    effect((onCleanup) => {
-      const title = this.title()
-      const timer = setTimeout(() => {
-        this.takenTitles.settle(title)
-      }, TYPING_PAUSE)
-      onCleanup(() => {
-        clearTimeout(timer)
-      })
-    })
-    // As a hint it would only be read out on the way back to the field.
-    effect(() => {
-      if (this.titleHolder() !== null && !this.form.title().touched()) {
-        void this.announcer.announce(IDEA_TITLE_TAKEN_MESSAGE)
-      }
+    watchTitle(this.form.title, {
+      settle: this.takenTitles.settle,
+      isTaken: () => this.titleHolder() !== null,
+      takenMessage: IDEA_TITLE_TAKEN_MESSAGE
     })
     inject(DestroyRef).onDestroy(() => {
       this.closed = true
