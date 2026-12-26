@@ -40,6 +40,7 @@ import {IdeaListViewService} from '../../../shared/services/idea-list-view.servi
 import {IdeaVisitsService} from '../../services/idea-visits.service'
 import {NEEDS_YOU_GROUP} from '../../../shared/services/needs-you-group'
 import {NeedsYouService} from '../../services/needs-you.service'
+import {LostFocusService} from '../../../shared/services/lost-focus.service'
 import {IdeasService} from '../../../shared/services/ideas.service'
 import {IdeaGrowthComponent} from '../idea-growth/idea-growth.component'
 import {IdeaRowComponent} from '../idea-row/idea-row.component'
@@ -187,6 +188,7 @@ export class IdeaListComponent {
   private readonly proposalsFailure =
     viewChild<ElementRef<HTMLElement>>('proposalsFailure')
   private readonly injector = inject(Injector)
+  private readonly lostFocus = inject(LostFocusService)
   private readonly destroyRef = inject(DestroyRef)
 
   constructor() {
@@ -195,6 +197,7 @@ export class IdeaListComponent {
       if (linked !== undefined) this.view.namedProblem.set(linked)
     })
     this.showGroupOfFirstIdea()
+    this.keepFocusWhenCardLeaves()
     void this.restoreScrollPosition(this.loadIdeas())
     inject(Router)
       .events.pipe(takeUntilDestroyed())
@@ -281,6 +284,18 @@ export class IdeaListComponent {
         if (group !== undefined) this.view.chooseGroup(group.key)
       }
       previousState = state
+    })
+  }
+
+  // The last decision takes the card along, and the focus with it.
+  private keepFocusWhenCardLeaves(): void {
+    let wasShown = this.needsYou.lead() !== null
+    effect(() => {
+      const isShown = this.needsYou.lead() !== null
+      if (wasShown && !isShown) {
+        this.lostFocus.moveTo(() => this.heading()?.nativeElement)
+      }
+      wasShown = isShown
     })
   }
 

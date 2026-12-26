@@ -1,0 +1,123 @@
+:host {
+  display: grid;
+  min-inline-size: 0;
+
+  --alx-building-size: 92px;
+}
+
+.growth {
+  display: grid;
+  place-content: center;
+  padding: 24px 8px;
+  border-radius: var(--alx-shape-lead-card) 0 0 var(--alx-shape-lead-card);
+  background: var(--alx-building-panel);
+  color: var(--alx-text-muted);
+}
+
+.drawings {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+figure {
+  min-inline-size: 0;
+  margin: 0;
+  text-align: center;
+}
+
+.brick {
+  display: flex;
+  justify-content: center;
+}
+
+.originals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4px;
+  max-inline-size: 200px;
+}
+
+.three {
+  --alx-building-size: 64px;
+}
+
+.many {
+  --alx-building-size: 58px;
+}
+
+figcaption {
+  margin-block-start: 10px;
+}
+
+.stage {
+  color: var(--alx-text);
+  font: var(--alx-stage);
+}
+
+.next {
+  font: var(--alx-next-stage);
+}
+
+.note {
+  font: var(--alx-building-form);
+}
+
+// Level with the middle of the drawings, above the captions.
+.arrow {
+  flex: none;
+  margin-block-end: 74px;
+}
+
+// Above the text of the card, in one line.
+@media (width <= 760px) {
+  :host {
+    --alx-building-size: 44px;
+  }
+
+  .growth {
+    place-content: center start;
+    border-radius: var(--alx-shape-lead-card) var(--alx-shape-lead-card) 0 0;
+  }
+
+  .drawings {
+    align-items: center;
+  }
+
+  figure {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: start;
+  }
+
+  .originals {
+    flex-wrap: nowrap;
+    gap: 2px;
+    max-inline-size: none;
+
+    --alx-building-size: 38px;
+
+    alx-building:nth-child(n + 4) {
+      display: none;
+    }
+  }
+
+  figcaption {
+    margin: 0;
+  }
+
+  .stage {
+    white-space: nowrap;
+  }
+
+  .note {
+    display: none;
+  }
+
+  .arrow {
+    margin: 0;
+  }
+}

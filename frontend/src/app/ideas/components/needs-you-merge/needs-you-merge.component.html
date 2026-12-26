@@ -1,0 +1,17 @@
+@let shown = proposal();
+<h2>
+  {{ shown.agentName }} proposes a Merge{{ decision.editing() ? '' : ' into' }}
+</h2>
+<alx-proposed-spark [inCard]="true" />
+<p class="reason">{{ shown.reason }}</p>
+<dl>
+  <dt>Goes along</dt>
+  <dd>{{ goesAlong() }}</dd>
+  <dt>Stays behind</dt>
+  <dd>{{ staysBehind() }}</dd>
+</dl>
+<alx-merge-decision>
+  <a class="alx-button alx-button-bare" [routerLink]="address()"
+    >Compare in the merge view</a
+  >
+</alx-merge-decision>

@@ -17,6 +17,11 @@ section {
   padding: 20px 32px 56px;
 }
 
+// "Next" keeps clear of the buttons that decide a Merge.
+.merge {
+  padding-block-end: 70px;
+}
+
 h1 {
   &:focus {
     outline: none;
@@ -57,6 +62,7 @@ h1 {
     alx-overtaken-proposal,
     alx-core-statement-proposal,
     alx-idea-refresh-failure,
+    alx-needs-you-merge,
     alx-needs-you-missing
   ) {
     box-sizing: border-box;
@@ -143,7 +149,8 @@ h2 {
     grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  alx-idea-growth {
+  alx-idea-growth,
+  alx-merge-growth {
     grid-area: 1 / 1 / auto / -1;
   }
 

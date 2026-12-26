@@ -38,6 +38,7 @@ form .alx-swatch {
 }
 
 .core-statement {
+  max-inline-size: 62ch;
   margin-block-start: 6px;
   font: var(--alx-statement-small);
   text-wrap: pretty;
@@ -46,6 +47,10 @@ form .alx-swatch {
 :host(.in-card) {
   .title {
     font: var(--alx-title-section);
+  }
+
+  .kind {
+    display: inline-flex;
   }
 
   .core-statement {

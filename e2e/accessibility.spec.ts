@@ -2089,10 +2089,25 @@ for (const scheme of ['dark', 'light'] as const) {
       const served = [kettle, teapot]
       await serveOnlyIdeasTitled(page, served)
       await page.goto('/ideas')
+      const approve = page.getByRole('button', {
+        name: 'Approve Merge …',
+        exact: true
+      })
+      await expect(approve).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.getByRole('button', {name: 'Reject …', exact: true}).click()
+      await expect(page.getByLabel('Reason', {exact: true})).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.getByRole('button', {name: 'Cancel', exact: true}).click()
+      await page.getByRole('button', {name: 'Edit first', exact: true}).click()
+      await expectNoAxeViolations(page)
+      await page.getByRole('button', {name: 'Cancel', exact: true}).click()
+      await page.setViewportSize({width: 390, height: 844})
       await expect(
-        page.getByRole('link', {name: 'Open in Proposals', exact: true})
+        page.getByRole('link', {name: 'Read and decide', exact: true})
       ).toBeVisible()
       await expectNoAxeViolations(page)
+      await page.setViewportSize({width: 1280, height: 720})
       served.splice(0, 2, ready)
       await page.reload()
       await expect(

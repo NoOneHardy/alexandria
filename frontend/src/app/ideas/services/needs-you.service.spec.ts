@@ -317,6 +317,41 @@ describe('NeedsYouService', () => {
     expect(needsYou.lead()?.key).toBe('quiet')
   })
 
+  it('leads with the Merge Proposal whose rejection the end of the session interrupted', async () => {
+    TestBed.inject(DraftService).keepInterruptedForm('merge:reject')
+
+    await open(
+      [CUP, POT, TRAY],
+      [
+        buildMergeProposal({id: 'first', originals: listOriginals(CUP, TRAY)}),
+        buildMergeProposal({id: 'merge', originals: listOriginals(POT, TRAY)})
+      ]
+    )
+
+    expect(needsYou.lead()).toEqual({
+      key: 'merge',
+      ideaId: 'pot',
+      mergeProposalId: 'merge'
+    })
+  })
+
+  it('waits for the Idea a Merge made only while it reads everything again', async () => {
+    await open(
+      [CUP, POT],
+      [buildMergeProposal({id: 'merge', originals: listOriginals(CUP, POT)})]
+    )
+    needsYou.showNewIdea('tea-set')
+
+    const refreshing = needsYou.refresh()
+    flushResponse(http.expectOne('/api/proposals?state=open'), [])
+    await settle()
+    expect(needsYou.lead()?.key).toBe('tea-set')
+    flushResponse(http.expectOne('/api/ideas'), [{...CUP}, POT])
+    await refreshing
+
+    expect(needsYou.lead()?.key).toBe('cup')
+  })
+
   it('knows what needs the person only once Ideas and Proposals are there', async () => {
     const opening = needsYou.open()
     expect(needsYou.opening()).toBe(true)
