@@ -91,7 +91,7 @@ test('a person takes an Idea from the list through every stage and back to the l
   const small = getScaleChoice(page, 'Small')
   await expect(small).toBeFocused()
   await page.keyboard.press('Space')
-  await expect(small).toBeChecked()
+  await expect(small).toHaveAttribute('aria-pressed', 'true')
   await tabUntilFocused(
     page,
     page.getByRole('button', {name: 'Move to Shaped', exact: true}),

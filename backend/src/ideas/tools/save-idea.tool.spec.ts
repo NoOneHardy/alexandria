@@ -157,7 +157,7 @@ describe('save_idea', () => {
       ],
       contributions: [
         {kind: 'captured'},
-        {kind: 'problem-linked', body: KETTLE_PROBLEM}
+        {kind: 'problem-linked', body: problem.title}
       ]
     })
   })

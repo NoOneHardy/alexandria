@@ -2,6 +2,7 @@ import {KETTLE_NOTE} from './kettle-note.ts'
 import {addNote} from './add-note.ts'
 import {getWayBack} from './get-way-back.ts'
 import {expect, type Locator, type Page, test} from '@playwright/test'
+import {chooseForEntry} from './choose-for-entry.ts'
 import {askQuestion} from './ask-question.ts'
 import {chooseForIdea} from './choose-for-idea.ts'
 import {getMessage} from './get-message.ts'
@@ -16,6 +17,8 @@ import {randomSuffix} from './random-suffix.ts'
 import {saveFirstStep} from './save-first-step.ts'
 import {logOut} from './log-out.ts'
 
+const MARK_BLOCKING =
+  'Mark Blocking Must be answered before the Idea can be Shaped'
 const WROTE_EARLIER = 'This is what you wrote earlier.'
 
 async function openAnswerForm(page: Page, question: string): Promise<Locator> {
@@ -23,7 +26,10 @@ async function openAnswerForm(page: Page, question: string): Promise<Locator> {
   await questions
     .getByRole('button', {name: `Answer: ${question}`, exact: true})
     .click()
-  return questions.getByRole('textbox', {name: 'Answer', exact: true})
+  return questions.getByRole('textbox', {
+    name: `Answer: ${question}`,
+    exact: true
+  })
 }
 
 function locateNewQuestionForm(questions: Locator): {
@@ -34,10 +40,7 @@ function locateNewQuestionForm(questions: Locator): {
   return {
     ask: questions.getByRole('button', {name: 'Ask a Question', exact: true}),
     newQuestion: questions.getByLabel('New Question', {exact: true}),
-    blocking: questions.getByRole('checkbox', {
-      name: 'Blocking: it must be answered before the Idea can be Shaped',
-      exact: true
-    })
+    blocking: questions.getByRole('checkbox', {name: 'Blocking', exact: true})
   }
 }
 
@@ -274,8 +277,8 @@ test('a form says what changed on the Idea meanwhile, keeps the text and saves i
       .getByRole('list', {name: 'What changed', exact: true})
       .getByRole('listitem')
   ).toHaveText([
-    `Ada Lovelace: ${KETTLE_NOTE}`,
-    `Ada Lovelace: Set the First Step: ${KETTLE_FIRST_STEP}`
+    `You: ${KETTLE_NOTE}`,
+    `You: Set the First Step: ${KETTLE_FIRST_STEP}`
   ])
   await expect(title).toHaveValue(renamed)
   await expect(
@@ -309,10 +312,7 @@ test('a change without a form says at the top of the Idea that it was not saved,
     route.fulfill({status: 500})
   )
 
-  await page
-    .getByRole('button', {name: `More for “${question}”`, exact: true})
-    .click()
-  await page.getByRole('menuitem', {name: 'Mark Blocking', exact: true}).click()
+  await chooseForEntry(page, question, MARK_BLOCKING)
 
   await expect(page.getByRole('alert')).toContainText(
     'The change was not saved.'

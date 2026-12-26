@@ -15,16 +15,7 @@ import {proposalKindSchema} from '@alexandria/common/proposal-kind-schema'
 import {SCALE_LABELS} from '@alexandria/common/scale-labels'
 import {scaleSchema} from '@alexandria/common/scale-schema'
 import {STAGE_LABELS} from '@alexandria/common/stage-labels'
-
-// A Contribution stores the raw value it set, not its label.
-function findLabel<Value extends string>(
-  {options}: {options: readonly Value[]},
-  labels: Record<Value, string>,
-  value: string | null
-): string {
-  const known = options.find((option) => option === value)
-  return known === undefined ? String(value) : labels[known]
-}
+import {findLabel} from '../services/find-label'
 
 const titleList = new Intl.ListFormat('en', {type: 'conjunction'})
 
@@ -75,7 +66,7 @@ export class ContributionSummaryPipe implements PipeTransform {
       case contributionKindSchema.enum.captured:
         return `Captured the Idea: ${body}`
       case contributionKindSchema.enum.merged:
-        return `${findLabel(linkRelationshipSchema, LINK_RELATIONSHIP_LABELS, linkRelationship)} "${body}" in a Merge`
+        return `${findLabel(linkRelationshipSchema, LINK_RELATIONSHIP_LABELS, linkRelationship)} “${body}” in a Merge`
       case contributionKindSchema.enum['title-changed']:
         return `Renamed from "${String(previousBody)}" to "${body}"`
       case contributionKindSchema.enum['core-statement-rewritten']:
@@ -132,7 +123,7 @@ export class ContributionSummaryPipe implements PipeTransform {
       case contributionKindSchema.enum['link-removed']:
         // A Merged From Link goes only when its original is deleted.
         if (linkRelationship === linkRelationshipSchema.enum['merged-from']) {
-          return `Deleted the merged original "${body}"`
+          return `Deleted the merged original “${body}”`
         }
         return `Removed a Link: ${findLabel(linkRelationshipSchema, LINK_RELATIONSHIP_LABELS, linkRelationship)} "${body}"`
       case contributionKindSchema.enum['stage-changed']:

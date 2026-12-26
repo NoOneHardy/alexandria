@@ -20,6 +20,7 @@ const SLOW_KETTLE = buildIdeaProblem({
 interface ProblemSearch {
   matchingProblems: Signal<Idea['problems']>
   searchForm: FieldTree<{search: string}>
+  namedCount: Signal<number | null>
   choose: (problem: Idea['problems'][number]) => void
 }
 
@@ -52,4 +53,21 @@ it('hands out no other Problem while a choice is saved', () => {
   fixture.componentRef.setInput('disabled', false)
   search.choose(SLOW_KETTLE)
   expect(chosen).toHaveBeenCalledExactlyOnceWith(SLOW_KETTLE)
+})
+
+it('says on an Idea’s page how many Problems a list of more than four holds', () => {
+  const fixture = TestBed.createComponent(ProblemSearchComponent)
+  const problems = Array.from({length: 5}, (_, index) =>
+    buildIdeaProblem({id: String(index), title: `Problem ${String(index)}`})
+  )
+  fixture.componentRef.setInput('problems', problems)
+  fixture.componentRef.setInput('anyLinked', false)
+  const search = fixture.componentInstance as unknown as ProblemSearch
+  expect(search.namedCount()).toBeNull()
+
+  fixture.componentRef.setInput('onIdeaPage', true)
+  expect(search.namedCount()).toBe(5)
+
+  fixture.componentRef.setInput('problems', problems.slice(1))
+  expect(search.namedCount()).toBeNull()
 })

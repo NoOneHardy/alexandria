@@ -14,10 +14,7 @@ export async function askQuestion(
   await questions.getByLabel('New Question', {exact: true}).fill(text)
   if (blocking) {
     await questions
-      .getByRole('checkbox', {
-        name: 'Blocking: it must be answered before the Idea can be Shaped',
-        exact: true
-      })
+      .getByRole('checkbox', {name: 'Blocking', exact: true})
       .check()
   }
   await questions

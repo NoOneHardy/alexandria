@@ -1,15 +1,11 @@
 import {
   Component,
   computed,
-  effect,
+  type ElementRef,
   input,
   output,
-  signal,
-  untracked,
   viewChild
 } from '@angular/core'
-import {form, FormField} from '@angular/forms/signals'
-import {MatRadioButton, MatRadioGroup} from '@angular/material/radio'
 import {chooseBuildingForm} from '@alexandria/common/choose-building-form'
 import {findLifecycleStage} from '@alexandria/common/find-lifecycle-stage'
 import type {Idea} from '@alexandria/common/idea-schema'
@@ -24,7 +20,7 @@ const {spark, explored, shaped} = lifecycleStageSchema.enum
 /** The Scale of an Idea, chosen by the Buildings it leads to. */
 @Component({
   selector: 'alx-idea-scale',
-  imports: [BuildingComponent, FormField, MatRadioButton, MatRadioGroup],
+  imports: [BuildingComponent],
   templateUrl: './idea-scale.component.html',
   styleUrl: './idea-scale.component.scss'
 })
@@ -33,7 +29,8 @@ export class IdeaScaleComponent {
   readonly chosen = output<Scale>()
   protected readonly scaleLabels = SCALE_LABELS
   protected readonly scaleHints = SCALE_HINTS
-  private readonly firstChoice = viewChild(MatRadioButton)
+  private readonly firstChoice =
+    viewChild<ElementRef<HTMLButtonElement>>('choiceButton')
   protected readonly choices = computed(() => {
     const idea = this.idea()
     const stage = findLifecycleStage(idea)
@@ -51,34 +48,11 @@ export class IdeaScaleComponent {
     }))
   })
 
-  // The mark saves at once, so the form holds nothing but the Scale shown.
-  protected readonly scaleForm = form(
-    signal<{scale: Scale | null}>({scale: null})
-  )
-
-  constructor() {
-    effect(() => {
-      this.showSavedScale()
-    })
-    effect(() => {
-      const scale = this.scaleForm.scale().value()
-      if (scale !== null && scale !== untracked(this.idea).scale) {
-        this.chosen.emit(scale)
-      }
-    })
-  }
-
-  // A choice that was not saved leaves the Idea as it was, so nothing else
-  // moves the mark back.
-  undoChoice(): void {
-    this.showSavedScale()
+  protected choose(scale: Scale): void {
+    if (scale !== this.idea().scale) this.chosen.emit(scale)
   }
 
   focusFirstChoice(): void {
-    this.firstChoice()?.focus()
-  }
-
-  private showSavedScale(): void {
-    this.scaleForm().reset({scale: this.idea().scale})
+    this.firstChoice()?.nativeElement.focus()
   }
 }

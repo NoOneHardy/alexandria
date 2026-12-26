@@ -11,7 +11,9 @@ export async function answerQuestion(
   await questions
     .getByRole('button', {name: `Answer: ${question}`, exact: true})
     .click()
-  await questions.getByLabel('Answer', {exact: true}).fill(answer)
+  await questions
+    .getByRole('textbox', {name: `Answer: ${question}`, exact: true})
+    .fill(answer)
   await questions
     .getByRole('button', {name: 'Save answer', exact: true})
     .click()

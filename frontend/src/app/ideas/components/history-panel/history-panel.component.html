@@ -10,19 +10,25 @@
   </button>
 </header>
 <div class="log" role="region" aria-label="Changes, newest first" tabindex="0">
-  <p class="alx-meta">
-    Notes are not listed here. They stand on the Idea itself.
-  </p>
-  @if (hasPeopleAndAgents()) {
-    <mat-button-toggle-group
-      aria-label="Changes by"
-      hideSingleSelectionIndicator
-      [formField]="filterForm.contributor"
+  <p>
+    <small
+      >Notes are not listed here. They have their own section on the
+      Idea.</small
     >
-      <mat-button-toggle value="everyone">Everyone</mat-button-toggle>
-      <mat-button-toggle value="people">People</mat-button-toggle>
-      <mat-button-toggle value="agents">Agents</mat-button-toggle>
-    </mat-button-toggle-group>
+  </p>
+  @if (contributorChoices().length > 0) {
+    <div class="contributors" role="group" aria-label="Changes by">
+      @for (choice of contributorChoices(); track choice.value) {
+        <button
+          type="button"
+          class="alx-switch"
+          [attr.aria-pressed]="contributor() === choice.value"
+          (click)="contributor.set(choice.value)"
+        >
+          {{ choice.label }}
+        </button>
+      }
+    </div>
   }
   @for (day of days(); track day.label) {
     @let dayId = 'history-day-' + $index;
@@ -31,36 +37,39 @@
       @for (entry of day.entries; track entry.number) {
         @let change = entry.change;
         @let line = change | contributionLine;
-        @let summary = change | contributionSummary;
+        @let contributor =
+          change.agentName ?? (change | contributorName: reader());
+        @let details = change | contributionDetails: contributions();
         <li #entry tabindex="-1">
-          <details>
-            <summary>
-              <alx-icon name="chevron-down" [size]="16" />
+          @if (details.length > 0) {
+            <details>
+              <summary>
+                <span class="line">{{ line }}</span>
+                <small>{{ contributor }}</small>
+              </summary>
+              @for (detail of details; track $index) {
+                <p class="detail">{{ detail }}</p>
+              }
+              @if (change.agentName !== null) {
+                <alx-contribution-origin
+                  class="detail"
+                  [contribution]="change"
+                  [dayShown]="false"
+                />
+              }
+            </details>
+          } @else {
+            <p class="unopenable">
               <span class="line">{{ line }}</span>
-              <span class="alx-tag">{{
-                change.agentName ?? change.accountName
-              }}</span>
-            </summary>
-            <div class="more">
-              @if (summary !== line) {
-                <alx-long-text [text]="summary" />
-              }
-              @if (
-                change.kind === 'hand-off-brief-attached' &&
-                change.previousBody !== null
-              ) {
-                <p class="alx-eyebrow">The replaced Hand-off Brief</p>
-                <alx-long-text [text]="change.previousBody" />
-              }
-              <alx-contribution-origin [contribution]="change" [exact]="true" />
-            </div>
-          </details>
+              <small>{{ contributor }}</small>
+            </p>
+          }
         </li>
       }
     </ul>
   }
   @if (nextCount() > 0) {
-    <button matButton="outlined" type="button" (click)="showOlder()">
+    <button type="button" class="alx-button" (click)="showOlder()">
       Show {{ nextCount() }} older
       {{ nextCount() === 1 ? 'change' : 'changes' }}
     </button>

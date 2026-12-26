@@ -1,8 +1,10 @@
 import {TITLE_MAX_LENGTH} from '../common/src/title-max-length.ts'
+import {expectNoAxeViolations} from './expect-no-axe-violations.ts'
 import {expectNoSidewaysScroll} from './expect-no-sideways-scroll.ts'
 import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
 import {openRow} from './open-row.ts'
 import {expect, test} from '@playwright/test'
+import {unlinkProblem} from './unlink-problem.ts'
 import {addProblem} from './add-problem.ts'
 import {captureIdea} from './capture-idea.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
@@ -66,9 +68,7 @@ test('a person links a Problem to a Spark, moves it to Explored and back', async
     page.getByText('Current stage: Explored', {exact: true})
   ).toBeVisible()
 
-  await page
-    .getByRole('button', {name: `Unlink ${problem}`, exact: true})
-    .click()
+  await unlinkProblem(page, problem)
   await expect(
     problems.getByRole('button', {name: 'Link a Problem', exact: true})
   ).toBeFocused()
@@ -130,9 +130,7 @@ test('a Problem with a long word as its Title does not make its Idea scroll side
   await expectNoSidewaysScroll(page)
   await openRow(page, 'Problems')
 
-  await page
-    .getByRole('button', {name: `Unlink ${problem}`, exact: true})
-    .click()
+  await unlinkProblem(page, problem)
   await problems
     .getByRole('button', {name: 'Link a Problem', exact: true})
     .click()
@@ -148,4 +146,15 @@ test('a Problem with a long word as its Title does not make its Idea scroll side
       .filter({has: page.getByText(problem, {exact: true})})
   ).toBeVisible()
   await expectNoSidewaysScroll(page)
+
+  await problems.getByRole('searchbox').fill(`Nothing like it ${run}`)
+  await expect(
+    problems.getByText(
+      `No Problem matches “Nothing like it ${run}”. You can add one under Problems.`,
+      {exact: true}
+    )
+  ).toBeVisible()
+  await expectNoAxeViolations(page)
+  await problems.getByRole('link', {name: 'Problems', exact: true}).click()
+  await expect(page).toHaveURL('/problems')
 })

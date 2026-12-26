@@ -1,9 +1,9 @@
-import {expect, type Locator, type Page, test} from '@playwright/test'
+import {expect, type Page, test} from '@playwright/test'
+import {getLink} from './get-link.ts'
 import {addLink} from './add-link.ts'
 import {getMessage} from './get-message.ts'
 import {openRow} from './open-row.ts'
 import {captureIdea} from './capture-idea.ts'
-import {chooseFromKeyboard} from './choose-from-keyboard.ts'
 import {KETTLE_FIRST_STEP} from './kettle-first-step.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
@@ -14,9 +14,6 @@ import {randomSuffix} from './random-suffix.ts'
 import {SECOND_KETTLE_STATEMENT} from './second-kettle-statement.ts'
 import {tabUntilFocused} from './tab-until-focused.ts'
 import {deleteShownIdea} from './delete-shown-idea.ts'
-
-const CONFLICT_WARNING =
-  'Warning: this Idea conflicts with another, so they can’t both hold.'
 
 async function logInAndOpenFirstOfTwoIdeas(
   page: Page
@@ -38,13 +35,6 @@ async function expectIdeaOpen(page: Page, title: string): Promise<void> {
   ).toBeVisible()
 }
 
-function getLink(page: Page, group: string, linkedTitle: string): Locator {
-  return page
-    .getByRole('region', {name: 'Links', exact: true})
-    .getByRole('list', {name: group, exact: true})
-    .getByRole('link', {name: linkedTitle, exact: true})
-}
-
 test('a person links two Ideas, moves between them and removes the Link', async ({
   page
 }) => {
@@ -53,8 +43,7 @@ test('a person links two Ideas, moves between them and removes the Link', async 
 
   await addLink(page, 'Builds On', teapot)
   await expect(getLink(page, 'Builds On', teapot)).toBeVisible()
-  await expectInHistory(page, `Added a Link: Builds On "${teapot}"`)
-  await expect(page.getByText(CONFLICT_WARNING, {exact: true})).toBeHidden()
+  await expectInHistory(page, `Added a Link to “${teapot}”`)
 
   await getLink(page, 'Builds On', teapot).click()
   await expectIdeaOpen(page, teapot)
@@ -68,15 +57,13 @@ test('a person links two Ideas, moves between them and removes the Link', async 
   ).toHaveAccessibleDescription(kettle)
   await openRow(page, 'Links')
   await expect(getLink(page, 'Built On By', kettle)).toBeVisible()
-  await expectInHistory(page, `Added a Link: Built On By "${kettle}"`)
+  await expectInHistory(page, `Added a Link to “${kettle}”`)
 
   await addLink(page, 'Conflicts With', kettle)
-  await expect(page.getByText(CONFLICT_WARNING, {exact: true})).toBeVisible()
   await getLink(page, 'Conflicts With', kettle).click()
   await expectIdeaOpen(page, kettle)
   await openRow(page, 'Links')
   await expect(getLink(page, 'Conflicts With', teapot)).toBeVisible()
-  await expect(page.getByText(CONFLICT_WARNING, {exact: true})).toBeVisible()
 
   await page
     .getByRole('button', {
@@ -85,9 +72,8 @@ test('a person links two Ideas, moves between them and removes the Link', async 
     })
     .click()
   await expect(getLink(page, 'Conflicts With', teapot)).toBeHidden()
-  await expect(page.getByText(CONFLICT_WARNING, {exact: true})).toBeHidden()
   await expect(getLink(page, 'Builds On', teapot)).toBeVisible()
-  await expectInHistory(page, `Removed a Link: Conflicts With "${teapot}"`)
+  await expectInHistory(page, `Removed the Link to “${teapot}”`)
 
   await getMessage(page, 'Link removed')
     .getByRole('button', {name: 'Undo', exact: true})
@@ -144,15 +130,13 @@ test('adding a Link needs an Idea, and a Link the Idea has already is refused', 
 
   await page.getByRole('button', {name: 'Add Link', exact: true}).click()
   await expect(
-    page.getByText('Choose an Idea to link.', {exact: true})
+    page.getByText('Choose the Idea to link.', {exact: true})
   ).toBeVisible()
-  const linkType = page.getByRole('combobox', {name: 'Link type', exact: true})
-  await linkType.click()
-  await expect(page.getByRole('listbox')).toBeVisible()
-  await page.keyboard.press('Escape')
-  await expect(page.getByRole('listbox')).toBeHidden()
-  await expect(linkType).toBeVisible()
-  await page.keyboard.press('Escape')
+  const linkType = page.getByRole('combobox', {
+    name: 'This Idea …',
+    exact: true
+  })
+  await linkType.press('Escape')
   await expect(linkType).toBeHidden()
 
   await addLink(page, 'Alternative To', teapot)
@@ -179,10 +163,10 @@ test('an Idea deleted meanwhile is refused as a Link and no longer offered', asy
       exact: true
     })
   ).toBeVisible()
-  await page.getByRole('combobox', {name: 'Idea to link', exact: true}).click()
-  await expect(page.getByRole('listbox')).toBeVisible()
   await expect(
-    page.getByRole('option', {name: teapot, exact: true})
+    page
+      .getByRole('combobox', {name: 'Other Idea', exact: true})
+      .getByRole('option', {name: teapot, exact: true})
   ).toHaveCount(0)
 })
 
@@ -208,9 +192,12 @@ test('a person adds, follows and removes a Link with the keyboard alone', async 
   page
 }) => {
   const {kettle, teapot} = await logInAndOpenFirstOfTwoIdeas(page)
-  const linkType = page.getByRole('combobox', {name: 'Link type', exact: true})
+  const linkType = page.getByRole('combobox', {
+    name: 'This Idea …',
+    exact: true
+  })
   const linkedIdea = page.getByRole('combobox', {
-    name: 'Idea to link',
+    name: 'Other Idea',
     exact: true
   })
 
@@ -226,10 +213,12 @@ test('a person adds, follows and removes a Link with the keyboard alone', async 
   await tabUntilFocused(page, linkAnother)
   await page.keyboard.press('Enter')
   await expect(linkType).toBeFocused()
-  await chooseFromKeyboard(page, linkType, 'Alternative To')
+  await page.keyboard.type('Alternative To')
+  await expect(linkType).toHaveValue('alternative-to')
   await page.keyboard.press('Tab')
   await expect(linkedIdea).toBeFocused()
-  await chooseFromKeyboard(page, linkedIdea, teapot)
+  await page.keyboard.type(teapot)
+  await expect(linkedIdea.locator('option:checked')).toHaveText(teapot)
   await page.keyboard.press('Tab')
   await expect(
     page.getByRole('button', {name: 'Add Link', exact: true})

@@ -43,7 +43,7 @@ const CHANGES: Record<
   captured: {change: {body: LONG_TEXT}, line: 'Captured the Idea'},
   merged: {
     change: {body: 'Teapot', linkRelationship: 'merged-from'},
-    line: 'Merged From "Teapot" in a Merge'
+    line: 'Merged From “Teapot” in a Merge'
   },
   'title-changed': {
     change: {body: 'Tea kettle', previousBody: 'Kettle'},
@@ -79,7 +79,7 @@ const CHANGES: Record<
   },
   'type-changed': {
     change: {body: 'business', previousBody: 'software'},
-    line: 'Changed the Idea Type from Software to Business'
+    line: 'Changed the Idea Type to Business'
   },
   'question-added': {change: {body: LONG_TEXT}, line: 'Asked a Question'},
   'question-edited': {change: {body: LONG_TEXT}, line: 'Reworded a Question'},
@@ -112,24 +112,24 @@ const CHANGES: Record<
     line: 'Changed the note of an Assumption'
   },
   'problem-linked': {
-    change: {body: LONG_TEXT},
-    line: 'Linked a Problem'
+    change: {body: 'Cold tea'},
+    line: 'Linked the Problem “Cold tea”'
   },
   'problem-unlinked': {
-    change: {body: LONG_TEXT},
-    line: 'Unlinked a Problem'
+    change: {body: 'Cold tea'},
+    line: 'Unlinked the Problem “Cold tea”'
   },
   'link-added': {
     change: {body: 'Teapot', linkRelationship: 'builds-on'},
-    line: 'Added a Link: Builds On "Teapot"'
+    line: 'Added a Link to “Teapot”'
   },
   'link-removed': {
     change: {body: 'Teapot', linkRelationship: 'builds-on'},
-    line: 'Removed a Link: Builds On "Teapot"'
+    line: 'Removed the Link to “Teapot”'
   },
   'stage-changed': {
     change: {body: 'shaped'},
-    line: 'Moved the Idea to Shaped'
+    line: 'Moved to Shaped'
   },
   'scale-set': {change: {body: 'large'}, line: 'Set the Scale to Large'},
   'first-step-set': {change: {body: LONG_TEXT}, line: 'Set the First Step'},
@@ -160,6 +160,26 @@ describe('ContributionLinePipe', () => {
       expect(pipe.transform(buildContribution({kind, ...change}))).toBe(line)
     })
   }
+
+  it('says that the Idea was shelved', () => {
+    expect(
+      pipe.transform(
+        buildContribution({kind: 'stage-changed', body: 'shelved'})
+      )
+    ).toBe('Shelved the Idea')
+  })
+
+  it('says that a merged original was deleted, which takes its Link along', () => {
+    expect(
+      pipe.transform(
+        buildContribution({
+          kind: 'link-removed',
+          body: 'Teapot',
+          linkRelationship: 'merged-from'
+        })
+      )
+    ).toBe('Deleted the merged original “Teapot”')
+  })
 
   it('says that the note of an Assumption was removed', () => {
     expect(

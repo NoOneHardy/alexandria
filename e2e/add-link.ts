@@ -10,9 +10,11 @@ export async function addLink(
   await links
     .getByRole('button', {name: 'Link another Idea', exact: true})
     .click()
-  await page.getByRole('combobox', {name: 'Link type', exact: true}).click()
-  await page.getByRole('option', {name: type, exact: true}).click()
-  await page.getByRole('combobox', {name: 'Idea to link', exact: true}).click()
-  await page.getByRole('option', {name: linkedTitle, exact: true}).click()
+  await links
+    .getByRole('combobox', {name: 'This Idea …', exact: true})
+    .selectOption({label: type})
+  await links
+    .getByRole('combobox', {name: 'Other Idea', exact: true})
+    .selectOption({label: linkedTitle})
   await page.getByRole('button', {name: 'Add Link', exact: true}).click()
 }

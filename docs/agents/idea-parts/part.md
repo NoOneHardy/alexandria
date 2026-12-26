@@ -35,7 +35,7 @@ A **part** is something an Idea holds a list of, with its own id and Contributio
 - [ ] `components/idea-list/`, if the list shows something about the part.
 - [ ] In `../capture/`: `components/capture-idea/` and `validation/capture-idea-form-schema.ts`, if capture takes the part, with the field in `common/src/capture-idea-draft-schema.ts`.
 - [ ] `pipes/` for anything the templates derive. A label map is a constant in the component that shows it, or goes in `common/` if the backend or a second component needs it.
-- [ ] `pipes/contribution-summary.pipe.ts` and its spec: a sentence for each new Contribution kind, and in `pipes/contribution-line.pipe.ts` and its spec the short line that the History shows for it.
+- [ ] `pipes/contribution-summary.pipe.ts` and its spec: a sentence for each new Contribution kind, and in `pipes/contribution-line.pipe.ts` and its spec the short line that the History shows for it. `pipes/contribution-details.pipe.ts` and its spec: what the opened change says beyond that line, or nothing.
 
 ## `e2e`
 

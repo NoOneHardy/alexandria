@@ -284,7 +284,7 @@ Icons are drawn as lines on a 24 px grid: 1.9 wide, with round ends and corners,
 
 ### Menus
 
-- A menu opens 4 px below its button, aligned to the button's right edge. It is as wide as its text and at most 300 px, on the surface color, with a 1 px line, 16 px corners, 6 px inside and the floating shadow.
+- A menu opens 4 px below its button, aligned to the button's right edge; in an entry of an opened row it ends where the row does, 4 px above the button's lower edge. It is as wide as its text and at most 300 px, on the surface color, with a 1 px line, 16 px corners, 6 px inside and the floating shadow.
 - An entry is at least 40 px tall with 9 px 12 px inside, 12 px corners and weight 400, 10 px between its muted icon and its text. Under the pointer and with the focus it has the hover color. A second line is 13 px and muted.
 - The menu of groups marks the chosen entry with a check at its end.
 - The menu of the arrow beside "Capture" is at least 220 px wide, and on the phone ends 88 px right of its button. The menu of groups on the phone is at least 240 px wide, starts at its button's left edge and lies over it; its button is 44 px tall in weight 650 and its entries have 8 px 12 px inside.
@@ -341,13 +341,16 @@ Icons are drawn as lines on a 24 px grid: 1.9 wide, with round ends and corners,
 - A note beside the content, such as why an Idea can't be changed, has the hover color, 12 px corners and 12 px 14 px inside.
 - A document, such as the Hand-off Brief, is at most 70 characters wide, with 10 px between its parts. Its headings are 21 and 17 px in weight 650, further ones 16 px in 600, and stand 4 px above their text. Code is 14 px on the inset color, with 16 px inside. Shortened, it fades out over its last 56 px.
 - What an Agent changed since the last visit has the word "new" beside it, 13 px in weight 600 and primary.
-- A tag is 13 px and muted, 5 px after its icon. Blocking and Refuted have weight 600, Refuted in rust and Blocking with a rust icon. A tag that names a Link has weight 600, the primary tint, 8 px corners and 3 px 9 px inside.
+- A tag is 13 px and muted, 5 px after its icon of 15 px. Blocking and Refuted have weight 600, Refuted in rust and Blocking with a rust icon. A tag that names a Link has weight 600, the primary tint, 8 px corners and 3 px 9 px inside.
 - What lies on the Village has the surface color, 16 px corners and the floating shadow; the card of a Building has 20 px corners.
 
 ### Closed rows
 
 - The rows of one record stand on one surface with 20 px corners and 4 px 24 px inside (2 px 18 px on the phone), with a 1 px line between them that ends where the text does.
 - A row is at least 56 px tall. Its name has weight 600 and is 116 px wide (100 px on the phone), so that the summaries line up 16 px beside it (10 px on the phone). The summary is muted and stays on one line. The arrow at the end is muted and turns when the row opens. What opens has 18 px below it.
+- The entries of an opened row, such as its Questions, have 12 px above and below, with a 1 px line between them. What an entry is about has weight 600, and the text below it follows without a space. Its icon button hangs 8 px over the row's edge, so that its icon stands near the edge. The "Add …" line stands below the entries, for Notes above them.
+- What still needs something comes first: open Questions before answered ones and Blocking ones before the others, Refuted Assumptions before Untested and Confirmed ones.
+- In the History, a day is 13 px in weight 550 and muted, 18 px above and 4 px below. A change is one line with 8 px above and below, its text 18 px from the left and who made it at the end in 13 px, muted. Only a change that says more than its line has the "›" at the left and opens; what it says is muted.
 
 ### Header
 

@@ -36,7 +36,7 @@ describe('link_problem', () => {
     expect(linked.contributions.at(-1)).toEqual(
       buildContribution({
         kind: 'problem-linked',
-        body: KETTLE_PROBLEM,
+        body: problem.title,
         accountId: account.id,
         agentClientId: client.client_id
       })

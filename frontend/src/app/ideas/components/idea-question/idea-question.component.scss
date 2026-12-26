@@ -4,6 +4,11 @@
 }
 
 .blocking {
-  color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-label-medium);
+  display: flex;
+  inline-size: fit-content;
+  color: var(--alx-text);
+
+  alx-icon {
+    color: var(--alx-warning);
+  }
 }

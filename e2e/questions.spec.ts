@@ -39,12 +39,16 @@ test('a person asks a Blocking Question, answers, revises, reopens and rewords i
     exact: true
   })
   await answerButton.click()
-  const answer = page.getByLabel('Answer', {exact: true})
+  const answer = page.getByRole('textbox', {
+    name: `Answer: ${question}`,
+    exact: true
+  })
   await expect(answer).toBeFocused()
   await page.keyboard.type(KETTLE_ANSWER)
   await page.getByRole('button', {name: 'Save answer', exact: true}).click()
   await expect(questions.getByText(KETTLE_ANSWER, {exact: true})).toBeVisible()
   await expect(answer).toBeHidden()
+  await expect(questions.getByText('Blocking', {exact: true})).toBeHidden()
 
   await getMessage(page, 'Answer saved')
     .getByRole('button', {name: 'Undo', exact: true})
@@ -63,7 +67,7 @@ test('a person asks a Blocking Question, answers, revises, reopens and rewords i
     page.getByRole('button', {name: `More for “${question}”`, exact: true})
   ).toBeFocused()
 
-  await chooseForEntry(page, question, 'Reopen')
+  await chooseForEntry(page, question, 'Reopen Sets the answer aside')
   await expect(answerButton).toBeVisible()
   await expect(getMessage(page, 'Question reopened')).toBeVisible()
 
@@ -83,6 +87,22 @@ test('a person asks a Blocking Question, answers, revises, reopens and rewords i
   await expect(row).toHaveAccessibleDescription('1 open, 0 answered')
 })
 
+test('Questions still open stand first, the Blocking ones before the others', async ({
+  page
+}) => {
+  await openNewIdea(page, randomSuffix())
+  await askQuestion(page, 'Does it whistle?')
+  await askQuestion(page, KETTLE_QUESTION)
+  await answerQuestion(page, 'Does it whistle?', KETTLE_ANSWER)
+  await askQuestion(page, 'Who pays for it?', {blocking: true})
+
+  await expect(
+    page
+      .getByRole('list', {name: 'Questions', exact: true})
+      .getByRole('listitem')
+  ).toContainText(['Who pays for it?', KETTLE_QUESTION, 'Does it whistle?'])
+})
+
 test('a very long answer is shortened until all of it is asked for', async ({
   page
 }) => {
@@ -96,7 +116,9 @@ test('a very long answer is shortened until all of it is asked for', async ({
   await questions
     .getByRole('button', {name: `Answer: ${question}`, exact: true})
     .click()
-  await page.getByLabel('Answer', {exact: true}).fill(longAnswer)
+  await questions
+    .getByRole('textbox', {name: `Answer: ${question}`, exact: true})
+    .fill(longAnswer)
   await page.getByRole('button', {name: 'Save answer', exact: true}).click()
 
   await expect(getMessage(page, 'Answer saved')).toBeVisible()

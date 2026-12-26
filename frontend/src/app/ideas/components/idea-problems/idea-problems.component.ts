@@ -1,9 +1,10 @@
+import {CdkMenu, CdkMenuItem} from '@angular/cdk/menu'
 import {Component, computed, inject, input, output, signal} from '@angular/core'
-import {MatButton} from '@angular/material/button'
-import {RouterLink} from '@angular/router'
+import {Router, RouterLink} from '@angular/router'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {ProblemSearchComponent} from '../../../shared/components/problem-search/problem-search.component'
+import {MenuTriggerDirective} from '../../../shared/directives/menu-trigger.directive'
 import {FormOpenerDirective} from '../../directives/form-opener.directive'
 import {OpenFormDirective} from '../../directives/open-form.directive'
 import {IdeaFormsService} from '../../services/idea-forms.service'
@@ -16,18 +17,20 @@ import {IdeaSaveRefusalComponent} from '../idea-save-refusal/idea-save-refusal.c
 @Component({
   selector: 'alx-idea-problems',
   imports: [
+    CdkMenu,
+    CdkMenuItem,
     FormOpenerDirective,
     IconComponent,
     IdeaSaveRefusalComponent,
+    MenuTriggerDirective,
     OpenFormDirective,
     ProblemSearchComponent,
-    MatButton,
     RouterLink
   ],
-  templateUrl: './idea-problems.component.html',
-  host: {class: 'alx-entries'}
+  templateUrl: './idea-problems.component.html'
 })
 export class IdeaProblemsComponent {
+  private readonly router = inject(Router)
   protected readonly forms = inject(IdeaFormsService)
   readonly problems = input.required<Idea['problems']>()
   readonly allProblems = input.required<Idea['problems']>()
@@ -41,7 +44,9 @@ export class IdeaProblemsComponent {
   protected readonly linking = signal(false)
   protected readonly unlinkedProblems = computed(() => {
     const linkedIds = new Set(this.problems().map(({id}) => id))
-    return this.allProblems().filter(({id}) => !linkedIds.has(id))
+    return this.allProblems()
+      .filter(({id}) => !linkedIds.has(id))
+      .toSorted((one, other) => one.title.localeCompare(other.title))
   })
   /** Where the button for a missing Problem leads: the search takes the focus. */
   openForm(): void {
@@ -52,6 +57,10 @@ export class IdeaProblemsComponent {
   // button that links another.
   focusOpener(): void {
     this.forms.focusOpener(this.formKey())
+  }
+
+  protected openProblem(problemId: string): void {
+    void this.router.navigate(['/problems', problemId])
   }
 
   protected async link(problemId: string): Promise<void> {

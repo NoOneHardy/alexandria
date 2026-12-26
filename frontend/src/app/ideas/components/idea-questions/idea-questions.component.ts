@@ -8,8 +8,6 @@ import {
   viewChildren
 } from '@angular/core'
 import {form, FormField} from '@angular/forms/signals'
-import {MatButton} from '@angular/material/button'
-import {MatCheckbox} from '@angular/material/checkbox'
 import type {Question} from '@alexandria/common/question-schema'
 import {QUESTION_TEXT_MAX_LENGTH} from '@alexandria/common/question-text-max-length'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
@@ -29,17 +27,21 @@ const BLOCKING_CHOICE = 'blocking'
     IdeaDraftFormComponent,
     FormField,
     IconComponent,
-    IdeaQuestionComponent,
-    MatButton,
-    MatCheckbox
+    IdeaQuestionComponent
   ],
-  templateUrl: './idea-questions.component.html',
-  styleUrl: './idea-questions.component.scss',
-  host: {class: 'alx-entries'}
+  templateUrl: './idea-questions.component.html'
 })
 export class IdeaQuestionsComponent {
   protected readonly forms = inject(IdeaFormsService)
   readonly questions = input.required<Question[]>()
+  // What is still open comes first, and of that what is Blocking.
+  protected readonly orderedQuestions = computed(() =>
+    this.questions().toSorted(
+      (one, other) =>
+        Number(one.answer !== null) - Number(other.answer !== null) ||
+        Number(other.blocking) - Number(one.blocking)
+    )
+  )
   readonly readOnly = input.required<boolean>()
   readonly addQuestion =
     input.required<

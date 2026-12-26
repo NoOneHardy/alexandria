@@ -18,8 +18,8 @@ function listLinkErrors(draft: LinkDraft, links: Link[] = []) {
 
 describe('validateLink', () => {
   it('refuses no choice of Idea', () => {
-    expect(listLinkErrors({type: 'builds-on', linkedIdeaId: null})).toEqual([
-      'Choose an Idea to link.'
+    expect(listLinkErrors({type: 'builds-on', linkedIdeaId: ''})).toEqual([
+      'Choose the Idea to link.'
     ])
   })
 

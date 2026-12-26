@@ -28,6 +28,7 @@ import type {ApproveProposal} from '@alexandria/common/approve-proposal-schema'
 import type {Assumption} from '@alexandria/common/assumption-schema'
 import type {BuildingForm} from '@alexandria/common/building-form-schema'
 import {chooseBuildingForm} from '@alexandria/common/choose-building-form'
+import {contributionKindSchema} from '@alexandria/common/contribution-kind-schema'
 import type {Contribution} from '@alexandria/common/contribution-schema'
 import type {CustomBuildingSet} from '@alexandria/common/custom-building-set-schema'
 import {CORE_STATEMENT_MAX_LENGTH} from '@alexandria/common/core-statement-max-length'
@@ -77,6 +78,7 @@ import type {IdeaRow} from '../../models/idea-row'
 import type {SaveRefusal} from '../../models/save-refusal'
 import {ContributionLinePipe} from '../../pipes/contribution-line.pipe'
 import {ContributionSummaryPipe} from '../../pipes/contribution-summary.pipe'
+import {ContributorNamePipe} from '../../pipes/contributor-name.pipe'
 import {IdeaRowSummaryPipe} from '../../pipes/idea-row-summary.pipe'
 import type {OvertakenProposal} from '../../models/overtaken-proposal'
 import {IdeaFormsService} from '../../services/idea-forms.service'
@@ -166,7 +168,8 @@ const SAVING_TEXT = 'Saving …'
     IdeaFormsService,
     OvertakenProposalsService,
     ContributionSummaryPipe,
-    ContributionLinePipe
+    ContributionLinePipe,
+    ContributorNamePipe
   ]
 })
 export class IdeaDetailComponent {
@@ -182,6 +185,7 @@ export class IdeaDetailComponent {
   private readonly session = inject(SessionService)
   private readonly contributionSummary = inject(ContributionSummaryPipe)
   private readonly contributionLine = inject(ContributionLinePipe)
+  private readonly contributorName = inject(ContributorNamePipe)
   private readonly router = inject(Router)
   private readonly injector = inject(Injector)
   private readonly document = inject(DOCUMENT)
@@ -761,10 +765,7 @@ export class IdeaDetailComponent {
       () => this.chooseScale(idea, scale),
       () => this.save(() => this.ideas.setScale(idea, scale))
     )
-    if (!scaled) {
-      this.scalePanel()?.undoChoice()
-      return
-    }
+    if (!scaled) return
     const text = `Scale is now ${SCALE_LABELS[scale]}`
     // The backend can't clear a Scale, so the first choice has no way back.
     if (previous === null) {
@@ -1372,11 +1373,23 @@ export class IdeaDetailComponent {
     if (newest === undefined || added.length > 1) {
       return {onlyChange: null, changes: this.listChanges(added)}
     }
-    const line = this.contributionLine.transform(newest)
+    // The line of a move is too short for a sentence.
+    const line = (
+      newest.kind === contributionKindSchema.enum['stage-changed']
+        ? this.contributionSummary
+        : this.contributionLine
+    ).transform(newest)
     return {
-      onlyChange: `${newest.agentName ?? newest.accountName} ${line.charAt(0).toLowerCase()}${line.slice(1)}`,
+      onlyChange: `${this.nameContributor(newest)} ${line.charAt(0).toLowerCase()}${line.slice(1)}`,
       changes: []
     }
+  }
+
+  private nameContributor(contribution: Contribution): string {
+    return (
+      contribution.agentName ??
+      this.contributorName.transform(contribution, this.session.account())
+    )
   }
 
   private listChanges(added: Contribution[]): string[] {
@@ -1386,7 +1399,7 @@ export class IdeaDetailComponent {
         summary.length > CHANGE_MAX_LENGTH
           ? `${summary.slice(0, CHANGE_MAX_LENGTH)} …`
           : summary
-      return `${contribution.agentName ?? contribution.accountName}: ${shortened}`
+      return `${this.nameContributor(contribution)}: ${shortened}`
     })
     const left = added.length - changes.length
     return left > 0

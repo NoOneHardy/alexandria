@@ -1,4 +1,5 @@
 import {expect, test} from '@playwright/test'
+import {getLink} from './get-link.ts'
 import {captureIdea} from './capture-idea.ts'
 import {fillCaptureForm} from './fill-capture-form.ts'
 import {getAddMore} from './get-add-more.ts'
@@ -66,12 +67,8 @@ test('a person reads a related Idea over the form and links it without losing te
   await getMessage(page, `“${newIdea}” is captured as a Spark with 1 Link`)
     .getByRole('button', {name: 'Open the Idea', exact: true})
     .click()
-  const links = await openRow(page, 'Links')
-  await expect(
-    links
-      .getByRole('list', {name: 'Alternative To', exact: true})
-      .getByRole('link', {name: kettle, exact: true})
-  ).toBeVisible()
+  await openRow(page, 'Links')
+  await expect(getLink(page, 'Alternative To', kettle)).toBeVisible()
 })
 
 test('Back closes the related Idea first and then the form, also after a reload', async ({
@@ -305,12 +302,8 @@ test('a Link that fails is named and tried again on its own', async ({
   await getMessage(page, `“${newIdea}” is linked`)
     .getByRole('button', {name: 'Open the Idea', exact: true})
     .click()
-  const links = await openRow(page, 'Links')
-  await expect(
-    links
-      .getByRole('list', {name: 'Builds On', exact: true})
-      .getByRole('link', {name: kettle, exact: true})
-  ).toBeVisible()
+  await openRow(page, 'Links')
+  await expect(getLink(page, 'Builds On', kettle)).toBeVisible()
 })
 
 test('an Idea captured over the page of the Idea it is linked to shows there', async ({
@@ -322,7 +315,7 @@ test('an Idea captured over the page of the Idea it is linked to shows there', a
   await logInAndOpenIdeas(page)
   await captureIdea(page, kettle, `${KETTLE_STATEMENT} ${run}`)
   await page.getByRole('link', {name: kettle, exact: true}).click()
-  const links = await openRow(page, 'Links')
+  await openRow(page, 'Links')
   const form = await openCapture(page)
   await fillCaptureForm(form, {
     title: newIdea,
@@ -332,11 +325,7 @@ test('an Idea captured over the page of the Idea it is linked to shows there', a
   await getLinkTypeButton(getOpenedIdea(page, kettle), 'Builds On').click()
   await form.getByRole('button', {name: 'Capture', exact: true}).click()
 
-  await expect(
-    links
-      .getByRole('list', {name: 'Built On By', exact: true})
-      .getByRole('link', {name: newIdea, exact: true})
-  ).toBeVisible()
+  await expect(getLink(page, 'Built On By', newIdea)).toBeVisible()
 })
 
 test('an Idea is captured although the others can’t be loaded', async ({

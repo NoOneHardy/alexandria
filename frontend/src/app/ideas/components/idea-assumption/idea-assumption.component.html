@@ -10,12 +10,19 @@
     [save]="saveText"
   />
 } @else {
-  <div class="alx-row">
-    <div class="alx-row-text">
-      <p class="alx-row-lead">{{ shown.text }}</p>
-      <p [class]="'state-' + shown.state">
-        State: {{ stateLabels[shown.state] }}
-      </p>
+  <div class="alx-item">
+    <div>
+      <b class="alx-item-lead">{{ shown.text }}</b>
+      <span
+        [class]="'alx-tag ' + shown.state"
+        [class.alx-tag-strong]="shown.state === 'refuted'"
+      >
+        <alx-icon [name]="stateIcons[shown.state]" [size]="15" />
+        <span
+          ><span class="alx-visually-hidden">State: </span
+          >{{ stateLabels[shown.state] }}</span
+        >
+      </span>
       @if (shown.note !== null) {
         <span class="alx-visually-hidden">Note:</span>
         <alx-long-text [text]="shown.note" />
@@ -23,33 +30,37 @@
     </div>
     @if (!readOnly()) {
       <button
-        matIconButton
         type="button"
+        class="alx-icon-button"
         [id]="moreButtonId()"
         [attr.aria-label]="'More for “' + shown.text + '”'"
-        [matMenuTriggerFor]="moreMenu"
-        [alxMenuFocus]="moreMenu"
+        [alxMenuTrigger]="moreMenu"
+        menuPlace="in-row"
       >
-        <alx-icon name="more" [size]="20" />
+        <alx-icon name="more" />
       </button>
-      <mat-menu #moreMenu="matMenu" xPosition="before">
-        <button
-          mat-menu-item
-          type="button"
-          [alxFormOpener]="stateKey()"
-          [focusReturnsTo]="moreButtonId()"
-        >
-          Change state or note
-        </button>
-        <button
-          mat-menu-item
-          type="button"
-          [alxFormOpener]="textKey()"
-          [focusReturnsTo]="moreButtonId()"
-        >
-          Reword
-        </button>
-      </mat-menu>
+      <ng-template #moreMenu>
+        <div cdkMenu class="alx-menu">
+          <button
+            cdkMenuItem
+            type="button"
+            class="alx-menu-entry"
+            (cdkMenuItemTriggered)="openState()"
+          >
+            <alx-icon name="check" />
+            Change state or note
+          </button>
+          <button
+            cdkMenuItem
+            type="button"
+            class="alx-menu-entry"
+            (cdkMenuItemTriggered)="forms.open(textKey(), moreButtonId())"
+          >
+            <alx-icon name="pen" />
+            Reword
+          </button>
+        </div>
+      </ng-template>
     }
   </div>
   @if (!readOnly() && forms.isOpen(stateKey())) {
@@ -68,13 +79,12 @@
     >
       <fieldset>
         <legend>State</legend>
-        <mat-radio-group [formField]="stateForm.state">
-          @for (state of states; track state) {
-            <mat-radio-button [value]="state" [class]="'state-' + state">
-              {{ stateLabels[state] }}
-            </mat-radio-button>
-          }
-        </mat-radio-group>
+        @for (state of states; track state) {
+          <label class="alx-option">
+            <input type="radio" [value]="state" [formField]="stateForm.state" />
+            <span>{{ stateLabels[state] }}</span>
+          </label>
+        }
       </fieldset>
     </alx-idea-draft-form>
   }

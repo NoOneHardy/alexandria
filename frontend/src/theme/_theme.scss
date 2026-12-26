@@ -282,6 +282,11 @@ $-type-roles: (
   // The button of the menu that holds the groups on the phone.
   --alx-group-menu: #{$-group-menu-weight} 1rem/1.5 var(--alx-font);
 
+  // A tag that stands out, such as Blocking or Refuted, and the day above the
+  // changes of the History.
+  --alx-tag-strong: #{$-semibold} 0.8125rem/1.5 var(--alx-font);
+  --alx-title-day: #{$-button-weight} 0.8125rem/1.5 var(--alx-font);
+
   // The error that takes the place of the hint, and beside it the count of a
   // text that is too long.
   --alx-hint-error: #{$-button-weight} 0.8125rem/1.5 var(--alx-font);
@@ -375,6 +380,7 @@ $-type-roles: (
   --alx-app-name: #{$-app-name-weight} 21px/1.5 var(--alx-font);
 
   // Corners: of a marked word, of the swatch of an Idea Type, of code in a text,
+  // of a change in the History,
   // of small marks such as tags, of a line of text that is pressed, of controls,
   // of messages, of choices with a drawing, of menus and open forms, of rows in a
   // list, of dialogs, of sections, of the most important surface and of the card
@@ -382,6 +388,7 @@ $-type-roles: (
   --alx-shape-mark: 3px;
   --alx-shape-swatch: 4px;
   --alx-shape-code: 5px;
+  --alx-shape-change: 6px;
   --alx-shape-small: 8px;
   --alx-shape-line: 10px;
   --alx-shape-control: 12px;
@@ -435,17 +442,6 @@ $-type-roles: (
       container-elevation-shadow: var(--alx-shadow)
     )
   );
-  @include mat.menu-overrides(
-    (
-      container-shape: var(--alx-shape-control),
-      container-color: var(--mat-sys-surface-container),
-      container-elevation-shadow: var(--alx-shadow),
-      item-label-text-font: var(--alx-font),
-      item-label-text-size: 1rem,
-      item-label-text-weight: 400,
-      item-label-text-tracking: 0
-    )
-  );
   @include mat.button-overrides(
     (
       filled-container-shape: var(--alx-shape-control),
@@ -463,11 +459,6 @@ $-type-roles: (
       outlined-label-text-color: var(--mat-sys-on-surface),
       outlined-state-layer-color: var(--mat-sys-on-surface),
       outlined-outline-color: var(--mat-sys-outline)
-    )
-  );
-  @include mat.button-toggle-overrides(
-    (
-      shape: var(--alx-shape-control)
     )
   );
   @include mat.icon-button-overrides(

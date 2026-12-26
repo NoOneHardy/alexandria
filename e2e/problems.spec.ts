@@ -2,6 +2,7 @@ import {getWayBack} from './get-way-back.ts'
 import {linkProblem} from './link-problem.ts'
 import {openRow} from './open-row.ts'
 import {expect, test} from '@playwright/test'
+import {unlinkProblem} from './unlink-problem.ts'
 import {addProblem} from './add-problem.ts'
 import {captureIdea} from './capture-idea.ts'
 import {chooseFromProblemMenu} from './choose-from-problem-menu.ts'
@@ -71,12 +72,8 @@ test('a person links an Idea to a Problem, goes from its street to the Idea and 
 
   await street.getByRole('link', {name: title, exact: true}).click()
   await openRow(page, 'Problems')
-  await page
-    .getByRole('button', {name: `Unlink ${problemTitle}`, exact: true})
-    .click()
-  await expect(
-    page.getByText('No Problem is linked yet.', {exact: true})
-  ).toBeVisible()
+  await unlinkProblem(page, problemTitle)
+  await expect(getMessage(page, 'Problem unlinked')).toBeVisible()
   await expect(getWayBack(page)).toBeVisible()
 
   await page.goBack()
@@ -278,9 +275,7 @@ test('a person sees that merged originals don’t count as Ideas of a Problem, a
 
   await shown.getByRole('link', {name: merged, exact: true}).click()
   await openRow(page, 'Problems')
-  await page
-    .getByRole('button', {name: `Unlink ${problem}`, exact: true})
-    .click()
+  await unlinkProblem(page, problem)
   await page.goBack()
   await page.reload()
   await expect(

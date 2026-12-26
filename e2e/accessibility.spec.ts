@@ -6,6 +6,9 @@ import {getStage} from './get-stage.ts'
 import {shelveSpark} from './shelve-spark.ts'
 import {getWayBack} from './get-way-back.ts'
 import {expect, test} from '@playwright/test'
+import {getLink} from './get-link.ts'
+import {chooseForFirstStep} from './choose-for-first-step.ts'
+import {unlinkProblem} from './unlink-problem.ts'
 import {fillCaptureForm} from './fill-capture-form.ts'
 import {openAccountMenu} from './open-account-menu.ts'
 import {openCapture} from './open-capture.ts'
@@ -1000,6 +1003,17 @@ for (const scheme of ['dark', 'light'] as const) {
       }
       await expectNoAxeViolations(page)
 
+      for (const name of [
+        `More for ${kettle.problem}`,
+        'More for the First Step',
+        `More for “${KETTLE_ASSUMPTION}”`
+      ]) {
+        await page.getByRole('button', {name, exact: true}).click()
+        await expect(page.getByRole('menu')).toBeVisible()
+        await expectNoAxeViolations(page)
+        await page.keyboard.press('Escape')
+      }
+
       await page
         .getByRole('button', {
           name: `More for “${KETTLE_QUESTION}”`,
@@ -1024,9 +1038,7 @@ for (const scheme of ['dark', 'light'] as const) {
       await page
         .getByRole('button', {name: 'Add an Assumption', exact: true})
         .click()
-      await page
-        .getByRole('button', {name: 'Rewrite the First Step', exact: true})
-        .click()
+      await chooseForFirstStep(page, 'Rewrite')
       await page
         .getByRole('button', {name: 'Link a Problem', exact: true})
         .click()
@@ -1091,9 +1103,9 @@ for (const scheme of ['dark', 'light'] as const) {
       ).toBeVisible()
       await history.getByText('Captured the Idea', {exact: true}).click()
       await expectNoAxeViolations(page)
-      await history.getByRole('radio', {name: 'Agents', exact: true}).click()
+      await history.getByRole('button', {name: 'Agents', exact: true}).click()
       await expect(
-        history.getByText('Ada Lovelace', {exact: true})
+        history.getByRole('listitem').getByText('You', {exact: true})
       ).toHaveCount(0)
       await expectNoAxeViolations(page)
       await page.setViewportSize({width: 320, height: 700})
@@ -1112,7 +1124,7 @@ for (const scheme of ['dark', 'light'] as const) {
         .getByRole('button', {name: `Answer: ${question}`, exact: true})
         .click()
       await page
-        .getByLabel('Answer', {exact: true})
+        .getByRole('textbox', {name: `Answer: ${question}`, exact: true})
         .fill('Everyone in a shared flat drinks tea. '.repeat(20))
       await page.getByRole('button', {name: 'Save answer', exact: true}).click()
       const showAll = page.getByRole('button', {name: 'Show all', exact: true})
@@ -1204,9 +1216,7 @@ for (const scheme of ['dark', 'light'] as const) {
         await clearingHeld
         await route.continue()
       })
-      await row
-        .getByRole('button', {name: 'Clear First Step', exact: true})
-        .click()
+      await chooseForFirstStep(page, 'Clear')
       await expect(getMessage(page, 'Saving …')).toBeVisible()
       await expectNoAxeViolations(page)
       releaseClearing()
@@ -1216,7 +1226,11 @@ for (const scheme of ['dark', 'light'] as const) {
         route.fulfill({status: 500})
       )
       await openRow(page, 'Questions')
-      await chooseForEntry(page, question, 'Mark Blocking')
+      await chooseForEntry(
+        page,
+        question,
+        'Mark Blocking Must be answered before the Idea can be Shaped'
+      )
       await expect(
         page
           .getByRole('alert')
@@ -1753,18 +1767,14 @@ for (const scheme of ['dark', 'light'] as const) {
         .click()
       await page.getByRole('button', {name: 'Add Link', exact: true}).click()
       await expect(
-        page.getByText('Choose an Idea to link.', {exact: true})
+        page.getByText('Choose the Idea to link.', {exact: true})
       ).toBeVisible()
       await expectNoAxeViolations(page)
       await page.getByRole('button', {name: 'Cancel', exact: true}).click()
 
       for (const type of ['Builds On', 'Alternative To', 'Conflicts With']) {
         await addLink(page, type, linkedTitle)
-        await expect(
-          page
-            .getByRole('list', {name: type, exact: true})
-            .getByRole('link', {name: linkedTitle, exact: true})
-        ).toBeVisible()
+        await expect(getLink(page, type, linkedTitle)).toBeVisible()
       }
       await expectNoAxeViolations(page)
 
@@ -1776,9 +1786,7 @@ for (const scheme of ['dark', 'light'] as const) {
         page.getByRole('heading', {level: 1, name: linkedTitle, exact: true})
       ).toBeVisible()
       await openRow(page, 'Links')
-      await expect(
-        page.getByRole('list', {name: 'Built On By', exact: true})
-      ).toBeVisible()
+      await expect(getLink(page, 'Built On By', title)).toBeVisible()
       await expectNoAxeViolations(page)
     })
 
@@ -2105,7 +2113,7 @@ for (const scheme of ['dark', 'light'] as const) {
         .getByText('Replaced the Hand-off Brief', {exact: true})
         .click()
       await expect(
-        history.getByText(KETTLE_HAND_OFF_BRIEF, {exact: true})
+        history.getByText(`Before: ${KETTLE_HAND_OFF_BRIEF}`, {exact: true})
       ).toBeVisible()
       await expectNoAxeViolations(page)
       await page.keyboard.press('Escape')
@@ -2284,12 +2292,8 @@ for (const scheme of ['dark', 'light'] as const) {
       ).toBeVisible()
       await expectNoAxeViolations(page)
       await openRow(page, 'Problems')
-      await page
-        .getByRole('button', {name: `Unlink ${problem}`, exact: true})
-        .click()
-      await expect(
-        page.getByText('No Problem is linked yet.', {exact: true})
-      ).toBeVisible()
+      await unlinkProblem(page, problem)
+      await expect(getMessage(page, 'Problem unlinked')).toBeVisible()
       await page.goBack()
       await page.reload()
       await expect(

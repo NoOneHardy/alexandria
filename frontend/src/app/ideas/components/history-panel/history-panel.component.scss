@@ -15,28 +15,44 @@
   }
 }
 
-mat-button-toggle-group {
-  margin-block-start: 12px;
+small {
+  color: var(--alx-text-muted);
+  font: var(--alx-hint);
+  font-variant-numeric: tabular-nums;
+}
+
+// The first switch's text starts where the text above it does.
+.contributors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0 0 -14px;
 }
 
 h3 {
-  margin-block: 20px 4px;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-label-medium);
+  margin-block: 18px 4px;
+  color: var(--alx-text-muted);
+  font: var(--alx-title-day);
+}
 
-  &::first-letter {
-    text-transform: uppercase;
+summary,
+.unopenable {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding-block: 8px;
+  border-radius: var(--alx-shape-change);
+
+  // An Agent chooses its name, which may be long.
+  small {
+    flex: none;
+    max-inline-size: 40%;
+    margin-inline-start: auto;
+    overflow-wrap: anywhere;
   }
 }
 
 summary {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  box-sizing: border-box;
-  min-block-size: var(--alx-target);
-  padding-block: 8px;
-  border-radius: var(--alx-shape-small);
   list-style: none;
   cursor: pointer;
 
@@ -44,35 +60,39 @@ summary {
     display: none;
   }
 
-  alx-icon {
-    align-self: center;
-    color: var(--mat-sys-on-surface-variant);
-    rotate: -90deg;
+  &::before {
+    content: '›' / '';
+    inline-size: 8px;
+    color: var(--alx-text-muted);
+    transition: rotate 0.15s;
   }
 }
 
-details[open] > summary alx-icon {
-  rotate: 0deg;
+details[open] > summary::before {
+  rotate: 90deg;
+}
+
+.unopenable {
+  padding-inline-start: 18px;
 }
 
 .line {
-  flex: 1;
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
 
-.alx-tag {
-  max-inline-size: 40%;
+.detail {
+  padding: 2px 0 8px 18px;
+  color: var(--alx-text-muted);
   overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 
-.more {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 0 0 12px 24px;
+// The line breaks in it are only those of its template.
+alx-contribution-origin.detail {
+  white-space: normal;
 }
 
-.log > button {
-  margin-block-start: 16px;
+.log > .alx-button {
+  margin-block-start: 14px;
 }

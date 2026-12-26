@@ -1,37 +1,20 @@
-@use '@angular/material' as mat;
-
 :host {
   display: block;
   min-inline-size: 0;
 }
 
-mat-radio-group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
+.refuted {
+  color: var(--alx-warning);
 }
 
-// Each Assumption state keeps its own colour.
-@each $state,
-  $color
-    in (
-      untested: var(--mat-sys-on-surface),
-      confirmed: var(--mat-sys-primary),
-      refuted: var(--alx-warning)
-    )
-{
-  .state-#{$state} {
-    @include mat.radio-overrides(
-      (
-        selected-icon-color: $color,
-        selected-hover-icon-color: $color,
-        selected-focus-icon-color: $color
-      )
-    );
-  }
+// The states stand beside each other, below their name.
+fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
 
-  p.state-#{$state} {
-    color: $color;
-    font: var(--mat-sys-label-medium);
-  }
+legend {
+  float: inline-start;
+  inline-size: 100%;
 }

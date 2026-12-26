@@ -1,20 +1,26 @@
 import {Pipe, type PipeTransform} from '@angular/core'
 import {contributionKindSchema} from '@alexandria/common/contribution-kind-schema'
 import type {Contribution} from '@alexandria/common/contribution-schema'
+import {ideaStageSchema} from '@alexandria/common/idea-stage-schema'
+import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
+import {ideaTypeSchema} from '@alexandria/common/idea-type-schema'
+import {linkRelationshipSchema} from '@alexandria/common/link-relationship-schema'
+import {STAGE_LABELS} from '@alexandria/common/stage-labels'
 import {ContributionSummaryPipe} from './contribution-summary.pipe'
+import {findLabel} from '../services/find-label'
 
 const {enum: kinds} = contributionKindSchema
 
 /**
- * A change in one short line. What `contributionSummary` says beyond it, such
- * as a text of any length, is left out.
+ * A change in one short line. A text of any length is left to
+ * `contributionDetails`.
  */
 @Pipe({name: 'contributionLine'})
 export class ContributionLinePipe implements PipeTransform {
   private readonly summary = new ContributionSummaryPipe()
 
   transform(contribution: Contribution): string {
-    const {kind, note, decidedProposal} = contribution
+    const {kind, body, note, decidedProposal, linkRelationship} = contribution
     switch (kind) {
       case kinds.captured:
         return 'Captured the Idea'
@@ -49,22 +55,31 @@ export class ContributionLinePipe implements PipeTransform {
           ? this.summary.transform(contribution)
           : 'Changed the note of an Assumption'
       case kinds['problem-linked']:
-        return 'Linked a Problem'
+        return `Linked the Problem “${body}”`
       case kinds['problem-unlinked']:
-        return 'Unlinked a Problem'
+        return `Unlinked the Problem “${body}”`
       case kinds['first-step-set']:
         return 'Set the First Step'
       case kinds['first-step-cleared']:
         return 'Cleared the First Step'
       case kinds.graduated:
         return 'Graduated the Idea'
+      case kinds['type-changed']:
+        return `Changed the Idea Type to ${findLabel(ideaTypeSchema, IDEA_TYPE_LABELS, body)}`
+      case kinds['link-added']:
+        return `Added a Link to “${body}”`
+      case kinds['link-removed']:
+        // A Merged From Link goes only when its original is deleted.
+        return linkRelationship === linkRelationshipSchema.enum['merged-from']
+          ? this.summary.transform(contribution)
+          : `Removed the Link to “${body}”`
+      case kinds['stage-changed']:
+        return body === ideaStageSchema.enum.shelved
+          ? 'Shelved the Idea'
+          : `Moved to ${findLabel(ideaStageSchema, STAGE_LABELS, body)}`
       case kinds.note:
       case kinds.merged:
-      case kinds['type-changed']:
       case kinds['blocking-changed']:
-      case kinds['link-added']:
-      case kinds['link-removed']:
-      case kinds['stage-changed']:
       case kinds['scale-set']:
       case kinds['hand-off-brief-attached']:
       case kinds['building-set-changed']:

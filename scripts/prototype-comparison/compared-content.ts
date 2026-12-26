@@ -7,6 +7,8 @@ export interface ComparedContent {
   refutedIdea: string
   /** The same with an open Blocking Question, which comes first. */
   blockedIdea: string
+  /** Has open, Blocking and answered Questions, Notes and Links. */
+  partsIdea: string
   shelvedIdea: string
   otherIdea: string
   /** Has a Hand-off Brief by an Agent, too long to be shown whole. */

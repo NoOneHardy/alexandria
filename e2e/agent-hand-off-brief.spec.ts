@@ -223,9 +223,6 @@ test("a person finds an Agent's replaced Hand-off Brief in the history", async (
   ).toBeVisible()
   await history.getByText('Replaced the Hand-off Brief', {exact: true}).click()
   await expect(
-    history.getByText('The replaced Hand-off Brief', {exact: true})
-  ).toBeVisible()
-  await expect(
-    history.getByText(KETTLE_HAND_OFF_BRIEF, {exact: true})
+    history.getByText(`Before: ${KETTLE_HAND_OFF_BRIEF}`, {exact: true})
   ).toBeVisible()
 })

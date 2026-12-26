@@ -86,6 +86,27 @@ import {connectEndScreens} from './screens/connect-end-screens.ts'
 import {consentScreens} from './screens/consent-screens.ts'
 import {loginScreens} from './screens/login-screens.ts'
 import {notLetInScreen} from './screens/not-let-in.ts'
+import {ideaProblemsRowScreen} from './screens/idea-problems-row.ts'
+import {ideaProblemMenuScreen} from './screens/idea-problem-menu.ts'
+import {ideaProblemNoMatchScreen} from './screens/idea-problem-no-match.ts'
+import {ideaProblemFormScreen} from './screens/idea-problem-form.ts'
+import {ideaScaleRowScreen} from './screens/idea-scale-row.ts'
+import {ideaQuestionsRowScreen} from './screens/idea-questions-row.ts'
+import {ideaQuestionMenuScreen} from './screens/idea-question-menu.ts'
+import {ideaAnsweredQuestionMenuScreen} from './screens/idea-answered-question-menu.ts'
+import {ideaAssumptionsRowScreen} from './screens/idea-assumptions-row.ts'
+import {ideaRefutedAssumptionScreen} from './screens/idea-refuted-assumption.ts'
+import {ideaAssumptionMenuScreen} from './screens/idea-assumption-menu.ts'
+import {ideaAssumptionStateFormScreen} from './screens/idea-assumption-state-form.ts'
+import {ideaAnswerFormScreen} from './screens/idea-answer-form.ts'
+import {ideaAssumptionFormScreen} from './screens/idea-assumption-form.ts'
+import {ideaNoteFormScreen} from './screens/idea-note-form.ts'
+import {ideaFirstStepFormScreen} from './screens/idea-first-step-form.ts'
+import {ideaFirstStepRowScreen} from './screens/idea-first-step-row.ts'
+import {ideaNotesRowScreen} from './screens/idea-notes-row.ts'
+import {ideaLinksRowScreen} from './screens/idea-links-row.ts'
+import {ideaLinkFormScreen} from './screens/idea-link-form.ts'
+import {historyWithOlderScreen} from './screens/history-with-older.ts'
 
 export const COMPARED_SCREENS: readonly ComparedScreen[] = [
   headerScreen,
@@ -104,6 +125,26 @@ export const COMPARED_SCREENS: readonly ComparedScreen[] = [
   ideasFirstUseScreen,
   ideaScreen,
   ideaQuestionFormScreen,
+  ideaProblemsRowScreen,
+  ideaProblemMenuScreen,
+  ideaProblemFormScreen,
+  ideaProblemNoMatchScreen,
+  ideaScaleRowScreen,
+  ideaQuestionsRowScreen,
+  ideaQuestionMenuScreen,
+  ideaAnsweredQuestionMenuScreen,
+  ideaAssumptionsRowScreen,
+  ideaRefutedAssumptionScreen,
+  ideaAssumptionMenuScreen,
+  ideaAssumptionStateFormScreen,
+  ideaAnswerFormScreen,
+  ideaAssumptionFormScreen,
+  ideaNoteFormScreen,
+  ideaFirstStepFormScreen,
+  ideaFirstStepRowScreen,
+  ideaNotesRowScreen,
+  ideaLinksRowScreen,
+  ideaLinkFormScreen,
   readyIdeaScreen,
   ideaTitleFormScreen,
   ideaCoreStatementFormScreen,
@@ -154,6 +195,7 @@ export const COMPARED_SCREENS: readonly ComparedScreen[] = [
   deleteProblemScreen,
   graduatedIdeaScreen,
   historyScreen,
+  historyWithOlderScreen,
   messageWithActionsScreen,
   messageWithUndoScreen,
   relatedIdeaScreen,
