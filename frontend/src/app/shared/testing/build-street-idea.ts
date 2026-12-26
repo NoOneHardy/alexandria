@@ -11,6 +11,11 @@ export function buildStreetIdea(
     scale: null,
     mergedIntoTitle: null,
     problems: [],
+    // Its next stage lacks something, so it needs nobody.
+    missingRequirements: ['problem'],
+    questions: [],
+    assumptions: [],
+    contributions: [],
     ...idea
   }
 }

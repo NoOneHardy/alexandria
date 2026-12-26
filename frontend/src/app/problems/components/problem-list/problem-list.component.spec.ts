@@ -69,6 +69,8 @@ const PROBLEM_TITLE_TAKEN = {
   status: 409
 }
 
+const OPEN_PROPOSALS_URL = '/api/proposals?state=open'
+
 interface ProblemList {
   forms: FormsService
   streets: Signal<ProblemStreet[] | null>
@@ -119,6 +121,7 @@ describe('ProblemListComponent', () => {
   ): Promise<void> => {
     flushResponse(http.expectOne('/api/problems'), problems)
     flushResponse(http.expectOne('/api/ideas'), ideas)
+    flushResponse(http.expectOne(OPEN_PROPOSALS_URL), [])
     await settle()
     TestBed.tick()
   }
@@ -173,6 +176,7 @@ describe('ProblemListComponent', () => {
     it('says that the Problems are not loaded, and loads them on another try', async () => {
       flushResponse(http.expectOne('/api/problems'), null, 500)
       http.expectOne('/api/ideas').flush([])
+      http.expectOne(OPEN_PROPOSALS_URL).flush([])
       await settle()
       expect(list.loadFailed()).toBe(true)
       expect(list.streets()).toBeNull()
@@ -189,6 +193,7 @@ describe('ProblemListComponent', () => {
       const added = buildProblem({id: 'new', title: 'Zips get stuck'})
       flushResponse(http.expectOne('/api/problems'), null, 500)
       http.expectOne('/api/ideas').flush([])
+      http.expectOne(OPEN_PROPOSALS_URL).flush([])
       await settle()
 
       addProblem(added)
@@ -201,10 +206,12 @@ describe('ProblemListComponent', () => {
     it('keeps the newest load when an older one answers last', async () => {
       const olderProblems = http.expectOne('/api/problems')
       const olderIdeas = http.expectOne('/api/ideas')
+      const olderProposals = http.expectOne(OPEN_PROPOSALS_URL)
       void list.loadStreets()
       await answerLoad([TEA, LAMP], [])
       flushResponse(olderProblems, [TEA])
       flushResponse(olderIdeas, [])
+      flushResponse(olderProposals, [])
       await settle()
 
       expect(listTitles(list.listedStreets())).toEqual([
@@ -384,10 +391,12 @@ describe('ProblemListComponent', () => {
       void list.loadStreets()
       const olderProblems = http.expectOne('/api/problems')
       const olderIdeas = http.expectOne('/api/ideas')
+      const olderProposals = http.expectOne(OPEN_PROPOSALS_URL)
       addProblem(added)
       await answerLoad([TEA, ATTIC, LAMP, added])
       flushResponse(olderProblems, [TEA, ATTIC, LAMP])
       flushResponse(olderIdeas, [KETTLE, MERGED_DIMMER])
+      flushResponse(olderProposals, [])
       await settle()
 
       expect(listTitles(list.listedStreets())).toContain('Zips get stuck')
@@ -657,6 +666,7 @@ describe('ProblemListComponent', () => {
       forms.requestNewVersion()
       flushResponse(http.expectOne('/api/problems'), null, 500)
       http.expectOne('/api/ideas').flush([])
+      http.expectOne(OPEN_PROPOSALS_URL).flush([])
       await settle()
 
       expect(messages.message()).toBeNull()
@@ -926,6 +936,7 @@ describe('ProblemListComponent', () => {
       void list.loadStreets()
       const olderProblems = http.expectOne('/api/problems')
       const olderIdeas = http.expectOne('/api/ideas')
+      const olderProposals = http.expectOne(OPEN_PROPOSALS_URL)
 
       const {deleting, dialog} = startDeleting()
       void readDialog(dialog).delete()
@@ -933,6 +944,7 @@ describe('ProblemListComponent', () => {
       await deleting
       flushResponse(olderProblems, [TEA, ATTIC, LAMP])
       flushResponse(olderIdeas, [KETTLE, MERGED_DIMMER])
+      flushResponse(olderProposals, [])
       await settle()
 
       expect(listTitles(list.listedStreets())).not.toContain('Attic is damp')
@@ -990,6 +1002,7 @@ describe('ProblemListComponent', () => {
       await settle()
       flushResponse(http.expectOne('/api/problems'), null, 500)
       http.expectOne('/api/ideas').flush([])
+      http.expectOne(OPEN_PROPOSALS_URL).flush([])
       await trying
 
       expect(readDialog(dialog).linkedNotLoaded()).toBe(true)

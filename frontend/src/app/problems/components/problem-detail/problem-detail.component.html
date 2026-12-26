@@ -150,6 +150,11 @@
         <span class="alx-visually-hidden" [id]="buildingId">{{
           building.label
         }}</span>
+        @if (street.needs.get(idea.id); as need) {
+          <span class="reason" [class.refuted]="need.kind === 'refuted'">{{
+            need | ideaNeedText
+          }}</span>
+        }
       </li>
     }
   </ul>

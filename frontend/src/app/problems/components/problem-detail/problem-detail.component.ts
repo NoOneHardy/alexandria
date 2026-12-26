@@ -29,6 +29,7 @@ import type {TakenTitle} from '../../models/taken-title'
 import {StageOrTypePipe} from '../../../shared/pipes/stage-or-type.pipe'
 import type {ProblemStreet} from '../../../shared/models/problem-street'
 import {IdeaCountPipe} from '../../../shared/pipes/idea-count.pipe'
+import {IdeaNeedTextPipe} from '../../../shared/pipes/idea-need-text.pipe'
 import {LinkIdeaComponent} from '../link-idea/link-idea.component'
 import {MORE_BUTTON_ID} from './more-button-id'
 import {PROBLEM_TITLE_TAKEN_MESSAGE} from '../../../shared/validation/problem-title-taken-message'
@@ -48,6 +49,7 @@ import {validateProblemTitle} from '../../../shared/validation/validate-problem-
     IdeaBuildingPipe,
     IdeaCountPipe,
     LinkIdeaComponent,
+    IdeaNeedTextPipe,
     MenuTriggerDirective,
     PageFocusDirective,
     RouterLink,

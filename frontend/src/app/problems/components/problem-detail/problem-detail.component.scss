@@ -137,6 +137,14 @@ alx-draft-form {
   font: var(--alx-hint);
 }
 
+.reason {
+  font: var(--alx-supporting);
+}
+
+.refuted {
+  color: var(--alx-warning);
+}
+
 .empty-street {
   display: flex;
   align-items: center;
