@@ -359,7 +359,7 @@ describe('MergeProposalComponent', () => {
     }
   )
 
-  it('opens the new Idea when only the answer got closed', async () => {
+  it('opens the new Idea when only the answer got lost', async () => {
     await open()
     const {approving} = await confirm()
     http.expectOne(APPROVE_URL).error(new ProgressEvent('error'))
@@ -482,7 +482,7 @@ describe('MergeProposalComponent', () => {
     expect(messages.message()?.text).toBe('Merge into “Tea set” rejected')
   })
 
-  it('counts a rejection as saved when only its answer got closed', async () => {
+  it('counts a rejection as saved when only its answer got lost', async () => {
     await open()
     const rejecting = decision.reject('')
     http.expectOne(REJECT_URL).error(new ProgressEvent('error'))

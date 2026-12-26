@@ -71,7 +71,7 @@ describe('explainClosedProposal', () => {
     {
       ideas: [KETTLE, TEAPOT, TRAY],
       reason:
-        'One of its Ideas was changed so that it could no longer be merged.'
+        'One of its Ideas was changed so that it can no longer be merged. Nothing was merged.'
     }
   ])('says what made it stale: $reason', ({ideas, reason}) => {
     expect(explainClosedProposal(STALE, ideas, ACCOUNT)).toBe(reason)

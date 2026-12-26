@@ -25,7 +25,7 @@ export function explainClosedProposal(
   const reasons = explainStaleness(proposal, ideas)
   return reasons.length > 0
     ? reasons.join(' ')
-    : 'One of its Ideas was changed so that it could no longer be merged.'
+    : 'One of its Ideas was changed so that it can no longer be merged. Nothing was merged.'
 }
 
 function explainStaleness(

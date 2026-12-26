@@ -321,6 +321,12 @@ test('a proposed Merge says that nothing was saved while Alexandria can not be r
       exact: true
     })
   ).toBeVisible()
+  await expect(
+    page.getByText(
+      'The Ideas are there, only the Proposals are missing right now. Nothing is lost.',
+      {exact: true}
+    )
+  ).toBeVisible()
   await page.unroute('**/api/proposals*')
   await page.getByRole('button', {name: 'Try again', exact: true}).click()
   await expect(
