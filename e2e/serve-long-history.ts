@@ -13,11 +13,13 @@ const YEAR = 2025
 /**
  * Lets every Idea that is loaded have a History of `count` changes: the one it
  * was captured with, which has no date, and then Questions asked in turn by an
- * Agent and by the person, one a day.
+ * Agent and by the person, one a day. With `keepsChanges`, what else happened
+ * to it stays and comes on top of `count`.
  */
 export async function serveLongHistory(
   page: Page,
-  count: number
+  count: number,
+  {keepsChanges = false}: {keepsChanges?: boolean} = {}
 ): Promise<void> {
   await page.route(/\/api\/ideas\/[^/]+$/, async (route) => {
     if (route.request().method() !== 'GET') {
@@ -28,7 +30,7 @@ export async function serveLongHistory(
     const idea = (await response.json()) as {
       contributions: ServedContribution[]
     }
-    const [captured] = idea.contributions
+    const [captured, ...changes] = idea.contributions
     if (captured === undefined) throw new Error('The Idea has no Contribution')
     const asked = Array.from({length: count - 1}, (_, index) => ({
       ...captured,
@@ -42,7 +44,11 @@ export async function serveLongHistory(
       response,
       json: {
         ...idea,
-        contributions: [{...captured, createdAt: null}, ...asked]
+        contributions: [
+          {...captured, createdAt: null},
+          ...(keepsChanges ? changes : []),
+          ...asked
+        ]
       }
     })
   })

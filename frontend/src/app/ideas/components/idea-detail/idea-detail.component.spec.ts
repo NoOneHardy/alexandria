@@ -2467,6 +2467,29 @@ describe('IdeaDetailComponent', () => {
       expect(listChanges()).toEqual([])
     })
 
+    it('says of the reader’s own move that they moved the Idea', async () => {
+      const move = buildContribution({kind: 'stage-changed', body: 'shaped'})
+      const loaded = TestBed.inject(SessionService).load()
+      flushResponse(http.expectOne('/api/me'), {
+        id: move.accountId,
+        displayName: move.accountName,
+        avatarUrl: null
+      })
+      await loaded
+      await saveOvertaken()
+      flushResponse(http.expectOne('/api/ideas/kettle'), {
+        ...SHOWN,
+        version: 2,
+        contributions: [CAPTURED, move]
+      })
+      await settle()
+
+      const refusal = forms.refusal()
+      expect(refusal?.kind === 'conflict' && refusal.onlyChange).toBe(
+        'You moved the Idea to Shaped'
+      )
+    })
+
     it('shortens a long change', async () => {
       await saveOvertaken()
       flushResponse(http.expectOne('/api/ideas/kettle'), {

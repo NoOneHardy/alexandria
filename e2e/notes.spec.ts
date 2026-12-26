@@ -12,7 +12,7 @@ import {LONG_KETTLE_NOTE} from './long-kettle-note.ts'
 import {writeNote} from './write-note.ts'
 import {randomSuffix} from './random-suffix.ts'
 
-test('a person adds Notes and reads them on the Idea, newest first, with their name and the time', async ({
+test('a person adds Notes and reads them on the Idea, newest first, with who wrote them and the day', async ({
   page
 }) => {
   const run = randomSuffix()
@@ -47,7 +47,7 @@ test('a person adds Notes and reads them on the Idea, newest first, with their n
   await expect(entries).toHaveCount(2)
   await expect(entries.nth(0)).toContainText(`A second Note ${run}`)
   await expect(entries.nth(1)).toContainText(note)
-  await expect(entries.nth(1)).toContainText('Ada Lovelace')
+  await expect(entries.nth(1)).toContainText('You · today')
   await expect(entries.nth(1).locator('time')).toHaveAttribute(
     'datetime',
     /^\d{4}-\d{2}-\d{2}T/

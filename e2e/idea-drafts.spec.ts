@@ -274,8 +274,8 @@ test('a form says what changed on the Idea meanwhile, keeps the text and saves i
       .getByRole('list', {name: 'What changed', exact: true})
       .getByRole('listitem')
   ).toHaveText([
-    `Ada Lovelace: ${KETTLE_NOTE}`,
-    `Ada Lovelace: Set the First Step: ${KETTLE_FIRST_STEP}`
+    `You: ${KETTLE_NOTE}`,
+    `You: Set the First Step: ${KETTLE_FIRST_STEP}`
   ])
   await expect(title).toHaveValue(renamed)
   await expect(

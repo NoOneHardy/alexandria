@@ -53,7 +53,7 @@ test('a person links two Ideas, moves between them and removes the Link', async 
 
   await addLink(page, 'Builds On', teapot)
   await expect(getLink(page, 'Builds On', teapot)).toBeVisible()
-  await expectInHistory(page, `Added a Link: Builds On "${teapot}"`)
+  await expectInHistory(page, `Added a Link to “${teapot}”`)
   await expect(page.getByText(CONFLICT_WARNING, {exact: true})).toBeHidden()
 
   await getLink(page, 'Builds On', teapot).click()
@@ -68,7 +68,7 @@ test('a person links two Ideas, moves between them and removes the Link', async 
   ).toHaveAccessibleDescription(kettle)
   await openRow(page, 'Links')
   await expect(getLink(page, 'Built On By', kettle)).toBeVisible()
-  await expectInHistory(page, `Added a Link: Built On By "${kettle}"`)
+  await expectInHistory(page, `Added a Link to “${kettle}”`)
 
   await addLink(page, 'Conflicts With', kettle)
   await expect(page.getByText(CONFLICT_WARNING, {exact: true})).toBeVisible()
@@ -87,7 +87,7 @@ test('a person links two Ideas, moves between them and removes the Link', async 
   await expect(getLink(page, 'Conflicts With', teapot)).toBeHidden()
   await expect(page.getByText(CONFLICT_WARNING, {exact: true})).toBeHidden()
   await expect(getLink(page, 'Builds On', teapot)).toBeVisible()
-  await expectInHistory(page, `Removed a Link: Conflicts With "${teapot}"`)
+  await expectInHistory(page, `Removed the Link to “${teapot}”`)
 
   await getMessage(page, 'Link removed')
     .getByRole('button', {name: 'Undo', exact: true})

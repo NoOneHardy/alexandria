@@ -67,11 +67,9 @@ test('a person compares what an Agent proposed, approves it with the keyboard al
   await expectDecided(page)
   await expect(page.getByText(proposed, {exact: true})).toBeVisible()
   await expect(getMessage(page, 'Proposal approved')).toBeVisible()
-  await expectInHistory(
-    page,
-    `Approved the Proposal by E2E Agent to rewrite the Core Statement from "${old}" to "${proposed}"`,
-    {line: 'Approved a Proposal by E2E Agent'}
-  )
+  await expectInHistory(page, `After: ${proposed}`, {
+    line: 'Approved a Proposal by E2E Agent'
+  })
 
   await page
     .getByRole('button', {name: 'Restore old text', exact: true})
@@ -132,17 +130,15 @@ test('a person edits a proposed Core Statement and approves it with the keyboard
 
   await expectDecided(page)
   await expect(page.getByText(edited, {exact: true})).toBeVisible()
-  await expectInHistory(
-    page,
-    `Approved the Proposal by E2E Agent to rewrite the Core Statement from "${KETTLE_STATEMENT} ${run}" to "${proposed}", edited to "${edited}"`,
-    {line: 'Approved a Proposal by E2E Agent'}
-  )
+  await expectInHistory(page, `After: ${edited}`, {
+    line: 'Approved a Proposal by E2E Agent'
+  })
 })
 
 test('a person is told that rejecting is final and rejects a Proposal with a reason with the keyboard alone', async ({
   page
 }) => {
-  const {run, proposed} = await openProposedIdea(page)
+  const {run} = await openProposedIdea(page)
   const rejectionReason = 'Remembering how people take tea is the point of it'
   const proposal = getCoreStatementProposal(page)
 
@@ -171,11 +167,9 @@ test('a person is told that rejecting is final and rejects a Proposal with a rea
   await expect(
     page.getByText(`${KETTLE_STATEMENT} ${run}`, {exact: true})
   ).toBeVisible()
-  await expectInHistory(
-    page,
-    `Rejected the Proposal by E2E Agent to rewrite the Core Statement to "${proposed}", because: ${rejectionReason}`,
-    {line: 'Rejected a Proposal by E2E Agent'}
-  )
+  await expectInHistory(page, `Reason: ${rejectionReason}`, {
+    line: 'Rejected a Proposal by E2E Agent'
+  })
 })
 
 test('a person whose Proposal was overtaken makes what they wrote the Core Statement, also after a reload', async ({

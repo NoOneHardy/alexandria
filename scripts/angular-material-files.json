@@ -1,9 +1,6 @@
 [
   "eslint.config.ts",
   "frontend/package.json",
-  "frontend/src/app/ideas/components/history-panel/history-panel.component.html",
-  "frontend/src/app/ideas/components/history-panel/history-panel.component.scss",
-  "frontend/src/app/ideas/components/history-panel/history-panel.component.ts",
   "frontend/src/app/ideas/components/idea-assumption/idea-assumption.component.html",
   "frontend/src/app/ideas/components/idea-assumption/idea-assumption.component.scss",
   "frontend/src/app/ideas/components/idea-assumption/idea-assumption.component.ts",

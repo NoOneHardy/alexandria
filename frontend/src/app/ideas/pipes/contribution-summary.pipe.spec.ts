@@ -280,7 +280,7 @@ const CASES: {contribution: Contribution; summary: string}[] = [
       body: 'Self-warming teapot',
       linkRelationship: 'merged-from'
     }),
-    summary: 'Deleted the merged original "Self-warming teapot"'
+    summary: 'Deleted the merged original “Self-warming teapot”'
   },
   {
     contribution: buildContribution({
@@ -288,7 +288,7 @@ const CASES: {contribution: Contribution; summary: string}[] = [
       body: 'Self-warming teapot',
       linkRelationship: 'merged-into'
     }),
-    summary: 'Merged Into "Self-warming teapot" in a Merge'
+    summary: 'Merged Into “Self-warming teapot” in a Merge'
   },
   {
     contribution: buildContribution({
@@ -296,7 +296,7 @@ const CASES: {contribution: Contribution; summary: string}[] = [
       body: 'Self-warming teapot',
       linkRelationship: 'merged-from'
     }),
-    summary: 'Merged From "Self-warming teapot" in a Merge'
+    summary: 'Merged From “Self-warming teapot” in a Merge'
   },
   {
     contribution: buildContribution({kind: 'stage-changed', body: 'explored'}),

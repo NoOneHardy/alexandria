@@ -260,6 +260,6 @@ test('a person deletes a merged original and the new Idea says that it is gone',
   await deleteShownIdea(page)
   await openIdea(page, merged)
 
-  await expectInHistory(page, `Deleted the merged original "${kettle}"`)
+  await expectInHistory(page, `Deleted the merged original “${kettle}”`)
   await expect(mergedFrom.getByRole('link')).toHaveText([teapot])
 })

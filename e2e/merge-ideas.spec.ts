@@ -104,7 +104,7 @@ test('a person merges three Ideas and opens the new Spark', async ({page}) => {
       .getByRole('paragraph')
       .getByRole('link', {name: merged, exact: true})
   ).toBeVisible()
-  await expectInHistory(page, `Merged Into "${merged}" in a Merge`)
+  await expectInHistory(page, `Merged Into “${merged}” in a Merge`)
 })
 
 test('a person merges two Ideas with the keyboard alone', async ({page}) => {

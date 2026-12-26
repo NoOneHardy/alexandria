@@ -1091,9 +1091,9 @@ for (const scheme of ['dark', 'light'] as const) {
       ).toBeVisible()
       await history.getByText('Captured the Idea', {exact: true}).click()
       await expectNoAxeViolations(page)
-      await history.getByRole('radio', {name: 'Agents', exact: true}).click()
+      await history.getByRole('button', {name: 'Agents', exact: true}).click()
       await expect(
-        history.getByText('Ada Lovelace', {exact: true})
+        history.getByRole('listitem').getByText('You', {exact: true})
       ).toHaveCount(0)
       await expectNoAxeViolations(page)
       await page.setViewportSize({width: 320, height: 700})
@@ -2105,7 +2105,7 @@ for (const scheme of ['dark', 'light'] as const) {
         .getByText('Replaced the Hand-off Brief', {exact: true})
         .click()
       await expect(
-        history.getByText(KETTLE_HAND_OFF_BRIEF, {exact: true})
+        history.getByText(`Before: ${KETTLE_HAND_OFF_BRIEF}`, {exact: true})
       ).toBeVisible()
       await expectNoAxeViolations(page)
       await page.keyboard.press('Escape')

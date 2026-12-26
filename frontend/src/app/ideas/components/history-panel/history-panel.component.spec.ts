@@ -1,24 +1,31 @@
 import {DIALOG_DATA, DialogRef} from '@angular/cdk/dialog'
+import {provideHttpClient} from '@angular/common/http'
+import {
+  HttpTestingController,
+  provideHttpClientTesting
+} from '@angular/common/http/testing'
 import {type Signal, signal, type WritableSignal} from '@angular/core'
 import {TestBed} from '@angular/core/testing'
-import type {FieldTree} from '@angular/forms/signals'
 import type {Contribution} from '@alexandria/common/contribution-schema'
 import {beforeEach, describe, expect, it} from 'vitest'
 import type {ContributorChoice} from '../../models/contributor-choice'
+import {SessionService} from '../../../shared/services/session.service'
 import {buildContribution} from '../../../shared/testing/build-contribution'
+import {flushResponse} from '../../../shared/testing/flush-response'
 import {HistoryPanelComponent} from './history-panel.component'
 
 interface HistoryPanel {
   days: Signal<
     {label: string; entries: {change: Contribution; number: number}[]}[]
   >
-  hasPeopleAndAgents: Signal<boolean>
+  contributorChoices: Signal<{value: ContributorChoice}[]>
   nextCount: Signal<number>
-  filterForm: FieldTree<{contributor: ContributorChoice}>
+  contributor: WritableSignal<ContributorChoice>
   showOlder: () => void
 }
 
 const AGENT = {agentClientId: 'agent-1', agentName: 'Claude'}
+const OTHER_ACCOUNT = {accountId: 'other', accountName: 'Grace Hopper'}
 
 function buildChange(
   body: string,
@@ -40,14 +47,23 @@ describe('HistoryPanelComponent', () => {
   let contributions: WritableSignal<Contribution[]>
   let panel: HistoryPanel
 
-  beforeEach(() => {
+  beforeEach(async () => {
     contributions = signal([])
     TestBed.configureTestingModule({
       providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
         {provide: DIALOG_DATA, useValue: contributions},
         {provide: DialogRef, useValue: null}
       ]
     })
+    const loaded = TestBed.inject(SessionService).load()
+    flushResponse(TestBed.inject(HttpTestingController).expectOne('/api/me'), {
+      id: buildChange('').accountId,
+      displayName: 'Ada Lovelace',
+      avatarUrl: null
+    })
+    await loaded
     panel = TestBed.createComponent(HistoryPanelComponent)
       .componentInstance as unknown as HistoryPanel
   })
@@ -59,7 +75,7 @@ describe('HistoryPanelComponent', () => {
   }
 
   function choose(contributor: ContributorChoice): void {
-    panel.filterForm.contributor().value.set(contributor)
+    panel.contributor.set(contributor)
   }
 
   it('lists the changes newest first and leaves out the Notes', () => {
@@ -123,15 +139,20 @@ describe('HistoryPanelComponent', () => {
     expect(panel.nextCount()).toBe(0)
   })
 
-  it('shows the changes by everyone, by people or by Agents', () => {
+  it('shows the changes by everyone, by the reader or by Agents', () => {
     contributions.set([
-      buildChange('by a person'),
+      buildChange('by the reader'),
+      buildChange('by another Account', OTHER_ACCOUNT),
       buildChange('by an Agent', AGENT)
     ])
 
-    expect(listShown()).toEqual(['by an Agent', 'by a person'])
-    choose('people')
-    expect(listShown()).toEqual(['by a person'])
+    expect(listShown()).toEqual([
+      'by an Agent',
+      'by another Account',
+      'by the reader'
+    ])
+    choose('you')
+    expect(listShown()).toEqual(['by the reader'])
     choose('agents')
     expect(listShown()).toEqual(['by an Agent'])
   })
@@ -145,21 +166,28 @@ describe('HistoryPanelComponent', () => {
     expect(listShown()).toHaveLength(25)
   })
 
-  it('offers the choice only where both people and Agents changed something', () => {
+  it('offers a choice only where people and Agents changed something, and "You" only to who did', () => {
+    const listChoices = () => panel.contributorChoices().map(({value}) => value)
     contributions.set([
-      buildChange('by a person'),
+      buildChange('by the reader'),
       buildContribution({kind: 'note', body: 'by an Agent', ...AGENT})
     ])
-    expect(panel.hasPeopleAndAgents()).toBe(false)
+    expect(listChoices()).toEqual([])
 
     contributions.set([buildChange('by an Agent', AGENT)])
-    expect(panel.hasPeopleAndAgents()).toBe(false)
+    expect(listChoices()).toEqual([])
 
     contributions.set([
-      buildChange('by a person'),
+      buildChange('by another Account', OTHER_ACCOUNT),
       buildChange('by an Agent', AGENT)
     ])
-    expect(panel.hasPeopleAndAgents()).toBe(true)
+    expect(listChoices()).toEqual(['everyone', 'agents'])
+
+    contributions.set([
+      buildChange('by the reader'),
+      buildChange('by an Agent', AGENT)
+    ])
+    expect(listChoices()).toEqual(['everyone', 'you', 'agents'])
   })
 
   it('keeps the number of a change, which holds it open, when newer ones are added or others are chosen', () => {

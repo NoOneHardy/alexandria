@@ -1,4 +1,11 @@
-import {expect, type Page, test} from '@playwright/test'
+import {expect, type Locator, type Page, test} from '@playwright/test'
+import {chooseScale} from './choose-scale.ts'
+import {addProblem} from './add-problem.ts'
+import {openScreen} from './open-screen.ts'
+import {linkProblem} from './link-problem.ts'
+import {answerQuestion} from './answer-question.ts'
+import {KETTLE_ANSWER} from './kettle-answer.ts'
+import {KETTLE_TITLE} from './kettle-title.ts'
 import {addNote} from './add-note.ts'
 import {askQuestion} from './ask-question.ts'
 import {expectNoSidewaysScroll} from './expect-no-sideways-scroll.ts'
@@ -38,23 +45,20 @@ test('a person reads every change in the History, newest first and without the N
   await expect(changes).toHaveCount(2)
   await expect(changes.nth(0)).toContainText('Asked a Question')
   await expect(changes.nth(1)).toContainText('Captured the Idea')
-  const statement = history.getByText(
-    `Captured the Idea: ${KETTLE_STATEMENT} ${run}`,
-    {exact: true}
-  )
+  const statement = history.getByText(`${KETTLE_STATEMENT} ${run}`, {
+    exact: true
+  })
   await expect(statement).toBeHidden()
   await history.getByText('Captured the Idea', {exact: true}).click()
   await expect(statement).toBeVisible()
-  await expect(changes.nth(1).locator('time')).toHaveAttribute(
-    'datetime',
-    /^\d{4}-\d{2}-\d{2}T/
-  )
+  await expect(changes.nth(1).getByText('You', {exact: true})).toBeVisible()
 })
 
 test('a person opens, reads and closes the History with the keyboard alone and is back at its button', async ({
   page
 }) => {
-  await openNewIdea(page, randomSuffix())
+  const run = randomSuffix()
+  await openNewIdea(page, run)
   const opener = page.getByRole('button', {
     name: 'History 1 change',
     exact: true
@@ -74,7 +78,9 @@ test('a person opens, reads and closes the History with the keyboard alone and i
   ).toBeFocused()
   await page.keyboard.press('Tab')
   await page.keyboard.press('Enter')
-  await expect(history.getByRole('listitem').locator('time')).toBeVisible()
+  await expect(
+    history.getByText(`${KETTLE_STATEMENT} ${run}`, {exact: true})
+  ).toBeVisible()
 
   await page.keyboard.press('Escape')
   await expect(history).toBeHidden()
@@ -111,10 +117,10 @@ test('a long History leaves the page as short as a short one and is read 25 chan
   await expect(changes).toHaveCount(50)
   await expect(changes.nth(25)).toBeFocused()
 
-  await history.getByRole('radio', {name: 'People', exact: true}).click()
+  await history.getByRole('button', {name: 'You', exact: true}).click()
   await expect(changes).toHaveCount(25)
   await expect(history.getByText('E2E Agent', {exact: true})).toHaveCount(0)
-  await history.getByRole('radio', {name: 'Agents', exact: true}).click()
+  await history.getByRole('button', {name: 'Agents', exact: true}).click()
   await expect(changes).toHaveCount(25)
   await expect(history.getByText('E2E Agent', {exact: true})).toHaveCount(25)
 })
@@ -136,11 +142,65 @@ test('a change without a date is shown without one, on a narrow phone too', asyn
     '1 Jan 2025',
     'Without a date'
   ])
-  await history.getByText('Captured the Idea', {exact: true}).click()
-  const captured = history.getByRole('listitem').last()
   await expect(
-    captured.getByText('Ada Lovelace', {exact: true}).last()
+    history.getByRole('listitem').last().getByText('You', {exact: true})
   ).toBeVisible()
-  await expect(captured.locator('time')).toHaveCount(0)
+  await expectNoSidewaysScroll(page)
+})
+
+test('a change that says no more than its line can’t be opened, and one by an Agent also names the Account', async ({
+  page
+}) => {
+  await openNewIdea(page, randomSuffix())
+  await chooseScale(page, 'Small')
+  await serveLongHistory(page, 2, {keepsChanges: true})
+  await page.reload()
+
+  const history = await openHistory(page)
+
+  await expect(
+    history
+      .getByRole('listitem')
+      .filter({has: page.getByText('Set the Scale to Small', {exact: true})})
+      .locator('details')
+  ).toHaveCount(0)
+  await history.getByText('Asked a Question', {exact: true}).click()
+  const contributor = history.getByText('You through E2E Agent', {exact: true})
+  await expect(contributor).toBeVisible()
+  // getByText ignores a line break, which must not show either.
+  expect(await contributor.innerText()).toBe('You through E2E Agent')
+})
+
+test('an opened answer names its Question, and on the phone who changed something stays on one line', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  await openNewIdea(page, run)
+  const problem = `Tea is cold before anyone drinks it ${run}`
+  await openScreen(page, 'Problems')
+  await addProblem(page, problem)
+  await openScreen(page, 'Ideas')
+  await page
+    .getByRole('link', {name: `${KETTLE_TITLE} ${run}`, exact: true})
+    .click()
+  await linkProblem(page, problem)
+  await askQuestion(page, KETTLE_QUESTION)
+  await answerQuestion(page, KETTLE_QUESTION, KETTLE_ANSWER)
+  await page.setViewportSize({width: 320, height: 700})
+
+  const history = await openHistory(page)
+  const answered = history.getByRole('listitem').first()
+  await answered.getByText('Answered a Question', {exact: true}).click()
+
+  await expect(answered.getByText(KETTLE_QUESTION, {exact: true})).toBeVisible()
+  await expect(answered.getByText(KETTLE_ANSWER, {exact: true})).toBeVisible()
+  const linked = history.getByRole('listitem').filter({
+    has: page.getByText(`Linked the Problem “${problem}”`, {exact: true})
+  })
+  const measureWidth = async (you: Locator): Promise<number | undefined> =>
+    (await you.boundingBox())?.width
+  expect(await measureWidth(linked.getByText('You', {exact: true}))).toBe(
+    await measureWidth(answered.getByText('You', {exact: true}))
+  )
   await expectNoSidewaysScroll(page)
 })

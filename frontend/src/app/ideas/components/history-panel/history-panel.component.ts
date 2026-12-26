@@ -9,18 +9,13 @@ import {
   signal,
   viewChildren
 } from '@angular/core'
-import {form, FormField} from '@angular/forms/signals'
-import {MatButton} from '@angular/material/button'
-import {
-  MatButtonToggle,
-  MatButtonToggleGroup
-} from '@angular/material/button-toggle'
 import type {Contribution} from '@alexandria/common/contribution-schema'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
-import {LongTextComponent} from '../../../shared/components/long-text/long-text.component'
+import {SessionService} from '../../../shared/services/session.service'
 import type {ContributorChoice} from '../../models/contributor-choice'
+import {ContributionDetailsPipe} from '../../pipes/contribution-details.pipe'
 import {ContributionLinePipe} from '../../pipes/contribution-line.pipe'
-import {ContributionSummaryPipe} from '../../pipes/contribution-summary.pipe'
+import {ContributorNamePipe} from '../../pipes/contributor-name.pipe'
 import {DayLabelPipe} from '../../pipes/day-label.pipe'
 import {listHistory} from '../../services/list-history'
 import {pageEntries} from '../../services/page-entries'
@@ -28,6 +23,11 @@ import {ContributionOriginComponent} from '../contribution-origin/contribution-o
 import {HISTORY_TITLE_ID} from './history-title-id'
 
 const PAGE_SIZE = 25
+const CONTRIBUTOR_CHOICES: {value: ContributorChoice; label: string}[] = [
+  {value: 'everyone', label: 'Everyone'},
+  {value: 'you', label: 'You'},
+  {value: 'agents', label: 'Agents'}
+]
 
 interface HistoryEntry {
   change: Contribution
@@ -38,15 +38,11 @@ interface HistoryEntry {
 @Component({
   selector: 'alx-history-panel',
   imports: [
+    ContributionDetailsPipe,
     ContributionLinePipe,
-    ContributionSummaryPipe,
     ContributionOriginComponent,
-    FormField,
-    IconComponent,
-    LongTextComponent,
-    MatButton,
-    MatButtonToggle,
-    MatButtonToggleGroup
+    ContributorNamePipe,
+    IconComponent
   ],
   templateUrl: './history-panel.component.html',
   styleUrl: './history-panel.component.scss'
@@ -54,14 +50,13 @@ interface HistoryEntry {
 export class HistoryPanelComponent {
   // A signal, so that a change still being saved when the panel opens shows
   // up in it.
-  private readonly contributions = inject<Signal<Contribution[]>>(DIALOG_DATA)
+  protected readonly contributions = inject<Signal<Contribution[]>>(DIALOG_DATA)
   private readonly dayLabel = new DayLabelPipe()
   private readonly entries = viewChildren<ElementRef<HTMLElement>>('entry')
   protected readonly panel = inject(DialogRef)
   protected readonly titleId = HISTORY_TITLE_ID
-  protected readonly filterForm = form(
-    signal<{contributor: ContributorChoice}>({contributor: 'everyone'})
-  )
+  protected readonly reader = inject(SessionService).account
+  protected readonly contributor = signal<ContributorChoice>('everyone')
   // Changes are only ever added, so counted from the oldest one each keeps its
   // number, and with it what the person has opened in it.
   private readonly history = computed(() =>
@@ -70,24 +65,30 @@ export class HistoryPanelComponent {
       number: history.length - index
     }))
   )
-  protected readonly hasPeopleAndAgents = computed(() => {
+  /** Only those that have something to show; none unless they tell apart. */
+  protected readonly contributorChoices = computed(() => {
     const history = this.history()
-    return history.some(isByAgent) && !history.every(isByAgent)
+    if (!history.some(isByAgent) || history.every(isByAgent)) return []
+    return history.some((entry) => this.isByReader(entry))
+      ? CONTRIBUTOR_CHOICES
+      : CONTRIBUTOR_CHOICES.filter(({value}) => value !== 'you')
   })
   private readonly matchingChanges = computed(() => {
-    const contributor = this.filterForm.contributor().value()
-    return contributor === 'everyone'
-      ? this.history()
-      : this.history().filter(
-          (entry) => isByAgent(entry) === (contributor === 'agents')
-        )
+    switch (this.contributor()) {
+      case 'everyone':
+        return this.history()
+      case 'you':
+        return this.history().filter((entry) => this.isByReader(entry))
+      case 'agents':
+        return this.history().filter(isByAgent)
+    }
   })
   private readonly pages = pageEntries(
     this.matchingChanges,
     this.entries,
     // Another choice starts with the newest changes again.
     linkedSignal({
-      source: () => this.filterForm.contributor().value(),
+      source: this.contributor,
       computation: () => PAGE_SIZE
     }),
     PAGE_SIZE
@@ -108,6 +109,10 @@ export class HistoryPanelComponent {
     }
     return days
   })
+
+  private isByReader(entry: HistoryEntry): boolean {
+    return !isByAgent(entry) && entry.change.accountId === this.reader()?.id
+  }
 }
 
 function isByAgent({change}: HistoryEntry): boolean {

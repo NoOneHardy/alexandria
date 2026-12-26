@@ -32,11 +32,9 @@ test('a person rewrites the Core Statement and reads the old and new wording in 
 
   await expect(coreStatement).toHaveCount(0)
   await expect(getMessage(page, 'Core Statement rewritten')).toBeVisible()
-  await expectInHistory(
-    page,
-    `Rewrote the Core Statement from "${idea}" to "${rewritten}"`,
-    {line: 'Rewrote the Core Statement'}
-  )
+  await expectInHistory(page, `After: ${rewritten}`, {
+    line: 'Rewrote the Core Statement'
+  })
 
   await page.reload()
   await expect(

@@ -1,17 +1,19 @@
-import {DatePipe} from '@angular/common'
-import {Component, input} from '@angular/core'
+import {Component, inject, input} from '@angular/core'
 import type {Contribution} from '@alexandria/common/contribution-schema'
+import {SessionService} from '../../../shared/services/session.service'
+import {ContributorNamePipe} from '../../pipes/contributor-name.pipe'
 import {DayLabelPipe} from '../../pipes/day-label.pipe'
 
 /** Who made a Contribution, through which Agent and, if that is known, when. */
 @Component({
   selector: 'alx-contribution-origin',
-  imports: [DatePipe, DayLabelPipe],
+  imports: [ContributorNamePipe, DayLabelPipe],
   templateUrl: './contribution-origin.component.html',
-  host: {class: 'alx-meta'}
+  styleUrl: './contribution-origin.component.scss'
 })
 export class ContributionOriginComponent {
+  protected readonly reader = inject(SessionService).account
   readonly contribution = input.required<Contribution>()
-  /** Gives the exact time instead of the day. */
-  readonly exact = input(false)
+  /** Left out where the day stands above, as in the History. */
+  readonly dayShown = input(true)
 }
