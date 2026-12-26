@@ -2,74 +2,48 @@ import {describe, expect, it} from 'vitest'
 import {parseMarkdown} from './parse-markdown'
 import {shortenMarkdown} from './shorten-markdown'
 
-const WORD = 'kettle '
+const PARAGRAPH = 'k'.repeat(140)
 
 describe('shortenMarkdown', () => {
-  it('leaves a document that fits as it is', () => {
-    const blocks = parseMarkdown('# Kettle\n\nIt boils water.')
+  it('leaves a document that fits as it is, up to the last character', () => {
+    // Each paragraph counts for 60 characters more than it has.
+    const blocks = parseMarkdown(`${PARAGRAPH}\n\n${PARAGRAPH}`)
+
+    expect(shortenMarkdown(blocks, 400)).toBe(blocks)
+    expect(shortenMarkdown(blocks, 399)).toEqual([blocks[0]])
+  })
+
+  it('ends after a whole list', () => {
+    const list = '- Boils water\n'.repeat(10)
+    const blocks = parseMarkdown(`${PARAGRAPH}\n\n${list}\n${PARAGRAPH}`)
 
     expect(shortenMarkdown(blocks, 620)).toBe(blocks)
+    expect(shortenMarkdown(blocks, 500)).toEqual(blocks.slice(0, 2))
+    expect(shortenMarkdown(blocks, 300)).toEqual(blocks.slice(0, 1))
   })
 
-  it('leaves a document only a little over the length as it is', () => {
-    const blocks = parseMarkdown(WORD.repeat(95))
+  it.each([
+    'kettle '.repeat(1000),
+    '- Boils water\n'.repeat(1000),
+    `\`\`\`\n${'boil\n'.repeat(1000)}\`\`\``,
+    `> ${'kettle '.repeat(1000)}`
+  ])('shows a very long first part whole', (first) => {
+    const blocks = parseMarkdown(`${first}\n\nIt boils water.`)
+
+    expect(shortenMarkdown(blocks, 620)).toEqual([blocks[0]])
+  })
+
+  it('calls a document of one very long part whole', () => {
+    const blocks = parseMarkdown('kettle '.repeat(1000))
 
     expect(shortenMarkdown(blocks, 620)).toBe(blocks)
-  })
-
-  it('leaves out what comes after the length', () => {
-    const paragraph = WORD.repeat(40).trim()
-    const blocks = parseMarkdown(
-      Array.from({length: 10}, () => paragraph).join('\n\n')
-    )
-
-    const shortened = shortenMarkdown(blocks, 620)
-
-    expect(shortened[0]).toEqual(blocks[0])
-    expect(shortened).toHaveLength(2)
-  })
-
-  it('cuts one very long paragraph at the end of a word', () => {
-    expect(shortenMarkdown(parseMarkdown(WORD.repeat(1000)), 100)).toEqual([
-      {
-        kind: 'paragraph',
-        content: [{kind: 'text', text: 'kettle kettle kettle kettle kettle …'}]
-      }
-    ])
-  })
-
-  it('shortens one very long list', () => {
-    const [list] = shortenMarkdown(
-      parseMarkdown('- Boils water\n'.repeat(1000)),
-      620
-    )
-
-    expect(list?.kind === 'list' && list.items.length).toBe(8)
-  })
-
-  it('counts the lines of code, however short they are', () => {
-    const [code] = shortenMarkdown(
-      parseMarkdown(`\`\`\`\n${'b\n'.repeat(1000)}\`\`\``),
-      620
-    )
-
-    expect(code?.kind === 'code' && code.text.split('\n').length).toBe(10)
-  })
-
-  it('cuts very long code', () => {
-    const [code] = shortenMarkdown(
-      parseMarkdown(`\`\`\`\n${'boil\n'.repeat(1000)}\`\`\``),
-      620
-    )
-
-    expect(code?.kind === 'code' && code.text.length).toBeLessThan(620)
   })
 
   it('does not end on a heading whose text is left out', () => {
     const blocks = parseMarkdown(
-      `${WORD.repeat(64)}\n\n## Heat\n\n${WORD.repeat(75)}`
+      `${PARAGRAPH}\n\n## Heat\n\n### Water\n\n${PARAGRAPH}`
     )
 
-    expect(shortenMarkdown(blocks, 620)).toEqual([blocks[0]])
+    expect(shortenMarkdown(blocks, 400)).toEqual([blocks[0]])
   })
 })

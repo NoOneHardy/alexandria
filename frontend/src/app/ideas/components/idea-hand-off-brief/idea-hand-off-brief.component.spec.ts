@@ -21,7 +21,10 @@ const AGENT_BRIEF = {
   text: '# Building the kettle\n\nStart with a hot plate.',
   agentName: 'Claude'
 }
-const LONG_AGENT_BRIEF = {...AGENT_BRIEF, text: 'boil '.repeat(1010)}
+const LONG_AGENT_BRIEF = {
+  ...AGENT_BRIEF,
+  text: `${'boil '.repeat(100)}\n\n`.repeat(10) + 'boil '.repeat(10)
+}
 
 interface IdeaHandOffBrief {
   version: WritableSignal<'agent' | 'generated'>
