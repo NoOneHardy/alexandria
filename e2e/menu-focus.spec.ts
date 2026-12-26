@@ -47,7 +47,9 @@ test('a menu closed before it has rendered leaves the focus where it belongs', a
   const wasDialogOpen = await more.evaluate((button: HTMLElement) => {
     button.focus()
     button.click()
-    document.querySelector<HTMLElement>('[role="menuitem"].delete')?.click()
+    document
+      .querySelector<HTMLElement>('[role="menuitem"].alx-menu-entry-delete')
+      ?.click()
     const isOpen = document.querySelector('.cdk-dialog-container') !== null
     document.body.dispatchEvent(
       // eslint-disable-next-line @typescript-eslint/no-deprecated -- the CDK reads the key from it
@@ -81,7 +83,8 @@ test('every menu keeps the focus on its button when it closes before it has rend
   for (const name of [
     `More for “${KETTLE_QUESTION}”`,
     `More for “${KETTLE_ASSUMPTION}”`,
-    'Move back or shelve'
+    'Move back or shelve',
+    'Account'
   ]) {
     await expectFocusKeptByDoublePress(
       page.getByRole('button', {name, exact: true})

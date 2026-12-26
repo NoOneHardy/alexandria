@@ -20,6 +20,9 @@ const buildButton = (
   ...position
 })
 
+// The rows' own parts, which their ticket gives the look of the prototype.
+const ROWS_ISSUE = 558
+
 /** The form that opens on an Idea's page, here for a new Question. */
 export const ideaQuestionFormScreen: ComparedScreen = {
   name: 'idea-question-form',
@@ -38,6 +41,7 @@ export const ideaQuestionFormScreen: ComparedScreen = {
     },
     {
       name: 'Question',
+      leftToIssue: ROWS_ISSUE,
       below: 'Open row',
       app: '.alx-row-lead',
       prototype: '.items .qt',
@@ -45,6 +49,7 @@ export const ideaQuestionFormScreen: ComparedScreen = {
     },
     {
       name: 'Answer',
+      leftToIssue: ROWS_ISSUE,
       app: 'alx-idea-question alx-long-text p',
       prototype: '.items .prose p',
       below: 'Question',
@@ -52,18 +57,21 @@ export const ideaQuestionFormScreen: ComparedScreen = {
     },
     {
       name: 'More for a Question',
+      leftToIssue: ROWS_ISSUE,
       alongside: 'Question',
       app: 'alx-idea-question button',
       prototype: '.items .ib'
     },
     {
       name: 'Icon of More for a Question',
+      leftToIssue: ROWS_ISSUE,
       alongside: 'More for a Question',
       app: 'alx-idea-question button svg',
       prototype: '.items .ib svg'
     },
     {
       name: 'Form',
+      leftToIssue: ROWS_ISSUE,
       below: 'Answer',
       ...findOnBothSides('form')
     },
@@ -76,18 +84,19 @@ export const ideaQuestionFormScreen: ComparedScreen = {
     },
     {
       name: 'Field',
-      // Without the hint below it.
-      app: 'form [class*=text-field-wrapper]',
+      app: 'form textarea',
       prototype: 'form textarea',
       below: 'Label'
     },
     {
       name: 'Checkbox',
+      leftToIssue: ROWS_ISSUE,
       ...findOnBothSides('form input[type=checkbox]'),
       below: 'Field'
     },
     {
       name: 'Text of the checkbox',
+      leftToIssue: ROWS_ISSUE,
       alongside: 'Checkbox',
       app: (page) => page.locator('form').getByText('Blocking', {exact: true}),
       prototype: 'form .opt span',
@@ -96,13 +105,17 @@ export const ideaQuestionFormScreen: ComparedScreen = {
     },
     {
       name: 'Hint of the checkbox',
+      leftToIssue: ROWS_ISSUE,
       alongside: 'Checkbox',
       app: (page) => page.locator('form').getByText('be answered before'),
       prototype: 'form .opt small',
       after: 'Checkbox',
       leaveOut: ['width']
     },
-    buildButton('Add Question', {below: 'Hint of the checkbox'}),
+    {
+      ...buildButton('Add Question', {below: 'Hint of the checkbox'}),
+      leftToIssue: ROWS_ISSUE
+    },
     buildButton('Cancel', {alongside: 'Add Question', after: 'Add Question'})
   ]
 }

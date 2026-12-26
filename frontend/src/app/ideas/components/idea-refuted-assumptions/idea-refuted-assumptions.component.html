@@ -1,0 +1,60 @@
+@let count = refuted().length;
+<!-- Told to a screen reader when it turns up; the buttons stay out of it. -->
+<p role="status" class="alx-visually-hidden">
+  @if (count > 0) {
+    {{
+      count === 1
+        ? 'An Assumption is Refuted'
+        : count + ' Assumptions are Refuted'
+    }}
+  }
+</p>
+
+@if (needsRethinking()) {
+  <section aria-labelledby="refuted-heading">
+    <h2 id="refuted-heading">
+      <alx-icon name="warning" />
+      {{
+        count === 1
+          ? 'An Assumption is Refuted'
+          : count + ' Assumptions are Refuted'
+      }}
+    </h2>
+    @for (assumption of refuted(); track assumption.id) {
+      <p>
+        <b>{{ assumption.text }}</b>
+      </p>
+      @if (assumption.note !== null) {
+        <p class="note">{{ assumption.note }}</p>
+      }
+      <button
+        type="button"
+        class="alx-button alx-button-small"
+        [attr.aria-label]="'Change state or note: ' + assumption.text"
+        (click)="stateRequested.emit(assumption.id)"
+      >
+        Change state or note
+      </button>
+    }
+    <button type="button" class="alx-link" [alxFormOpener]="coreStatementKey()">
+      Rewrite the Core Statement
+    </button>
+  </section>
+} @else if (count > 0) {
+  <p class="line">
+    <alx-icon name="warning" [size]="16" />
+    <span>{{
+      count === 1
+        ? 'An Assumption is Refuted.'
+        : count + ' Assumptions are Refuted.'
+    }}</span>
+    <button
+      type="button"
+      class="alx-link"
+      aria-label="Show the Assumptions"
+      (click)="listRequested.emit()"
+    >
+      Show
+    </button>
+  </p>
+}

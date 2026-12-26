@@ -1,5 +1,14 @@
-import {Component, computed, inject, input, signal} from '@angular/core'
-import {MatButton} from '@angular/material/button'
+import {
+  afterNextRender,
+  Component,
+  computed,
+  type ElementRef,
+  inject,
+  Injector,
+  input,
+  signal,
+  viewChild
+} from '@angular/core'
 import type {ApproveProposal} from '@alexandria/common/approve-proposal-schema'
 import {CORE_STATEMENT_MAX_LENGTH} from '@alexandria/common/core-statement-max-length'
 import type {CoreStatementProposal} from '@alexandria/common/core-statement-proposal-schema'
@@ -14,6 +23,7 @@ import {FormOpenerDirective} from '../../directives/form-opener.directive'
 import {WordChangesPipe} from '../../pipes/word-changes.pipe'
 import {IdeaFormsService} from '../../services/idea-forms.service'
 import {IdeaDraftFormComponent} from '../idea-draft-form/idea-draft-form.component'
+import {IdeaSaveRefusalComponent} from '../idea-save-refusal/idea-save-refusal.component'
 
 /**
  * A proposed Core Statement, compared with the one the Idea has, and its
@@ -26,8 +36,8 @@ import {IdeaDraftFormComponent} from '../idea-draft-form/idea-draft-form.compone
     FormOpenerDirective,
     IconComponent,
     IdeaDraftFormComponent,
+    IdeaSaveRefusalComponent,
     LongTextComponent,
-    MatButton,
     WordChangesPipe
   ],
   templateUrl: './core-statement-proposal.component.html',
@@ -48,7 +58,6 @@ export class CoreStatementProposalComponent {
   protected readonly rejectionReasonLimit = REJECTION_REASON_MAX_LENGTH
   protected readonly validateCoreStatement = validateCoreStatement
   protected readonly validateRejectionReason = validateRejectionReason
-  protected readonly approving = signal(false)
   protected readonly unfolded = signal(false)
   protected readonly editKey = computed(() =>
     this.forms.buildProposalKey(this.proposal().id, 'edit')
@@ -56,11 +65,17 @@ export class CoreStatementProposalComponent {
   protected readonly rejectKey = computed(() =>
     this.forms.buildProposalKey(this.proposal().id, 'reject')
   )
-  protected readonly bodyId = computed(
-    () => `proposal-${this.proposal().id}-body`
+  protected readonly approvalKey = computed(() =>
+    this.forms.buildApprovalKey(this.proposal().id)
   )
+  protected readonly approving = computed(() =>
+    this.forms.isWaitingAtButton(this.approvalKey())
+  )
+  private readonly injector = inject(Injector)
+  private readonly heading =
+    viewChild<ElementRef<HTMLHeadingElement>>('heading')
   // A form that opens by itself, as after logging in again, must be seen.
-  protected readonly shown = computed(
+  readonly shown = computed(
     () =>
       !this.graduated() ||
       this.unfolded() ||
@@ -68,11 +83,16 @@ export class CoreStatementProposalComponent {
       this.forms.isOpen(this.rejectKey())
   )
 
-  protected async approve(): Promise<void> {
-    if (this.approving()) return
-    this.approving.set(true)
-    await this.approveProposal()({proposalId: this.proposal().id})
-    this.approving.set(false)
+  // The button leaves with the line, so the focus goes on to the heading.
+  protected unfold(): void {
+    this.unfolded.set(true)
+    afterNextRender(() => this.heading()?.nativeElement.focus(), {
+      injector: this.injector
+    })
+  }
+
+  protected approve(): void {
+    void this.approveProposal()({proposalId: this.proposal().id})
   }
 
   protected readonly approveEdited = async (

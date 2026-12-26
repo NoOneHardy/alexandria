@@ -1,10 +1,11 @@
+import {CdkMenu, CdkMenuItem} from '@angular/cdk/menu'
 import {DOCUMENT} from '@angular/common'
 import {
   afterNextRender,
   Component,
   computed,
   effect,
-  ElementRef,
+  type ElementRef,
   inject,
   Injector,
   input,
@@ -21,15 +22,13 @@ import {
   type SchemaPath,
   validate
 } from '@angular/forms/signals'
-import {MatButton, MatIconButton} from '@angular/material/button'
-import {MatMenu, MatMenuItem, MatMenuTrigger} from '@angular/material/menu'
-import {MatRadioButton, MatRadioGroup} from '@angular/material/radio'
 import {Router, RouterLink} from '@angular/router'
 import type {AddLink} from '@alexandria/common/add-link-schema'
 import type {ApproveProposal} from '@alexandria/common/approve-proposal-schema'
 import type {Assumption} from '@alexandria/common/assumption-schema'
 import type {BuildingForm} from '@alexandria/common/building-form-schema'
 import {chooseBuildingForm} from '@alexandria/common/choose-building-form'
+import type {Contribution} from '@alexandria/common/contribution-schema'
 import type {CustomBuildingSet} from '@alexandria/common/custom-building-set-schema'
 import {CORE_STATEMENT_MAX_LENGTH} from '@alexandria/common/core-statement-max-length'
 import {coreStatementSchema} from '@alexandria/common/core-statement-schema'
@@ -66,7 +65,6 @@ import {ConfirmationService} from '../../../shared/services/confirmation.service
 import {DraftService} from '../../../shared/services/draft.service'
 import {SessionService} from '../../../shared/services/session.service'
 import {IDEA_TITLE_TAKEN_MESSAGE} from '../../../shared/validation/idea-title-taken-message'
-import {FormOpenerDirective} from '../../directives/form-opener.directive'
 import {OpenFormDirective} from '../../directives/open-form.directive'
 import {MessageService} from '../../../shared/services/message.service'
 import type {SaveResult} from '../../../shared/models/save-result'
@@ -77,16 +75,17 @@ import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
 import {SCALE_LABELS} from '@alexandria/common/scale-labels'
 import type {IdeaRow} from '../../models/idea-row'
 import type {SaveRefusal} from '../../models/save-refusal'
+import {ContributionLinePipe} from '../../pipes/contribution-line.pipe'
 import {ContributionSummaryPipe} from '../../pipes/contribution-summary.pipe'
-import {HasNotePipe} from '../../pipes/has-note.pipe'
-import {HasRefutedAssumptionPipe} from '../../pipes/has-refuted-assumption.pipe'
 import {IdeaRowSummaryPipe} from '../../pipes/idea-row-summary.pipe'
 import type {OvertakenProposal} from '../../models/overtaken-proposal'
 import {IdeaFormsService} from '../../services/idea-forms.service'
+import {listChangedRows} from '../../services/list-changed-rows'
+import {listOwnLinks} from '../../services/list-own-links'
 import {OvertakenProposalsService} from '../../services/overtaken-proposals.service'
 import type {QuestionAnswer} from '../../models/question-answer'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
-import {MenuFocusDirective} from '../../../shared/directives/menu-focus.directive'
+import {MenuTriggerDirective} from '../../../shared/directives/menu-trigger.directive'
 import type {TitleTakenOutcome} from '../../../shared/models/title-taken-outcome'
 import {IdeaVisitsService} from '../../services/idea-visits.service'
 import {IdeasService} from '../../../shared/services/ideas.service'
@@ -104,6 +103,7 @@ import {IdeaNotesComponent} from '../idea-notes/idea-notes.component'
 import {IdeaProblemsComponent} from '../idea-problems/idea-problems.component'
 import {IdeaProposalsComponent} from '../idea-proposals/idea-proposals.component'
 import {IdeaQuestionsComponent} from '../idea-questions/idea-questions.component'
+import {IdeaRefutedAssumptionsComponent} from '../idea-refuted-assumptions/idea-refuted-assumptions.component'
 import {IdeaScaleComponent} from '../idea-scale/idea-scale.component'
 import {IdeaStageComponent} from '../idea-stage/idea-stage.component'
 import {IdeaSaveRefusalComponent} from '../idea-save-refusal/idea-save-refusal.component'
@@ -112,6 +112,13 @@ const {ready, graduated} = lifecycleStageSchema.enum
 const stages = lifecycleStageSchema.options
 const {other} = ideaTypeSchema.enum
 const {merge, 'core-statement-rewrite': rewrite} = proposalKindSchema.enum
+const IDEA_TYPE_HINTS: Record<IdeaType, string> = {
+  software: 'Something that runs on a computer or phone',
+  'physical-product': 'Something you can hold',
+  business: 'Something people pay for or join',
+  'creative-work': 'Something to look at, read or listen to',
+  other: 'Stays outside the Lifecycle'
+}
 const MORE_BUTTON_ID = 'more-for-idea'
 const SHOWN_CHANGES_MAX = 3
 const CHANGE_MAX_LENGTH = 140
@@ -124,12 +131,11 @@ const SAVING_TEXT = 'Saving …'
   selector: 'alx-idea-detail',
   imports: [
     BuildingComponent,
+    CdkMenu,
+    CdkMenuItem,
     IdeaDraftFormComponent,
     FormField,
-    FormOpenerDirective,
     FormRoot,
-    HasNotePipe,
-    HasRefutedAssumptionPipe,
     IconComponent,
     IdeaBuildingPipe,
     IdeaAssumptionsComponent,
@@ -142,18 +148,12 @@ const SAVING_TEXT = 'Saving …'
     IdeaProblemsComponent,
     IdeaProposalsComponent,
     IdeaQuestionsComponent,
+    IdeaRefutedAssumptionsComponent,
     IdeaScaleComponent,
     IdeaRowSummaryPipe,
     IdeaStageComponent,
     IdeaSaveRefusalComponent,
-    MatButton,
-    MatIconButton,
-    MatMenu,
-    MatMenuItem,
-    MatMenuTrigger,
-    MenuFocusDirective,
-    MatRadioButton,
-    MatRadioGroup,
+    MenuTriggerDirective,
     OpenFormDirective,
     PageFocusDirective,
     RouterLink,
@@ -165,7 +165,8 @@ const SAVING_TEXT = 'Saving …'
   providers: [
     IdeaFormsService,
     OvertakenProposalsService,
-    ContributionSummaryPipe
+    ContributionSummaryPipe,
+    ContributionLinePipe
   ]
 })
 export class IdeaDetailComponent {
@@ -180,6 +181,7 @@ export class IdeaDetailComponent {
   private readonly overtakenService = inject(OvertakenProposalsService)
   private readonly session = inject(SessionService)
   private readonly contributionSummary = inject(ContributionSummaryPipe)
+  private readonly contributionLine = inject(ContributionLinePipe)
   private readonly router = inject(Router)
   private readonly injector = inject(Injector)
   private readonly document = inject(DOCUMENT)
@@ -187,6 +189,9 @@ export class IdeaDetailComponent {
   /** The id of the Problem whose street led here, from `?problem=` in the address. */
   readonly problem = input<string>()
   protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
+  protected readonly ideaTypeHints = IDEA_TYPE_HINTS
+  protected readonly stageLabels = STAGE_LABELS
+  protected readonly scaleLabels = SCALE_LABELS
   protected readonly ideaTypes = ideaTypeSchema.options
   protected readonly otherType = other
   protected readonly moreButtonId = MORE_BUTTON_ID
@@ -214,9 +219,12 @@ export class IdeaDetailComponent {
   // The rows that are open: set when an Idea is first shown, then only by the
   // person, so no row closes under their hands once its part is filled in.
   protected readonly openRows = signal<ReadonlySet<IdeaRow>>(new Set())
+  // The rows Agents changed since the last visit, as they were when the Idea was
+  // opened: opening it is a visit itself.
+  protected readonly newRows = signal<ReadonlySet<IdeaRow>>(new Set())
   protected readonly idea = signal<Idea | null>(null)
   protected readonly proposals = signal<Proposal[]>([])
-  protected readonly proposalsLoadFailed = signal(false)
+  private readonly proposalsLoadFailed = signal(false)
   protected readonly overtakenProposals = this.overtakenService.proposals
   protected readonly customBuildingSet = signal<CustomBuildingSet | null>(null)
   protected readonly loadFailure = signal<'gone' | 'failed' | null>(null)
@@ -228,10 +236,8 @@ export class IdeaDetailComponent {
     return idea !== null && this.grownForm() === chooseBuildingForm(idea)
   })
   protected readonly refreshFailed = signal(false)
-  protected readonly deleteRefusal = signal<'conflict' | 'failed' | null>(null)
   private readonly otherIdeasLoaded = signal(false)
   private latestLoadNumber = 0
-  private latestProposalsReloadNumber = 0
   // One change at a time: a second one waits, since it needs the version the
   // first one answers with.
   private lastWrite: Promise<unknown> = Promise.resolve()
@@ -239,11 +245,13 @@ export class IdeaDetailComponent {
   protected readonly allProblems = signal<Problem[]>([])
   private readonly heading =
     viewChild<ElementRef<HTMLHeadingElement>>('heading')
-  private readonly moreButton = viewChild<
-    unknown,
-    ElementRef<HTMLButtonElement>
-  >('more', {read: ElementRef})
-  private readonly ideaTypeChoices = viewChildren(MatRadioButton)
+  private readonly moreButton = viewChild<ElementRef<HTMLButtonElement>>('more')
+  private readonly ideaTypeChoices =
+    viewChildren<ElementRef<HTMLInputElement>>('ideaTypeChoice')
+  protected readonly proposalsPanel = viewChild(IdeaProposalsComponent)
+  private readonly assumptionsRow =
+    viewChild<SummaryRowComponent>('assumptionsRow')
+  private readonly assumptionsPanel = viewChild(IdeaAssumptionsComponent)
   private readonly questionsPanel = viewChild(IdeaQuestionsComponent)
   private readonly problemsPanel = viewChild(IdeaProblemsComponent)
   private readonly scalePanel = viewChild(IdeaScaleComponent)
@@ -302,13 +310,18 @@ export class IdeaDetailComponent {
       }))
   })
 
+  protected readonly ownLinks = computed(() => {
+    const idea = this.idea()
+    return idea === null ? [] : listOwnLinks(idea)
+  })
+
   protected readonly ideaTypeForm = form(
-    signal<{ideaType: IdeaType | null}>({ideaType: null}),
+    signal<{ideaType: IdeaType | ''}>({ideaType: ''}),
     {
       submission: {
         action: async (retype) => {
           const {ideaType} = retype().value()
-          if (ideaType === null) return
+          if (ideaType === '') return
           const formKey = this.ideaTypeKey()
           const changed = await this.forms.sendFrom(formKey, () =>
             this.changeIdeaType(ideaType)
@@ -319,7 +332,7 @@ export class IdeaDetailComponent {
     }
   )
 
-  private readonly savedIdeaType = computed(() => this.idea()?.ideaType ?? null)
+  private readonly savedIdeaType = computed(() => this.idea()?.ideaType ?? '')
 
   constructor() {
     this.reloadWhenLinkedByNewIdea()
@@ -345,6 +358,7 @@ export class IdeaDetailComponent {
     this.forms.startOverFor(ideaId)
     this.takenTitle.set(null)
     this.openRows.set(new Set())
+    this.newRows.set(new Set())
     this.idea.set(null)
     this.proposals.set([])
     this.proposalsLoadFailed.set(false)
@@ -362,7 +376,6 @@ export class IdeaDetailComponent {
   ): Promise<void> {
     const loadNumber = ++this.latestLoadNumber
     this.forms.clearRefusal()
-    this.deleteRefusal.set(null)
     this.refreshFailed.set(false)
     if (!afterSave) this.loadFailure.set(null)
     const ideaRead = this.ideas.get(ideaId)
@@ -385,6 +398,7 @@ export class IdeaDetailComponent {
       if (loadNumber !== this.latestLoadNumber) return
       if (this.idea() === null) {
         this.openRows.set(listRowsToOpen(idea))
+        this.newRows.set(listChangedRows(this.visits.listChangesByAgents(idea)))
         this.reopenInterruptedForm()
       }
       this.idea.update((saved) =>
@@ -417,26 +431,7 @@ export class IdeaDetailComponent {
     this.proposalsLoadFailed.set(proposals === null)
     // The ones shown before may have been decided or turned stale since.
     this.proposals.set(proposals ?? [])
-    const idea = this.idea()
-    if (idea !== null) this.overtakenService.showOvertaken(idea, proposals)
-  }
-
-  protected async reloadProposals(): Promise<void> {
-    const loadNumber = this.latestLoadNumber
-    const reloadNumber = ++this.latestProposalsReloadNumber
-    const proposals = await this.readProposals(this.ideaId())
-    if (
-      loadNumber !== this.latestLoadNumber ||
-      reloadNumber !== this.latestProposalsReloadNumber
-    ) {
-      return
-    }
-    if (proposals === null) {
-      this.messages.show({text: 'The Proposals still can’t be loaded'})
-      return
-    }
-    this.showProposals(proposals)
-    this.focusHeadingIfFocusIsLost()
+    this.overtakenService.showOvertaken(proposals)
   }
 
   private showAsGone(): void {
@@ -491,13 +486,20 @@ export class IdeaDetailComponent {
     this.forms.open(formKey)
   }
 
-  protected prepareIdeaTypeForm(): void {
-    this.ideaTypeForm().reset({ideaType: this.idea()?.ideaType ?? null})
+  // An entry leaves with its menu, so the button of the menu gets the focus
+  // back.
+  protected openForm(formKey: string): void {
+    this.forms.open(formKey, MORE_BUTTON_ID)
+  }
+
+  protected openIdeaTypeForm(): void {
+    this.openForm(this.ideaTypeKey())
+    this.ideaTypeForm().reset({ideaType: this.savedIdeaType()})
     afterNextRender(
       () =>
         this.ideaTypeChoices()
-          .find(({checked}) => checked)
-          ?.focus(),
+          .find(({nativeElement}) => nativeElement.checked)
+          ?.nativeElement.focus(),
       {injector: this.injector}
     )
   }
@@ -572,10 +574,14 @@ export class IdeaDetailComponent {
     )
 
   protected async unlinkProblem(problemId: string): Promise<void> {
-    const unlinked = await this.saveAndOfferUndo(
-      (idea) => this.ideas.unlinkProblem(idea, problemId),
-      'Problem unlinked',
-      () => this.save((idea) => this.ideas.linkProblem(idea, problemId))
+    const unlinked = await this.send(
+      () => this.unlinkProblem(problemId),
+      () =>
+        this.saveAndOfferUndo(
+          (idea) => this.ideas.unlinkProblem(idea, problemId),
+          'Problem unlinked',
+          () => this.save((idea) => this.ideas.linkProblem(idea, problemId))
+        )
     )
     if (unlinked) this.problemsPanel()?.focusOpener()
   }
@@ -614,25 +620,26 @@ export class IdeaDetailComponent {
     }
   }
 
-  protected async removeLink({
-    id,
-    relationship,
-    linkedIdea
-  }: Link): Promise<void> {
+  protected async removeLink(link: Link): Promise<void> {
+    const {id, relationship, linkedIdea} = link
     // Only a Link that starts at this Idea can be added from here again.
     const type = linkTypeSchema.safeParse(relationship)
-    const removed = await this.saveAndOfferUndo(
-      (idea) => this.ideas.removeLink(idea, id),
-      'Link removed',
-      type.success
-        ? () =>
-            this.save((idea) =>
-              this.ideas.addLink(idea, {
-                type: type.data,
-                linkedIdeaId: linkedIdea.id
-              })
-            )
-        : undefined
+    const removed = await this.send(
+      () => this.removeLink(link),
+      () =>
+        this.saveAndOfferUndo(
+          (idea) => this.ideas.removeLink(idea, id),
+          'Link removed',
+          type.success
+            ? () =>
+                this.save((idea) =>
+                  this.ideas.addLink(idea, {
+                    type: type.data,
+                    linkedIdeaId: linkedIdea.id
+                  })
+                )
+            : undefined
+        )
     )
     if (removed) this.linksPanel()?.focusOpener()
   }
@@ -649,10 +656,14 @@ export class IdeaDetailComponent {
 
   protected async clearFirstStep(): Promise<void> {
     const previous = this.idea()?.firstStep ?? null
-    const cleared = await this.saveAndOfferUndo(
-      (idea) => this.ideas.clearFirstStep(idea),
-      'First Step cleared',
-      () => this.restoreFirstStep(previous)
+    const cleared = await this.send(
+      () => this.clearFirstStep(),
+      () =>
+        this.saveAndOfferUndo(
+          (idea) => this.ideas.clearFirstStep(idea),
+          'First Step cleared',
+          () => this.restoreFirstStep(previous)
+        )
     )
     if (cleared) this.firstStepPanel()?.focusOpener()
   }
@@ -676,13 +687,21 @@ export class IdeaDetailComponent {
 
   protected async moveTo(idea: Idea, stage: LifecycleStage): Promise<void> {
     const previousStage = idea.stage
-    if (!(await this.changeStage(() => this.ideas.moveStage(idea, stage)))) {
-      return
-    }
+    const movesOn =
+      isMovableStage(previousStage) &&
+      stages.indexOf(stage) > stages.indexOf(previousStage)
+    const nextStageKey = this.forms.buildNextStageKey()
+    if (movesOn && this.forms.isWaitingAtButton(nextStageKey)) return
+    const moved = await this.send(
+      () => this.moveTo(idea, stage),
+      () => this.changeStage(() => this.ideas.moveStage(idea, stage)),
+      movesOn ? nextStageKey : null
+    )
+    if (!moved) return
     this.showWithUndo(idea, `Moved to ${STAGE_LABELS[stage]}`, () =>
       isMovableStage(previousStage)
         ? this.moveStageByStage(stage, previousStage)
-        : false
+        : Promise.resolve(false)
     )
   }
 
@@ -694,24 +713,39 @@ export class IdeaDetailComponent {
     const start = stages.indexOf(from)
     const end = stages.indexOf(to)
     const path = end < start ? [to] : stages.slice(start + 1, end + 1)
+    let reached = from
     for (const stage of path) {
-      const moved = await this.changeStage((idea) =>
-        this.ideas.moveStage(idea, stage)
-      )
+      const move = () =>
+        this.changeStage((idea) => this.ideas.moveStage(idea, stage))
+      const stoppedAt = reached
+      // The first step is sent again with the whole Undo, a later one goes on
+      // from the stage it stopped at.
+      const moved = await (stoppedAt === from
+        ? move()
+        : this.send(() => this.moveStageByStage(stoppedAt, to), move))
       if (!moved) return false
+      reached = stage
     }
     return true
   }
 
   protected async shelve(idea: Idea): Promise<void> {
-    if (!(await this.changeStage(() => this.ideas.shelve(idea)))) return
+    const shelved = await this.send(
+      () => this.shelve(idea),
+      () => this.changeStage(() => this.ideas.shelve(idea))
+    )
+    if (!shelved) return
     this.showWithUndo(idea, 'Shelved', () =>
       this.changeStage((shelved) => this.ideas.revive(shelved))
     )
   }
 
   protected async revive(idea: Idea): Promise<void> {
-    if (!(await this.changeStage(() => this.ideas.revive(idea)))) return
+    const revived = await this.send(
+      () => this.revive(idea),
+      () => this.changeStage(() => this.ideas.revive(idea))
+    )
+    if (!revived) return
     this.showWithUndo(
       idea,
       idea.shelvedFrom === null
@@ -723,7 +757,11 @@ export class IdeaDetailComponent {
 
   protected async chooseScale(idea: Idea, scale: Scale): Promise<void> {
     const previous = idea.scale
-    if (!(await this.save(() => this.ideas.setScale(idea, scale)))) {
+    const scaled = await this.send(
+      () => this.chooseScale(idea, scale),
+      () => this.save(() => this.ideas.setScale(idea, scale))
+    )
+    if (!scaled) {
       this.scalePanel()?.undoChoice()
       return
     }
@@ -743,16 +781,42 @@ export class IdeaDetailComponent {
   private showWithUndo(
     {id}: Idea,
     text: string,
-    undo: () => Promise<boolean> | boolean,
+    undo: () => Promise<boolean>,
     wording: Pick<NonNullable<Message['undo']>, 'label' | 'undoneText'> = {}
   ): void {
+    const runUndo = (): Promise<boolean> =>
+      this.send(async () => {
+        if (await runUndo()) {
+          this.messages.show({text: wording.undoneText ?? 'Undone'})
+        }
+      }, undo)
     this.messages.show({
       text,
       undo: {
         ...wording,
-        run: async () => id === this.idea()?.id && (await undo())
+        run: async () => id === this.idea()?.id && (await runUndo())
       }
     })
+  }
+
+  protected showAssumptions(): void {
+    this.setRowOpen('assumptions', true)
+    afterNextRender(
+      () => {
+        this.assumptionsRow()?.focusTitle()
+      },
+      {injector: this.injector}
+    )
+  }
+
+  protected openAssumptionState(assumptionId: string): void {
+    this.setRowOpen('assumptions', true)
+    afterNextRender(
+      () => {
+        this.assumptionsPanel()?.openState(assumptionId)
+      },
+      {injector: this.injector}
+    )
   }
 
   protected openHistory(returnFocusTo: HTMLElement): void {
@@ -792,21 +856,18 @@ export class IdeaDetailComponent {
       deletes: true,
       ...(moreButton === undefined ? {} : {returnFocusTo: moreButton})
     })
-    if (!confirmed) return
-    this.deleteRefusal.set(null)
-    try {
-      const {status} = await this.ideas.delete(idea)
-      if (idea.id !== this.ideaId()) return
-      if (status === 'conflict') {
-        this.deleteRefusal.set('conflict')
-        return
-      }
-      await this.router.navigateByUrl('/ideas')
-      // Shown after the page change, which closes any message.
-      this.messages.show({text: `“${idea.title}” deleted`})
-    } catch {
-      if (idea.id === this.ideaId()) this.deleteRefusal.set('failed')
-    }
+    if (confirmed) await this.remove(idea)
+  }
+
+  private async remove(idea: Idea): Promise<void> {
+    const outcome = await this.send(
+      () => this.remove(idea),
+      () => this.attemptWrite(() => this.ideas.delete(idea))
+    )
+    if (outcome === null || idea.id !== this.ideaId()) return
+    await this.router.navigateByUrl('/ideas')
+    // Shown after the page change, which closes any message.
+    this.messages.show({text: `“${idea.title}” deleted`})
   }
 
   // The backend can't take a Question or an Assumption away again, so adding
@@ -849,10 +910,14 @@ export class IdeaDetailComponent {
 
   protected async reopenQuestion(questionId: string): Promise<void> {
     const previous = this.findQuestion(questionId)?.answer ?? null
-    await this.saveAndOfferUndo(
-      (idea) => this.ideas.reopenQuestion(idea, questionId),
-      'Question reopened',
-      () => this.restoreAnswer(questionId, previous)
+    await this.send(
+      () => this.reopenQuestion(questionId),
+      () =>
+        this.saveAndOfferUndo(
+          (idea) => this.ideas.reopenQuestion(idea, questionId),
+          'Question reopened',
+          () => this.restoreAnswer(questionId, previous)
+        )
     )
   }
 
@@ -867,15 +932,21 @@ export class IdeaDetailComponent {
     )
   }
 
-  protected async setQuestionBlocking({
-    id,
-    blocking
-  }: Pick<Question, 'id' | 'blocking'>): Promise<void> {
-    await this.saveAndOfferUndo(
-      (idea) => this.ideas.setQuestionBlocking(idea, id, blocking),
-      blocking ? 'Question is Blocking' : 'Question is no longer Blocking',
+  protected async setQuestionBlocking(
+    change: Pick<Question, 'id' | 'blocking'>
+  ): Promise<void> {
+    const {id, blocking} = change
+    await this.send(
+      () => this.setQuestionBlocking(change),
       () =>
-        this.save((idea) => this.ideas.setQuestionBlocking(idea, id, !blocking))
+        this.saveAndOfferUndo(
+          (idea) => this.ideas.setQuestionBlocking(idea, id, blocking),
+          blocking ? 'Question is Blocking' : 'Question is no longer Blocking',
+          () =>
+            this.save((idea) =>
+              this.ideas.setQuestionBlocking(idea, id, !blocking)
+            )
+        )
     )
   }
 
@@ -945,15 +1016,22 @@ export class IdeaDetailComponent {
     return this.idea()?.assumptions.find(({id}) => id === assumptionId)
   }
 
-  protected readonly approveProposal = async ({
-    proposalId,
-    ...approval
-  }: ApproveProposal): Promise<SaveResult> => {
+  protected readonly approveProposal = async (
+    decision: ApproveProposal
+  ): Promise<SaveResult> => {
+    const {proposalId, ...approval} = decision
+    const approvalKey = this.forms.buildApprovalKey(proposalId)
+    if (this.forms.isWaitingAtButton(approvalKey)) return 'not-saved'
     const before = this.idea()
     const proposal = this.proposals().find(({id}) => id === proposalId)
-    const result = await this.decide(proposalId, () =>
-      this.proposalsService.approve(proposalId, approval)
-    )
+    const decide = () =>
+      this.decide(proposalId, () =>
+        this.proposalsService.approve(proposalId, approval)
+      )
+    const result = await (proposal?.kind === rewrite &&
+    approval.coreStatement === undefined
+      ? this.send(() => this.approveProposal(decision), decide, approvalKey)
+      : decide())
     if (
       result === 'saved' &&
       before?.id === this.ideaId() &&
@@ -989,7 +1067,11 @@ export class IdeaDetailComponent {
     // The page then still has the version from before the approval, which the
     // backend would refuse.
     if (this.refreshFailed()) await this.refreshAfterSave()
-    return !this.refreshFailed() && this.saveCoreStatement(coreStatement)
+    if (this.refreshFailed()) return false
+    return this.send(
+      () => this.restoreCoreStatement(coreStatement),
+      () => this.saveCoreStatement(coreStatement)
+    )
   }
 
   protected readonly rejectProposal = async ({
@@ -1055,10 +1137,13 @@ export class IdeaDetailComponent {
   ): Promise<void> => {
     const {written} = overtaken
     if (written === null) return
-    const saved =
-      written.form === 'edit'
-        ? await this.useAsCoreStatement(written.text)
-        : await this.addNote(written.text)
+    const saved = await this.send(
+      () => this.useWrittenText(overtaken),
+      () =>
+        written.form === 'edit'
+          ? this.useAsCoreStatement(written.text)
+          : this.addNote(written.text)
+    )
     if (saved) this.closeOvertaken(overtaken)
   }
 
@@ -1131,6 +1216,22 @@ export class IdeaDetailComponent {
     )
   }
 
+  // Sends a change that has no form of its own. If it fails, "Try again" does
+  // all of it once more. With the key of a button, that button says that the
+  // change is on its way, and a failure stands beside it.
+  private send<Result>(
+    startAgain: () => Promise<unknown>,
+    change: () => Promise<Result>,
+    buttonKey: string | null = null
+  ): Promise<Result> {
+    const sent = this.forms.sendFrom(buttonKey, change, () => {
+      void startAgain().then(() => {
+        this.focusHeadingIfFocusIsLost()
+      })
+    })
+    return buttonKey === null ? sent : this.forms.waitAtButton(buttonKey, sent)
+  }
+
   private async saveAndOfferUndo(
     write: (idea: Idea) => Promise<WriteOutcome<Idea>>,
     text: string,
@@ -1177,13 +1278,14 @@ export class IdeaDetailComponent {
   ): Promise<{status: 'saved'; value: T} | TitleTakenOutcome | null> {
     const ideaId = this.ideaId()
     const formKey = this.forms.readSendingForm()
+    const retry = this.forms.readSendingRetry()
+    const sendWrite = () =>
+      this.sendWrite(write, formKey, retry, reportConflict)
     const attempt =
       this.waitingWrites === 0
-        ? this.sendWrite(write, formKey, reportConflict)
+        ? sendWrite()
         : this.lastWrite.then(() =>
-            ideaId === this.ideaId()
-              ? this.sendWrite(write, formKey, reportConflict)
-              : null
+            ideaId === this.ideaId() ? sendWrite() : null
           )
     this.waitingWrites++
     this.lastWrite = attempt
@@ -1195,6 +1297,7 @@ export class IdeaDetailComponent {
   private async sendWrite<T>(
     write: () => Promise<WriteOutcome<T> | TitleTakenOutcome>,
     formKey: string | null,
+    retry: (() => void) | null,
     reportConflict: (shown: Idea, formKey: string | null) => void
   ): Promise<{status: 'saved'; value: T} | TitleTakenOutcome | null> {
     const shown = this.idea()
@@ -1209,10 +1312,14 @@ export class IdeaDetailComponent {
     } catch {
       if (shown.id !== this.ideaId()) return null
       // The login page is on its way: the form waits there for the person.
-      if (formKey !== null && this.session.account() === null) {
+      if (
+        formKey !== null &&
+        this.forms.isForm(formKey) &&
+        this.session.account() === null
+      ) {
         this.drafts.keepInterruptedForm(formKey)
       }
-      this.forms.showRefusal({kind: 'failed', formKey})
+      this.forms.showRefusal({kind: 'failed', formKey, retry})
     } finally {
       stopSayingSaving()
     }
@@ -1233,7 +1340,12 @@ export class IdeaDetailComponent {
   }
 
   private showConflict(shown: Idea, formKey: string | null): void {
-    const refusal: SaveRefusal = {kind: 'conflict', formKey, changes: []}
+    const refusal: SaveRefusal = {
+      kind: 'conflict',
+      formKey,
+      onlyChange: null,
+      changes: []
+    }
     this.forms.showRefusal(refusal)
     void this.ideas
       .get(shown.id)
@@ -1241,7 +1353,7 @@ export class IdeaDetailComponent {
         if (this.forms.refusal() !== refusal || changed === null) return
         this.forms.showRefusal({
           ...refusal,
-          changes: this.listChanges(shown, changed)
+          ...this.describeChanges(shown, changed)
         })
       })
       .catch(() => undefined)
@@ -1249,10 +1361,25 @@ export class IdeaDetailComponent {
 
   // Contributions are only ever added, so those after the ones shown are what
   // changed.
-  private listChanges(shown: Idea, changed: Idea): string[] {
+  private describeChanges(
+    shown: Idea,
+    changed: Idea
+  ): Pick<Extract<SaveRefusal, {kind: 'conflict'}>, 'onlyChange' | 'changes'> {
     const added = changed.contributions
       .slice(shown.contributions.length)
       .reverse()
+    const [newest] = added
+    if (newest === undefined || added.length > 1) {
+      return {onlyChange: null, changes: this.listChanges(added)}
+    }
+    const line = this.contributionLine.transform(newest)
+    return {
+      onlyChange: `${newest.agentName ?? newest.accountName} ${line.charAt(0).toLowerCase()}${line.slice(1)}`,
+      changes: []
+    }
+  }
+
+  private listChanges(added: Contribution[]): string[] {
     const changes = added.slice(0, SHOWN_CHANGES_MAX).map((contribution) => {
       const summary = this.contributionSummary.transform(contribution)
       const shortened =

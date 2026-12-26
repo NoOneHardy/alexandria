@@ -1,6 +1,7 @@
 :host,
 .loading {
   display: grid;
+  grid-template-rows: auto auto 1fr;
   grid-template-columns: 372px minmax(0, 1fr);
   gap: 4px 40px;
   align-items: start;
@@ -12,27 +13,34 @@
   grid-column: 1 / -1;
 }
 
-// A long Title of the Problem that led here stays on one line.
 .back {
-  min-inline-size: 0;
+  position: relative;
+  z-index: 1;
+  justify-self: start;
+  max-inline-size: 100%;
+  border: 0;
+  padding-inline-start: 0;
+  background: none;
+  color: var(--alx-primary);
 
-  a {
-    display: inline-block;
-    max-inline-size: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    vertical-align: bottom;
+  alx-icon {
+    flex: none;
   }
 }
 
+// A long Title of the Problem that led here stays on one line.
+.back-to {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .head {
-  display: flex;
-  flex-direction: column;
   grid-row: 2;
   grid-column: 2;
-  gap: 12px;
   min-inline-size: 0;
+  padding-block-start: 2px;
 }
 
 .stage {
@@ -43,6 +51,10 @@
 // The card follows down the page only where a window is high enough to show
 // all of it: a sticky card that is cut off keeps its last buttons out of
 // reach.
+.alx-failure {
+  margin: 4px 0 10px;
+}
+
 @media (height >= 720px) {
   .stage {
     position: sticky;
@@ -51,28 +63,35 @@
 }
 
 .sections {
-  display: flex;
-  flex-direction: column;
   grid-row: 3;
   grid-column: 2;
-  gap: 20px;
   min-inline-size: 0;
-  margin-block-start: 20px;
+  margin-block-start: 24px;
 }
 
 // What went along leads the page, and the Idea as it is now stands beside it.
 :host(.graduated) {
+  grid-template-rows: none;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   column-gap: 28px;
 
   .head {
     grid-column: 1 / -1;
+    margin-block-end: 16px;
+  }
+
+  // The notice of an overtaken Proposal brings space of its own.
+  .head:has(alx-overtaken-proposal:last-child) {
+    margin-block-end: 6px;
   }
 
   .graduation {
     grid-row: 3;
     grid-column: 1;
-    margin-block-start: 20px;
+  }
+
+  .sections {
+    margin-block-start: 0;
   }
 
   // Beside the raised card, the rows have no surface of their own.
@@ -83,62 +102,62 @@
 }
 
 .as-it-is-now {
-  margin-block-end: -10px;
-  font: var(--mat-sys-title-medium);
+  margin-block-end: 10px;
+  font: var(--alx-title-half);
+  letter-spacing: normal;
 }
 
 .building-set {
+  margin-block-start: 20px;
   padding-inline: 24px;
-}
-
-.idea-types {
-  display: flex;
-  flex-direction: column;
+  color: var(--alx-text-muted);
+  font: var(--alx-supporting);
 }
 
 .kind-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 4px;
-  margin-block-end: -12px;
 }
 
 .kind {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: var(--mat-sys-on-surface-variant);
+  margin-inline-end: auto;
+  color: var(--alx-text-muted);
 }
 
-.history {
-  flex: none;
-  margin-inline-start: auto;
-}
-
-.more {
-  flex: none;
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.delete {
-  color: var(--mat-sys-error);
+// Tighter than the smaller title of a page that could not be shown.
+.head h1 {
+  letter-spacing: -0.02em;
 }
 
 .core-statement {
   max-inline-size: 62ch;
-  margin-block-start: -4px;
+  margin-block-start: 8px;
   font: var(--alx-statement);
+  text-wrap: pretty;
+}
+
+.alx-option .alx-swatch {
+  margin-block-start: 4px;
+}
+
+.retype-warning {
+  color: var(--alx-warning);
+  font: var(--alx-hint);
 }
 
 .merged {
+  margin-block-start: 16px;
   padding: 12px 14px;
   border-radius: var(--alx-shape-control);
-  background: var(--mat-sys-surface-container-high);
+  background: var(--alx-hover);
 }
 
 .merged-from {
-  font: var(--mat-sys-label-large);
+  margin-block-start: 18px;
 
   ul {
     display: flex;
@@ -151,9 +170,8 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    min-block-size: var(--alx-target);
-    color: var(--mat-sys-on-surface-variant);
-    font: var(--mat-sys-body-large);
+    min-block-size: 44px;
+    color: var(--alx-text-muted);
   }
 }
 
@@ -198,35 +216,56 @@
     display: flex;
     flex-direction: column;
     align-items: stretch;
+    gap: 0;
+  }
+
+  // The History and the menu stand beside the way back.
+  .back {
+    align-self: flex-start;
+    max-inline-size: calc(100% - 160px);
+  }
+
+  .head {
+    padding-block-start: 0;
+  }
+
+  .kind-row {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    margin-block-start: -44px;
+  }
+
+  .kind {
+    flex: 1 0 100%;
+    order: 1;
+    margin-block-start: 4px;
   }
 
   .stage {
     position: static;
-    margin-block-start: 12px;
-  }
-
-  // The menu stands beside the way back, which leaves the type a line of
-  // its own height.
-  .head {
-    position: relative;
-  }
-
-  .more {
-    position: absolute;
-    inset-block-start: calc(-1 * var(--alx-target));
-    inset-inline-end: 0;
-  }
-
-  .back {
-    padding-inline-end: var(--alx-target);
-  }
-
-  .kind-row {
-    margin-block-end: -8px;
+    margin-block-start: 18px;
   }
 
   .sections {
     margin-block-start: 18px;
+  }
+
+  :host(.graduated) {
+    .back {
+      margin-block-end: 4px;
+    }
+
+    .head {
+      margin-block-end: 20px;
+    }
+
+    .head:has(alx-overtaken-proposal:last-child) {
+      margin-block-end: 10px;
+    }
+
+    .sections {
+      margin-block-start: 24px;
+    }
   }
 
   .alx-placeholder.card {

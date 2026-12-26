@@ -1,15 +1,10 @@
 import {inject, Injectable, signal} from '@angular/core'
-import {contributionKindSchema} from '@alexandria/common/contribution-kind-schema'
-import type {Idea} from '@alexandria/common/idea-schema'
-import {isMergedOriginal} from '@alexandria/common/is-merged-original'
 import type {Proposal} from '@alexandria/common/proposal-schema'
 import {DraftService} from '../../shared/services/draft.service'
 import type {OvertakenProposal} from '../models/overtaken-proposal'
 import type {ProposalForm} from '../../shared/models/proposal-form'
 import {IdeaFormsService} from './idea-forms.service'
 
-const {'core-statement-proposal-approved': approvedKind} =
-  contributionKindSchema.enum
 const PROPOSAL_FORMS: readonly ProposalForm[] = ['edit', 'reject']
 
 /**
@@ -41,11 +36,10 @@ export class OvertakenProposalsService {
   }
 
   /**
-   * Compares with the Idea and its open Proposals as they were just read. With
-   * null, when these could not be read, only the refused ones are sure to be
-   * overtaken.
+   * Compares with the open Proposals as they were just read. With null, when
+   * these could not be read, only the refused ones are sure to be overtaken.
    */
-  showOvertaken(idea: Idea, openProposals: Proposal[] | null): void {
+  showOvertaken(openProposals: Proposal[] | null): void {
     const openIds = new Set(openProposals?.map(({id}) => id))
     const written = this.forms
       .listProposalIds(this.drafts.listKeys())
@@ -54,13 +48,12 @@ export class OvertakenProposalsService {
           ? this.refusedIds.has(proposalId)
           : !openIds.has(proposalId)
       )
-      .flatMap((proposalId) => this.findWritten(idea, proposalId))
+      .flatMap((proposalId) => this.findWritten(proposalId))
     const writtenIds = new Set(written.map(({proposalId}) => proposalId))
     const refused = [...this.refusedIds]
       .filter((proposalId) => !writtenIds.has(proposalId))
       .map((proposalId) => ({
         proposalId,
-        explanation: explainOvertaking(idea, proposalId),
         written: null
       }))
     this.shownProposals.set([...refused, ...written])
@@ -86,7 +79,7 @@ export class OvertakenProposalsService {
     }
   }
 
-  private findWritten(idea: Idea, proposalId: string): OvertakenProposal[] {
+  private findWritten(proposalId: string): OvertakenProposal[] {
     return PROPOSAL_FORMS.flatMap((form) => {
       const formKey = this.forms.buildProposalKey(proposalId, form)
       const text = this.drafts.read(formKey)?.trim()
@@ -95,23 +88,9 @@ export class OvertakenProposalsService {
         : [
             {
               proposalId,
-              explanation: explainOvertaking(idea, proposalId),
               written: {form, formKey, text}
             }
           ]
     })
   }
-}
-
-function explainOvertaking(idea: Idea, proposalId: string): string {
-  const decision = idea.contributions.find(
-    ({decidedProposal}) => decidedProposal?.id === proposalId
-  )
-  if (decision === undefined) {
-    return isMergedOriginal(idea)
-      ? 'This Idea was merged meanwhile, so this Proposal can no longer be decided.'
-      : 'The Core Statement changed meanwhile, so this Proposal can no longer be decided.'
-  }
-  const decided = decision.kind === approvedKind ? 'approved' : 'rejected'
-  return `${decision.accountName} ${decided} this Proposal meanwhile, so it can no longer be decided.`
 }

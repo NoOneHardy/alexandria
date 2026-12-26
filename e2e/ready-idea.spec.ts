@@ -140,7 +140,9 @@ test('a First Step that could not be saved stays in its form, which says why', a
     .getByRole('button', {name: 'Write the First Step', exact: true})
     .click()
   const firstStep = row.getByRole('textbox', {name: 'First Step', exact: true})
-  await firstStep.fill(KETTLE_FIRST_STEP)
+  // Long enough for its count to show.
+  const written = 'Ask a tea drinker. '.repeat(15).trim()
+  await firstStep.fill(written)
 
   await row.getByRole('button', {name: 'Save First Step', exact: true}).click()
 
@@ -149,7 +151,7 @@ test('a First Step that could not be saved stays in its form, which says why', a
     {exact: true}
   )
   await expect(notSaved).toBeVisible()
-  await expect(firstStep).toHaveValue(KETTLE_FIRST_STEP)
+  await expect(firstStep).toHaveValue(written)
 
   await page.setViewportSize({width: 320, height: 700})
   await expectBelow(
@@ -160,7 +162,7 @@ test('a First Step that could not be saved stays in its form, which says why', a
   )
   await expectBelow(
     notSaved,
-    row.getByText(`${String(KETTLE_FIRST_STEP.length)} / 300`, {exact: true})
+    row.getByText(`${String(written.length)} / 300`, {exact: true})
   )
   await expectNoSidewaysScroll(page)
 })

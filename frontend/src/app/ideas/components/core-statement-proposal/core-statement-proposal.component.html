@@ -1,101 +1,89 @@
 @let headline = proposal().agentName + ' proposes a new Core Statement';
-<article class="alx-surface" [class.folded]="!shown()">
-  @if (graduated()) {
-    <h2 class="line">
-      <button
-        matButton
-        type="button"
-        [attr.aria-expanded]="shown()"
-        [attr.aria-controls]="shown() ? bodyId() : null"
-        (click)="unfolded.set(!shown())"
-      >
+@if (shown()) {
+  <article>
+    <h2 #heading tabindex="-1">{{ headline }}</h2>
+    <p class="changes">
+      @for (
+        change of coreStatement() | wordChanges: proposal().coreStatement;
+        track $index
+      ) {
+        @switch (change.kind) {
+          @case ('removed') {
+            <del
+              ><span class="alx-visually-hidden">removed: </span
+              >{{ change.text }}</del
+            >
+          }
+          @case ('added') {
+            <ins
+              ><span class="alx-visually-hidden">added: </span
+              >{{ change.text }}</ins
+            >
+          }
+          @default {
+            <span>{{ change.text }}</span>
+          }
+        }
+        {{ ' ' }}
+      }
+    </p>
+    <alx-long-text
+      class="reason"
+      [text]="proposal().reason"
+      [shortenedLength]="200"
+    />
+    @if (graduated()) {
+      <p class="unchanged">The Hand-off Brief stays as it was.</p>
+    }
+    <alx-idea-save-refusal [formKey]="approvalKey()" />
+    @if (forms.isOpen(editKey())) {
+      <alx-idea-draft-form
+        label="Core Statement"
+        saveLabel="Approve this version"
+        [formKey]="editKey()"
+        [limit]="coreStatementLimit"
+        [validateText]="validateCoreStatement"
+        [savedText]="proposal().coreStatement"
+        [save]="approveEdited"
+      />
+    } @else if (forms.isOpen(rejectKey())) {
+      <alx-idea-draft-form
+        label="Reason"
+        saveLabel="Reject Proposal"
+        hint="Optional. Agents can read it and do better next time. Rejecting can’t be undone."
+        [leads]="false"
+        [formKey]="rejectKey()"
+        [limit]="rejectionReasonLimit"
+        [validateText]="validateRejectionReason"
+        [save]="reject"
+      />
+    } @else {
+      <div class="alx-actions">
+        <button
+          type="button"
+          class="alx-button"
+          [class.alx-button-filled]="leads()"
+          [attr.aria-disabled]="approving()"
+          (click)="approve()"
+        >
+          {{ approving() ? 'Approving …' : 'Approve' }}
+        </button>
+        <button type="button" class="alx-button" [alxFormOpener]="editKey()">
+          Edit first
+        </button>
+        <button type="button" class="alx-button" [alxFormOpener]="rejectKey()">
+          Reject …
+        </button>
+      </div>
+    }
+  </article>
+} @else {
+  <article class="folded">
+    <h2>
+      <button type="button" aria-expanded="false" (click)="unfold()">
         {{ headline }}
-        <alx-icon matButtonIcon iconPositionEnd name="chevron-down" />
+        <alx-icon name="chevron-down" />
       </button>
     </h2>
-  } @else {
-    <h2>{{ headline }}</h2>
-  }
-  @if (shown()) {
-    <div class="body" [id]="bodyId()">
-      <p class="changes">
-        @for (
-          change of coreStatement() | wordChanges: proposal().coreStatement;
-          track $index
-        ) {
-          @switch (change.kind) {
-            @case ('removed') {
-              <del
-                ><span class="alx-visually-hidden">removed: </span
-                >{{ change.text }}</del
-              >
-            }
-            @case ('added') {
-              <ins
-                ><span class="alx-visually-hidden">added: </span
-                >{{ change.text }}</ins
-              >
-            }
-            @default {
-              <span>{{ change.text }}</span>
-            }
-          }
-          {{ ' ' }}
-        }
-      </p>
-      <alx-long-text class="reason" [text]="proposal().reason" />
-      @if (graduated()) {
-        <p class="alx-meta">The Hand-off Brief stays as it was.</p>
-      }
-      @if (forms.isOpen(editKey())) {
-        <alx-idea-draft-form
-          label="Core Statement"
-          saveLabel="Approve this version"
-          [formKey]="editKey()"
-          [limit]="coreStatementLimit"
-          [validateText]="validateCoreStatement"
-          [savedText]="proposal().coreStatement"
-          [save]="approveEdited"
-        />
-      } @else if (forms.isOpen(rejectKey())) {
-        <alx-idea-draft-form
-          label="Reason"
-          saveLabel="Reject for good"
-          hint="Optional. Agents can read it and do better next time."
-          [formKey]="rejectKey()"
-          [limit]="rejectionReasonLimit"
-          [validateText]="validateRejectionReason"
-          [save]="reject"
-        >
-          <p>Rejecting is final: the Proposal can’t be reopened.</p>
-        </alx-idea-draft-form>
-      } @else {
-        <div class="alx-actions">
-          <button
-            type="button"
-            disabledInteractive
-            [matButton]="leads() ? 'filled' : 'outlined'"
-            [disabled]="approving()"
-            (click)="approve()"
-          >
-            {{ approving() ? 'Approving …' : 'Approve' }}
-          </button>
-          <button
-            matButton="outlined"
-            type="button"
-            [alxFormOpener]="editKey()"
-          >
-            Edit first
-          </button>
-          <button
-            matButton="outlined"
-            type="button"
-            [alxFormOpener]="rejectKey()"
-          >
-            Reject …
-          </button>
-        </div>
-      }
-    </div>
-  }
-</article>
+  </article>
+}

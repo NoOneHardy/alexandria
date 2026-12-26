@@ -130,10 +130,10 @@ test('a change without a date is shown without one, on a narrow phone too', asyn
   const history = await openHistory(page)
 
   await expect(history.getByRole('heading', {level: 3})).toHaveText([
-    'Jan 4, 2025',
-    'Jan 3, 2025',
-    'Jan 2, 2025',
-    'Jan 1, 2025',
+    '4 Jan 2025',
+    '3 Jan 2025',
+    '2 Jan 2025',
+    '1 Jan 2025',
     'Without a date'
   ])
   await history.getByText('Captured the Idea', {exact: true}).click()

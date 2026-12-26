@@ -1,3 +1,4 @@
+import {getWayBack} from './get-way-back.ts'
 import {expect, type Locator, type Page, test} from '@playwright/test'
 import {callMcpTool} from './call-mcp-tool.ts'
 import {captureIdea} from './capture-idea.ts'
@@ -68,7 +69,7 @@ test('a person reaches every group from the top, and a search finds Ideas in all
     idea: `${KETTLE_STATEMENT} ${run}`,
     problem: `${KETTLE_PROBLEM_TITLE} ${run}`
   })
-  await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
+  await getWayBack(page).click()
   await captureIdea(page, spark, `A lamp that dims at bedtime ${run}`)
 
   await expect(getIdeaGroup(page, 'Spark')).toHaveAttribute(
@@ -169,7 +170,7 @@ test('a person narrows every group by Idea Type and Problem from the keyboard', 
     idea: `${KETTLE_STATEMENT} ${run}`,
     problem
   })
-  await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
+  await getWayBack(page).click()
   await captureIdea(page, spark, `A lamp that dims at bedtime ${run}`)
   await captureIdea(
     page,
@@ -223,7 +224,7 @@ test('a search finds a Graduated Idea by its link', async ({page}) => {
     idea: `${KETTLE_STATEMENT} ${run}`,
     problem: `${KETTLE_PROBLEM_TITLE} ${run}`
   })
-  await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
+  await getWayBack(page).click()
 
   await getSearch(page).fill(`${KETTLE_REPOSITORY_LINK.toUpperCase()} `)
   await expect(
@@ -268,7 +269,7 @@ test('an Idea that an Agent changed carries a mark until it is opened', async ({
   await expect(getIdeaRow(page, changed).filter({has: mark})).toBeVisible()
 
   await getIdeaLink(page, changed).click()
-  await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
+  await getWayBack(page).click()
   await expect(getIdeaLink(page, changed)).toBeVisible()
   await expect(mark).toBeHidden()
 })
@@ -306,7 +307,7 @@ test('coming back from an Idea finds group, search, filters and place as they we
   await expect(
     page.getByRole('heading', {level: 1, name: title, exact: true})
   ).toBeVisible()
-  await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
+  await getWayBack(page).click()
   await expectListAsLeft()
 
   await getIdeaLink(page, title).focus()

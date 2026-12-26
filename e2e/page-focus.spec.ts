@@ -1,3 +1,4 @@
+import {getWayBack} from './get-way-back.ts'
 import {getIdeaGroup} from './get-idea-group.ts'
 import {openRow} from './open-row.ts'
 import {expect, type Page, test} from '@playwright/test'
@@ -26,7 +27,7 @@ test('the focus moves to the heading of each page a person opens from inside a p
     problem
   })
 
-  await page.getByRole('link', {name: 'All Ideas', exact: true}).press('Enter')
+  await getWayBack(page).press('Enter')
   await expect(getPageHeading(page, 'Ideas')).toBeFocused()
 
   await getIdeaGroup(page, 'Explored').press('Enter')
@@ -104,7 +105,7 @@ test('a person who tabs on while a page loads keeps the focus', async ({
   await page.getByRole('link', {name: title, exact: true}).press('Enter')
   await expect(page.getByRole('main')).toBeFocused()
   await page.keyboard.press('Tab')
-  const backLink = page.getByRole('link', {name: 'All Ideas', exact: true})
+  const backLink = getWayBack(page)
   await expect(backLink).toBeFocused()
   answerAllowed.resolve(undefined)
 

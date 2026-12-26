@@ -16,9 +16,9 @@
         </div>
       }
       <figcaption>
-        <p #currentStage tabindex="-1" class="stage-name">
+        <p #currentStage tabindex="-1" class="stage">
           <span class="alx-visually-hidden">Current stage: </span
-          >{{ stageName() }}
+          ><span class="stage-name">{{ stageName() }}</span>
         </p>
         @if (formLabels[building.form]; as formName) {
           <p class="form-name">{{ formName }}</p>
@@ -38,9 +38,9 @@
           }
         </div>
         <figcaption>
-          <p class="stage-name">
+          <p class="stage">
             <span class="alx-visually-hidden">Next stage: </span
-            >{{ next | stageLabel }}
+            ><span class="stage-name">{{ next | stageLabel }}</span>
           </p>
           <p class="form-name">
             @for (form of nextForms(); track form) {
@@ -51,117 +51,126 @@
       </figure>
     }
   </div>
-  <div class="actions">
-    @if (gates().length > 0) {
-      <ul
-        class="gates"
-        [attr.aria-label]="'Needed for ' + (nextStage() ?? null | stageLabel)"
-      >
-        @for (gate of gates(); track gate.requirement) {
-          <li>
-            @if (gate.met) {
-              <p class="met">
-                <alx-icon name="check" />
-                {{ gate.label }}
-              </p>
-            } @else {
-              <button
-                matButton="tonal"
-                type="button"
-                class="wide"
-                (click)="requirementOpened.emit(gate.requirement)"
-              >
-                {{ gate.label }}
-                <alx-icon matButtonIcon iconPositionEnd name="arrow" />
-              </button>
-            }
-          </li>
-        }
-      </ul>
-    }
-    @if (shown.stage === shelvedStage) {
-      @if (!readOnly()) {
-        <button
-          [matButton]="mainAppearance()"
-          type="button"
-          class="wide main"
-          (click)="revived.emit()"
-        >
-          Revive to {{ shown.shelvedFrom | stageLabel }}
-        </button>
-      }
-    } @else if (shown.missingRequirements.length === 0) {
-      @if (nextStage() === graduatedStage) {
-        <form [formRoot]="graduateForm" class="graduate">
-          <mat-form-field>
-            <mat-label>Link to where the work continues</mat-label>
-            <input matInput type="url" [formField]="graduateForm.link" />
-            @for (error of graduateForm.link().errors(); track error.kind) {
-              <mat-error>{{ error.message }}</mat-error>
-            }
-          </mat-form-field>
-          <button
-            [matButton]="mainAppearance()"
-            type="submit"
-            class="wide main"
-            disabledInteractive
-            [disabled]="graduateForm().submitting()"
-          >
-            Graduate
-          </button>
-        </form>
-      } @else if (nextStage(); as next) {
-        <button
-          alxClearOfMessage
-          [matButton]="mainAppearance()"
-          type="button"
-          class="wide main"
-          (click)="moved.emit(next)"
-        >
-          Move to {{ next | stageLabel }}
-          <alx-icon matButtonIcon iconPositionEnd name="arrow" />
-        </button>
-      }
-    }
-    @if (shown.stage !== shelvedStage && nextStage() !== undefined) {
-      @if (earlierStages().length === 0) {
-        <button
-          matButton
-          type="button"
-          class="wide quiet"
-          (click)="shelved.emit()"
-        >
-          Shelve
-        </button>
-      } @else {
-        <button
-          matButton
-          type="button"
-          class="wide quiet"
-          [matMenuTriggerFor]="backMenu"
-          [alxMenuFocus]="backMenu"
-        >
-          Move back or shelve
-          <alx-icon matButtonIcon iconPositionEnd name="chevron-down" />
-        </button>
-        <mat-menu #backMenu="matMenu">
-          @for (earlierStage of earlierStages(); track earlierStage) {
+  @if (gates().length > 0) {
+    <ul
+      class="gates"
+      [attr.aria-label]="'Needed for ' + (nextStage() ?? null | stageLabel)"
+    >
+      @for (gate of gates(); track gate.requirement) {
+        <li>
+          @if (gate.met) {
+            <p class="met">
+              <alx-icon name="check" />
+              {{ gate.label }}
+            </p>
+          } @else {
             <button
-              mat-menu-item
               type="button"
-              (click)="moved.emit(earlierStage)"
+              class="alx-button missing"
+              (click)="requirementOpened.emit(gate.requirement)"
             >
-              Move back to {{ earlierStage | stageLabel }}
+              {{ gate.label }}
+              <alx-icon name="arrow" />
             </button>
           }
-          <button mat-menu-item type="button" (click)="shelved.emit()">
-            <span class="shelve">
-              Shelve
-              <small>Park it. You can revive it any time.</small>
-            </span>
-          </button>
-        </mat-menu>
+        </li>
       }
+    </ul>
+  }
+  @if (shown.stage === shelvedStage) {
+    @if (!readOnly()) {
+      <button
+        type="button"
+        class="alx-button"
+        [class.alx-button-filled]="leads()"
+        [class.alx-button-main]="leads()"
+        (click)="revived.emit()"
+      >
+        Revive to {{ shown.shelvedFrom | stageLabel }}
+      </button>
     }
-  </div>
+  } @else if (shown.missingRequirements.length === 0) {
+    @if (nextStage() === graduatedStage) {
+      <form [formRoot]="graduateForm" class="graduate">
+        <alx-field
+          label="Link to where the work continues"
+          hint="For example a repository, a board or a document."
+          [field]="graduateForm.link"
+        >
+          <input
+            alxFieldControl
+            type="url"
+            placeholder="https://"
+            [formField]="graduateForm.link"
+          />
+        </alx-field>
+        <button
+          type="submit"
+          class="alx-button"
+          [class.alx-button-filled]="leads()"
+          [class.alx-button-main]="leads()"
+          [attr.aria-disabled]="graduateForm().submitting()"
+        >
+          Graduate
+        </button>
+      </form>
+    } @else if (nextStage(); as next) {
+      <alx-idea-save-refusal [formKey]="nextStageKey()" />
+      <button
+        alxClearOfMessage
+        type="button"
+        class="alx-button"
+        [class.alx-button-filled]="leads()"
+        [class.alx-button-main]="leads()"
+        [attr.aria-disabled]="movingOn()"
+        (click)="moved.emit(next)"
+      >
+        @if (movingOn()) {
+          Moving …
+        } @else {
+          Move to {{ next | stageLabel }}
+          <alx-icon name="arrow" />
+        }
+      </button>
+    }
+  }
+  @if (shown.stage !== shelvedStage && nextStage() !== undefined) {
+    <button
+      type="button"
+      class="alx-button alx-button-quiet"
+      [alxMenuTrigger]="backMenu"
+    >
+      {{ earlierStages().length === 0 ? 'Shelve' : 'Move back or shelve' }}
+      <alx-icon name="chevron-down" />
+    </button>
+    <ng-template #backMenu>
+      <div cdkMenu class="alx-menu">
+        @for (earlierStage of earlierStages(); track earlierStage) {
+          <button
+            cdkMenuItem
+            type="button"
+            class="alx-menu-entry"
+            (cdkMenuItemTriggered)="moved.emit(earlierStage)"
+          >
+            <alx-icon name="undo" />
+            Move back to {{ earlierStage | stageLabel }}
+          </button>
+        }
+        <button
+          cdkMenuItem
+          type="button"
+          class="alx-menu-entry"
+          (cdkMenuItemTriggered)="shelved.emit()"
+        >
+          <alx-icon name="archive" />
+          <span>
+            <span>Shelve</span>
+            <span class="alx-menu-hint"
+              >Park it. You can revive it any time.</span
+            >
+          </span>
+        </button>
+      </div>
+    </ng-template>
+  }
 </section>

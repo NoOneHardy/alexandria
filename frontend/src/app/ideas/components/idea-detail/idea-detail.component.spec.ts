@@ -66,7 +66,6 @@ interface IdeaDetail {
   grown: Signal<boolean>
   mergedFrom: Signal<{id: string; title: string; listed: Idea | null}[]>
   refreshFailed: Signal<boolean>
-  deleteRefusal: Signal<'conflict' | 'failed' | null>
   openRows: Signal<ReadonlySet<IdeaRow>>
   rename: (title: string) => Promise<boolean>
   rewriteCoreStatement: (coreStatement: string) => Promise<boolean>
@@ -95,15 +94,15 @@ interface IdeaDetail {
   overtakenProposals: Signal<OvertakenProposal[]>
   approveProposal: (approval: ApproveProposal) => Promise<SaveResult>
   rejectProposal: (rejection: RejectProposal) => Promise<boolean>
-  reloadProposals: () => Promise<void>
   useWrittenText: (overtaken: OvertakenProposal) => Promise<void>
   delete: (idea: Idea) => Promise<void>
   moveTo: (idea: Idea, stage: LifecycleStage) => Promise<void>
+  newRows: Signal<ReadonlySet<IdeaRow>>
   shelve: (idea: Idea) => Promise<void>
   revive: (idea: Idea) => Promise<void>
   chooseScale: (idea: Idea, scale: Scale) => Promise<void>
   graduate: (link: string) => Promise<boolean>
-  ideaTypeForm: FieldTree<{ideaType: IdeaType | null}>
+  ideaTypeForm: FieldTree<{ideaType: IdeaType | ''}>
   addLink: (link: {type: 'builds-on'; linkedIdeaId: string}) => Promise<boolean>
   addNote: (text: string) => Promise<boolean>
   reload: () => Promise<void>
@@ -771,7 +770,7 @@ describe('IdeaDetailComponent', () => {
       flushResponse(request, body, status)
       await deleting
 
-      expect(detail.deleteRefusal()).toBeNull()
+      expect(forms.refusal()).toBeNull()
       expect(navigating).not.toHaveBeenCalled()
     }
   )
@@ -1290,7 +1289,7 @@ describe('IdeaDetailComponent', () => {
     })
   })
 
-  it('shows the Idea when only its Proposals can not be loaded, and loads them on their own', async () => {
+  it('shows the Idea when only its Proposals can not be loaded', async () => {
     flushResponse(http.expectOne('/api/ideas/kettle/proposals'), null, 500)
     flushResponse(http.expectOne('/api/ideas/kettle'), KETTLE)
     flushResponse(http.expectOne('/api/ideas/kettle/building-set'), {
@@ -1312,19 +1311,6 @@ describe('IdeaDetailComponent', () => {
     ).toContain('Any open Proposal turns stale.')
     dialog?.close(false)
     await deleting
-
-    const failing = detail.reloadProposals()
-    flushResponse(http.expectOne('/api/ideas/kettle/proposals'), null, 500)
-    await failing
-    expect(detail.proposalsLoadFailed()).toBe(true)
-    expect(messages.message()?.text).toBe('The Proposals still can’t be loaded')
-
-    const reloading = detail.reloadProposals()
-    flushResponse(http.expectOne('/api/ideas/kettle/proposals'), [PROPOSAL])
-    await reloading
-
-    expect(detail.proposalsLoadFailed()).toBe(false)
-    expect(detail.proposals()).toEqual([PROPOSAL])
   })
 
   it('keeps a Merge Proposal whose Title was taken and leaves the refusal to its form', async () => {
@@ -1440,20 +1426,6 @@ describe('IdeaDetailComponent', () => {
     flushResponse(olderProposals, [PROPOSAL])
     flushResponse(olderBuildingSet, {customBuildingSet: null})
     await olderReload
-
-    expect(detail.proposals()).toEqual([])
-  })
-
-  it('keeps the newest Proposals when "Try again" was pressed twice', async () => {
-    await answerLoad(KETTLE)
-    const older = detail.reloadProposals()
-    const olderRequest = http.expectOne('/api/ideas/kettle/proposals')
-    const newer = detail.reloadProposals()
-    flushResponse(http.expectOne('/api/ideas/kettle/proposals'), [])
-    await newer
-
-    flushResponse(olderRequest, [PROPOSAL])
-    await older
 
     expect(detail.proposals()).toEqual([])
   })
@@ -2088,6 +2060,231 @@ describe('IdeaDetailComponent', () => {
     })
   })
 
+  describe('a change without a form that was not saved', () => {
+    const SPARK: Idea = {...KETTLE, stage: 'spark', missingRequirements: []}
+
+    function isMovingOn(): boolean {
+      return forms.isWaitingAtButton(forms.buildNextStageKey())
+    }
+
+    function pressTryAgain(place: string | null): void {
+      const refusal = forms.findRefusal(place)
+      if (refusal?.kind !== 'failed' || refusal.retry === null) {
+        throw new Error('There is no "Try again"')
+      }
+      refusal.retry()
+    }
+
+    it('says beside the button for the next stage that the Idea did not move, and moves it on another try', async () => {
+      await answerLoad(SPARK)
+      const moving = detail.moveTo(SPARK, 'explored')
+      expect(isMovingOn()).toBe(true)
+      flushResponse(http.expectOne('/api/ideas/kettle/stage'), null, 500)
+      await moving
+      expect(isMovingOn()).toBe(false)
+
+      pressTryAgain(forms.buildNextStageKey())
+      flushResponse(http.expectOne('/api/ideas/kettle/stage'), {
+        ...SPARK,
+        stage: 'explored',
+        version: 2
+      })
+      await settle()
+
+      expect(detail.idea()?.stage).toBe('explored')
+      expect(forms.refusal()).toBeNull()
+      expect(messages.message()?.text).toBe('Moved to Explored')
+    })
+
+    it('leaves the move of one Idea out of the next one shown, and lets that one move', async () => {
+      await answerLoad(SPARK)
+      const moving = detail.moveTo(SPARK, 'explored')
+      const request = http.expectOne('/api/ideas/kettle/stage')
+
+      goTo(TEAPOT)
+      expect(isMovingOn()).toBe(false)
+      const nextSpark: Idea = {...SPARK, id: TEAPOT.id}
+      await answerLoad(nextSpark)
+      void detail.moveTo(nextSpark, 'explored')
+      expect(isMovingOn()).toBe(true)
+      flushResponse(request, {...SPARK, stage: 'explored', version: 2})
+      await moving
+
+      expect(isMovingOn()).toBe(true)
+    })
+
+    it('says that an Idea was not deleted, and deletes it on another try without asking again', async () => {
+      await answerLoad(KETTLE)
+      const navigating = vi
+        .spyOn(TestBed.inject(Router), 'navigateByUrl')
+        .mockResolvedValue(true)
+      const deleting = detail.delete(KETTLE)
+      TestBed.inject(Dialog).openDialogs[0]?.close(true)
+      await settle()
+      flushResponse(http.expectOne('/api/ideas/kettle?version=1'), null, 500)
+      await deleting
+      expect(navigating).not.toHaveBeenCalled()
+
+      pressTryAgain(null)
+      flushResponse(http.expectOne('/api/ideas/kettle?version=1'), null, 204)
+      await settle()
+
+      expect(navigating).toHaveBeenCalledWith('/ideas')
+    })
+
+    it('moves once when the button is pressed twice', async () => {
+      await answerLoad(SPARK)
+
+      const moving = detail.moveTo(SPARK, 'explored')
+      await detail.moveTo(SPARK, 'explored')
+      flushResponse(http.expectOne('/api/ideas/kettle/stage'), {
+        ...SPARK,
+        stage: 'explored',
+        version: 2
+      })
+      await moving
+
+      expect(http.match('/api/ideas/kettle/stage')).toEqual([])
+    })
+
+    it('says on the Proposal that it was not approved, and approves it on another try', async () => {
+      await answerLoad(KETTLE, [PROPOSAL])
+      const approving = detail.approveProposal({proposalId: PROPOSAL.id})
+      flushResponse(
+        http.expectOne(`/api/proposals/${PROPOSAL.id}/approve`),
+        null,
+        500
+      )
+      await approving
+
+      pressTryAgain(forms.buildApprovalKey(PROPOSAL.id))
+
+      expect(http.match(`/api/proposals/${PROPOSAL.id}/approve`)).toHaveLength(
+        1
+      )
+    })
+
+    it('approves once while an approval is on its way, also one sent on another try', async () => {
+      const url = `/api/proposals/${PROPOSAL.id}/approve`
+      await answerLoad(KETTLE, [PROPOSAL])
+      const approving = detail.approveProposal({proposalId: PROPOSAL.id})
+      await detail.approveProposal({proposalId: PROPOSAL.id})
+      flushResponse(http.expectOne(url), null, 500)
+      await approving
+
+      pressTryAgain(forms.buildApprovalKey(PROPOSAL.id))
+      await detail.approveProposal({proposalId: PROPOSAL.id})
+
+      expect(http.match(url)).toHaveLength(1)
+    })
+
+    it.each<{
+      change: string
+      start: () => Promise<void>
+      url: string
+    }>([
+      {
+        change: 'shelving',
+        start: () => detail.shelve(SPARK),
+        url: '/api/ideas/kettle/shelve'
+      },
+      {
+        change: 'choosing the Scale',
+        start: () => detail.chooseScale(SPARK, 'small'),
+        url: '/api/ideas/kettle/scale'
+      },
+      {
+        change: 'removing a Link',
+        start: () =>
+          detail.removeLink(buildLink({id: 'l1', relationship: 'builds-on'})),
+        url: '/api/ideas/kettle/links/l1?version=1'
+      }
+    ])('sends $change again on another try', async ({start, url}) => {
+      await answerLoad(SPARK)
+      const changing = start()
+      flushResponse(http.expectOne(url), null, 500)
+      await changing
+
+      pressTryAgain(null)
+
+      expect(http.match(url)).toHaveLength(1)
+    })
+
+    it('takes a change back on another try and says so', async () => {
+      const withFirstStep = {...KETTLE, firstStep: 'Buy a kettle'}
+      await answerLoad(withFirstStep)
+      const clearing = detail.clearFirstStep()
+      flushResponse(http.expectOne('/api/ideas/kettle/first-step?version=1'), {
+        ...KETTLE,
+        version: 2
+      })
+      await clearing
+      const undoing = messages.undo()
+      flushResponse(http.expectOne('/api/ideas/kettle/first-step'), null, 500)
+      await undoing
+
+      pressTryAgain(null)
+      flushResponse(http.expectOne('/api/ideas/kettle/first-step'), {
+        ...withFirstStep,
+        version: 3
+      })
+      await settle()
+
+      expect(messages.message()?.text).toBe('Undone')
+    })
+
+    it('says at the top that anything else was not saved, and sends it on another try', async () => {
+      const withFirstStep = {...KETTLE, firstStep: 'Buy a kettle'}
+      await answerLoad(withFirstStep)
+      const clearing = detail.clearFirstStep()
+      flushResponse(
+        http.expectOne('/api/ideas/kettle/first-step?version=1'),
+        null,
+        500
+      )
+      await clearing
+
+      pressTryAgain(null)
+      flushResponse(http.expectOne('/api/ideas/kettle/first-step?version=1'), {
+        ...KETTLE,
+        version: 2
+      })
+      await settle()
+
+      expect(detail.idea()?.firstStep).toBeNull()
+      expect(messages.message()?.text).toBe('First Step cleared')
+    })
+  })
+
+  describe('what Agents changed since the last visit', () => {
+    beforeEach(() => {
+      localStorage.clear()
+    })
+
+    it('is marked while the Idea stays open, also after a save, and not on the next visit', async () => {
+      const question = buildContribution({
+        kind: 'question-added',
+        body: 'Does it whistle?',
+        agentClientId: 'research-agent',
+        createdAt: new Date(Date.now() + 1000).toISOString()
+      })
+      const asked = {...KETTLE, contributions: [question]}
+      await answerLoad(asked)
+      expect([...detail.newRows()]).toEqual(['questions'])
+
+      const adding = detail.addNote('It should')
+      flushResponse(http.expectOne('/api/ideas/kettle/notes'), {
+        ...asked,
+        version: 2
+      })
+      await adding
+      expect([...detail.newRows()]).toEqual(['questions'])
+
+      goTo(TEAPOT)
+      expect([...detail.newRows()]).toEqual([])
+    })
+  })
+
   describe('a save that the end of the session interrupted', () => {
     let drafts: DraftService
 
@@ -2215,6 +2412,7 @@ describe('IdeaDetailComponent', () => {
       expect(forms.refusal()).toEqual({
         kind: 'conflict',
         formKey: null,
+        onlyChange: null,
         changes: []
       })
       expect(detail.idea()).toEqual(SHOWN)
@@ -2253,6 +2451,22 @@ describe('IdeaDetailComponent', () => {
       expect(listChanges()?.at(-1)).toBe('and 2 more changes')
     })
 
+    it('names a single change in the sentence instead of a list', async () => {
+      await saveOvertaken()
+      flushResponse(http.expectOne('/api/ideas/kettle'), {
+        ...SHOWN,
+        version: 2,
+        contributions: [CAPTURED, ASKED]
+      })
+      await settle()
+
+      const refusal = forms.refusal()
+      expect(refusal?.kind === 'conflict' && refusal.onlyChange).toBe(
+        'Research Agent asked a Question'
+      )
+      expect(listChanges()).toEqual([])
+    })
+
     it('shortens a long change', async () => {
       await saveOvertaken()
       flushResponse(http.expectOne('/api/ideas/kettle'), {
@@ -2260,12 +2474,13 @@ describe('IdeaDetailComponent', () => {
         version: 2,
         contributions: [
           CAPTURED,
+          ASKED,
           buildContribution({kind: 'note', body: 'k'.repeat(500)})
         ]
       })
       await settle()
 
-      expect(listChanges()).toEqual([`Ada Lovelace: ${'k'.repeat(140)} …`])
+      expect(listChanges()?.[0]).toBe(`Ada Lovelace: ${'k'.repeat(140)} …`)
     })
 
     it('still says that the Idea changed when the new version can not be read', async () => {

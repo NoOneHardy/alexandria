@@ -2,27 +2,33 @@
   <section class="alx-surface alx-notice">
     <h1 alxPageFocus>This Idea is gone</h1>
     <p>It may have been deleted.</p>
-    <a matButton="outlined" routerLink="/ideas">Back to the Ideas</a>
+    <a class="alx-button" routerLink="/ideas">Back to the Ideas</a>
   </section>
 } @else if (loadFailure() === 'failed') {
   <section class="alx-surface alx-notice">
     <h1 alxPageFocus>This Idea could not be loaded</h1>
     <p>Alexandria can’t be reached right now. Nothing is lost.</p>
-    <button matButton="filled" type="button" (click)="reload()">
+    <button
+      type="button"
+      class="alx-button alx-button-filled"
+      (click)="reload()"
+    >
       Try again
     </button>
   </section>
 } @else {
-  <p class="back">
-    @if (problemLedHere(); as problem) {
-      <a [routerLink]="['/problems', problem.id]"
-        ><span class="alx-visually-hidden">Back to the Problem: </span
-        >{{ problem.title }}</a
-      >
-    } @else {
-      <a routerLink="/ideas">All Ideas</a>
-    }
-  </p>
+  @if (problemLedHere(); as problem) {
+    <a class="alx-button back" [routerLink]="['/problems', problem.id]">
+      <alx-icon name="arrow-back" />
+      <span class="alx-visually-hidden">Back to the Problem: </span>
+      <span class="back-to">{{ problem.title }}</span>
+    </a>
+  } @else {
+    <a class="alx-button back" routerLink="/ideas">
+      <alx-icon name="arrow-back" />
+      Ideas
+    </a>
+  }
   @if (idea(); as idea) {
     <div class="head">
       <div class="kind-row">
@@ -30,68 +36,81 @@
           <span [class]="'alx-swatch alx-swatch-' + idea.ideaType"></span>
           {{ ideaTypeLabels[idea.ideaType] }}
         </p>
-        <alx-idea-history
-          class="history"
-          [contributions]="idea.contributions"
-        />
+        <alx-idea-history [contributions]="idea.contributions" />
         <button
           #more
-          matIconButton
           type="button"
-          class="more"
+          class="alx-icon-button"
           aria-label="More for this Idea"
           [id]="moreButtonId"
-          [matMenuTriggerFor]="moreMenu"
-          [alxMenuFocus]="moreMenu"
+          [alxMenuTrigger]="moreMenu"
         >
-          <alx-icon name="more" [size]="20" />
+          <alx-icon name="more" />
         </button>
-        <mat-menu #moreMenu="matMenu" xPosition="before">
-          @if (!isMergedOriginal()) {
-            <button
-              mat-menu-item
-              type="button"
-              [alxFormOpener]="titleKey()"
-              [focusReturnsTo]="moreButtonId"
-            >
-              Rename
-            </button>
-            <button
-              mat-menu-item
-              type="button"
-              [alxFormOpener]="coreStatementKey()"
-              [focusReturnsTo]="moreButtonId"
-            >
-              Rewrite the Core Statement
-            </button>
-            @if (!hasGraduated()) {
+        <ng-template #moreMenu>
+          <div cdkMenu class="alx-menu">
+            @if (!isMergedOriginal()) {
               <button
-                mat-menu-item
+                cdkMenuItem
                 type="button"
-                [alxFormOpener]="ideaTypeKey()"
-                [focusReturnsTo]="moreButtonId"
-                (click)="prepareIdeaTypeForm()"
+                class="alx-menu-entry"
+                (cdkMenuItemTriggered)="openForm(titleKey())"
               >
-                Change the Idea Type
+                <alx-icon name="pen" />
+                Rename
               </button>
+              <button
+                cdkMenuItem
+                type="button"
+                class="alx-menu-entry"
+                (cdkMenuItemTriggered)="openForm(coreStatementKey())"
+              >
+                <alx-icon name="text" />
+                Rewrite the Core Statement
+              </button>
+              @if (!hasGraduated()) {
+                <button
+                  cdkMenuItem
+                  type="button"
+                  class="alx-menu-entry"
+                  (cdkMenuItemTriggered)="openIdeaTypeForm()"
+                >
+                  <alx-icon name="shapes" />
+                  Change the Idea Type
+                </button>
+              }
+              <hr />
             }
-          }
-          <button
-            mat-menu-item
-            type="button"
-            class="delete"
-            (click)="delete(idea)"
-          >
-            Delete …
-          </button>
-        </mat-menu>
+            <button
+              cdkMenuItem
+              type="button"
+              class="alx-menu-entry alx-menu-entry-delete"
+              (cdkMenuItemTriggered)="delete(idea)"
+            >
+              <alx-icon name="trash" />
+              Delete …
+            </button>
+          </div>
+        </ng-template>
       </div>
+      <alx-idea-save-refusal [formKey]="null" />
+      @if (refreshFailed()) {
+        <div role="alert" class="alx-failure">
+          <alx-icon name="warning" />
+          <p>
+            Your change is saved, but the page could not be updated. Parts of it
+            may be out of date.
+          </p>
+          <button type="button" class="alx-button" (click)="reload()">
+            Load again
+          </button>
+        </div>
+      }
       @let editable = !isMergedOriginal();
       @if (editable && forms.isOpen(titleKey())) {
         <alx-idea-draft-form
           label="Title"
           saveLabel="Rename"
-          hint="A few words that name it."
           [multiline]="false"
           [formKey]="titleKey()"
           [limit]="titleLimit"
@@ -120,59 +139,56 @@
         <form [alxOpenForm]="ideaTypeKey()" [formRoot]="ideaTypeForm">
           <fieldset>
             <legend>Idea Type</legend>
-            <mat-radio-group
-              class="idea-types"
-              [formField]="ideaTypeForm.ideaType"
-            >
-              @for (ideaType of ideaTypes; track ideaType) {
-                <mat-radio-button [value]="ideaType">
-                  <span class="kind">
-                    <span [class]="'alx-swatch alx-swatch-' + ideaType"></span>
-                    {{ ideaTypeLabels[ideaType] }}
-                  </span>
-                </mat-radio-button>
-              }
-            </mat-radio-group>
+            @for (ideaType of ideaTypes; track ideaType) {
+              <label class="alx-option">
+                <input
+                  #ideaTypeChoice
+                  type="radio"
+                  [attr.aria-label]="ideaTypeLabels[ideaType]"
+                  [attr.aria-describedby]="ideaType + '-hint'"
+                  [value]="ideaType"
+                  [formField]="ideaTypeForm.ideaType"
+                />
+                <span [class]="'alx-swatch alx-swatch-' + ideaType"></span>
+                <span>
+                  <span>{{ ideaTypeLabels[ideaType] }}</span>
+                  <span class="alx-option-hint" [id]="ideaType + '-hint'">{{
+                    ideaTypeHints[ideaType]
+                  }}</span>
+                </span>
+              </label>
+            }
           </fieldset>
           <div role="status">
-            @if (chosenType === otherType && idea.ideaType !== otherType) {
-              <p class="alx-warning">
-                The Idea leaves the Lifecycle and loses its stage. Its Scale,
-                First Step, Problems, Questions and Assumptions stay. If you
-                change the Idea Type back later, it starts again as a Spark.
+            @if (chosenType === otherType && idea.stage !== null) {
+              <p class="retype-warning">
+                The Idea leaves the Lifecycle and loses its stage “{{
+                  stageLabels[idea.stage]
+                }}”. If you change the Idea Type back later, it starts again as
+                a Spark.
               </p>
-            } @else if (
-              idea.ideaType === otherType &&
-              chosenType !== null &&
-              chosenType !== otherType
-            ) {
-              <p class="alx-meta">The Idea enters the Lifecycle as a Spark.</p>
             }
           </div>
           <alx-idea-save-refusal [formKey]="ideaTypeKey()" />
           <div class="alx-actions">
             <button
-              matButton="filled"
               type="submit"
-              disabledInteractive
-              [disabled]="ideaTypeForm().submitting()"
+              class="alx-button alx-button-filled"
+              [attr.aria-disabled]="ideaTypeForm().submitting()"
             >
               {{
                 ideaTypeForm().submitting() ? 'Saving …' : 'Change Idea Type'
               }}
             </button>
             <button
-              matButton
               type="button"
+              class="alx-button"
               (click)="forms.close(ideaTypeKey())"
             >
               Cancel
             </button>
           </div>
         </form>
-      }
-      @if (editable && hasGraduated()) {
-        <p class="alx-meta">A Graduated Idea keeps its Idea Type.</p>
       }
       @if (isMergedOriginal()) {
         <p class="merged">
@@ -188,7 +204,7 @@
       }
       @if (mergedFrom().length > 0) {
         <div class="merged-from">
-          <p id="merged-from-heading">Merged from</p>
+          <p id="merged-from-heading"><b>Merged from</b></p>
           <ul aria-labelledby="merged-from-heading">
             @for (original of mergedFrom(); track original.id) {
               <li>
@@ -208,53 +224,6 @@
           </ul>
         </div>
       }
-      <div role="status">
-        @if (!isMergedOriginal() && (idea | hasRefutedAssumption)) {
-          <p class="alx-warning">
-            Warning: an Assumption is Refuted, so this Idea may need rethinking.
-          </p>
-        }
-      </div>
-
-      <alx-idea-save-refusal [formKey]="null" />
-      @if (refreshFailed()) {
-        <div role="alert" class="alx-warning alx-warning-action">
-          <p>
-            Your change is saved, but the page could not be updated. Parts of it
-            may be out of date.
-          </p>
-          <button matButton="outlined" type="button" (click)="reload()">
-            Load again
-          </button>
-        </div>
-      }
-      @if (deleteRefusal() === 'conflict') {
-        <div role="alert" class="alx-warning alx-warning-action">
-          <p>This Idea changed since you opened it. It was not deleted.</p>
-          <button matButton="outlined" type="button" (click)="reload()">
-            Load the new version
-          </button>
-        </div>
-      } @else if (deleteRefusal() === 'failed') {
-        <p role="alert" class="alx-error">
-          The Idea was not deleted. Try again.
-        </p>
-      }
-      @if (editable && proposalsLoadFailed()) {
-        <div role="alert" class="alx-warning alx-warning-action">
-          <p>
-            The Proposals can’t be loaded right now, so one may be waiting here.
-            Everything else works.
-          </p>
-          <button
-            matButton="outlined"
-            type="button"
-            (click)="reloadProposals()"
-          >
-            Try again
-          </button>
-        </div>
-      }
       <alx-idea-proposals
         [readOnly]="!editable"
         [proposals]="proposals()"
@@ -266,6 +235,14 @@
         [useWrittenText]="useWrittenText"
         (overtakenClosed)="closeOvertaken($event)"
       />
+      @if (editable && !hasGraduated()) {
+        <alx-idea-refuted-assumptions
+          [idea]="idea"
+          [hasOpenProposal]="proposals().length > 0"
+          (stateRequested)="openAssumptionState($event)"
+          (listRequested)="showAssumptions()"
+        />
+      }
     </div>
 
     @if (idea.graduationLink; as link) {
@@ -274,7 +251,7 @@
         [idea]="idea"
         [graduationLink]="link"
         [grown]="grown()"
-        [leads]="proposals().length === 0"
+        [leads]="!proposalsPanel()?.asksForDecision()"
         (historyRequested)="openHistory($event)"
       />
     } @else {
@@ -314,135 +291,131 @@
           </alx-summary-row>
         }
 
-        @if (!readOnly || idea.problems.length > 0) {
-          <alx-summary-row
-            title="Problems"
-            [summary]="idea | ideaRowSummary: 'problems'"
-            [open]="openRows().has('problems')"
-            (openChange)="setRowOpen('problems', $event)"
-          >
-            <alx-idea-problems
-              [readOnly]="readOnly"
-              [problems]="idea.problems"
-              [allProblems]="allProblems()"
-              [linkProblem]="linkProblem"
-              (unlinked)="unlinkProblem($event)"
-            />
-          </alx-summary-row>
-        }
+        <alx-summary-row
+          title="Problems"
+          [summary]="idea | ideaRowSummary: 'problems'"
+          [isNew]="newRows().has('problems')"
+          [open]="openRows().has('problems')"
+          (openChange)="setRowOpen('problems', $event)"
+        >
+          <alx-idea-problems
+            [readOnly]="readOnly"
+            [problems]="idea.problems"
+            [allProblems]="allProblems()"
+            [linkProblem]="linkProblem"
+            (unlinked)="unlinkProblem($event)"
+          />
+        </alx-summary-row>
 
-        @if (!readOnly) {
-          <alx-summary-row
-            title="Scale"
-            [summary]="idea | ideaRowSummary: 'scale'"
-            [open]="openRows().has('scale')"
-            (openChange)="setRowOpen('scale', $event)"
-          >
+        <alx-summary-row
+          title="Scale"
+          [summary]="idea | ideaRowSummary: 'scale'"
+          [isNew]="newRows().has('scale')"
+          [open]="openRows().has('scale')"
+          (openChange)="setRowOpen('scale', $event)"
+        >
+          @if (readOnly) {
+            <p>
+              {{ idea.scale === null ? 'Not set' : scaleLabels[idea.scale] }}
+            </p>
+          } @else {
             <alx-idea-scale
               [idea]="idea"
               (chosen)="chooseScale(idea, $event)"
             />
-          </alx-summary-row>
-        }
+          }
+        </alx-summary-row>
 
-        @if (!readOnly || idea.questions.length > 0) {
-          <alx-summary-row
-            title="Questions"
-            [summary]="idea | ideaRowSummary: 'questions'"
-            [open]="openRows().has('questions')"
-            (openChange)="setRowOpen('questions', $event)"
-          >
-            <alx-idea-questions
-              [readOnly]="readOnly"
-              [questions]="idea.questions"
-              [addQuestion]="addQuestion"
-              [editQuestion]="editQuestion"
-              [answerQuestion]="answerQuestion"
-              (reopened)="reopenQuestion($event)"
-              (blockingChanged)="setQuestionBlocking($event)"
-            />
-          </alx-summary-row>
-        }
+        <alx-summary-row
+          title="Questions"
+          [summary]="idea | ideaRowSummary: 'questions'"
+          [isNew]="newRows().has('questions')"
+          [open]="openRows().has('questions')"
+          (openChange)="setRowOpen('questions', $event)"
+        >
+          <alx-idea-questions
+            [readOnly]="readOnly"
+            [questions]="idea.questions"
+            [addQuestion]="addQuestion"
+            [editQuestion]="editQuestion"
+            [answerQuestion]="answerQuestion"
+            (reopened)="reopenQuestion($event)"
+            (blockingChanged)="setQuestionBlocking($event)"
+          />
+        </alx-summary-row>
 
-        @if (!readOnly || idea.assumptions.length > 0) {
-          <alx-summary-row
-            title="Assumptions"
-            [summary]="idea | ideaRowSummary: 'assumptions'"
-            [open]="openRows().has('assumptions')"
-            (openChange)="setRowOpen('assumptions', $event)"
-          >
-            <alx-idea-assumptions
-              [readOnly]="readOnly"
-              [assumptions]="idea.assumptions"
-              [addAssumption]="addAssumption"
-              [editAssumption]="editAssumption"
-              [setAssumptionState]="setAssumptionState"
-            />
-          </alx-summary-row>
-        }
+        <alx-summary-row
+          #assumptionsRow
+          title="Assumptions"
+          [summary]="idea | ideaRowSummary: 'assumptions'"
+          [isNew]="newRows().has('assumptions')"
+          [open]="openRows().has('assumptions')"
+          (openChange)="setRowOpen('assumptions', $event)"
+        >
+          <alx-idea-assumptions
+            [readOnly]="readOnly"
+            [assumptions]="idea.assumptions"
+            [addAssumption]="addAssumption"
+            [editAssumption]="editAssumption"
+            [setAssumptionState]="setAssumptionState"
+          />
+        </alx-summary-row>
 
-        @if (!readOnly || idea.firstStep !== null) {
-          <alx-summary-row
-            title="First Step"
-            [summary]="idea | ideaRowSummary: 'first-step'"
-            [open]="openRows().has('first-step')"
-            (openChange)="setRowOpen('first-step', $event)"
-          >
-            <alx-idea-first-step
-              [readOnly]="readOnly"
-              [firstStep]="idea.firstStep"
-              [saveFirstStep]="saveFirstStep"
-              (cleared)="clearFirstStep()"
-            />
-          </alx-summary-row>
-        }
+        <alx-summary-row
+          title="First Step"
+          [summary]="idea | ideaRowSummary: 'first-step'"
+          [isNew]="newRows().has('first-step')"
+          [open]="openRows().has('first-step')"
+          (openChange)="setRowOpen('first-step', $event)"
+        >
+          <alx-idea-first-step
+            [readOnly]="readOnly"
+            [firstStep]="idea.firstStep"
+            [saveFirstStep]="saveFirstStep"
+            (cleared)="clearFirstStep()"
+          />
+        </alx-summary-row>
 
-        @if (!readOnly || (idea | hasNote)) {
-          <alx-summary-row
-            title="Notes"
-            [summary]="idea | ideaRowSummary: 'notes'"
-            [open]="openRows().has('notes')"
-            (openChange)="setRowOpen('notes', $event)"
-          >
-            <alx-idea-notes
-              [readOnly]="readOnly"
-              [contributions]="idea.contributions"
-              [addNote]="addNote"
-            />
-          </alx-summary-row>
-        }
+        <alx-summary-row
+          title="Notes"
+          [summary]="idea | ideaRowSummary: 'notes'"
+          [isNew]="newRows().has('notes')"
+          [open]="openRows().has('notes')"
+          (openChange)="setRowOpen('notes', $event)"
+        >
+          <alx-idea-notes
+            [readOnly]="readOnly"
+            [contributions]="idea.contributions"
+            [addNote]="addNote"
+          />
+        </alx-summary-row>
 
-        @if (!readOnly || idea.links.length > 0) {
-          <alx-summary-row
-            title="Links"
-            [summary]="idea | ideaRowSummary: 'links'"
-            [open]="openRows().has('links')"
-            (openChange)="setRowOpen('links', $event)"
-          >
-            <alx-idea-links
-              [readOnly]="readOnly"
-              [links]="idea.links"
-              [linkableIdeas]="linkableIdeas()"
-              [mergedOriginalIds]="mergedOriginalIds()"
-              [addLink]="addLink"
-              (removed)="removeLink($event)"
-            />
-          </alx-summary-row>
-        }
+        <alx-summary-row
+          title="Links"
+          [summary]="idea | ideaRowSummary: 'links'"
+          [isNew]="newRows().has('links')"
+          [open]="openRows().has('links')"
+          (openChange)="setRowOpen('links', $event)"
+        >
+          <alx-idea-links
+            [readOnly]="readOnly"
+            [links]="ownLinks()"
+            [linkableIdeas]="linkableIdeas()"
+            [mergedOriginalIds]="mergedOriginalIds()"
+            [addLink]="addLink"
+            (removed)="removeLink($event)"
+          />
+        </alx-summary-row>
       </div>
 
-      @if (!readOnly || customBuildingSet() !== null) {
+      @if (customBuildingSet(); as buildingSet) {
         <section aria-labelledby="building-set-heading" class="building-set">
           <h2 id="building-set-heading" class="alx-visually-hidden">
             Custom Building Set
           </h2>
-          <p class="alx-meta">
-            @if (customBuildingSet(); as buildingSet) {
-              {{ buildingSet.agentName }} built a Custom Building Set for this
-              Idea.
-            } @else {
-              This Idea has no Custom Building Set.
-            }
+          <p>
+            {{ buildingSet.agentName }} built a Custom Building Set for this
+            Idea.
           </p>
         </section>
       }

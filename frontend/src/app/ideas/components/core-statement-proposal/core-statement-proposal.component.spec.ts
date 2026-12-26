@@ -14,8 +14,6 @@ const PROPOSAL = buildProposal({id: 'proposal-1'})
 interface ProposalCard {
   shown: Signal<boolean>
   unfolded: WritableSignal<boolean>
-  approving: Signal<boolean>
-  approve: () => Promise<void>
   approveEdited: (coreStatement: string) => Promise<boolean>
   reject: (rejectionReason: string) => Promise<boolean>
 }
@@ -78,18 +76,6 @@ describe('CoreStatementProposalComponent', () => {
       expect(card.shown()).toBe(true)
     }
   )
-
-  it('sends one approval at a time', async () => {
-    const approving = card.approve()
-    await card.approve()
-    expect(card.approving()).toBe(true)
-
-    answerApproval('not-saved')
-    await approving
-
-    expect(approvals).toEqual([{proposalId: PROPOSAL.id}])
-    expect(card.approving()).toBe(false)
-  })
 
   it.each([
     {result: 'saved' as const, saved: true},

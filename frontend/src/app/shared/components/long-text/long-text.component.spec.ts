@@ -47,6 +47,17 @@ describe('LongTextComponent', () => {
     expect(longText.shownText()).toBe(`${WORD.repeat(37).trim()} …`)
   })
 
+  it('shortens to the length it is given', () => {
+    fixture.componentRef.setInput('shortenedLength', 20)
+    show('k'.repeat(26))
+
+    expect(longText.shownText()).toBe(`${'k'.repeat(20)} …`)
+
+    show('k'.repeat(25))
+
+    expect(longText.isLong()).toBe(false)
+  })
+
   it('shortens a very long text without spaces at the length', () => {
     show('k'.repeat(1000))
 

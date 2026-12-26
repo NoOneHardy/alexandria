@@ -99,6 +99,20 @@
     color: var(--alx-text-muted);
   }
 
+  // A button beside others that acts without a frame, such as "Show the
+  // Markdown".
+  .alx-button-bare {
+    border-color: transparent;
+    padding-inline: 8px;
+    background: none;
+    color: var(--alx-primary);
+
+    &:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+
   // A button that is only an icon. Its aria-label names it.
   .alx-icon-button {
     display: inline-flex;

@@ -9,15 +9,20 @@
 // A heading stands closer to its own text than to the text before it.
 .heading {
   margin-block: 10px -6px;
-  font: var(--mat-sys-title-medium);
+  font: var(--alx-document-part);
 
   &:first-child {
     margin-block-start: 0;
   }
 }
 
-.top {
-  font: var(--alx-title-section);
+.title {
+  font: var(--alx-document-title);
+  letter-spacing: -0.01em;
+}
+
+.section {
+  font: var(--alx-document-section);
 }
 
 p {
@@ -26,6 +31,12 @@ p {
 
 pre {
   margin: 0;
+  padding: 16px;
+  overflow: auto;
+  border-radius: var(--alx-shape-control);
+  background: var(--alx-surface-inset);
+  font: var(--alx-code);
+  white-space: pre;
 }
 
 ul,
@@ -46,13 +57,13 @@ ol {
 
 blockquote {
   margin: 0;
-  padding-inline-start: 14px;
-  border-inline-start: 3px solid var(--mat-sys-outline-variant);
+  padding: 8px 14px;
+  border-inline-start: 3px solid var(--alx-line);
 }
 
 hr {
   inline-size: 100%;
   margin: 4px 0;
   border: 0;
-  border-block-start: 1px solid var(--mat-sys-outline-variant);
+  border-block-start: 1px solid var(--alx-line);
 }

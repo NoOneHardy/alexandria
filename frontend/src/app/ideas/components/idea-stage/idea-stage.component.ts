@@ -1,17 +1,15 @@
+import {CdkMenu, CdkMenuItem} from '@angular/cdk/menu'
 import {
   Component,
   computed,
   type ElementRef,
+  inject,
   input,
   output,
   signal,
   viewChild
 } from '@angular/core'
 import {form, FormField, FormRoot} from '@angular/forms/signals'
-import {MatButton} from '@angular/material/button'
-import {MatError, MatFormField, MatLabel} from '@angular/material/form-field'
-import {MatInput} from '@angular/material/input'
-import {MatMenu, MatMenuItem, MatMenuTrigger} from '@angular/material/menu'
 import type {BuildingForm} from '@alexandria/common/building-form-schema'
 import {chooseBuildingForm} from '@alexandria/common/choose-building-form'
 import type {Idea} from '@alexandria/common/idea-schema'
@@ -26,12 +24,16 @@ import {scaleSchema} from '@alexandria/common/scale-schema'
 import {STAGE_LABELS} from '@alexandria/common/stage-labels'
 import type {StageRequirement} from '@alexandria/common/stage-requirement-schema'
 import {BuildingComponent} from '../../../shared/components/building/building.component'
+import {FieldComponent} from '../../../shared/components/field/field.component'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {ClearOfMessageDirective} from '../../../shared/directives/clear-of-message.directive'
-import {MenuFocusDirective} from '../../../shared/directives/menu-focus.directive'
+import {FieldControlDirective} from '../../../shared/directives/field-control.directive'
+import {MenuTriggerDirective} from '../../../shared/directives/menu-trigger.directive'
 import {IdeaBuildingPipe} from '../../../shared/pipes/idea-building.pipe'
 import {StageLabelPipe} from '../../pipes/stage-label.pipe'
 import {validateGraduationLink} from '../../validation/validate-graduation-link'
+import {IdeaFormsService} from '../../services/idea-forms.service'
+import {IdeaSaveRefusalComponent} from '../idea-save-refusal/idea-save-refusal.component'
 import {BUILDING_FORM_LABELS} from './building-form-labels'
 
 const stages = lifecycleStageSchema.options
@@ -58,20 +60,17 @@ interface Gate {
   selector: 'alx-idea-stage',
   imports: [
     BuildingComponent,
+    CdkMenu,
+    CdkMenuItem,
     ClearOfMessageDirective,
+    FieldComponent,
+    FieldControlDirective,
     FormField,
     FormRoot,
     IconComponent,
     IdeaBuildingPipe,
-    MatButton,
-    MatError,
-    MatFormField,
-    MatInput,
-    MatLabel,
-    MatMenu,
-    MatMenuItem,
-    MatMenuTrigger,
-    MenuFocusDirective,
+    IdeaSaveRefusalComponent,
+    MenuTriggerDirective,
     StageLabelPipe
   ],
   templateUrl: './idea-stage.component.html',
@@ -104,8 +103,12 @@ export class IdeaStageComponent {
       ? stages.indexOf(stage)
       : null
   })
-  protected readonly mainAppearance = computed(() =>
-    this.leads() ? 'filled' : 'outlined'
+  private readonly forms = inject(IdeaFormsService)
+  protected readonly nextStageKey = computed(() =>
+    this.forms.buildNextStageKey()
+  )
+  protected readonly movingOn = computed(() =>
+    this.forms.isWaitingAtButton(this.nextStageKey())
   )
   protected readonly nextStage = computed(() => {
     const index = this.stageIndex()

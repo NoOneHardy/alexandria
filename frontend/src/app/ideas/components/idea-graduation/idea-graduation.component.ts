@@ -6,16 +6,18 @@ import {
   output,
   viewChild
 } from '@angular/core'
-import {contributionKindSchema} from '@alexandria/common/contribution-kind-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {BuildingComponent} from '../../../shared/components/building/building.component'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {IdeaBuildingPipe} from '../../../shared/pipes/idea-building.pipe'
 import {DayLabelPipe} from '../../pipes/day-label.pipe'
 import {LinkHostPipe} from '../../pipes/link-host.pipe'
+import {findGraduation} from '../../services/find-graduation'
 import {IdeaHandOffBriefComponent} from '../idea-hand-off-brief/idea-hand-off-brief.component'
 
 const SHOWN_PATH_MAX_LENGTH = 38
+const SHORTENED_PATH_LENGTH = 30
+const PATH_END_LENGTH = 4
 
 /** What went along when an Idea Graduated: its link and its Hand-off Brief. */
 @Component({
@@ -42,11 +44,8 @@ export class IdeaGraduationComponent {
   readonly historyRequested = output<HTMLElement>()
   private readonly currentStage =
     viewChild.required<ElementRef<HTMLParagraphElement>>('currentStage')
-  protected readonly graduation = computed(() =>
-    this.idea().contributions.findLast(
-      ({kind}) => kind === contributionKindSchema.enum.graduated
-    )
-  )
+  protected readonly endLength = PATH_END_LENGTH
+  protected readonly graduation = computed(() => findGraduation(this.idea()))
   // The host stands before it and is never shortened: it says where the link
   // leads.
   protected readonly shownPath = computed(() => {
@@ -54,7 +53,7 @@ export class IdeaGraduationComponent {
     const path = `${pathname}${search}${hash}`
     if (path === '/') return ''
     return path.length > SHOWN_PATH_MAX_LENGTH
-      ? `${path.slice(0, SHOWN_PATH_MAX_LENGTH)} …`
+      ? `${path.slice(0, SHORTENED_PATH_LENGTH)} …`
       : path
   })
 

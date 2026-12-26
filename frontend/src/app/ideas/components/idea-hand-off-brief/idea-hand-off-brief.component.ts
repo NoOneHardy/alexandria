@@ -2,7 +2,7 @@ import {
   afterNextRender,
   Component,
   computed,
-  ElementRef,
+  type ElementRef,
   inject,
   Injector,
   input,
@@ -12,16 +12,13 @@ import {
   signal,
   viewChild
 } from '@angular/core'
-import {MatButton} from '@angular/material/button'
-import {
-  MatButtonToggle,
-  MatButtonToggleGroup
-} from '@angular/material/button-toggle'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {MAX_HEADING_DEPTH} from '@alexandria/common/max-heading-depth'
 import {CopyButtonComponent} from '../../../shared/components/copy-button/copy-button.component'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
 import type {CopyOutcome} from '../../../shared/models/copy-outcome'
+import {DayLabelPipe} from '../../pipes/day-label.pipe'
+import {findGraduation} from '../../services/find-graduation'
 import {listChangesSinceGraduation} from '../../services/list-changes-since-graduation'
 import {parseMarkdown} from '../../services/parse-markdown'
 import {readInlineText} from '../../services/read-inline-text'
@@ -41,12 +38,10 @@ const changeList = new Intl.ListFormat('en', {type: 'conjunction'})
 @Component({
   selector: 'alx-idea-hand-off-brief',
   imports: [
+    DayLabelPipe,
     CopyButtonComponent,
     IconComponent,
-    MarkdownBlocksComponent,
-    MatButton,
-    MatButtonToggle,
-    MatButtonToggleGroup
+    MarkdownBlocksComponent
   ],
   templateUrl: './idea-hand-off-brief.component.html',
   styleUrl: './idea-hand-off-brief.component.scss'
@@ -62,18 +57,12 @@ export class IdeaHandOffBriefComponent {
   private readonly injector = inject(Injector)
   private readonly rawMarkdown =
     viewChild<ElementRef<HTMLPreElement>>('rawMarkdown')
-  private readonly historyOpener = viewChild<
-    unknown,
-    ElementRef<HTMLButtonElement>
-  >('historyOpener', {read: ElementRef})
-  private readonly showAllButton = viewChild<
-    unknown,
-    ElementRef<HTMLButtonElement>
-  >('showAll', {read: ElementRef})
-  private readonly showLessButton = viewChild<
-    unknown,
-    ElementRef<HTMLButtonElement>
-  >('showLess', {read: ElementRef})
+  private readonly historyOpener =
+    viewChild<ElementRef<HTMLButtonElement>>('historyOpener')
+  private readonly showAllButton =
+    viewChild<ElementRef<HTMLButtonElement>>('showAll')
+  private readonly showLessButton =
+    viewChild<ElementRef<HTMLButtonElement>>('showLess')
 
   private readonly agentText = computed(
     () => this.idea().agentHandOffBrief?.text ?? null
@@ -129,6 +118,9 @@ export class IdeaHandOffBriefComponent {
       COUNTED_WORDS_STEP
     )
   })
+  protected readonly graduatedAt = computed(
+    () => findGraduation(this.idea())?.createdAt ?? null
+  )
   // The generated version is what Graduation kept, so only it can fall behind.
   protected readonly changesSinceGraduation = computed(() => {
     const changes =

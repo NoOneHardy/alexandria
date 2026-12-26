@@ -1,4 +1,4 @@
-import {Component, computed, inject, input} from '@angular/core'
+import {Component, computed, inject, input, viewChildren} from '@angular/core'
 import {MatButton} from '@angular/material/button'
 import type {Assumption} from '@alexandria/common/assumption-schema'
 import {ASSUMPTION_TEXT_MAX_LENGTH} from '@alexandria/common/assumption-text-max-length'
@@ -42,4 +42,12 @@ export class IdeaAssumptionsComponent {
   protected readonly newAssumptionKey = computed(() =>
     this.forms.buildRowKey('assumptions', 'new')
   )
+  private readonly shownAssumptions = viewChildren(IdeaAssumptionComponent)
+
+  /** Leads to the state of an Assumption from elsewhere on the page. */
+  openState(assumptionId: string): void {
+    this.shownAssumptions()
+      .find((shown) => shown.assumption().id === assumptionId)
+      ?.openState()
+  }
 }

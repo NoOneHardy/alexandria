@@ -1,4 +1,10 @@
-import {Component, input, model} from '@angular/core'
+import {
+  Component,
+  type ElementRef,
+  input,
+  model,
+  viewChild
+} from '@angular/core'
 import {IconComponent} from '../icon/icon.component'
 
 let rowCount = 0
@@ -22,9 +28,20 @@ export class SummaryRowComponent {
   readonly summary = input.required<string>()
   /** For a title that on the phone is wider than the column of the titles. */
   readonly longTitle = input(false)
+  /** Whether an Agent changed what the row holds since the last visit. */
+  readonly isNew = input(false)
   readonly open = model(false)
   private readonly id = `alx-summary-row-${String(++rowCount)}`
   protected readonly buttonId = `${this.id}-button`
   protected readonly summaryId = `${this.id}-summary`
   protected readonly contentId = `${this.id}-content`
+  private readonly button =
+    viewChild.required<ElementRef<HTMLButtonElement>>('button')
+
+  /** Leads to the row from elsewhere on the page. */
+  focusTitle(): void {
+    const button = this.button().nativeElement
+    button.scrollIntoView({block: 'center'})
+    button.focus({preventScroll: true})
+  }
 }

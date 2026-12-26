@@ -1,3 +1,5 @@
+import {shelveSpark} from './shelve-spark.ts'
+import {getWayBack} from './get-way-back.ts'
 import {getIdeaGroup} from './get-idea-group.ts'
 import {expect, type Page, test} from '@playwright/test'
 import {addLink} from './add-link.ts'
@@ -72,14 +74,10 @@ async function expectNoControlsExceptMenuAndHistory(page: Page): Promise<void> {
   await expect(
     main.getByRole('button', {name: 'More for this Idea', exact: true})
   ).toBeVisible()
-  let rowCount = 0
   for (const title of ROWS) {
-    const row = main.getByRole('button', {name: title, exact: true})
-    if ((await row.count()) === 0) continue
-    rowCount++
     await openRow(page, title)
   }
-  await expect(main.getByRole('button')).toHaveCount(rowCount + 2)
+  await expect(main.getByRole('button')).toHaveCount(ROWS.length + 2)
   await expect(
     main.getByRole('button', {name: 'More for this Idea', exact: true})
   ).toBeVisible()
@@ -106,24 +104,24 @@ test('a person finds merged originals in their group, reads one and follows it t
     idea: `${KETTLE_STATEMENT} ${run}`,
     problem
   })
-  await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
+  await getWayBack(page).click()
   await captureIdea(page, teapot, `A teapot that stays warm ${run}`)
   await openIdea(page, teapot)
   await addLink(page, 'Builds On', kettle)
   await expect(
     page.getByRole('list', {name: 'Builds On', exact: true})
   ).toBeVisible()
-  await page.getByRole('button', {name: 'Shelve', exact: true}).click()
+  await shelveSpark(page)
   await expect(
     page.getByText('Current stage: Shelved', {exact: true})
   ).toBeVisible()
-  await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
+  await getWayBack(page).click()
   await mergeIdeas(page, {
     titles: [kettle, teapot],
     merged,
     coreStatement: `Tea things that stay warm ${run}`
   })
-  await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
+  await getWayBack(page).click()
 
   const originals = page.getByRole('list', {name: 'Merged', exact: true})
   await page
@@ -263,9 +261,5 @@ test('a person deletes a merged original and the new Idea says that it is gone',
   await openIdea(page, merged)
 
   await expectInHistory(page, `Deleted the merged original "${kettle}"`)
-  await openRow(page, 'Links')
-  await expect(
-    page.getByRole('list', {name: 'Merged From', exact: true}).getByRole('link')
-  ).toHaveText([teapot])
   await expect(mergedFrom.getByRole('link')).toHaveText([teapot])
 })

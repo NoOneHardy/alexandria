@@ -1,5 +1,6 @@
 <div class="head">
   <button
+    #button
     type="button"
     [id]="buttonId"
     [attr.aria-describedby]="open() ? null : summaryId"
@@ -7,11 +8,17 @@
     [attr.aria-controls]="contentId"
     (click)="open.set(!open())"
   >
-    <span class="title">{{ title() }}</span>
+    <span class="title"
+      >{{ title() }}
+      @if (isNew()) {
+        <span class="new">new</span>
+      }
+    </span>
     <alx-icon name="chevron-down" />
   </button>
-  <!-- Beside the button, not in it: the title alone names the row, so its name
-       stays the same whatever the summary says, and the summary describes it. -->
+  <!-- Beside the button, not in it: the title names the row, with "new" after
+       a change by an Agent, so its name stays the same whatever the summary says,
+       and the summary describes it. -->
   @if (!open()) {
     <div class="beside" [attr.data-title]="title()">
       <span class="summary" [id]="summaryId">{{ summary() }}</span>

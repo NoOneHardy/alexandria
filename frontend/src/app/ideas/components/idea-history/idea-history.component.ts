@@ -3,13 +3,12 @@ import {createGlobalPositionStrategy} from '@angular/cdk/overlay'
 import {
   Component,
   computed,
-  ElementRef,
+  type ElementRef,
   inject,
   Injector,
   input,
   viewChild
 } from '@angular/core'
-import {MatButton} from '@angular/material/button'
 import type {Contribution} from '@alexandria/common/contribution-schema'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {listHistory} from '../../services/list-history'
@@ -19,7 +18,7 @@ import {HistoryPanelComponent} from '../history-panel/history-panel.component'
 /** The button that opens the History, with how many changes it holds. */
 @Component({
   selector: 'alx-idea-history',
-  imports: [IconComponent, MatButton],
+  imports: [IconComponent],
   templateUrl: './idea-history.component.html',
   styleUrl: './idea-history.component.scss'
 })
@@ -30,10 +29,8 @@ export class IdeaHistoryComponent {
   protected readonly changeCount = computed(
     () => listHistory(this.contributions()).length
   )
-  private readonly opener = viewChild.required<
-    unknown,
-    ElementRef<HTMLButtonElement>
-  >('opener', {read: ElementRef})
+  private readonly opener =
+    viewChild.required<ElementRef<HTMLButtonElement>>('opener')
 
   open(returnFocusTo: HTMLElement = this.opener().nativeElement): void {
     this.dialog.open(HistoryPanelComponent, {

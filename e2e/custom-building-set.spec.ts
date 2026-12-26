@@ -1,4 +1,4 @@
-import {openRow} from './open-row.ts'
+import {getWayBack} from './get-way-back.ts'
 import {expect, test} from '@playwright/test'
 import {attachBuildingSet} from './attach-building-set.ts'
 import {captureIdea} from './capture-idea.ts'
@@ -22,10 +22,9 @@ test('a person sees that an Idea has a Custom Building Set, which Agent built it
     exact: true
   })
   await expect(
-    buildingSet.getByText('This Idea has no Custom Building Set.', {
-      exact: true
-    })
+    page.getByRole('button', {name: 'Links', exact: true})
   ).toBeVisible()
+  await expect(buildingSet).toHaveCount(0)
 
   await attachBuildingSet(page)
 
@@ -55,7 +54,7 @@ test('a merged original shows its Custom Building Set and leaves the section out
   }
   await page.getByRole('link', {name: kettle, exact: true}).click()
   await attachBuildingSet(page)
-  await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
+  await getWayBack(page).click()
   await mergeIdeas(page, {
     titles: [kettle, teapot],
     merged,
@@ -65,9 +64,8 @@ test('a merged original shows its Custom Building Set and leaves the section out
     name: 'Custom Building Set',
     exact: true
   })
-  const originals = page.getByRole('list', {name: 'Merged From', exact: true})
+  const originals = page.getByRole('list', {name: 'Merged from', exact: true})
 
-  await openRow(page, 'Links')
   await originals.getByRole('link', {name: kettle, exact: true}).click()
   await expect(
     page.getByRole('heading', {level: 1, name: kettle, exact: true})
@@ -80,7 +78,6 @@ test('a merged original shows its Custom Building Set and leaves the section out
   ).toBeVisible()
 
   await page.goBack()
-  await openRow(page, 'Links')
   await originals.getByRole('link', {name: teapot, exact: true}).click()
   await expect(
     page.getByRole('heading', {level: 1, name: teapot, exact: true})

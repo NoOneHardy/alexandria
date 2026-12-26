@@ -1,3 +1,4 @@
+import {getWayBack} from './get-way-back.ts'
 import {expect, test} from '@playwright/test'
 import {captureIdea} from './capture-idea.ts'
 import {chooseForIdea} from './choose-for-idea.ts'
@@ -58,7 +59,7 @@ test('a person renames an Idea in its detail view', async ({page}) => {
   await expect(
     page.getByRole('heading', {level: 1, name: renamed, exact: true})
   ).toBeVisible()
-  await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
+  await getWayBack(page).click()
   await expect(
     page
       .getByRole('list', {name: 'Spark', exact: true})

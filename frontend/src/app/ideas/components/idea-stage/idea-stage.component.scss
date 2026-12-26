@@ -1,5 +1,3 @@
-@use '@angular/material' as mat;
-
 :host {
   display: block;
   min-inline-size: 0;
@@ -8,9 +6,13 @@
 }
 
 section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
   overflow: hidden;
+  padding: 0 20px 20px;
   border-radius: var(--alx-shape-lead);
-  background: var(--mat-sys-surface-container);
+  background: var(--alx-surface);
   box-shadow: var(--alx-shadow);
 }
 
@@ -19,24 +21,32 @@ section {
   align-items: flex-end;
   justify-content: center;
   gap: 12px;
+  margin-inline: -20px;
   padding: 28px 20px 20px;
   background: var(--alx-building-panel);
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--alx-text-muted);
 }
 
 figure {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   min-inline-size: 0;
   margin: 0;
   text-align: center;
 }
 
+.now,
 .outlines {
   display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+// Two forms the next stage can have stand one above the other.
+.outlines {
   flex-direction: column;
+  gap: 4px;
   align-items: center;
+  justify-content: flex-end;
+  min-block-size: 121px;
 }
 
 .pair {
@@ -47,9 +57,9 @@ figcaption {
   margin-block-start: 10px;
 }
 
-.stage-name {
-  color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-label-large);
+.stage {
+  color: var(--alx-text);
+  font: var(--alx-stage);
 
   &:focus {
     outline: none;
@@ -57,17 +67,17 @@ figcaption {
 
   &:focus-visible {
     border-radius: var(--alx-shape-small);
-    outline: 2px solid var(--mat-sys-primary);
+    outline: 2px solid var(--alx-primary);
     outline-offset: 2px;
   }
 }
 
-.next .stage-name {
-  font: var(--mat-sys-body-large);
+.next .stage {
+  font: var(--alx-next-stage);
 }
 
 .form-name {
-  font: var(--mat-sys-body-small);
+  font: var(--alx-building-form);
 }
 
 // Level with the middle of the drawings, above the captions.
@@ -76,20 +86,8 @@ figcaption {
   margin-block-end: 92px;
 }
 
-.actions {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 20px;
-
-  &:empty {
-    display: none;
-  }
-}
-
 .gates {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 8px;
 }
 
@@ -98,55 +96,28 @@ figcaption {
   align-items: center;
   gap: 10px;
   padding: 3px 4px;
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--alx-text-muted);
 
   alx-icon {
-    color: var(--mat-sys-primary);
+    color: var(--alx-primary);
   }
 }
 
-.wide {
-  inline-size: 100%;
-}
-
-.gates .wide {
+.missing {
   justify-content: space-between;
+  inline-size: 100%;
+  border-color: transparent;
+  background: var(--alx-primary-tint);
+  color: var(--alx-on-primary-tint);
   text-align: start;
 }
 
-// The main button of the card is higher than other buttons, as in the
-// prototypes.
-.main {
-  @include mat.button-overrides(
-    (
-      filled-container-height: 48px,
-      outlined-container-height: 48px
-    )
-  );
-}
-
-.quiet {
-  @include mat.button-overrides(
-    (
-      text-label-text-color: var(--mat-sys-on-surface-variant)
-    )
-  );
-}
-
 .graduate {
-  display: flex;
-  flex-direction: column;
-}
+  --alx-field-label: var(--alx-label);
+  --alx-field-gap: 6px;
 
-.shelve {
-  display: block;
-  padding-block: 6px;
-
-  small {
-    display: block;
-    color: var(--mat-sys-on-surface-variant);
-    font: var(--mat-sys-body-small);
-  }
+  display: grid;
+  gap: 12px;
 }
 
 @media (width > 760px) and (width <= 1180px) {
@@ -157,6 +128,10 @@ figcaption {
   .growth {
     gap: 6px;
     padding-inline: 10px;
+  }
+
+  .outlines {
+    min-block-size: 99px;
   }
 
   .pair {
@@ -177,8 +152,19 @@ figcaption {
     border-radius: var(--alx-shape-section);
   }
 
-  .growth {
-    padding: 10px 14px;
+  // Whole pixels, which the proportions of a drawing don't come to.
+  .now,
+  .outlines alx-building {
+    align-items: flex-start;
+    block-size: 66px;
+  }
+
+  .pair alx-building {
+    block-size: 46px;
+  }
+
+  .outlines {
+    min-block-size: 66px;
   }
 
   .pair {
@@ -190,6 +176,6 @@ figcaption {
   }
 
   .arrow {
-    margin-block-end: 52px;
+    margin-block-end: 40px;
   }
 }

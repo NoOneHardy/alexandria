@@ -104,7 +104,7 @@ describe('IdeaRowSummaryPipe', () => {
       ]
     })
 
-    expect(pipe.transform(idea, 'notes')).toBe('2, last Mar 4, 2025')
+    expect(pipe.transform(idea, 'notes')).toBe('2, last 4 Mar 2025')
   })
 
   it('only counts the Notes when the last one has no date', () => {
@@ -116,6 +116,18 @@ describe('IdeaRowSummaryPipe', () => {
     })
 
     expect(pipe.transform(idea, 'notes')).toBe('1')
+  })
+
+  it('leaves the Links of a Merge out, which the top of the Idea names', () => {
+    const idea = buildIdea({
+      id: 'kettle',
+      links: [
+        buildLink({id: 'l1', relationship: 'merged-from'}),
+        buildLink({id: 'l2', relationship: 'merged-into'})
+      ]
+    })
+
+    expect(pipe.transform(idea, 'links')).toBe('None yet')
   })
 
   it('names the linked Ideas by their Titles', () => {

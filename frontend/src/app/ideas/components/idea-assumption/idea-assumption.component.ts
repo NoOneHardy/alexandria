@@ -75,6 +75,10 @@ export class IdeaAssumptionComponent {
     signal<{state: AssumptionState}>({state: 'untested'})
   )
 
+  openState(): void {
+    this.forms.open(this.stateKey(), this.moreButtonId())
+  }
+
   protected chooseState(choice: string): void {
     const state = assumptionStateSchema.safeParse(choice)
     if (state.success) this.stateForm.state().value.set(state.data)

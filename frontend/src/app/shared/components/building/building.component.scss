@@ -9,7 +9,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: var(--alx-building-plate-gap, 8px);
   min-inline-size: 0;
 }
 
@@ -108,16 +108,19 @@ svg {
 
 // An address that doesn't fit is cut at its start, since the end of a host
 // says whose it is: the plate runs right to left, and the bdi inside keeps
-// the address itself left to right.
+// the address itself left to right. A screen may set its own size for it.
 .plate {
   direction: rtl;
-  max-inline-size: calc(var(--alx-building-size) * 1.5);
-  padding: 3px 10px;
+  max-inline-size: var(
+    --alx-building-plate-width,
+    calc(var(--alx-building-size) * 1.5)
+  );
+  padding: var(--alx-building-plate-padding, 3px 10px);
   overflow: hidden;
   border-radius: var(--alx-shape-small);
-  background: var(--mat-sys-inverse-surface);
-  color: var(--mat-sys-inverse-on-surface);
-  font: var(--mat-sys-label-small);
+  background: var(--alx-text);
+  color: var(--alx-background);
+  font: var(--alx-building-address);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

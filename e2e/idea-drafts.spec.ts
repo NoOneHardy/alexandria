@@ -1,3 +1,6 @@
+import {KETTLE_NOTE} from './kettle-note.ts'
+import {addNote} from './add-note.ts'
+import {getWayBack} from './get-way-back.ts'
 import {expect, type Locator, type Page, test} from '@playwright/test'
 import {askQuestion} from './ask-question.ts'
 import {chooseForIdea} from './choose-for-idea.ts'
@@ -73,7 +76,7 @@ test('Escape closes a form and keeps its draft, also over a reload and another p
   await expect(page.getByText(WROTE_EARLIER, {exact: true})).toBeVisible()
   await answer.press('Escape')
 
-  await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
+  await getWayBack(page).click()
   await page
     .getByRole('link', {name: `${KETTLE_TITLE} ${run}`, exact: true})
     .click()
@@ -139,6 +142,7 @@ test('a save that an ended session interrupted is one press away after logging i
 
   await page.getByRole('button', {name: 'Rename', exact: true}).click()
 
+  await page.waitForURL(/\/login\?/)
   await expect(page.getByRole('status')).toHaveText(
     'You were logged out. Log in again to go back to where you were.'
   )
@@ -173,6 +177,7 @@ test('a draft outlives a session that ended, and logging out on purpose removes 
 
   await row.getByRole('button', {name: 'Save First Step', exact: true}).click()
 
+  await page.waitForURL(/\/login\?/)
   await expect(page.getByRole('status')).toHaveText(
     'You were logged out. Log in again to go back to where you were.'
   )
@@ -180,7 +185,12 @@ test('a draft outlives a session that ended, and logging out on purpose removes 
   await expectIdeaOpen(page, run)
   await expect(firstStep).toHaveValue(KETTLE_FIRST_STEP)
   await expect(firstStep).toBeFocused()
-  await expect(page.getByText(WROTE_EARLIER, {exact: true})).toBeVisible()
+  await expect(
+    page.getByText(
+      `${WROTE_EARLIER} The one concrete action that starts the work.`,
+      {exact: true}
+    )
+  ).toBeVisible()
   await page.reload()
   await expectIdeaOpen(page, run)
   await expect(firstStep).toHaveCount(0)
@@ -191,6 +201,7 @@ test('a draft outlives a session that ended, and logging out on purpose removes 
   const ideaUrl = page.url()
 
   await logOut(page)
+  await page.waitForURL(/\/login\?/)
   await expect(page.getByRole('status')).toHaveText('You’re logged out.')
   await logInThroughFake(page)
   await page.goto(ideaUrl)
@@ -243,6 +254,7 @@ test('a form says what changed on the Idea meanwhile, keeps the text and saves i
   const elsewhere = await page.context().newPage()
   await elsewhere.goto(page.url())
   await saveFirstStep(elsewhere, KETTLE_FIRST_STEP)
+  await addNote(elsewhere, KETTLE_NOTE)
   await elsewhere.close()
   await chooseForIdea(page, 'Rename')
   const title = page.getByRole('textbox', {name: 'Title', exact: true})
@@ -261,7 +273,10 @@ test('a form says what changed on the Idea meanwhile, keeps the text and saves i
     alert
       .getByRole('list', {name: 'What changed', exact: true})
       .getByRole('listitem')
-  ).toHaveText([`Ada Lovelace: Set the First Step: ${KETTLE_FIRST_STEP}`])
+  ).toHaveText([
+    `Ada Lovelace: ${KETTLE_NOTE}`,
+    `Ada Lovelace: Set the First Step: ${KETTLE_FIRST_STEP}`
+  ])
   await expect(title).toHaveValue(renamed)
   await expect(
     page.getByRole('button', {name: 'First Step', exact: true})
@@ -283,7 +298,7 @@ test('a form says what changed on the Idea meanwhile, keeps the text and saves i
   ).toBeVisible()
 })
 
-test('a change without a form says at the top of the Idea that it was not saved', async ({
+test('a change without a form says at the top of the Idea that it was not saved, and is saved on another try', async ({
   page
 }) => {
   const run = randomSuffix()
@@ -299,10 +314,16 @@ test('a change without a form says at the top of the Idea that it was not saved'
     .click()
   await page.getByRole('menuitem', {name: 'Mark Blocking', exact: true}).click()
 
-  await expect(page.getByRole('alert')).toHaveText(
-    'The change was not saved. Try again.'
+  await expect(page.getByRole('alert')).toContainText(
+    'The change was not saved.'
   )
   await expect(getMessage(page, 'Question is Blocking')).toHaveCount(0)
+
+  await page.unroute('**/api/ideas/*/questions/*/blocking')
+  await page.getByRole('button', {name: 'Try again', exact: true}).click()
+
+  await expect(getMessage(page, 'Question is Blocking')).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveCount(0)
 })
 
 test('what is chosen beside a text is kept and discarded with it', async ({

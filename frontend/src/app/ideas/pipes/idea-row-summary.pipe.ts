@@ -5,6 +5,7 @@ import type {Idea} from '@alexandria/common/idea-schema'
 import {SCALE_LABELS} from '@alexandria/common/scale-labels'
 import type {IdeaRow} from '../models/idea-row'
 import {listNotes} from '../services/list-notes'
+import {listOwnLinks} from '../services/list-own-links'
 import {DayLabelPipe} from './day-label.pipe'
 
 const NONE_YET = 'None yet'
@@ -31,8 +32,9 @@ export class IdeaRowSummaryPipe implements PipeTransform {
         return summariseNotes(idea)
       case 'links':
         return (
-          idea.links.map(({linkedIdea}) => linkedIdea.title).join(', ') ||
-          NONE_YET
+          listOwnLinks(idea)
+            .map(({linkedIdea}) => linkedIdea.title)
+            .join(', ') || NONE_YET
         )
     }
   }

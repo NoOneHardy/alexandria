@@ -106,17 +106,6 @@
     font: var(--mat-sys-body-small);
   }
 
-  // Text shown as written, such as Markdown to copy.
-  .alx-code-block {
-    overflow-x: auto;
-    padding: 12px;
-    border-radius: var(--alx-shape-control);
-    background: var(--alx-surface-inset);
-    font: var(--mat-sys-body-medium);
-    overflow-wrap: anywhere;
-    white-space: pre-wrap;
-  }
-
   // Supporting text, such as a hint under a field or the label over a value.
   .alx-meta {
     color: var(--mat-sys-on-surface-variant);
@@ -259,12 +248,6 @@
     font: var(--mat-sys-label-medium);
   }
 
-  // A warning with the button that deals with it at its end.
-  .alx-warning-action {
-    flex-wrap: wrap;
-    justify-content: space-between;
-  }
-
   // The same box for what failed.
   .alx-warning-error {
     border-color: var(--mat-sys-error);
@@ -316,7 +299,8 @@
   }
 
   // What failed, where it was started: an alx-icon, a p and the button that
-  // tries again.
+  // deals with it, or what the person wrote in a blockquote and several buttons
+  // in alx-actions.
   .alx-failure {
     display: flex;
     flex-wrap: wrap;
@@ -334,6 +318,20 @@
     > p {
       flex: 1 1 150px;
       overflow-wrap: anywhere;
+    }
+
+    > .alx-actions {
+      gap: 8px;
+    }
+
+    > blockquote {
+      box-sizing: border-box;
+      flex: 1 1 100%;
+      min-inline-size: 0;
+      margin: 0;
+      padding: 8px 14px;
+      border-inline-start: 3px solid var(--alx-line);
+      white-space: pre-line;
     }
   }
 
@@ -477,6 +475,16 @@
     margin-block: 8px;
     border-radius: var(--alx-shape-menu);
     background: var(--alx-surface-inset);
+
+    legend {
+      margin: 0;
+      padding-inline: 2px;
+      font: var(--alx-label-small);
+    }
+
+    .alx-actions {
+      gap: 8px;
+    }
   }
 
   // The entries of one part of a record, with what adds to them below.

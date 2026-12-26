@@ -1,5 +1,12 @@
-.count {
-  margin-inline-start: 4px;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-large);
+button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-block-size: var(--alx-target);
+  padding: 1px 6px;
+  border: 0;
+  background: none;
+  color: var(--alx-text-muted);
+  font: var(--alx-button);
+  cursor: pointer;
 }

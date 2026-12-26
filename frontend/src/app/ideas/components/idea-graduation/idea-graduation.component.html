@@ -14,7 +14,7 @@
         [address]="host"
       />
       <div class="where">
-        <p class="alx-meta">The work continues at</p>
+        <p class="supporting">The work continues at</p>
         <p class="link">
           <a
             target="_blank"
@@ -22,27 +22,27 @@
             [href]="link"
             [title]="link"
             ><b>{{ host }}</b
-            >{{ shownPath() }}<alx-icon name="external" [size]="16" /><span
-              class="alx-visually-hidden"
-            >
-              (opens in a new tab)</span
-            ></a
+            ><wbr />{{ shownPath().slice(0, -endLength)
+            }}<span class="end"
+              >{{ shownPath().slice(-endLength)
+              }}<alx-icon name="external" [size]="16" /></span
+            ><span class="alx-visually-hidden"> (opens in a new tab)</span></a
           >
         </p>
-        <p #currentStage tabindex="-1" class="alx-meta graduated">
+        <p #currentStage tabindex="-1" class="supporting graduated">
           <span class="alx-visually-hidden">Current stage: </span>Graduated
           @if (graduation(); as graduation) {
             @if (graduation.agentName; as agentName) {
               by {{ agentName }}
             }
             @if (graduation.createdAt; as createdAt) {
-              {{ createdAt | dayLabel }}
+              {{ createdAt | dayLabel: 'in-sentence' }}
             }
           }
         </p>
       </div>
     </div>
-    <section aria-labelledby="hand-off-brief-heading" class="brief">
+    <section aria-labelledby="hand-off-brief-heading">
       <h3 id="hand-off-brief-heading">Hand-off Brief</h3>
       <alx-idea-hand-off-brief
         [idea]="idea()"

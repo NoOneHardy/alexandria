@@ -19,14 +19,8 @@ import {
   FormRoot,
   type SchemaPath
 } from '@angular/forms/signals'
-import {MatButton} from '@angular/material/button'
-import {
-  MatError,
-  MatFormField,
-  MatHint,
-  MatLabel
-} from '@angular/material/form-field'
-import {MatInput} from '@angular/material/input'
+import {FieldComponent} from '../../../shared/components/field/field.component'
+import {FieldControlDirective} from '../../../shared/directives/field-control.directive'
 import {DraftService} from '../../../shared/services/draft.service'
 import {MessageService} from '../../../shared/services/message.service'
 import {OpenFormDirective} from '../../directives/open-form.directive'
@@ -46,15 +40,11 @@ const CHOICE_KEY_SUFFIX = '#choice'
 @Component({
   selector: 'alx-idea-draft-form',
   imports: [
+    FieldComponent,
+    FieldControlDirective,
     FormField,
     FormRoot,
     IdeaSaveRefusalComponent,
-    MatButton,
-    MatError,
-    MatFormField,
-    MatHint,
-    MatInput,
-    MatLabel,
     OpenFormDirective
   ],
   templateUrl: './idea-draft-form.component.html',
@@ -81,6 +71,8 @@ export class IdeaDraftFormComponent implements OnInit {
   readonly savedChoice = input('')
   readonly hint = input('')
   readonly multiline = input(true)
+  /** Whether saving is the way on, unlike rejecting a Proposal. */
+  readonly leads = input(true)
   private readonly field =
     viewChild<ElementRef<HTMLInputElement | HTMLTextAreaElement>>('field')
   // Built on first use: the inputs it reads aren't bound before.
@@ -93,6 +85,11 @@ export class IdeaDraftFormComponent implements OnInit {
       const draft = this.drafts.read(this.formKey())
       return draft !== null && draft !== this.savedText() && draft.trim() !== ''
     })
+  )
+  protected readonly shownHint = computed(() =>
+    [this.restored() ? 'This is what you wrote earlier.' : '', this.hint()]
+      .join(' ')
+      .trim()
   )
 
   constructor() {
