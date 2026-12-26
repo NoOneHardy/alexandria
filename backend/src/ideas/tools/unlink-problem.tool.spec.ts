@@ -29,7 +29,7 @@ describe('unlink_problem', () => {
     expect(unlinked).toMatchObject({version: 3, problems: []})
     expect(unlinked.contributions.at(-1)).toMatchObject({
       kind: 'problem-unlinked',
-      body: KETTLE_PROBLEM
+      body: problem.title
     })
   })
 })

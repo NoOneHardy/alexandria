@@ -78,7 +78,7 @@ describe('PUT /api/ideas/:ideaId/problems/:problemId', () => {
     expect(linked.contributions.at(-1)).toEqual(
       buildContribution({
         kind: 'problem-linked',
-        body: KETTLE_PROBLEM,
+        body: cold.title,
         accountId: me.id
       })
     )
@@ -204,8 +204,8 @@ describe('DELETE /api/ideas/:ideaId/problems/:problemId', () => {
       unlinked.contributions.map(({kind, body}) => ({kind, body}))
     ).toEqual([
       {kind: 'captured', body: KETTLE_STATEMENT},
-      {kind: 'problem-linked', body: KETTLE_PROBLEM},
-      {kind: 'problem-unlinked', body: KETTLE_PROBLEM}
+      {kind: 'problem-linked', body: cold.title},
+      {kind: 'problem-unlinked', body: cold.title}
     ])
   })
 
@@ -264,7 +264,7 @@ describe('POST /api/ideas with Problem IDs', () => {
     })
     expect(idea.contributions.map(({kind, body}) => ({kind, body}))).toEqual([
       {kind: 'captured', body: KETTLE_STATEMENT},
-      {kind: 'problem-linked', body: KETTLE_PROBLEM}
+      {kind: 'problem-linked', body: cold.title}
     ])
   })
 

@@ -609,7 +609,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
 
   function insertIdeaWithProblems(
     row: IdeaRow,
-    linkedProblems: Pick<Problem, 'id' | 'statement'>[]
+    linkedProblems: Pick<Problem, 'id' | 'title'>[]
   ): ContributionDraft[] {
     db.insert(ideasTable).values(row).run()
     if (linkedProblems.length > 0) {
@@ -624,9 +624,9 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         )
         .run()
     }
-    return linkedProblems.map(({statement}) => ({
+    return linkedProblems.map(({title}) => ({
       kind: contributionKindSchema.enum['problem-linked'],
-      body: statement
+      body: title
     }))
   }
 
@@ -964,7 +964,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
     },
     linkProblem(actor, {ideaId, problemId, version}) {
       return changeIdea(actor, ideaId, version, () => {
-        const {statement} = problems.get(problemId)
+        const {title} = problems.get(problemId)
         const alreadyLinked =
           db
             .select()
@@ -976,7 +976,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
           .values({ideaId, problemId, linkedAt: new Date()})
           .run()
         return [
-          {kind: contributionKindSchema.enum['problem-linked'], body: statement}
+          {kind: contributionKindSchema.enum['problem-linked'], body: title}
         ]
       })
     },
@@ -990,7 +990,7 @@ export function createIdeas(db: Database, problems: Problems): Ideas {
         return [
           {
             kind: contributionKindSchema.enum['problem-unlinked'],
-            body: linked.statement
+            body: linked.title
           }
         ]
       })
