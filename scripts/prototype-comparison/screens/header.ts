@@ -4,6 +4,7 @@ import type {ScreenName} from '../../../e2e/screen-name.ts'
 import type {ComparedPart} from '../compared-part.ts'
 import type {ComparedScreen} from '../compared-screen.ts'
 import {findOnBothSides} from '../find-on-both-sides.ts'
+import {getCaptureArrow} from '../../../e2e/get-capture-arrow.ts'
 
 const getMainNavigation = (page: Page) =>
   page.getByRole('navigation', {name: 'Main', exact: true})
@@ -20,7 +21,7 @@ const buildLink = (name: ScreenName): ComparedPart => ({
 
 export const headerScreen: ComparedScreen = {
   name: 'header',
-  design: 'graduate-an-idea',
+  design: 'problems',
   appAddress: () => '/ideas',
   prototypeAddress: '#/',
   parts: [
@@ -58,6 +59,17 @@ export const headerScreen: ComparedScreen = {
           .getByRole('button', {name: 'Capture', exact: true})
           .locator('svg'),
       prototype: '.top .cap svg'
+    },
+    {
+      name: 'Arrow beside Capture',
+      ...findOnBothSides(getCaptureArrow),
+      after: 'Capture',
+      below: 'window'
+    },
+    {
+      name: 'Icon of the arrow',
+      alongside: 'Arrow beside Capture',
+      ...findOnBothSides((page) => getCaptureArrow(page).locator('svg'))
     },
     {
       name: 'Switch to the other mode',

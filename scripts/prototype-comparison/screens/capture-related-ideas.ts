@@ -40,7 +40,7 @@ export const captureRelatedIdeasScreen: ComparedScreen = {
     },
     {
       name: 'Line that says it is ready',
-      app: '#capture-missing .ready',
+      app: '#capture-missing .alx-sheet-ready',
       prototype: '.sheet .left .ok',
       below: 'Title of the sheet'
     },
@@ -105,14 +105,14 @@ export const captureRelatedIdeasScreen: ComparedScreen = {
     },
     {
       name: 'Title of a related Idea',
-      app: 'alx-related-ideas li:first-child .title',
+      app: 'alx-related-ideas li:first-child .alx-sheet-match-title',
       prototype: '.kins li:first-child b',
       alongside: 'Related Idea',
       leaveOut: ['width', 'height']
     },
     {
       name: 'Text of a related Idea',
-      app: 'alx-related-ideas li:first-child .about',
+      app: 'alx-related-ideas li:first-child .alx-sheet-match-about',
       prototype: '.kins li:first-child .cs1',
       below: 'Title of a related Idea',
       leaveOut: ['width']
@@ -125,7 +125,7 @@ export const captureRelatedIdeasScreen: ComparedScreen = {
     },
     {
       name: 'Arrow of a related Idea',
-      app: 'alx-related-ideas li:first-child .arrow svg',
+      app: 'alx-related-ideas li:first-child .alx-sheet-match > alx-icon svg',
       prototype: '.kins li:first-child .kin > svg',
       alongside: 'Related Idea'
     },

@@ -1,5 +1,5 @@
 import {Location} from '@angular/common'
-import {inject, Injectable} from '@angular/core'
+import {DOCUMENT, inject, Injectable} from '@angular/core'
 import {NavigationEnd, PRIMARY_OUTLET, Router} from '@angular/router'
 import {
   type SheetHistory,
@@ -20,6 +20,7 @@ import {SHEET_OUTLET} from './sheet-outlet'
 export class SheetService {
   private readonly router = inject(Router)
   private readonly location = inject(Location)
+  private readonly document = inject(DOCUMENT)
   private closing: Promise<void> | null = null
   private closingInside: Promise<void> | null = null
   private focusTarget: HTMLElement | null = null
@@ -62,6 +63,18 @@ export class SheetService {
       this.closing = null
     })
     return this.closing
+  }
+
+  /**
+   * Leaves the sheet for another page, which takes the focus, so that Back
+   * leads from there to the screen the sheet covered.
+   */
+  async closeAndOpen(path: string[]): Promise<void> {
+    await this.close()
+    if (this.document.activeElement instanceof HTMLElement) {
+      this.document.activeElement.blur()
+    }
+    await this.router.navigate(path)
   }
 
   /** For a message, which an open sheet would cover and its closing dismiss. */

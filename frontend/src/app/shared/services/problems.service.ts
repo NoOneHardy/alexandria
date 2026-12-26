@@ -1,5 +1,5 @@
 import {HttpClient, HttpErrorResponse} from '@angular/common/http'
-import {Injectable, inject} from '@angular/core'
+import {Injectable, inject, signal} from '@angular/core'
 import type {CreateProblem} from '@alexandria/common/create-problem-schema'
 import {type Problem, problemSchema} from '@alexandria/common/problem-schema'
 import {problemTitleTakenSchema} from '@alexandria/common/problem-title-taken-schema'
@@ -15,6 +15,9 @@ export class ProblemsService {
   private readonly http = inject(HttpClient)
   private readonly versionedWrite = inject(VersionedWriteService)
   private readonly titleTaken = inject(TitleTakenService)
+  private readonly writableLastAdded = signal<Problem | null>(null)
+  /** Tells the screen below the form that there is a new Problem. */
+  readonly lastAdded = this.writableLastAdded.asReadonly()
 
   async list(): Promise<Problem[]> {
     return problemSchema
@@ -29,6 +32,7 @@ export class ProblemsService {
       const value = problemSchema.parse(
         await firstValueFrom(this.http.post('/api/problems', input))
       )
+      this.writableLastAdded.set(value)
       return {status: 'created', value}
     } catch (error) {
       return this.titleTaken.parseTitleTakenOutcome(
@@ -36,6 +40,11 @@ export class ProblemsService {
         readProblemTitleHolder
       )
     }
+  }
+
+  /** For a Problem that turned out to be added although the answer was lost. */
+  acknowledgeAddition(problem: Problem): void {
+    this.writableLastAdded.set(problem)
   }
 
   rewrite(

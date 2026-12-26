@@ -1,0 +1,36 @@
+<section
+  #section
+  class="alx-sheet-matches"
+  [attr.aria-labelledby]="countText() ? 'similar-problems' : null"
+>
+  <p role="status" class="alx-visually-hidden">{{ countText() }}</p>
+  @if (state() === 'loading') {
+    <p class="alx-muted">Looking for similar Problems …</p>
+  } @else if (state() === 'not-loaded') {
+    <p class="alx-muted">
+      The other Problems can’t be loaded, so similar ones are not shown. You can
+      still add this one.
+    </p>
+  } @else if (similarProblems().length > 0) {
+    <h3 id="similar-problems">Similar Problems</h3>
+    <ul>
+      @for (problem of similarProblems(); track problem.id) {
+        <li>
+          <button
+            #row
+            type="button"
+            class="alx-sheet-match"
+            (click)="opened.emit(problem.id)"
+          >
+            <span class="sign"><alx-icon name="signpost" [size]="20" /></span>
+            <span class="alx-sheet-match-text">
+              <span class="alx-sheet-match-title">{{ problem.title }}</span>
+              <span class="alx-sheet-match-about">{{ problem.statement }}</span>
+            </span>
+            <alx-icon name="chevron-right" />
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</section>

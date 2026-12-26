@@ -1,0 +1,14 @@
+// Nothing to show takes no gap of the form either.
+:host(.empty),
+:host(.empty) section {
+  display: contents;
+}
+
+// As wide as the Building of a related Idea.
+.sign {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 40px;
+  color: var(--alx-text-muted);
+}

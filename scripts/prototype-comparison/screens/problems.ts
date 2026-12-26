@@ -1,5 +1,6 @@
 import type {ComparedScreen} from '../compared-screen.ts'
 import {buildProblemsParts} from './build-problems-parts.ts'
+import {getCaptureArrow} from '../../../e2e/get-capture-arrow.ts'
 
 /** The list of Problems. On the desktop the first one is opened beside it. */
 export const problemsScreen: ComparedScreen = {
@@ -10,11 +11,9 @@ export const problemsScreen: ComparedScreen = {
   parts: [
     {
       name: 'Arrow beside Capture',
-      app: (page) =>
-        page.getByRole('button', {name: 'Capture an Idea or add a Problem'}),
+      app: getCaptureArrow,
       prototype: '.capmore',
-      below: 'window',
-      leftToIssue: 508
+      below: 'window'
     },
     ...buildProblemsParts('first'),
     {

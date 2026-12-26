@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
-import type {ProblemStreet} from '../models/problem-street'
-import {buildProblem} from '../testing/build-problem'
+import type {ProblemStreet} from '../../shared/models/problem-street'
+import {buildProblem} from '../../shared/testing/build-problem'
 import {SearchProblemStreetsPipe} from './search-problem-streets.pipe'
 
 function buildStreet(title: string, statement: string): ProblemStreet {

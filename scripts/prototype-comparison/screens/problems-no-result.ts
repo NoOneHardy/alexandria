@@ -4,34 +4,42 @@ import {findOnBothSides} from '../find-on-both-sides.ts'
 import {buildProblemsParts} from './build-problems-parts.ts'
 import {searchList} from './search-list.ts'
 
-// Close enough to a Problem of the prototype that it names a similar one.
-const MISSING_TITLE = 'Forgotten medicine again'
+// Each is close enough to a Problem on its side that it names a similar one.
+const MISSING_IN_APP = 'Bored on the train again'
+const MISSING_IN_PROTOTYPE = 'Forgotten medicine again'
 
-const searchForNothing = (page: Page): Promise<void> =>
-  searchList(page, 'Problems', MISSING_TITLE)
-
-const getAddButton = (page: Page) =>
-  page.locator('.empty').getByText(`Add “${MISSING_TITLE}”`, {exact: true})
+const getAddButton = (title: string) => (page: Page) =>
+  page.locator('.empty').getByText(`Add “${title}”`, {exact: true})
 
 /** A search that matches no Problem. */
 export const problemsNoResultScreen: ComparedScreen = {
   name: 'problems-no-result',
   design: 'problems',
   appAddress: () => '/problems',
-  prepareApp: searchForNothing,
+  prepareApp: (page) => searchList(page, 'Problems', MISSING_IN_APP),
   prototypeAddress: '#/problems',
-  preparePrototype: searchForNothing,
+  preparePrototype: (page) =>
+    searchList(page, 'Problems', MISSING_IN_PROTOTYPE),
   parts: [
     ...buildProblemsParts('first'),
-    {name: 'Message', ...findOnBothSides('.empty p'), below: 'Chosen group'},
+    {
+      name: 'Message',
+      ...findOnBothSides('.empty p:first-child'),
+      below: 'Chosen group',
+      leaveOut: ['width']
+    },
     {
       name: 'Add what was searched',
-      ...findOnBothSides(getAddButton),
-      below: 'Message'
+      app: getAddButton(MISSING_IN_APP),
+      prototype: getAddButton(MISSING_IN_PROTOTYPE),
+      below: 'Message',
+      leaveOut: ['width']
     },
     {
       name: 'Icon of Add what was searched',
-      ...findOnBothSides((page) => getAddButton(page).locator('svg')),
+      app: (page) => getAddButton(MISSING_IN_APP)(page).locator('svg'),
+      prototype: (page) =>
+        getAddButton(MISSING_IN_PROTOTYPE)(page).locator('svg'),
       alongside: 'Add what was searched'
     },
     {
@@ -39,13 +47,21 @@ export const problemsNoResultScreen: ComparedScreen = {
       ...findOnBothSides((page) =>
         page.getByRole('button', {name: 'Clear search', exact: true})
       ),
-      below: 'Message'
+      below: 'Message',
+      // It follows a button as wide as what was searched.
+      leaveOut: ['distance from the left']
     },
     {
       name: 'Similar Problems',
       ...findOnBothSides((page) => page.getByText('Similar Problems:')),
-      below: 'Clear search',
-      leftToIssue: 508
+      below: 'Clear search'
+    },
+    {
+      name: 'First similar Problem',
+      app: '.similar a',
+      prototype: '.simlist a',
+      below: 'Similar Problems',
+      leaveOut: ['width']
     }
   ]
 }

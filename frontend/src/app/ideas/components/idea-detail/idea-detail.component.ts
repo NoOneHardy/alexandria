@@ -71,6 +71,7 @@ import type {SaveResult} from '../../../shared/models/save-result'
 import type {Message} from '../../../shared/models/message'
 import type {WriteOutcome} from '../../../shared/models/write-outcome'
 import {ProblemsService} from '../../../shared/services/problems.service'
+import {watchAddedProblems} from '../../../shared/services/watch-added-problems'
 import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
 import {SCALE_LABELS} from '@alexandria/common/scale-labels'
 import type {IdeaRow} from '../../../shared/models/idea-row'
@@ -239,7 +240,18 @@ export class IdeaDetailComponent {
   // first one answers with.
   private lastWrite: Promise<unknown> = Promise.resolve()
   private waitingWrites = 0
-  protected readonly allProblems = signal<Problem[]>([])
+  private readonly loadedProblems = signal<Problem[]>([])
+  // Added over this page. A load that started before doesn't know them.
+  private readonly addedProblems = signal<Problem[]>([])
+  protected readonly allProblems = computed(() => {
+    const loaded = this.loadedProblems()
+    const missing = this.addedProblems().filter(
+      (added) => !loaded.some(({id}) => id === added.id)
+    )
+    return [...loaded, ...missing].toSorted((problem, other) =>
+      problem.title.localeCompare(other.title)
+    )
+  })
   private readonly heading =
     viewChild<ElementRef<HTMLHeadingElement>>('heading')
   private readonly moreButton = viewChild<ElementRef<HTMLButtonElement>>('more')
@@ -352,6 +364,9 @@ export class IdeaDetailComponent {
 
   constructor() {
     this.reloadWhenLinkedByNewIdea()
+    watchAddedProblems((added) => {
+      this.addedProblems.update((problems) => [...problems, added])
+    })
     effect(() => {
       const ideaId = this.ideaId()
       untracked(() => {
@@ -422,7 +437,7 @@ export class IdeaDetailComponent {
         saved?.id === idea.id && saved.version > idea.version ? saved : idea
       )
       this.visits.rememberVisit(idea.id)
-      this.allProblems.set(problems)
+      this.loadedProblems.set(problems)
       this.showProposals(proposals)
       this.customBuildingSet.set(customBuildingSet)
       this.otherIdeasLoaded.set(otherIdeasLoaded)

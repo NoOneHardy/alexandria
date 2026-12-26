@@ -1,12 +1,9 @@
 import {
-  afterRenderEffect,
   Component,
   computed,
-  DOCUMENT,
   type ElementRef,
   inject,
   input,
-  signal,
   viewChild,
   viewChildren
 } from '@angular/core'
@@ -16,9 +13,8 @@ import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {IdeaBuildingPipe} from '../../../shared/pipes/idea-building.pipe'
 import {CaptureDraftService} from '../../services/capture-draft.service'
 import {OtherIdeasService} from '../../../shared/services/other-ideas.service'
+import {watchBelowSight} from '../../../shared/services/watch-below-sight'
 import {RelatedIdeasService} from '../../services/related-ideas.service'
-
-const ENOUGH_IN_SIGHT = 0.6
 
 /** The Ideas related to the one being written. Each row opens its Idea over the form. */
 @Component({
@@ -29,7 +25,6 @@ const ENOUGH_IN_SIGHT = 0.6
   host: {'[class.empty]': 'empty()'}
 })
 export class RelatedIdeasComponent {
-  private readonly document = inject(DOCUMENT)
   private readonly related = inject(RelatedIdeasService)
   protected readonly drafts = inject(CaptureDraftService)
   protected readonly state = inject(OtherIdeasService).state
@@ -51,32 +46,11 @@ export class RelatedIdeasComponent {
   protected readonly empty = computed(
     () => this.state() === 'loaded' && this.relatedIdeas().length === 0
   )
-  private readonly belowSight = signal(false)
+  private readonly belowSight = watchBelowSight(this.firstRow, this.scrollArea)
   /** How many there are, while they are below the visible part of the form. */
   readonly countBelow = computed(() =>
     this.belowSight() ? this.relatedIdeas().length : 0
   )
-
-  constructor() {
-    afterRenderEffect((onCleanup) => {
-      const row = this.firstRow()
-      if (row === undefined) {
-        this.belowSight.set(false)
-        return
-      }
-      const observer = new IntersectionObserver(
-        (entries) => {
-          const entry = entries.at(-1)
-          if (entry !== undefined) this.belowSight.set(this.isBelowSight(entry))
-        },
-        {root: this.document, threshold: [0, ENOUGH_IN_SIGHT, 1]}
-      )
-      observer.observe(row)
-      onCleanup(() => {
-        observer.disconnect()
-      })
-    })
-  }
 
   /** Scrolls to the list and goes on there. */
   reveal(): void {
@@ -86,15 +60,5 @@ export class RelatedIdeasComponent {
 
   protected open(ideaId: string): void {
     if (!this.disabled()) this.related.open(ideaId)
-  }
-
-  private isBelowSight({
-    intersectionRatio,
-    boundingClientRect
-  }: IntersectionObserverEntry): boolean {
-    return (
-      intersectionRatio < ENOUGH_IN_SIGHT &&
-      boundingClientRect.bottom > this.scrollArea().getBoundingClientRect().top
-    )
   }
 }

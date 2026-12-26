@@ -15,7 +15,7 @@ import {TREE_PARTS} from './tree-parts'
   selector: 'alx-spark-bricks',
   templateUrl: './spark-bricks.component.html',
   styleUrl: './spark-bricks.component.scss',
-  host: {'[style.color]': 'colour()'}
+  host: {class: 'alx-sheet-drawing', '[style.color]': 'colour()'}
 })
 export class SparkBricksComponent {
   /** Whether the Title, the Core Statement and the Idea Type are valid. */

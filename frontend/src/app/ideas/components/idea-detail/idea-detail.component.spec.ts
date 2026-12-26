@@ -28,6 +28,7 @@ import {DraftService} from '../../../shared/services/draft.service'
 import {SessionService} from '../../../shared/services/session.service'
 import type {SaveResult} from '../../../shared/models/save-result'
 import {IdeasService} from '../../../shared/services/ideas.service'
+import {ProblemsService} from '../../../shared/services/problems.service'
 import {MessageService} from '../../../shared/services/message.service'
 import {settle} from '../../../shared/testing/settle'
 import type {IdeaRow} from '../../../shared/models/idea-row'
@@ -63,6 +64,7 @@ interface IdeaDetail {
   mergedOriginalIds: Signal<ReadonlySet<string>>
   mergedInto: Signal<Pick<Idea, 'id' | 'title'> | null>
   loadFailure: Signal<'gone' | 'failed' | null>
+  allProblems: Signal<Problem[]>
   problemLedHere: Signal<Pick<Problem, 'id' | 'title'> | undefined>
   grown: Signal<boolean>
   mergeable: Signal<boolean>
@@ -150,7 +152,8 @@ describe('IdeaDetailComponent', () => {
     idea: Idea,
     proposals: Proposal[] = [],
     ideas = [TEAPOT, KETTLE, CUP],
-    customBuildingSet: CustomBuildingSet | null = null
+    customBuildingSet: CustomBuildingSet | null = null,
+    problems: Problem[] = []
   ): Promise<void> {
     flushResponse(http.expectOne(`/api/ideas/${idea.id}`), idea)
     flushResponse(http.expectOne(`/api/ideas/${idea.id}/proposals`), proposals)
@@ -158,7 +161,7 @@ describe('IdeaDetailComponent', () => {
       customBuildingSet
     })
     for (const request of http.match('/api/problems')) {
-      flushResponse(request, [])
+      flushResponse(request, problems)
     }
     for (const request of http.match('/api/ideas')) {
       flushResponse(request, ideas)
@@ -240,6 +243,30 @@ describe('IdeaDetailComponent', () => {
     expect(detail.mergeable()).toBe(false)
     expect(detail.unfinishedMerges()).toEqual([])
     drafts.discard(KETTLE.id)
+  })
+
+  it('offers a Problem that is added over the page for linking, also when a load from before answers later', async () => {
+    await answerLoad(KETTLE)
+    const added = {
+      ...buildIdeaProblem({id: 'tea', title: 'Cold tea'}),
+      version: 1
+    }
+
+    TestBed.inject(ProblemsService).acknowledgeAddition(added)
+    TestBed.tick()
+
+    expect(detail.allProblems()).toEqual([added])
+
+    const ideas = TestBed.inject(IdeasService)
+    ideas.acknowledgeLinks([KETTLE.id])
+    TestBed.tick()
+    await answerLoad(KETTLE)
+    expect(detail.allProblems()).toEqual([added])
+
+    ideas.acknowledgeLinks([KETTLE.id])
+    TestBed.tick()
+    await answerLoad(KETTLE, [], [KETTLE], null, [added])
+    expect(detail.allProblems()).toEqual([added])
   })
 
   it('leads back to the Problem whose street led to the Idea', async () => {

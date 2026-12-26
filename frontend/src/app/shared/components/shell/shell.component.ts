@@ -12,6 +12,7 @@ import {Router, RouterLink, RouterOutlet} from '@angular/router'
 import {IconComponent} from '../icon/icon.component'
 import {MessageComponent} from '../message/message.component'
 import {MenuTriggerDirective} from '../../directives/menu-trigger.directive'
+import type {SheetName} from '../../models/sheet-name'
 import {PageFocusService} from '../../services/page-focus.service'
 import {ScreenSizeService} from '../../services/screen-size.service'
 import {SessionService} from '../../services/session.service'
@@ -66,8 +67,8 @@ export class ShellComponent {
     })
   }
 
-  protected openCapture(): void {
-    void this.sheets.open('capture')
+  protected openSheet(sheet: SheetName): void {
+    void this.sheets.open(sheet)
   }
 
   // The router leaves the focus on the link, so Tab would go through the

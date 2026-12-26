@@ -132,7 +132,7 @@
     @for (idea of street.ideas; track idea.id) {
       @let building = idea | ideaBuilding;
       @let buildingId = 'street-building-' + idea.id;
-      <li [class.just-linked]="idea.id === justLinkedId()">
+      <li [class.alx-laid]="idea.id === justLinkedId()">
         <alx-building
           [form]="building.form"
           [ideaType]="building.ideaType"

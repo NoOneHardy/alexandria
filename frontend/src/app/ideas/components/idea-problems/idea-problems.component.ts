@@ -12,7 +12,7 @@ import {SaveRefusalComponent} from '../../../shared/components/save-refusal/save
 
 /**
  * The Problems an Idea addresses. Existing Problems are linked and unlinked
- * here; a new one is added on the Problems page.
+ * here; a new one is added with the arrow beside "Capture".
  */
 @Component({
   selector: 'alx-idea-problems',

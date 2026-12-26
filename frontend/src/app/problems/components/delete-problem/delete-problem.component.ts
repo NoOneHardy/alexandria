@@ -9,15 +9,11 @@ import {
   signal,
   viewChild
 } from '@angular/core'
-import {BuildingComponent} from '../../../shared/components/building/building.component'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
-import {IdeaBuildingPipe} from '../../../shared/pipes/idea-building.pipe'
+import {LinkedIdeasComponent} from '../../../shared/components/linked-ideas/linked-ideas.component'
 import type {DeletionOutcome} from '../../models/deletion-outcome'
-import {StageOrTypePipe} from '../../pipes/stage-or-type.pipe'
 import type {ProblemDeletion} from '../../models/problem-deletion'
 import {DELETE_PROBLEM_TITLE_ID} from './delete-problem-title-id'
-
-const IDEAS_WITHOUT_SCROLLING = 5
 
 /**
  * Asks before a Problem is deleted. While Ideas are linked it can't be, and the
@@ -25,12 +21,7 @@ const IDEAS_WITHOUT_SCROLLING = 5
  */
 @Component({
   selector: 'alx-delete-problem',
-  imports: [
-    BuildingComponent,
-    IconComponent,
-    IdeaBuildingPipe,
-    StageOrTypePipe
-  ],
+  imports: [IconComponent, LinkedIdeasComponent],
   templateUrl: './delete-problem.component.html',
   styleUrl: './delete-problem.component.scss'
 })
@@ -50,9 +41,6 @@ export class DeleteProblemComponent {
   })
   protected readonly mergedCount = computed(
     () => this.deletion.street().mergedOriginals.length
-  )
-  protected readonly scrolls = computed(
-    () => this.linkedIdeas().length > IDEAS_WITHOUT_SCROLLING
   )
   protected readonly deleting = signal(false)
   protected readonly lastOutcome = signal<DeletionOutcome | null>(null)

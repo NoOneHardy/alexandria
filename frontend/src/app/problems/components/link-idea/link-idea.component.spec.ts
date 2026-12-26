@@ -5,7 +5,7 @@ import type {Idea} from '@alexandria/common/idea-schema'
 import {beforeEach, describe, expect, it} from 'vitest'
 import {FormsService} from '../../../shared/services/forms.service'
 import {buildIdea} from '../../../shared/testing/build-idea'
-import {buildProblem} from '../../testing/build-problem'
+import {buildProblem} from '../../../shared/testing/build-problem'
 import {LinkIdeaComponent} from './link-idea.component'
 
 const FORM_KEY = 'tea:link'

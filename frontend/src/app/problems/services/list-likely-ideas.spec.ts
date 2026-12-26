@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
 import {buildIdea} from '../../shared/testing/build-idea'
-import {buildProblem} from '../testing/build-problem'
+import {buildProblem} from '../../shared/testing/build-problem'
 import {listLikelyIdeas} from './list-likely-ideas'
 
 const TEA = buildProblem({

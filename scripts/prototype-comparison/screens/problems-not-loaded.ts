@@ -1,5 +1,4 @@
 import type {ComparedScreen} from '../compared-screen.ts'
-import {findOnBothSides} from '../find-on-both-sides.ts'
 import {buildProblemsNoticeParts} from './build-problems-notice-parts.ts'
 import {showPrototypeState} from './show-prototype-state.ts'
 
@@ -14,20 +13,7 @@ export const problemsNotLoadedScreen: ComparedScreen = {
   },
   prototypeAddress: '#/problems',
   preparePrototype: (page) => showPrototypeState(page, 'Nothing can be loaded'),
-  parts: [
-    ...buildProblemsNoticeParts('Try again', (page) =>
-      page.getByRole('button', {name: 'Try again', exact: true})
-    ),
-    {
-      // The arrow beside "Capture" takes its place.
-      name: 'Add a Problem',
-      ...findOnBothSides((page) =>
-        page
-          .getByRole('main')
-          .getByRole('button', {name: 'Add a Problem', exact: true})
-      ),
-      alongside: 'Try again',
-      leftToIssue: 508
-    }
-  ]
+  parts: buildProblemsNoticeParts('Try again', (page) =>
+    page.getByRole('button', {name: 'Try again', exact: true})
+  )
 }

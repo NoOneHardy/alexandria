@@ -150,11 +150,9 @@ test('a Problem with a long word as its Title does not make its Idea scroll side
   await problems.getByRole('searchbox').fill(`Nothing like it ${run}`)
   await expect(
     problems.getByText(
-      `No Problem matches “Nothing like it ${run}”. You can add one under Problems.`,
+      `No Problem matches “Nothing like it ${run}”. You can add one with the arrow beside “Capture”.`,
       {exact: true}
     )
   ).toBeVisible()
   await expectNoAxeViolations(page)
-  await problems.getByRole('link', {name: 'Problems', exact: true}).click()
-  await expect(page).toHaveURL('/problems')
 })

@@ -26,14 +26,14 @@ import {MenuTriggerDirective} from '../../../shared/directives/menu-trigger.dire
 import {FormsService} from '../../../shared/services/forms.service'
 import {IdeaBuildingPipe} from '../../../shared/pipes/idea-building.pipe'
 import type {TakenTitle} from '../../models/taken-title'
-import {StageOrTypePipe} from '../../pipes/stage-or-type.pipe'
-import type {ProblemStreet} from '../../models/problem-street'
-import {IdeaCountPipe} from '../../pipes/idea-count.pipe'
+import {StageOrTypePipe} from '../../../shared/pipes/stage-or-type.pipe'
+import type {ProblemStreet} from '../../../shared/models/problem-street'
+import {IdeaCountPipe} from '../../../shared/pipes/idea-count.pipe'
 import {LinkIdeaComponent} from '../link-idea/link-idea.component'
 import {MORE_BUTTON_ID} from './more-button-id'
-import {PROBLEM_TITLE_TAKEN_MESSAGE} from '../../validation/problem-title-taken-message'
-import {validateProblemStatement} from '../../validation/validate-problem-statement'
-import {validateProblemTitle} from '../../validation/validate-problem-title'
+import {PROBLEM_TITLE_TAKEN_MESSAGE} from '../../../shared/validation/problem-title-taken-message'
+import {validateProblemStatement} from '../../../shared/validation/validate-problem-statement'
+import {validateProblemTitle} from '../../../shared/validation/validate-problem-title'
 
 /** A Problem with its Ideas as Buildings along a street, the furthest first. */
 @Component({

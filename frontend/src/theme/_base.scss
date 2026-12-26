@@ -634,6 +634,18 @@
     background: var(--mat-sys-surface-container);
   }
 
+  // Something that was just laid, such as a Brick: it drops into its place.
+  .alx-laid {
+    animation: alx-lay 0.28s cubic-bezier(0.3, 0.9, 0.4, 1);
+  }
+
+  @keyframes alx-lay {
+    from {
+      transform: translateY(-14px);
+      opacity: 0;
+    }
+  }
+
   // A Building that just took its form: it grows into it.
   .alx-grown {
     transform-origin: bottom;

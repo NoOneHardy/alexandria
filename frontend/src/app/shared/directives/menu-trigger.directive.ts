@@ -3,15 +3,17 @@ import type {ConnectedPosition} from '@angular/cdk/overlay'
 import {
   Directive,
   DOCUMENT,
+  effect,
   ElementRef,
   inject,
-  input,
-  type OnInit
+  input
 } from '@angular/core'
 
 const GAP_TO_BUTTON = 4
 // How far the button of an alx-item hangs over the edge of its row.
 const ROW_OVERHANG = 8
+// How far a menu goes past its button towards the edge of the phone.
+const PAST_BUTTON_OFFSET = 88
 const BELOW_BUTTON: ConnectedPosition[] = [
   {
     originX: 'end',
@@ -52,10 +54,15 @@ const OVER_BUTTON: ConnectedPosition[] = [
     offsetY: GAP_TO_BUTTON
   }
 ]
+const PAST_BUTTON = BELOW_BUTTON.map((position) => ({
+  ...position,
+  offsetX: PAST_BUTTON_OFFSET
+}))
 const POSITIONS = {
   'below-button': BELOW_BUTTON,
   'in-row': BELOW_ROW_BUTTON,
-  'over-button': OVER_BUTTON
+  'over-button': OVER_BUTTON,
+  'past-button': PAST_BUTTON
 }
 
 /**
@@ -72,17 +79,21 @@ const POSITIONS = {
     }
   ]
 })
-export class MenuTriggerDirective implements OnInit {
+export class MenuTriggerDirective {
   private readonly trigger = inject(CdkMenuTrigger)
   private readonly button = inject<ElementRef<HTMLElement>>(ElementRef)
   private readonly document = inject(DOCUMENT)
   /**
    * Where the menu opens: `in-row` for a button in an alx-item, whose edge it
-   * keeps to, and `over-button` to lie over the button from its left edge.
+   * keeps to, `over-button` to lie over the button from its left edge, and
+   * `past-button` to go on past its right edge.
    */
   readonly menuPlace = input<keyof typeof POSITIONS>('below-button')
 
   constructor() {
+    effect(() => {
+      this.trigger.menuPosition = POSITIONS[this.menuPlace()]
+    })
     // A press on the button closes the menu without giving the focus back.
     this.trigger.closed.subscribe(() => {
       const menu = this.trigger.getMenu()?.nativeElement
@@ -90,9 +101,5 @@ export class MenuTriggerDirective implements OnInit {
         this.button.nativeElement.focus()
       }
     })
-  }
-
-  ngOnInit(): void {
-    this.trigger.menuPosition = POSITIONS[this.menuPlace()]
   }
 }

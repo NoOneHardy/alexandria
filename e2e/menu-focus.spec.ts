@@ -89,6 +89,7 @@ test('every menu keeps the focus on its button when it closes before it has rend
     `More for ${problem}`,
     'More for the First Step',
     'Move back or shelve',
+    'Capture an Idea or add a Problem',
     'Account'
   ]) {
     await expectFocusKeptByDoublePress(

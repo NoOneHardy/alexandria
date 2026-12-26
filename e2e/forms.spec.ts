@@ -3,10 +3,8 @@ import {chooseForEntry} from './choose-for-entry.ts'
 import {chooseForIdea} from './choose-for-idea.ts'
 import {expect, test, type Route} from '@playwright/test'
 import {ASSUMPTION_NOTE_MAX_LENGTH} from '@alexandria/common/assumption-note-max-length'
-import {addProblem} from './add-problem.ts'
 import {captureIdea} from './capture-idea.ts'
 import {KETTLE_NOTE} from './kettle-note.ts'
-import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
@@ -109,58 +107,6 @@ test('a person sees how much of an Assumption note they used once it gets long',
       {exact: true}
     )
   ).toBeVisible()
-})
-
-test('a person is told on the field to write the Problem statement', async ({
-  page
-}) => {
-  await logInAndOpenIdeas(page)
-  await page
-    .getByRole('navigation', {name: 'Main', exact: true})
-    .getByRole('link', {name: 'Problems', exact: true})
-    .click()
-  await page.getByRole('button', {name: 'Add a Problem', exact: true}).click()
-
-  await page.getByRole('button', {name: 'Add Problem', exact: true}).click()
-
-  await expect(
-    page.getByText('Write what the Problem is.', {exact: true})
-  ).toBeVisible()
-  await expect(
-    page.getByText('The Problem was not added. Try again.', {exact: true})
-  ).toBeHidden()
-})
-
-test('a person finds the Problem form closed once the Problem is added, and empty when they add another', async ({
-  page
-}) => {
-  const problemTitle = `${KETTLE_PROBLEM_TITLE} ${randomSuffix()}`
-  await logInAndOpenIdeas(page)
-  await page
-    .getByRole('navigation', {name: 'Main', exact: true})
-    .getByRole('link', {name: 'Problems', exact: true})
-    .click()
-
-  await addProblem(page, problemTitle)
-
-  await expect(
-    page
-      .getByRole('list', {name: 'Problems', exact: true})
-      .getByRole('link', {name: problemTitle, exact: true})
-  ).toBeVisible()
-  const form = page.getByRole('form', {name: 'Add a Problem', exact: true})
-  await expect(form).toBeHidden()
-  const addButton = page.getByRole('button', {
-    name: 'Add a Problem',
-    exact: true
-  })
-  await expect(addButton).toBeFocused()
-
-  await addButton.click()
-  await expect(form.getByLabel('Title', {exact: true})).toHaveValue('')
-  await expect(form.getByLabel('Problem statement', {exact: true})).toHaveValue(
-    ''
-  )
 })
 
 test('a person submitting a note twice while it saves adds it once, and the button keeps focus', async ({

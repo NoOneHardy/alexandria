@@ -1,0 +1,16 @@
+<svg viewBox="30 68 62 44" aria-hidden="true">
+  <path class="post" d="M60 110V92" />
+  @if (titleValid()) {
+    <g class="alx-laid">
+      <rect class="board" x="37" y="74" width="46" height="18" rx="4" />
+      <path class="writing" d="M44 83h32" />
+    </g>
+  } @else {
+    <rect class="dashed" x="37" y="74" width="46" height="18" rx="4" />
+  }
+  @if (statementValid()) {
+    <path class="ground alx-laid" d="M31 111h60" />
+  } @else {
+    <path class="ground open" d="M31 111h60" />
+  }
+</svg>

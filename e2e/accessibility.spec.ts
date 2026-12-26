@@ -15,6 +15,8 @@ import {chooseForFirstStep} from './choose-for-first-step.ts'
 import {unlinkProblem} from './unlink-problem.ts'
 import {fillCaptureForm} from './fill-capture-form.ts'
 import {openAccountMenu} from './open-account-menu.ts'
+import {getSimilarProblem} from './get-similar-problem.ts'
+import {openAddProblem} from './open-add-problem.ts'
 import {openCapture} from './open-capture.ts'
 import {expectCapturedIdea} from './expect-captured-idea.ts'
 import {addLink} from './add-link.ts'
@@ -86,6 +88,7 @@ import {randomSuffix} from './random-suffix.ts'
 import {serveVillage} from './serve-village.ts'
 import {REWRITTEN_KETTLE_HAND_OFF_BRIEF} from './rewritten-kettle-hand-off-brief.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
+import {getCaptureArrow} from './get-capture-arrow.ts'
 
 for (const scheme of ['dark', 'light'] as const) {
   test.describe(`in ${scheme} mode`, () => {
@@ -2364,7 +2367,161 @@ for (const scheme of ['dark', 'light'] as const) {
       await expectNoAxeViolations(page)
     })
 
-    test('the Problems list with a Problem beside it, its groups, the form to add one and a search without a result pass the accessibility scan', async ({
+    test('the menu beside "Capture", the form for a new Problem and similar Problems over it pass the accessibility scan', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      const linked = `Leaking ${run}umbrella`
+      const unused = `Loud ${run}kitchen`
+      await logInAndCaptureExploredIdea(page, {
+        title: `${KETTLE_TITLE} ${run}`,
+        idea: `${KETTLE_STATEMENT} ${run}`,
+        problem: linked
+      })
+      await getCaptureArrow(page).click()
+      await expect(page.getByRole('menu')).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.keyboard.press('Escape')
+      await addProblem(page, unused)
+      await expectNoAxeViolations(page)
+
+      const form = await openAddProblem(page)
+      await expectNoAxeViolations(page)
+      const add = form.getByRole('button', {name: 'Add Problem', exact: true})
+      await add.click()
+      await expect(form.getByRole('alert')).toHaveCount(2)
+      await expectNoAxeViolations(page)
+      const title = form.getByLabel('Title', {exact: true})
+      await title.fill(linked)
+      await form.getByLabel('Statement', {exact: true}).fill(`${run}drips`)
+      await expect(
+        form.getByRole('button', {name: 'Look at it', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await title.fill(`${run}umbrella ${run}kitchen`)
+      await page.setViewportSize({width: 390, height: 360})
+      await expect(
+        form.getByRole('button', {name: '2 similar', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.setViewportSize({width: 1280, height: 720})
+      for (const similar of [linked, unused]) {
+        await getSimilarProblem(form, similar).click()
+        const opened = page.getByRole('dialog', {name: similar, exact: true})
+        await expect(opened).toBeVisible()
+        await expectNoAxeViolations(page)
+        await page.keyboard.press('Escape')
+        await expect(opened).toBeHidden()
+      }
+      await expectNoAxeViolations(page)
+    })
+
+    test('the form for a new Problem passes the accessibility scan while it saves, when it failed, on the phone and after an ended session', async ({
+      page,
+      context
+    }) => {
+      const run = randomSuffix()
+      await logInAndOpenIdeas(page)
+      const form = await openAddProblem(page)
+      const title = form.getByLabel('Title', {exact: true})
+      const add = form.getByRole('button', {name: 'Add Problem', exact: true})
+      await title.fill(`Leaking umbrella ${run}`)
+      await form.getByLabel('Statement', {exact: true}).fill(`${run}drips`)
+      const saveHeld = Promise.withResolvers<undefined>()
+      await page.route('**/api/problems', async (route) => {
+        if (route.request().method() === 'POST') {
+          await saveHeld.promise
+          await route.fetch()
+        }
+        await route.abort()
+      })
+      await add.click()
+      await expect(
+        form.getByRole('button', {name: 'Adding …', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      saveHeld.resolve(undefined)
+      await expect(form.getByRole('alert')).toBeVisible()
+      await page.setViewportSize({width: 390, height: 780})
+      await expectNoAxeViolations(page)
+      await page.unroute('**/api/problems')
+      await title.fill(`Second umbrella ${run}`)
+      await form.getByRole('button', {name: 'Try again', exact: true}).click()
+      await expect(form.getByRole('alert')).toContainText(
+        'was added the first time, without what you changed since.'
+      )
+      await expectNoAxeViolations(page)
+
+      // Every answer to a logged-in request sets the session cookie again.
+      await page.waitForLoadState('networkidle')
+      await context.clearCookies()
+      await add.click()
+      await logInThroughFake(page)
+      await expect(form.getByRole('alert')).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      const answerHeld = Promise.withResolvers<undefined>()
+      await page.route('**/api/problems', async (route) => {
+        if (route.request().method() === 'POST') await answerHeld.promise
+        await route.continue()
+      })
+      await form
+        .getByRole('button', {name: 'Log in and add', exact: true})
+        .click()
+      await form.getByRole('button', {name: 'Close', exact: true}).click()
+      await expect(
+        getMessage(page, `Still adding “Second umbrella ${run}” …`)
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      answerHeld.resolve(undefined)
+      await expect(
+        getMessage(page, `“Second umbrella ${run}” is added`)
+      ).toBeVisible()
+    })
+
+    test('a similar Problem that is loading or gone, and the form while the others load, pass the accessibility scan', async ({
+      page
+    }) => {
+      await logInAndOpenIdeas(page)
+      const loadHeld = Promise.withResolvers<undefined>()
+      await page.route('**/api/problems', async (route) => {
+        await loadHeld.promise
+        await route.continue()
+      })
+      await page.goto('/problems(sheet:add-problem/problems/gone)')
+      await expect(
+        page.getByRole('dialog', {name: 'Loading the Problem', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.keyboard.press('Escape')
+      const form = page.getByRole('dialog', {
+        name: 'Add a Problem',
+        exact: true
+      })
+      await form.getByLabel('Title', {exact: true}).fill('Umbrella')
+      await expect(
+        form.getByText('Looking for similar Problems …', {exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      loadHeld.resolve(undefined)
+      await page.unrouteAll({behavior: 'wait'})
+      await page.goto('/problems(sheet:add-problem/problems/gone)')
+      await expect(
+        page.getByRole('dialog', {name: 'This Problem is gone', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.route('**/api/problems', (route) => route.abort())
+      await page.reload()
+      await expect(
+        page.getByRole('dialog', {
+          name: 'This Problem can’t be loaded right now',
+          exact: true
+        })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('the Problems list with a Problem beside it, its groups and a search without a result, with similar Problems and without, pass the accessibility scan', async ({
       page
     }) => {
       const run = randomSuffix()
@@ -2384,7 +2541,7 @@ for (const scheme of ['dark', 'light'] as const) {
         .getByRole('button', {name: 'Add a Problem', exact: true})
         .click()
       await expect(
-        page.getByRole('form', {name: 'Add a Problem', exact: true})
+        page.getByRole('dialog', {name: 'Add a Problem', exact: true})
       ).toBeVisible()
       await expectNoAxeViolations(page)
       await page.getByRole('button', {name: 'Cancel', exact: true}).click()
@@ -2399,6 +2556,12 @@ for (const scheme of ['dark', 'light'] as const) {
           name: 'Show the match in All Problems',
           exact: true
         })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await search.fill(`${unlinked} again`)
+      await expect(
+        page.getByText('Similar Problems:', {exact: true})
       ).toBeVisible()
       await expectNoAxeViolations(page)
 
@@ -2791,10 +2954,11 @@ for (const scheme of ['dark', 'light'] as const) {
         .getByRole('button', {name: 'Add a Problem', exact: true})
         .click()
       await expect(
-        page.getByRole('form', {name: 'Add a Problem', exact: true})
+        page.getByRole('dialog', {name: 'Add a Problem', exact: true})
       ).toBeVisible()
       await expectNoAxeViolations(page)
 
+      await page.keyboard.press('Escape')
       await page.unroute('**/api/problems')
       await page.route('**/api/problems', (route) => route.abort())
       await page.reload()
@@ -2806,11 +2970,13 @@ for (const scheme of ['dark', 'light'] as const) {
         })
       ).toBeVisible()
       await expectNoAxeViolations(page)
-      await page
-        .getByRole('button', {name: 'Add a Problem', exact: true})
-        .click()
+      const form = await openAddProblem(page)
+      await form.getByLabel('Title', {exact: true}).fill('Violin')
       await expect(
-        page.getByRole('form', {name: 'Add a Problem', exact: true})
+        form.getByText(
+          'The other Problems can’t be loaded, so similar ones are not shown. You can still add this one.',
+          {exact: true}
+        )
       ).toBeVisible()
       await expectNoAxeViolations(page)
 
