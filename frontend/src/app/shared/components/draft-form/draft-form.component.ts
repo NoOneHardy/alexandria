@@ -92,6 +92,12 @@ export class DraftFormComponent implements OnInit {
       .trim()
   )
 
+  /** What is typed while it is refused, for a way out that stands beside the reason. */
+  readonly refusedText = computed(() => {
+    const text = this.draftForm().text()
+    return text.touched() && text.invalid() ? text.value().trim() : null
+  })
+
   constructor() {
     effect(() => {
       const text = this.draftForm().text().value()
@@ -106,11 +112,15 @@ export class DraftFormComponent implements OnInit {
       })
     })
     afterNextRender(() => {
-      const field = this.field()?.nativeElement
-      if (field === undefined) return
-      field.focus()
-      field.setSelectionRange(field.value.length, field.value.length)
+      this.focusField()
     })
+  }
+
+  focusField(): void {
+    const field = this.field()?.nativeElement
+    if (field === undefined) return
+    field.focus()
+    field.setSelectionRange(field.value.length, field.value.length)
   }
 
   ngOnInit(): void {
@@ -138,6 +148,10 @@ export class DraftFormComponent implements OnInit {
         undoneText: 'Your text is back'
       }
     })
+  }
+
+  protected focusRefusedField(): void {
+    if (this.draftForm().text().invalid()) this.focusField()
   }
 
   protected submitFromKeyboard(formElement: HTMLFormElement): void {
@@ -173,7 +187,11 @@ export class DraftFormComponent implements OnInit {
             const saved = await this.forms.sendFrom(formKey, () =>
               this.save()(text)
             )
-            if (!saved) return
+            if (!saved) {
+              // A refusal of the text itself, such as a taken Title.
+              this.focusRefusedField()
+              return
+            }
             this.discardDraft()
             this.forms.close(formKey)
           }

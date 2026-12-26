@@ -2282,14 +2282,14 @@ for (const scheme of ['dark', 'light'] as const) {
       await expectNoAxeViolations(page)
       await page.getByRole('menuitem', {name: 'Rename', exact: true}).click()
       await expect(
-        page.getByRole('form', {name: 'Rename the Problem', exact: true})
+        page.getByRole('textbox', {name: 'Title', exact: true})
       ).toBeVisible()
       await expectNoAxeViolations(page)
       await page.getByRole('button', {name: 'Cancel', exact: true}).click()
 
       await chooseFromProblemMenu(page, 'Rewrite the statement')
       await expect(
-        page.getByRole('button', {name: 'Save statement', exact: true})
+        page.getByRole('button', {name: 'Rewrite', exact: true})
       ).toBeVisible()
       await expectNoAxeViolations(page)
       await page.getByRole('button', {name: 'Cancel', exact: true}).click()
@@ -2352,7 +2352,7 @@ for (const scheme of ['dark', 'light'] as const) {
         .click()
       const shown = getShownProblem(page, problem)
       const saveButton = page.getByRole('button', {
-        name: 'Save statement',
+        name: 'Rewrite',
         exact: true
       })
 
@@ -2365,14 +2365,11 @@ for (const scheme of ['dark', 'light'] as const) {
       )
       await chooseFromProblemMenu(page, 'Rewrite the statement')
       await page
-        .getByLabel('Problem statement', {exact: true})
+        .getByLabel('Statement', {exact: true})
         .fill('Tea is lukewarm at best')
       await saveButton.click()
       await expect(
-        shown.getByText(
-          'This Problem changed since you opened it. Nothing was saved.',
-          {exact: true}
-        )
+        shown.getByRole('button', {name: 'Load the new version', exact: true})
       ).toBeVisible()
       await expectNoAxeViolations(page)
 
@@ -2380,7 +2377,10 @@ for (const scheme of ['dark', 'light'] as const) {
       await page.route('**/api/problems/*', (route) => route.abort())
       await saveButton.click()
       await expect(
-        shown.getByText('The change was not saved. Try again.', {exact: true})
+        shown.getByText(
+          'The change was not saved. What you wrote is still here.',
+          {exact: true}
+        )
       ).toBeVisible()
       await expectNoAxeViolations(page)
       await shown.getByRole('button', {name: 'Cancel', exact: true}).click()
@@ -2410,7 +2410,7 @@ for (const scheme of ['dark', 'light'] as const) {
       await page.route('**/api/problems', (route) => route.abort())
       await chooseFromProblemMenu(page, 'Rewrite the statement')
       await page
-        .getByLabel('Problem statement', {exact: true})
+        .getByLabel('Statement', {exact: true})
         .fill('Tea is lukewarm at best')
       await saveButton.click()
       await expect(
@@ -2448,11 +2448,9 @@ for (const scheme of ['dark', 'light'] as const) {
       await page.route('**/api/problems', (route) => route.abort())
       await chooseFromProblemMenu(page, 'Rewrite the statement')
       await page
-        .getByLabel('Problem statement', {exact: true})
+        .getByLabel('Statement', {exact: true})
         .fill('Tea is lukewarm at best')
-      await page
-        .getByRole('button', {name: 'Save statement', exact: true})
-        .click()
+      await page.getByRole('button', {name: 'Rewrite', exact: true}).click()
       await expect(
         page.getByText('The Problems could not be loaded again.', {exact: true})
       ).toBeVisible()

@@ -1,36 +1,37 @@
 import {CdkMenu, CdkMenuItem} from '@angular/cdk/menu'
 import {
-  afterNextRender,
   Component,
   computed,
-  effect,
   type ElementRef,
   inject,
-  Injector,
   input,
   output,
-  signal,
-  viewChild
+  viewChild,
+  viewChildren
 } from '@angular/core'
-import {form, FormRoot} from '@angular/forms/signals'
+import {type SchemaPath, validate} from '@angular/forms/signals'
 import {RouterLink} from '@angular/router'
+import {isSameTitle} from '@alexandria/common/is-same-title'
+import type {Problem} from '@alexandria/common/problem-schema'
+import {PROBLEM_STATEMENT_MAX_LENGTH} from '@alexandria/common/problem-statement-max-length'
+import {TITLE_MAX_LENGTH} from '@alexandria/common/title-max-length'
 import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
 import {STAGE_LABELS} from '@alexandria/common/stage-labels'
 import {BuildingComponent} from '../../../shared/components/building/building.component'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
-import {TitleFieldComponent} from '../../../shared/components/title-field/title-field.component'
+import {DraftFormComponent} from '../../../shared/components/draft-form/draft-form.component'
+import {SaveRefusalComponent} from '../../../shared/components/save-refusal/save-refusal.component'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
 import {MenuTriggerDirective} from '../../../shared/directives/menu-trigger.directive'
-import type {SaveResult} from '../../../shared/models/save-result'
+import {FormsService} from '../../../shared/services/forms.service'
 import {IdeaBuildingPipe} from '../../../shared/pipes/idea-building.pipe'
 import type {ProblemNotice} from '../../models/problem-notice'
 import type {ProblemStreet} from '../../models/problem-street'
 import {IdeaCountPipe} from '../../pipes/idea-count.pipe'
-import {buildProblemTitleTakenError} from '../../validation/build-problem-title-taken-error'
+import {MORE_BUTTON_ID} from './more-button-id'
+import {PROBLEM_TITLE_TAKEN_MESSAGE} from '../../validation/problem-title-taken-message'
+import {validateProblemStatement} from '../../validation/validate-problem-statement'
 import {validateProblemTitle} from '../../validation/validate-problem-title'
-import {ProblemStatementFormComponent} from '../problem-statement-form/problem-statement-form.component'
-
-type ProblemPart = 'title' | 'statement'
 
 /** A Problem with its Ideas as Buildings along a street, the furthest first. */
 @Component({
@@ -39,102 +40,87 @@ type ProblemPart = 'title' | 'statement'
     BuildingComponent,
     CdkMenu,
     CdkMenuItem,
-    FormRoot,
+    DraftFormComponent,
     IconComponent,
     IdeaBuildingPipe,
     IdeaCountPipe,
     MenuTriggerDirective,
     PageFocusDirective,
-    ProblemStatementFormComponent,
     RouterLink,
-    TitleFieldComponent
+    SaveRefusalComponent
   ],
   templateUrl: './problem-detail.component.html',
   styleUrl: './problem-detail.component.scss',
   host: {role: 'region', '[attr.aria-label]': "'Problem: ' + problem().title"}
 })
 export class ProblemDetailComponent {
-  private readonly injector = inject(Injector)
+  protected readonly forms = inject(FormsService)
   readonly street = input.required<ProblemStreet>()
   /** The Problem the address names has the page's heading, one only shown beside the list a lower one. */
   readonly opened = input.required<boolean>()
   readonly notice = input.required<ProblemNotice | null>()
-  readonly rename = input.required<(title: string) => Promise<SaveResult>>()
+  /** What the Title is compared with, as only one Problem can have it. */
+  readonly otherProblems = input.required<readonly Problem[]>()
+  readonly rename = input.required<(title: string) => Promise<boolean>>()
   readonly rewrite = input.required<(statement: string) => Promise<boolean>>()
   /** Hands over what takes the focus once the confirmation closes. */
   readonly deleteRequested = output<HTMLElement>()
   readonly reloadRequested = output()
   readonly backToListRequested = output()
   protected readonly problem = computed(() => this.street().problem)
-  private readonly problemId = computed(() => this.problem().id)
-  private readonly savedTitle = computed(() => this.problem().title)
-  // No form is open until someone asks for it.
-  protected readonly partInChange = signal<ProblemPart | null>(null)
+  protected readonly titleKey = computed(() => this.forms.buildKey('title'))
+  protected readonly statementKey = computed(() =>
+    this.forms.buildKey('statement')
+  )
+  protected readonly titleLimit = TITLE_MAX_LENGTH
+  protected readonly statementLimit = PROBLEM_STATEMENT_MAX_LENGTH
+  protected readonly moreButtonId = MORE_BUTTON_ID
   protected readonly stageLabels = STAGE_LABELS
   protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
   private readonly title = viewChild<ElementRef<HTMLHeadingElement>>('title')
   private readonly moreButton = viewChild<ElementRef<HTMLButtonElement>>('more')
 
-  protected readonly titleForm = form(
-    signal({title: ''}),
-    (rename) => {
-      validateProblemTitle(rename.title)
-    },
-    {
-      submission: {
-        action: async (rename) => {
-          const problemId = this.problemId()
-          const result = await this.rename()(rename.title().value().trim())
-          if (result === 'title-taken') {
-            return buildProblemTitleTakenError(rename.title)
-          }
-          if (result === 'saved') this.closeForm(problemId)
-          return undefined
-        }
-      }
-    }
-  )
-
-  constructor() {
-    effect(() => {
-      this.titleForm().reset({title: this.savedTitle()})
-    })
-    effect(() => {
-      this.problemId()
-      this.partInChange.set(null)
-    })
+  protected readonly validateTitle = (title: SchemaPath<string>): void => {
+    validateProblemTitle(title)
+    validate(title, ({value}) =>
+      this.findTitleHolder(value()) === null
+        ? undefined
+        : {kind: 'taken', message: PROBLEM_TITLE_TAKEN_MESSAGE}
+    )
   }
+  protected readonly validateStatement = validateProblemStatement
+  private readonly draftForms = viewChildren(DraftFormComponent)
 
   focusTitle(): void {
     this.title()?.nativeElement.focus()
   }
 
-  protected readonly rewriteAndClose = async (
-    statement: string
-  ): Promise<boolean> => {
-    const problemId = this.problemId()
-    const saved = await this.rewrite()(statement)
-    if (saved) this.closeForm(problemId)
-    return saved
+  /** For when the button that had the focus is gone. */
+  focusFormOrTitle(formKey: string | null): void {
+    const openForm = this.draftForms().find(
+      (draftForm) => draftForm.formKey() === formKey
+    )
+    if (openForm === undefined) this.focusTitle()
+    else openForm.focusField()
   }
 
-  protected cancelChange(): void {
-    this.titleForm().reset({title: this.savedTitle()})
-    this.closeForm(this.problemId())
+  /** The other Problem that has this Title, if there is one. */
+  protected findTitleHolder(title: string | null): string | null {
+    if (title === null) return null
+    const holder = this.otherProblems().find((other) =>
+      isSameTitle(other.title, title)
+    )
+    return holder?.id ?? null
+  }
+
+  // An entry leaves with its menu, so the button of the menu gets the focus
+  // back.
+  protected openForm(formKey: string): void {
+    this.forms.open(formKey, MORE_BUTTON_ID)
   }
 
   protected requestDelete(): void {
     const moreButton = this.moreButton()?.nativeElement
     if (moreButton !== undefined) this.deleteRequested.emit(moreButton)
-  }
-
-  // The answer to a save closes only the form of the Problem it was for. The
-  // focus goes back to the menu the form was opened from.
-  private closeForm(problemId: string): void {
-    if (problemId !== this.problemId()) return
-    this.partInChange.set(null)
-    afterNextRender(() => this.moreButton()?.nativeElement.focus(), {
-      injector: this.injector
-    })
   }
 }

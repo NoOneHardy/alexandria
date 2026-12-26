@@ -64,6 +64,11 @@
   --alx-building-size: 92px;
 }
 
+// It takes the place of the text, with the space the text has around it.
+alx-draft-form {
+  display: block;
+}
+
 // The street reaches the edges of the surface it lies on.
 .street,
 .empty-street,

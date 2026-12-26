@@ -12,6 +12,7 @@ import {
   untracked,
   viewChild
 } from '@angular/core'
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop'
 import {form, FormField, FormRoot} from '@angular/forms/signals'
 import {Router, RouterLink} from '@angular/router'
 import type {Problem} from '@alexandria/common/problem-schema'
@@ -19,11 +20,16 @@ import {BuildingComponent} from '../../../shared/components/building/building.co
 import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {TitleFieldComponent} from '../../../shared/components/title-field/title-field.component'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
-import type {SaveResult} from '../../../shared/models/save-result'
+import type {SaveRefusal} from '../../../shared/models/save-refusal'
 import type {TitleTakenOutcome} from '../../../shared/models/title-taken-outcome'
 import type {WriteOutcome} from '../../../shared/models/write-outcome'
 import {IdeaBuildingPipe} from '../../../shared/pipes/idea-building.pipe'
 import {ConfirmationService} from '../../../shared/services/confirmation.service'
+import {DraftService} from '../../../shared/services/draft.service'
+import {FormsService} from '../../../shared/services/forms.service'
+import {SessionService} from '../../../shared/services/session.service'
+import type {Message} from '../../../shared/models/message'
+import {MORE_BUTTON_ID} from '../problem-detail/more-button-id'
 import {MessageService} from '../../../shared/services/message.service'
 import {ProblemsService} from '../../../shared/services/problems.service'
 import {ScreenSizeService} from '../../../shared/services/screen-size.service'
@@ -32,6 +38,7 @@ import type {GroupOfProblems} from '../../models/group-of-problems'
 import type {ProblemNotice} from '../../models/problem-notice'
 import type {ProblemStreet} from '../../models/problem-street'
 import {SearchProblemStreetsPipe} from '../../pipes/search-problem-streets.pipe'
+import {describeProblemChange} from '../../services/describe-problem-change'
 import {ProblemStreetsService} from '../../services/problem-streets.service'
 import {IdeaCountPipe} from '../../pipes/idea-count.pipe'
 import {buildProblemTitleTakenError} from '../../validation/build-problem-title-taken-error'
@@ -64,7 +71,7 @@ const BUILDINGS_IN_A_ROW = 3
     RouterLink,
     TitleFieldComponent
   ],
-  providers: [SearchProblemStreetsPipe],
+  providers: [FormsService, SearchProblemStreetsPipe],
   templateUrl: './problem-list.component.html',
   styleUrl: './problem-list.component.scss'
 })
@@ -74,6 +81,9 @@ export class ProblemListComponent {
   private readonly searchProblemStreets = inject(SearchProblemStreetsPipe)
   private readonly confirmations = inject(ConfirmationService)
   private readonly messages = inject(MessageService)
+  private readonly forms = inject(FormsService)
+  private readonly drafts = inject(DraftService)
+  private readonly session = inject(SessionService)
   private readonly router = inject(Router)
   private readonly document = inject(DOCUMENT)
   private readonly injector = inject(Injector)
@@ -129,6 +139,16 @@ export class ProblemListComponent {
   private readonly shownProblemId = computed(
     () => this.shownStreet()?.problem.id
   )
+  // The Title the backend refused although no Problem loaded here has it.
+  private readonly unlistedTitleHolder = signal<Problem | null>(null)
+  protected readonly otherProblems = computed(() => {
+    const unlisted = this.unlistedTitleHolder()
+    return [
+      ...(this.streets() ?? []).map(({problem}) => problem),
+      ...(unlisted === null ? [] : [unlisted])
+    ].filter(({id}) => id !== this.shownProblemId())
+  })
+  private offeredUndo: {problemId: string; message: Message} | null = null
   protected readonly notice = signal<ProblemNotice | null>(null)
   protected readonly adding = signal(false)
   protected readonly createFailed = signal(false)
@@ -180,8 +200,13 @@ export class ProblemListComponent {
       })
     })
     effect(() => {
-      this.shownProblemId()
-      this.notice.set(null)
+      const problemId = this.shownProblemId()
+      untracked(() => {
+        this.startOverFor(problemId)
+      })
+    })
+    this.forms.newVersionRequested.pipe(takeUntilDestroyed()).subscribe(() => {
+      void this.loadNewVersion()
     })
     effect(() => {
       const problemId = this.problemId()
@@ -200,7 +225,10 @@ export class ProblemListComponent {
     this.loadFailed.set(false)
     try {
       const streets = await this.problemStreets.list()
-      if (loadNumber === this.latestLoadNumber) this.streets.set(streets)
+      if (loadNumber !== this.latestLoadNumber) return
+      const isFirstLoad = this.streets() === null
+      this.streets.set(streets)
+      if (isFirstLoad) this.reopenInterruptedForm()
     } catch {
       if (loadNumber === this.latestLoadNumber) this.loadFailed.set(true)
     }
@@ -247,13 +275,37 @@ export class ProblemListComponent {
 
   protected readonly buildRowId = buildRowId
 
-  protected readonly rename = async (title: string): Promise<SaveResult> =>
-    this.save((problem) => this.problemsService.rename(problem, title))
+  protected readonly rename = async (title: string): Promise<boolean> => {
+    const problem = this.shownStreet()?.problem
+    if (problem === undefined) return false
+    if (title === problem.title) return true
+    const outcome = await this.save(problem, () =>
+      this.problemsService.rename(problem, title)
+    )
+    if (outcome === null) return false
+    if (outcome.status === 'title-taken') {
+      this.unlistedTitleHolder.set({...problem, id: outcome.holderId, title})
+      return false
+    }
+    this.showWithUndo(outcome.value, 'Title changed', (renamed) =>
+      this.problemsService.rename(renamed, problem.title)
+    )
+    return true
+  }
 
-  protected readonly rewrite = async (statement: string): Promise<boolean> =>
-    (await this.save((problem) =>
+  protected readonly rewrite = async (statement: string): Promise<boolean> => {
+    const problem = this.shownStreet()?.problem
+    if (problem === undefined) return false
+    if (statement === problem.statement) return true
+    const outcome = await this.save(problem, () =>
       this.problemsService.rewrite(problem, statement)
-    )) === 'saved'
+    )
+    if (outcome?.status !== 'saved') return false
+    this.showWithUndo(outcome.value, 'Statement rewritten', (rewritten) =>
+      this.problemsService.rewrite(rewritten, problem.statement)
+    )
+    return true
+  }
 
   protected async delete(returnFocusTo: HTMLElement): Promise<void> {
     const street = this.shownStreet()
@@ -302,32 +354,173 @@ export class ProblemListComponent {
     await this.loadStreets()
   }
 
-  // The answer only applies while its Problem is still shown.
-  private async save(
-    write: (
+  // For another Problem: nothing of the one before may stay, nor may Undo change
+  // what is out of view.
+  private startOverFor(problemId: string | undefined): void {
+    this.notice.set(null)
+    this.unlistedTitleHolder.set(null)
+    this.forms.startOverFor(problemId ?? '')
+    const offered = this.offeredUndo
+    if (offered === null || offered.problemId === problemId) return
+    this.offeredUndo = null
+    if (this.messages.message() === offered.message) this.messages.dismiss()
+  }
+
+  // The person comes back from logging in to the form whose save the end of
+  // the session interrupted, so that one press saves what they wrote.
+  private reopenInterruptedForm(): void {
+    const formKey = this.drafts.readInterruptedForm()
+    const problemId = formKey?.split(':').at(0)
+    if (formKey === null || this.findStreet(problemId) === undefined) return
+    this.drafts.forgetInterruptedForm()
+    if (this.problemId() === undefined) {
+      this.pinnedProblemId.set(problemId ?? null)
+    }
+    // The forms start over for the Problem first, now that one is shown.
+    afterNextRender(
+      () => {
+        if (this.forms.ownsForm(formKey)) {
+          this.forms.open(formKey, MORE_BUTTON_ID)
+        }
+      },
+      {injector: this.injector}
+    )
+  }
+
+  // After an Agent changed the Problem: the forms stay as they are, with what
+  // was typed in them.
+  private async loadNewVersion(): Promise<void> {
+    const problemId = this.shownProblemId()
+    const formKey = this.forms.refusal()?.formKey ?? null
+    this.forms.clearRefusal()
+    await this.loadStreets()
+    if (this.loadFailed() || problemId !== this.shownProblemId()) return
+    this.messages.show({text: 'The Problem is up to date'})
+    this.focusFormOrTitleIfFocusIsLost(formKey)
+  }
+
+  // The button that was pressed is gone with what it stood in.
+  private focusFormOrTitleIfFocusIsLost(formKey: string | null): void {
+    afterNextRender(
+      () => {
+        if (this.document.activeElement === this.document.body) {
+          this.detail()?.focusFormOrTitle(formKey)
+        }
+      },
+      {injector: this.injector}
+    )
+  }
+
+  // The Undo takes back the change of the Problem as it is by then, with the
+  // version of whatever was saved in between.
+  private showWithUndo(
+    {id}: Problem,
+    text: string,
+    takeBack: (
       problem: Problem
     ) => Promise<WriteOutcome<Problem> | TitleTakenOutcome>
-  ): Promise<SaveResult> {
-    const problem = this.shownStreet()?.problem
-    if (problem === undefined) return 'not-saved'
+  ): void {
+    this.offerUndo(id, text, async () => {
+      const problem = this.findStreet(id)?.problem
+      if (problem === undefined) return false
+      const outcome = await this.save(problem, () => takeBack(problem))
+      if (outcome?.status !== 'title-taken') return outcome !== null
+      this.forms.showRefusal({
+        kind: 'conflict',
+        formKey: null,
+        cause: 'Another Problem has this Title by now',
+        changes: []
+      })
+      return false
+    })
+  }
+
+  private offerUndo(
+    problemId: string,
+    text: string,
+    undo: () => Promise<boolean>
+  ): void {
+    const runUndo = (): Promise<boolean> =>
+      this.forms.sendFrom(null, undo, () => {
+        void runUndo().then((undone) => {
+          if (undone) this.messages.show({text: 'Undone'})
+          this.focusFormOrTitleIfFocusIsLost(null)
+        })
+      })
+    const message = {
+      text,
+      undo: {
+        run: async () => {
+          const undone = await runUndo()
+          this.focusFormOrTitleIfFocusIsLost(null)
+          return undone
+        }
+      }
+    }
+    this.offeredUndo = {problemId, message}
+    this.messages.show(message)
+  }
+
+  // Null when nothing was saved, which is then said where the change was
+  // started, or when the answer came once another Problem was shown.
+  private async save(
+    problem: Problem,
+    write: () => Promise<WriteOutcome<Problem> | TitleTakenOutcome>
+  ): Promise<{status: 'saved'; value: Problem} | TitleTakenOutcome | null> {
+    const formKey = this.forms.readSendingForm()
+    const retry = this.forms.readSendingRetry()
     this.pinShownProblem()
     this.notice.set(null)
+    this.forms.clearRefusal()
     try {
-      const outcome = await write(problem)
-      if (!this.isShown(problem)) return 'not-saved'
-      if (outcome.status === 'title-taken') return 'title-taken'
-      if (outcome.status === 'conflict') {
-        this.notice.set('changed-elsewhere')
-        return 'not-saved'
+      const outcome = await write()
+      if (outcome.status === 'saved') {
+        this.replaceProblem(outcome.value)
+        // The list is ordered by Title, which the reload brings up to date.
+        void this.loadStreets()
       }
-      this.replaceProblem(outcome.value)
+      if (!this.isShown(problem)) return null
+      if (outcome.status !== 'conflict') return outcome
+      void this.showConflict(problem, formKey)
     } catch {
-      if (this.isShown(problem)) this.notice.set('not-saved')
-      return 'not-saved'
+      this.keepFormIfLoggedOut(formKey)
+      if (this.isShown(problem)) {
+        this.forms.showRefusal({kind: 'failed', formKey, retry})
+      }
     }
-    // The list is ordered by Title, which the reload brings up to date.
-    void this.loadStreets()
-    return 'saved'
+    return null
+  }
+
+  // The login page is on its way: the form waits there for the person.
+  private keepFormIfLoggedOut(formKey: string | null): void {
+    if (formKey !== null && this.session.account() === null) {
+      this.drafts.keepInterruptedForm(formKey)
+    }
+  }
+
+  private async showConflict(
+    shown: Problem,
+    formKey: string | null
+  ): Promise<void> {
+    const refusal: SaveRefusal = {
+      kind: 'conflict',
+      formKey,
+      cause: 'This Problem changed while you had it open',
+      changes: []
+    }
+    this.forms.showRefusal(refusal)
+    try {
+      const problems = await this.problemsService.list()
+      const changed = problems.find(({id}) => id === shown.id)
+      // It may have been dealt with, or another one shown, meanwhile.
+      if (this.forms.refusal() !== refusal || changed === undefined) return
+      this.forms.showRefusal({
+        ...refusal,
+        cause: describeProblemChange(shown, changed)
+      })
+    } catch {
+      // Without the new version, the refusal says only that there is one.
+    }
   }
 
   private isShown({id}: Problem): boolean {

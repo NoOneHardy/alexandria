@@ -10,16 +10,64 @@
 </button>
 <div class="heading">
   <div class="text">
-    @if (opened()) {
-      <h1 #title alxPageFocus class="title">{{ problem.title }}</h1>
-    } @else {
-      <h2 #title tabindex="-1" class="title">{{ problem.title }}</h2>
+    <alx-save-refusal [formKey]="null" />
+    @if (forms.isOpen(titleKey())) {
+      <alx-draft-form
+        #titleForm
+        label="Title"
+        saveLabel="Rename"
+        [multiline]="false"
+        [formKey]="titleKey()"
+        [limit]="titleLimit"
+        [validateText]="validateTitle"
+        [savedText]="problem.title"
+        [save]="rename()"
+      >
+        @if (findTitleHolder(titleForm.refusedText()); as holderId) {
+          <!-- Pressing it must not leave the Title first: the reason that
+          then appears would move it away. -->
+          <a
+            alxFieldNoteAction
+            [routerLink]="['/problems', holderId]"
+            (mousedown)="$event.preventDefault()"
+            >Open it</a
+          >
+        }
+      </alx-draft-form>
     }
-    <p class="statement">{{ problem.statement }}</p>
+    <!-- Built anew, the heading would take the focus from the menu button. -->
+    @if (opened()) {
+      <h1 #title alxPageFocus class="title" [hidden]="forms.isOpen(titleKey())">
+        {{ problem.title }}
+      </h1>
+    } @else {
+      <h2
+        #title
+        tabindex="-1"
+        class="title"
+        [hidden]="forms.isOpen(titleKey())"
+      >
+        {{ problem.title }}
+      </h2>
+    }
+    @if (forms.isOpen(statementKey())) {
+      <alx-draft-form
+        label="Statement"
+        saveLabel="Rewrite"
+        [formKey]="statementKey()"
+        [limit]="statementLimit"
+        [validateText]="validateStatement"
+        [savedText]="problem.statement"
+        [save]="rewrite()"
+      />
+    } @else {
+      <p class="statement">{{ problem.statement }}</p>
+    }
   </div>
   <button
     #more
     type="button"
+    [id]="moreButtonId"
     class="alx-icon-button"
     aria-label="More for this Problem"
     [alxMenuTrigger]="moreMenu"
@@ -32,7 +80,7 @@
         cdkMenuItem
         type="button"
         class="alx-menu-entry"
-        (cdkMenuItemTriggered)="partInChange.set('title')"
+        (cdkMenuItemTriggered)="openForm(titleKey())"
       >
         <alx-icon name="pen" />
         Rename
@@ -41,7 +89,7 @@
         cdkMenuItem
         type="button"
         class="alx-menu-entry"
-        (cdkMenuItemTriggered)="partInChange.set('statement')"
+        (cdkMenuItemTriggered)="openForm(statementKey())"
       >
         <alx-icon name="text" />
         Rewrite the statement
@@ -61,15 +109,6 @@
 </div>
 
 @switch (notice()) {
-  @case ('changed-elsewhere') {
-    <div role="alert" class="alx-failure">
-      <alx-icon name="warning" />
-      <p>This Problem changed since you opened it. Nothing was saved.</p>
-      <button type="button" class="alx-button" (click)="reloadRequested.emit()">
-        Reload the Problem
-      </button>
-    </div>
-  }
   @case ('linked-meanwhile') {
     <div role="alert" class="alx-failure alx-failure-warning">
       <alx-icon name="warning" />
@@ -96,38 +135,6 @@
       <alx-icon name="warning" />
       <p>The change was not saved. Try again.</p>
     </div>
-  }
-}
-
-@switch (partInChange()) {
-  @case ('title') {
-    <form
-      class="alx-open-form"
-      aria-label="Rename the Problem"
-      [formRoot]="titleForm"
-      (keydown.escape)="cancelChange()"
-    >
-      <alx-title-field [autofocused]="true" [field]="titleForm.title" />
-      <div class="alx-actions">
-        <button
-          type="submit"
-          class="alx-button alx-button-filled"
-          [attr.aria-disabled]="titleForm().submitting() || null"
-        >
-          Rename
-        </button>
-        <button type="button" class="alx-button" (click)="cancelChange()">
-          Cancel
-        </button>
-      </div>
-    </form>
-  }
-  @case ('statement') {
-    <alx-problem-statement-form
-      [statement]="problem.statement"
-      [save]="rewriteAndClose"
-      (cancelled)="cancelChange()"
-    />
   }
 }
 

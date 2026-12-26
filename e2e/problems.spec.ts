@@ -125,36 +125,51 @@ test('a person adds a Problem, sees it beside the list, opens it, renames it and
     .press('Enter')
   await expect(row).toBeFocused()
 
-  await chooseFromProblemMenu(page, 'Rewrite the statement')
-  await page.getByLabel('Problem statement', {exact: true}).press('Escape')
-  await expect(
-    page.getByRole('form', {name: 'Rewrite the statement', exact: true})
-  ).toBeHidden()
-  await expect(
-    page.getByRole('button', {name: 'More for this Problem', exact: true})
-  ).toBeFocused()
-
+  const more = page.getByRole('button', {
+    name: 'More for this Problem',
+    exact: true
+  })
   await chooseFromProblemMenu(page, 'Rename')
   const titleField = page.getByRole('textbox', {name: 'Title', exact: true})
   await expect(titleField).toBeFocused()
   await titleField.fill(renamed)
-  await page.getByRole('button', {name: 'Rename', exact: true}).click()
-  await expect(
-    page.getByRole('heading', {level: 1, name: renamed, exact: true})
-  ).toBeVisible()
+  await titleField.press('Escape')
   await expect(titleField).toBeHidden()
+  await expect(more).toBeFocused()
+  await chooseFromProblemMenu(page, 'Rename')
+  await expect(titleField).toHaveValue(renamed)
+  await expect(
+    page.getByText('This is what you wrote earlier.', {exact: true})
+  ).toBeVisible()
+  await page.getByRole('button', {name: 'Rename', exact: true}).click()
+  const heading = page.getByRole('heading', {level: 1})
+  await expect(heading).toHaveText(renamed)
+  await expect(getMessage(page, 'Title changed')).toBeVisible()
+  await expect(more).toBeFocused()
+  await page.keyboard.press('Control+z')
+  await expect(getMessage(page, 'Undone')).toBeVisible()
+  await expect(heading).toHaveText(title)
+  await chooseFromProblemMenu(page, 'Rename')
+  await titleField.fill(renamed)
+  await titleField.press('Enter')
+  await expect(heading).toHaveText(renamed)
   await page.getByLabel('Search Problems', {exact: true}).fill(run)
   await expectListedProblems(page, [renamed])
 
   await chooseFromProblemMenu(page, 'Rewrite the statement')
-  await page.getByLabel('Problem statement', {exact: true}).fill(rewritten)
-  await page.getByRole('button', {name: 'Save statement', exact: true}).click()
+  const statementField = page.getByLabel('Statement', {exact: true})
+  await expect(statementField).toHaveValue(statement)
+  await statementField.fill(rewritten)
+  await page.getByRole('button', {name: 'Rewrite', exact: true}).click()
   await expect(
     getShownProblem(page, renamed).getByText(rewritten, {exact: true})
   ).toBeVisible()
+  await expect(statementField).toBeHidden()
+  await page.getByRole('button', {name: 'Undo', exact: true}).click()
   await expect(
-    page.getByRole('button', {name: 'Save statement', exact: true})
-  ).toBeHidden()
+    getShownProblem(page, renamed).getByText(statement, {exact: true})
+  ).toBeVisible()
+  await expect(heading).toBeFocused()
 
   const search = page.getByLabel('Search Problems', {exact: true})
   await search.fill(`nothing like this ${run}`)
@@ -417,9 +432,62 @@ test('a person is told when another Problem already has the Title', async ({
     page.getByText('Another Problem already has this Title.', {exact: true})
   ).toBeVisible()
   await expect(
-    page.getByRole('heading', {level: 1, name: other, exact: true})
-  ).toBeVisible()
+    page.getByRole('textbox', {name: 'Title', exact: true})
+  ).toHaveValue(title)
   await expectNoAxeViolations(page)
+
+  await expect(
+    page.getByRole('textbox', {name: 'Title', exact: true})
+  ).toBeFocused()
+  await page.getByRole('link', {name: 'Open it', exact: true}).click()
+  await expect(
+    page.getByRole('heading', {level: 1, name: title, exact: true})
+  ).toBeVisible()
+})
+
+test('a person is told that an Agent changed the Problem meanwhile, and saves their own text on the new version', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const title = `${KETTLE_PROBLEM_TITLE} ${run}`
+  const renamed = `Lukewarm tea ${run}`
+  const rewritten = `Tea is lukewarm at best ${run}`
+  await logInAndOpenIdeas(page)
+  await page.goto('/problems')
+  await addProblem(page, title)
+  await page
+    .getByRole('list', {name: 'Problems', exact: true})
+    .getByRole('link', {name: title, exact: true})
+    .click()
+  await expect(page).toHaveURL(/\/problems\/[^/]+$/)
+  await chooseFromProblemMenu(page, 'Rewrite the statement')
+  const statement = page.getByLabel('Statement', {exact: true})
+  await statement.fill(rewritten)
+
+  const renaming = await page.request.put(
+    `/api${new URL(page.url()).pathname}/title`,
+    {data: {title: renamed, version: 1}}
+  )
+  expect(renaming.ok()).toBe(true)
+  const rewrite = page.getByRole('button', {name: 'Rewrite', exact: true})
+  await rewrite.click()
+  await expect(page.getByRole('alert')).toContainText(
+    `This Problem was renamed to “${renamed}” while you had it open, so your change was not saved. What you wrote is still here.`
+  )
+  await page
+    .getByRole('button', {name: 'Load the new version', exact: true})
+    .click()
+
+  await expect(
+    page.getByRole('heading', {level: 1, name: renamed, exact: true})
+  ).toBeVisible()
+  await expect(getMessage(page, 'The Problem is up to date')).toBeVisible()
+  await expect(statement).toHaveValue(rewritten)
+  await expect(statement).toBeFocused()
+  await rewrite.click()
+  await expect(
+    getShownProblem(page, renamed).getByText(rewritten, {exact: true})
+  ).toBeVisible()
 })
 
 test('a person sees how much of the Problem Title they used and is told when it is blank or too long', async ({
