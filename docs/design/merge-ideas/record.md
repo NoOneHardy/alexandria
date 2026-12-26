@@ -71,7 +71,8 @@ Three detailed reviews by independent reviewers led to three rounds of fixes, an
 
 1. The navigation marks the current page only by a darker text color, and the phone menu doesn't mark it. This belongs to the look of the first run.
 2. The type Physical Product is green like the buttons. A swatch always has the name beside it. This also belongs to the first run.
-3. A reason typed for a rejection isn't mentioned when another Merge makes that Proposal stale.
+3. A reason typed for a rejection isn't mentioned in the confirmation of another Merge that makes that Proposal stale. The Proposal's own page shows it.
+   Nor does anything lead back to a text edited on a Proposal that turned stale after it was left (accepted in #511).
 4. The Ideas in the merge view have a line between them, although `DESIGN.md` wants lists without borders. Each one is a block of several lines, and the line shows where it ends.
 5. The start page doesn't mention an unfinished Merge. The Ideas in it do.
 
@@ -88,7 +89,8 @@ This Prototype shows look and behavior; its code is throwaway.
 
 ## Departures from the prototype
 
-| Screen               | Part                    | Measure | Prototype                     | App                                  | Where      | Why                                                                                 |
-| -------------------- | ----------------------- | ------- | ----------------------------- | ------------------------------------ | ---------- | ----------------------------------------------------------------------------------- |
-| merge-with-two-ideas | "Enter" in the search   | opacity | 75%                           | 100%                                 | everywhere | At 75% its contrast fails the accessibility scan                                    |
-| merge-with-two-ideas | Name of "Use this text" | wording | Use the Core Statement of “…” | Use this text: Core Statement of “…” | everywhere | Only screen readers hear it. It contains the words on the button, for voice control |
+| Screen                   | Part                         | Measure | Prototype                     | App                                  | Where      | Why                                                                                 |
+| ------------------------ | ---------------------------- | ------- | ----------------------------- | ------------------------------------ | ---------- | ----------------------------------------------------------------------------------- |
+| merge-with-two-ideas     | "Enter" in the search        | opacity | 75%                           | 100%                                 | everywhere | At 75% its contrast fails the accessibility scan                                    |
+| merge-with-two-ideas     | Name of "Use this text"      | wording | Use the Core Statement of “…” | Use this text: Core Statement of “…” | everywhere | Only screen readers hear it. It contains the words on the button, for voice control |
+| merge-proposal-overtaken | Reason typed for a rejection | shown   | no                            | yes                                  | everywhere | Nothing typed is lost (#511)                                                        |
