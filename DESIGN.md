@@ -264,9 +264,9 @@ Icons are drawn as lines on a 24 px grid: 1.9 wide, with round ends and corners,
 ### Fields
 
 - The label stands above the field in weight 600: 16 px in a sheet, 14 px in a form that opens on a page. It is 6 px away in a sheet, 8 px on a page. The field for the Graduation Link has the label of a sheet.
-- A field, a text area and a select are at least 44 px tall with 9 px 12 px inside, on the surface color, with a 1 px field line and 12 px corners. The text area of a sheet starts at 70 px and grows with its text.
+- A field, a text area and a select are at least 44 px tall with 9 px 12 px inside, on the surface color, with a 1 px field line and 12 px corners. The text area of a sheet starts at 70 px, 46 px in a window up to 460 px high, and grows with its text up to 240 px.
 - A placeholder is muted.
-- The hint stands below in 13 px, muted. The count stands at its end, and turns to the error color in weight 600 when the text is too long.
+- The hint stands below in 13 px, muted. The count stands at its end, once the text is longer than 70% of its limit, and turns to the error color in weight 600 when the text is too long.
 - An error takes the place of the hint in the error color and weight 550, and the field's border turns to the error color.
 - A search field has its icon 12 px from the left, and its text starts at 40 px.
 - A select that filters a list is at least 40 px tall, as wide as its text and at most 150 px, and muted. Once it filters, its text and border are primary. On the phone the filters share the whole row, and a 44 px button opens them; it is primary while one filters.
@@ -274,8 +274,8 @@ Icons are drawn as lines on a 24 px grid: 1.9 wide, with round ends and corners,
 
 ### Choices
 
-- Checkboxes, radio buttons and selects are the browser's own. Checkboxes and radio buttons are 18 px in size, in primary, 10 px before their text. Their row is at least 40 px tall.
-- A choice shown as a button, such as an Idea Type, is at least 44 px tall with 8 px 14 px 8 px 12 px inside (8 px 11 px 8 px 10 px on the phone), a 1 px field line, 12 px corners and weight 550. Under the pointer its border is primary. The chosen one has a 2 px border in primary on the primary tint. Choices stand 8 px apart, 6 px on the phone. In the form of a Merge they are 40 px tall with 6 px 12 px inside, 15 px text and 6 px between them; the chosen one has weight 600 and no tint.
+- Checkboxes, radio buttons and selects are the browser's own. Checkboxes and radio buttons are 18 px in size, in primary, 10 px before their text. Their row is at least 40 px tall. The text of a checkbox that stands alone in a form has the label's 14 px in weight 600, with its second line in 13 px.
+- A choice shown as a button, such as an Idea Type, is at least 44 px tall with 8 px 14 px 8 px 12 px inside (8 px 11 px 8 px 10 px on the phone), a 1 px field line, 12 px corners and weight 550. Under the pointer its border is primary. The chosen one has a 2 px border in primary on the primary tint. While none is chosen and one is needed, all their borders are in the error color. Choices stand 8 px apart, 6 px on the phone. In the form of a Merge they are 40 px tall with 6 px 12 px inside, 15 px text and 6 px between them; the chosen one has weight 600 and no tint.
 - A choice with a drawing or an explanation, such as the Scale, has 14 px inside, 14 px corners and 12 px between the drawing and the text. The chosen one has the 2 px border without the tint. Where it says how two Ideas are linked, it has 12 px 14 px inside (9 px 14 px on the phone), 12 px corners, and the tint when chosen.
 - The swatch of an Idea Type is 14 px in size, 8 px before the name.
 
