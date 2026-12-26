@@ -4,7 +4,7 @@ import {form, type SchemaPath} from '@angular/forms/signals'
 import {provideRouter} from '@angular/router'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {FormsService} from '../../../shared/services/forms.service'
-import {buildProblem} from '../../testing/build-problem'
+import {buildProblem} from '../../../shared/testing/build-problem'
 import {MORE_BUTTON_ID} from './more-button-id'
 import {ProblemDetailComponent} from './problem-detail.component'
 

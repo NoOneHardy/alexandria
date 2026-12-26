@@ -1,6 +1,6 @@
 import {TITLE_MAX_LENGTH} from '@alexandria/common/title-max-length'
 import {describe, expect, it} from 'vitest'
-import {listErrorMessages} from '../../shared/testing/list-error-messages'
+import {listErrorMessages} from '../testing/list-error-messages'
 import {validateProblemTitle} from './validate-problem-title'
 
 function validate(text: string): (string | undefined)[] {

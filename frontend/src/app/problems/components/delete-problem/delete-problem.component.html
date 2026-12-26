@@ -45,32 +45,7 @@
       deleted, not unlinked.
     }
   </p>
-  <ul
-    aria-label="Linked Ideas"
-    [class.scrolls]="scrolls()"
-    [attr.tabindex]="scrolls() ? 0 : null"
-  >
-    @for (idea of ideas; track idea.id) {
-      @let building = idea | ideaBuilding;
-      <li>
-        <alx-building
-          [form]="building.form"
-          [ideaType]="building.ideaType"
-          [state]="building.state"
-        />
-        <span>
-          <span class="alx-match-title">{{ idea.title }}</span>
-          <span class="alx-match-note">
-            @if (idea.mergedIntoTitle !== null) {
-              Merged into “{{ idea.mergedIntoTitle }}”
-            } @else {
-              {{ idea | stageOrType }}
-            }
-          </span>
-        </span>
-      </li>
-    }
-  </ul>
+  <alx-linked-ideas [ideas]="ideas" />
 }
 <div class="alx-dialog-actions">
   <button

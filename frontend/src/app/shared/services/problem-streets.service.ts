@@ -4,7 +4,7 @@ import {ideaStageSchema} from '@alexandria/common/idea-stage-schema'
 import {isMergedOriginal} from '@alexandria/common/is-merged-original'
 import {lifecycleStageSchema} from '@alexandria/common/lifecycle-stage-schema'
 import {firstValueFrom} from 'rxjs'
-import {ProblemsService} from '../../shared/services/problems.service'
+import {ProblemsService} from './problems.service'
 import type {ProblemStreet} from '../models/problem-street'
 import {
   type StreetIdea,

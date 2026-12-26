@@ -1,5 +1,5 @@
 import type {FieldTree, ValidationError} from '@angular/forms/signals'
-import {PROBLEM_TITLE_TAKEN_MESSAGE} from './problem-title-taken-message'
+import {PROBLEM_TITLE_TAKEN_MESSAGE} from '../../shared/validation/problem-title-taken-message'
 
 export function buildProblemTitleTakenError(
   title: FieldTree<string>

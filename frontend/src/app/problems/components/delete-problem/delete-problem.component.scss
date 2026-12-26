@@ -10,35 +10,3 @@
 .alx-failure {
   margin-block: 4px 10px;
 }
-
-ul {
-  --alx-building-size: 30px;
-
-  display: grid;
-  gap: 4px;
-  max-block-size: min(300px, 40dvh);
-  margin-block-start: 14px;
-  overflow: auto;
-}
-
-// Fades out at the end, to show that there is more.
-.scrolls {
-  padding-block-end: 26px;
-  mask-image: linear-gradient(var(--alx-text) calc(100% - 44px), transparent);
-}
-
-li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding-block: 5px;
-
-  > span {
-    min-inline-size: 0;
-    overflow-wrap: anywhere;
-  }
-}
-
-.alx-match-title {
-  font: var(--alx-title-row);
-}

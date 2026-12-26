@@ -23,9 +23,9 @@ import type {ProblemGroup} from '../../models/problem-group'
 import type {GroupOfProblems} from '../../models/group-of-problems'
 import type {DeletionOutcome} from '../../models/deletion-outcome'
 import type {TakenTitle} from '../../models/taken-title'
-import type {ProblemStreet} from '../../models/problem-street'
-import {buildProblem} from '../../testing/build-problem'
-import {buildStreetIdea} from '../../testing/build-street-idea'
+import type {ProblemStreet} from '../../../shared/models/problem-street'
+import {buildProblem} from '../../../shared/testing/build-problem'
+import {buildStreetIdea} from '../../../shared/testing/build-street-idea'
 import {ProblemListComponent} from './problem-list.component'
 
 const ATTIC = buildProblem({

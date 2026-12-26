@@ -1,6 +1,6 @@
 import {PROBLEM_STATEMENT_MAX_LENGTH} from '@alexandria/common/problem-statement-max-length'
 import {describe, expect, it} from 'vitest'
-import {listErrorMessages} from '../../shared/testing/list-error-messages'
+import {listErrorMessages} from '../testing/list-error-messages'
 import {validateProblemStatement} from './validate-problem-statement'
 
 function validate(text: string): (string | undefined)[] {
