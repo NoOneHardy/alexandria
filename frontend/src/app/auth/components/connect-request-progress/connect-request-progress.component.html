@@ -3,7 +3,8 @@
   @if (state(); as state) {
     @switch (state.step) {
       @case ('loading') {
-        <p class="waiting" role="status">
+        <p class="alx-next-step waiting" role="status">
+          <span class="spinner"></span>
           {{
             takesLong() ? 'This takes longer than usual …' : 'Just a moment …'
           }}
@@ -14,9 +15,8 @@
           The Connect Request couldn’t be opened. Nothing has been connected.
         </p>
         <button
-          matButton="filled"
           type="button"
-          class="alx-next-step"
+          class="alx-button alx-button-filled alx-next-step"
           (click)="retried.emit()"
         >
           Try again
@@ -25,11 +25,11 @@
       @case ('leaving') {
         @if (tabLeftOpen(); as tabLeftOpen) {
           <p>{{ tabLeftOpen.result }} You can close this tab.</p>
-          <p class="alx-meta">{{ tabLeftOpen.hint }}</p>
+          <p class="alx-muted">{{ tabLeftOpen.hint }}</p>
           <div class="alx-actions alx-next-step">
             @if (tabLeftOpen.reopenLabel; as reopenLabel) {
               <button
-                matButton="filled"
+                class="alx-button alx-button-filled"
                 type="button"
                 (click)="destinationOpenedAgain.emit()"
               >
@@ -39,11 +39,14 @@
             <ng-container [ngTemplateOutlet]="openAlexandria" />
           </div>
         } @else {
-          <p class="waiting" role="status">Going back to {{ place() }} …</p>
+          <p class="alx-next-step waiting" role="status">
+            <span class="spinner"></span>
+            Going back to {{ place() }} …
+          </p>
           @if (takesLong()) {
             <div class="alx-actions alx-next-step">
               <button
-                matButton="filled"
+                class="alx-button alx-button-filled"
                 type="button"
                 (click)="destinationOpenedAgain.emit()"
               >
@@ -66,10 +69,9 @@
         </p>
         <div class="alx-actions alx-next-step">
           <button
-            matButton="filled"
+            class="alx-button alx-button-filled"
             type="button"
-            disabledInteractive
-            [disabled]="state.retrying"
+            [attr.aria-disabled]="state.retrying"
             (click)="wentBackAgain.emit()"
           >
             {{ state.retrying ? 'Going back …' : 'Try again' }}
@@ -83,7 +85,7 @@
             You didn’t connect {{ agent() }}. To connect it after all, start
             again from the Agent.
           } @else {
-            {{ capitalisedAgent() }} was let in.
+            {{ agent() }} was let in.
           }
         </p>
         <div class="alx-next-step">
@@ -92,8 +94,8 @@
       }
       @case ('ran-out') {
         <p>
-          {{ capitalisedAgent() }} waited longer than 10 minutes for your
-          answer. Nothing has been connected. Start again from the Agent.
+          {{ agent() }} waited longer than 10 minutes for your answer. Nothing
+          has been connected. Start again from the Agent.
         </p>
         <div class="alx-next-step">
           <ng-container [ngTemplateOutlet]="openAlexandria" />
@@ -114,5 +116,5 @@
 </alx-outside-app>
 
 <ng-template #openAlexandria>
-  <a matButton="outlined" routerLink="/">Open Alexandria</a>
+  <a class="alx-button" routerLink="/">Open Alexandria</a>
 </ng-template>

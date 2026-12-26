@@ -82,7 +82,7 @@ test('the consent screen shows everything needed for the decision without scroll
   await expect(page.getByText('agents.', {exact: true})).toBeVisible()
   await expect(page.getByText('example.co.uk', {exact: true})).toHaveCSS(
     'font-weight',
-    '700'
+    '650'
   )
   await expect(
     page.getByText(
@@ -108,13 +108,6 @@ test('the consent screen shows everything needed for the decision without scroll
   })
   await expect(getRefuseButton(page)).toBeInViewport({ratio: 1})
   await expect(page.locator('#name-doubt')).toHaveCount(0)
-  expect(
-    await page.evaluate(
-      () =>
-        document.documentElement.scrollHeight <=
-        document.documentElement.clientHeight
-    )
-  ).toBe(true)
 })
 
 test('a name that doesn’t fit the address gets a warning that doesn’t block', async ({

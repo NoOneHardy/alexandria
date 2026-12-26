@@ -1,22 +1,9 @@
-.github-id {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  padding-inline-end: 12px;
-
-  p {
-    display: grid;
-  }
-
-  strong {
-    font: var(--mat-sys-title-large);
-    font-variant-numeric: tabular-nums;
-    overflow-wrap: anywhere;
-  }
+strong {
+  overflow-wrap: anywhere;
 }
 
-.back-to-login {
-  margin-block-start: 8px;
+.alx-value-box strong {
+  font: var(--alx-value-number);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
 }

@@ -15,6 +15,7 @@ $-message-action-weight: 650;
 $-group-menu-weight: 650;
 $-next-stage-weight: 500;
 $-app-name-weight: 750;
+$-value-weight: 650;
 
 // The colours of DESIGN.md, each written once as light-dark(light, dark) so
 // both modes come from one theme, switched by color-scheme on the root element.
@@ -171,8 +172,9 @@ $-type-roles: (
   --alx-idea-other: light-dark(#6d8450, #9ab37c);
 
   // The parts of a Building drawing that don't take the Idea Type's colour. The
-  // panel is the ground behind drawings that show a change, and the size is how
-  // wide a screen's drawings are unless it says otherwise.
+  // street is the line a row of invented Buildings stands on, the panel is the
+  // ground behind drawings that show a change, and the size is how wide a
+  // screen's drawings are unless it says otherwise.
   --alx-building-roof: light-dark(#4d5650, #8c948f);
   --alx-building-trim: light-dark(#fbf3e4, #d9d2c4);
   --alx-building-trim-line: light-dark(#b8b2a4, #777);
@@ -182,6 +184,9 @@ $-type-roles: (
   );
   --alx-building-door: light-dark(#3c342b, #1b1713);
   --alx-building-trunk: light-dark(#3c342b, #1b1713);
+
+  // The same on the page itself, where the dark one would vanish.
+  --alx-building-trunk-on-page: light-dark(#3c342b, #94806a);
   --alx-building-line: light-dark(#4d5650, #a3aba6);
   --alx-building-ground: light-dark(#9aa39d, #666);
   --alx-building-outline: light-dark(#6d7871, #9aa39d);
@@ -189,8 +194,14 @@ $-type-roles: (
     rgb(255 255 255 / 53%),
     rgb(0 0 0 / 20%)
   );
+  --alx-building-street: light-dark(#aab5ad, #555);
   --alx-building-panel: light-dark(#e6efe9, #292929);
   --alx-building-size: 40px;
+
+  // How wide the lines of an outlined Building are, on a drawing 120 wide, and
+  // the display of its door, which a plainer outline leaves out.
+  --alx-building-outline-width: 1.6;
+  --alx-building-outline-door: inline;
 
   // The Village's materials, its light by day and in the evening, its ground
   // and the blocks shown while it loads (skyline). The window light is what a
@@ -337,7 +348,30 @@ $-type-roles: (
   --alx-message-action: #{$-message-action-weight} 1rem/1.5 var(--alx-font);
   --alx-message-key: #{$-regular} 12.5px/1.5 var(--alx-font);
 
-  // The name Alexandria in the header.
+  // On a screen outside the app: its title, a heading and what an Agent may do
+  // on the consent screen, a value there such as the Agent's address and the
+  // part of it that stands back. Beside its buttons: a warning, and what else
+  // stands there, such as why the answer wasn't sent.
+  --alx-title-outside: #{$-bold} 30px/1.2 var(--alx-font);
+  --alx-title-permissions: #{$-bold} 21px/1.3 var(--alx-font);
+  --alx-permission: #{$-regular} 15px/1.5 var(--alx-font);
+  --alx-permission-final: #{$-semibold} 15px/1.5 var(--alx-font);
+  --alx-permissions-lead: var(--alx-body);
+  --alx-value: #{$-value-weight} 19px/1.3 var(--alx-font);
+  --alx-value-beside: #{$-regular} 19px/1.3 var(--alx-font);
+  --alx-answer-warning: var(--alx-button);
+  --alx-answer-note: var(--alx-body);
+
+  // The title of the consent screen for a very long name.
+  --alx-title-long-name: #{$-bold} 21px/1.3 var(--alx-font);
+
+  // In a box with a value to read off or copy: its label, a number and an
+  // address.
+  --alx-value-label: #{$-regular} calc(1rem / 1.2) / 1.5 var(--alx-font);
+  --alx-value-number: #{$-bold} 22px/1.5 var(--alx-font);
+  --alx-value-address: #{$-semibold} 17px/1.5 var(--alx-font);
+
+  // The name Alexandria, in the header and on the screens outside the app.
   --alx-app-name: #{$-app-name-weight} 21px/1.5 var(--alx-font);
 
   // Corners: of a marked word, of the swatch of an Idea Type, of code in a text,
@@ -374,6 +408,11 @@ $-type-roles: (
     --alx-lead-card-text: #{$-regular} 15px/1.5 var(--alx-font);
     --alx-stage: #{$-bold} 14px/1.3 var(--alx-font);
     --alx-next-stage: #{$-next-stage-weight} 14px/1.3 var(--alx-font);
+    --alx-title-outside: #{$-bold} 25px/1.2 var(--alx-font);
+    --alx-title-permissions: #{$-bold} 18px/1.3 var(--alx-font);
+    --alx-permissions-lead: #{$-regular} 15px/1.5 var(--alx-font);
+    --alx-answer-warning: #{$-button-weight} 0.875rem/1.5 var(--alx-font);
+    --alx-answer-note: var(--alx-supporting);
     --alx-shape-lead-card: 22px;
     --alx-title-problem: #{$-title-page-weight} 27px/1.15 var(--alx-font);
     --alx-group: #{$-button-weight} 0.9375rem/1.5 var(--alx-font);

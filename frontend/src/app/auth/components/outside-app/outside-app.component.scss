@@ -11,22 +11,20 @@ main {
 }
 
 .street {
+  --alx-building-trunk: var(--alx-building-trunk-on-page);
+
   display: flex;
   flex: none;
   align-items: flex-end;
   justify-content: center;
   gap: 14px;
   overflow: hidden;
-  border-block-end: 2px solid var(--alx-building-ground);
+  border-block-end: 3px solid var(--alx-building-street);
 }
 
-alx-building {
-  flex: none;
-  max-inline-size: none;
-
-  // Sinks each drawing's own ground out of sight, so that the Buildings stand
-  // on the street's one line.
-  transform: translateY(calc(var(--alx-building-size) * 0.034));
+// It belongs to no Idea Type.
+.colorless {
+  --alx-idea-other: var(--alx-building-outline);
 }
 
 @media (width <= 760px) {
@@ -34,14 +32,17 @@ alx-building {
     padding-block: 28px;
   }
 
+  // Too long for a phone: it starts at the left edge and runs out of sight.
   .street {
     gap: 4px;
-    zoom: 0.55;
+    justify-content: flex-start;
   }
 
-  // Too long for a phone: it starts at the left edge and runs out of sight.
-  .lively {
-    justify-content: flex-start;
-    margin-inline-start: -30px;
+  alx-building {
+    zoom: 0.55;
+
+    &:first-child {
+      margin-inline-start: calc(-30px / 0.55);
+    }
   }
 }

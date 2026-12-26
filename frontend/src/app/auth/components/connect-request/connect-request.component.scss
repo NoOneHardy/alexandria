@@ -1,60 +1,48 @@
-@use '@angular/material' as mat;
-
 // Who asks and the answer share the one raised card on the left; what the
 // Agent may change stands beside it. The answer comes last in the document, so
 // the card is drawn behind the two sections instead of around them.
 .consent {
   display: grid;
   flex: 1;
-  grid-template-rows: auto auto 1fr;
+  grid-template-rows: auto auto auto 1fr;
   grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
-  column-gap: 56px;
+  gap: 20px 56px;
   box-sizing: border-box;
   inline-size: 100%;
   max-inline-size: var(--alx-page-width);
   margin: 0 auto;
-  padding: 16px var(--alx-page-padding);
+  padding: 28px var(--alx-page-padding);
 
   --card-padding: 28px;
 
   &::before {
-    grid-area: 1 / 1 / 3 / 2;
+    grid-area: 2 / 1 / 4 / 2;
     border-radius: var(--alx-shape-lead);
-    background: var(--mat-sys-surface-container);
-    box-shadow: var(--alx-shadow);
+    background: var(--alx-surface);
+    box-shadow: var(--alx-shadow-floating);
     content: '';
   }
 
-  p,
-  ul,
   dl,
   dd {
     margin: 0;
-    padding: 0;
   }
 
-  ul {
-    list-style: none;
+  .alx-app-name {
+    grid-column: 1 / -1;
+    padding: 0;
   }
 }
 
 .who {
   display: grid;
-  grid-area: 1 / 1 / 2 / 2;
+  grid-area: 2 / 1 / 3 / 2;
   gap: 20px;
-  padding: var(--card-padding) var(--card-padding) 20px;
+  align-self: start;
+  padding: var(--card-padding) var(--card-padding) 0;
 
-  h1 {
-    font: var(--alx-title-lead);
-  }
-
-  // Tighter, so that the buttons stay on the screen.
-  &.long-name {
-    gap: 14px;
-
-    h1 {
-      font: var(--alx-title-section);
-    }
+  &.long-name h1 {
+    font: var(--alx-title-long-name);
   }
 
   dl {
@@ -63,12 +51,11 @@
   }
 
   dt {
-    color: var(--mat-sys-on-surface-variant);
-    font: var(--mat-sys-body-medium);
+    color: var(--alx-text-muted);
+    font: var(--alx-supporting);
   }
 
   dd {
-    display: grid;
     overflow-wrap: anywhere;
   }
 }
@@ -78,24 +65,31 @@
   gap: 4px;
 }
 
+.value {
+  display: block;
+}
+
 .value,
 .address strong {
-  font: var(--mat-sys-title-large);
+  font: var(--alx-value);
 }
 
 .beside-main-domain {
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--alx-statement);
+  color: var(--alx-text-muted);
+  font: var(--alx-value-beside);
 }
 
 .permissions {
-  grid-area: 1 / 2 / 4 / 3;
+  grid-area: 2 / 2 / 5 / 3;
 
   h2 {
-    margin-block: 16px 8px;
+    margin-block: 22px 8px;
+    font: var(--alx-title-permissions);
+    letter-spacing: 0;
 
     &:first-child {
-      margin-block-start: 4px;
+      margin-block-start: 0;
+      padding-block-start: 8px;
     }
   }
 
@@ -104,28 +98,29 @@
     grid-template-columns: 184px minmax(0, 1fr);
     align-items: center;
     gap: 24px;
-    padding-block: 10px;
-    border-block-start: 1px solid var(--mat-sys-outline-variant);
+    padding-block: 12px;
+    border-block-start: 1px solid var(--alx-line);
   }
 
   h3 {
-    font: var(--mat-sys-label-large);
+    font: var(--alx-label);
     letter-spacing: 0;
   }
 
   li p {
-    color: var(--mat-sys-on-surface-variant);
-    font: var(--mat-sys-body-medium);
+    color: var(--alx-text-muted);
+    font: var(--alx-permission);
   }
 
   strong {
-    color: var(--mat-sys-on-surface);
+    color: var(--alx-text);
+    font: var(--alx-permission-final);
   }
-}
 
-.permissions .reads {
-  margin-block-end: 12px;
-  color: var(--mat-sys-on-surface-variant);
+  .reads {
+    margin-block-end: 12px;
+    font: var(--alx-permissions-lead);
+  }
 }
 
 // What the Agent may change, on Buildings: before and after.
@@ -140,56 +135,89 @@
   border-radius: var(--alx-shape-control);
   background: var(--alx-building-panel);
 
-  --alx-building-size: 62px;
+  --drawing: 62px;
+  --brick: 62px;
 
-  &.small {
-    --alx-building-size: 40px;
+  // An outline is as plain as it can be here.
+  --alx-building-outline: var(--alx-text-muted);
+  --alx-building-outline-fill: transparent;
+  --alx-building-outline-width: 1.8;
+  --alx-building-outline-door: none;
+
+  &.merge {
+    --drawing: 40px;
+    --brick: 36px;
   }
 
-  // A Brick fills little of its box: at this size the drawing doubles it.
-  &.bricks {
-    --alx-building-size: 48px;
+  alx-building {
+    --alx-building-size: var(--drawing);
+  }
+
+  // A Brick fills little of its drawing. It is drawn larger, by 120 / 84.3,
+  // and what lies around it reaches out of the room it takes: --brick wide and
+  // 0.925 as high.
+  .brick {
+    margin: calc(var(--brick) * -0.391) calc(var(--brick) * -0.2115)
+      calc(var(--brick) * -0.0356);
+
+    --alx-building-size: calc(var(--brick) * 1.423);
   }
 }
 
 // What stays with the person has no green ground behind it.
 .stays .before-after {
-  border: 1px solid var(--mat-sys-outline-variant);
   background: none;
+  box-shadow: inset 0 0 0 1px var(--alx-line);
 }
 
 .becomes {
   flex: none;
   align-self: center;
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--alx-text-muted);
 }
 
 .answer {
   display: grid;
-  grid-area: 2 / 1 / 3 / 2;
+  grid-area: 3 / 1 / 4 / 2;
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   padding: 0 var(--card-padding) var(--card-padding);
+  font: var(--alx-answer-note);
 
   .alx-actions {
-    flex-direction: column;
     align-items: stretch;
+  }
+
+  .alx-button {
+    inline-size: 100%;
   }
 }
 
-.alx-warning {
-  align-items: flex-start;
-
-  // It repeats the Agent's name, which may be one long word.
-  span {
-    min-inline-size: 0;
-    overflow-wrap: anywhere;
-  }
+.name-doubt {
+  color: var(--alx-warning);
+  font: var(--alx-answer-warning);
 }
 
 // On the desktop the list beside the buttons says it already.
 .summary {
   display: none;
+  font: var(--alx-supporting);
+}
+
+// A very long name with a warning, which no prototype shows: tighter, so that
+// the buttons stay on the screen.
+@media (width > 760px) {
+  .crowded {
+    row-gap: 12px;
+
+    .who {
+      gap: 14px;
+    }
+
+    .answer {
+      gap: 8px;
+    }
+  }
 }
 
 @media (760px < width <= 1100px) {
@@ -204,22 +232,19 @@
     grid-template-columns: 104px minmax(0, 1fr);
     gap: 16px;
   }
+
+  .before-after {
+    block-size: 56px;
+  }
 }
 
 @media (width <= 1100px) {
   .before-after {
     gap: 3px;
-    block-size: 56px;
     padding: 5px 3px 4px;
 
-    --alx-building-size: 38px;
-
-    &.small {
-      --alx-building-size: 25px;
-    }
-
-    &.bricks {
-      --alx-building-size: 30px;
+    alx-building {
+      zoom: 0.62;
     }
   }
 
@@ -232,15 +257,8 @@
   .consent {
     display: flex;
     flex-direction: column;
-    padding-block: 0;
-
-    // Two buttons share the phone's width.
-    @include mat.button-overrides(
-      (
-        filled-horizontal-padding: 8px,
-        outlined-horizontal-padding: 8px
-      )
-    );
+    gap: 0;
+    padding-block: 16px 0;
 
     &::before {
       display: none;
@@ -248,11 +266,13 @@
   }
 
   .who {
-    gap: 14px;
+    display: block;
+    align-self: stretch;
     padding: 14px 0;
 
     dl {
       gap: 10px;
+      margin-block-start: 14px;
     }
   }
 
@@ -266,10 +286,14 @@
       gap: 14px;
       padding-block: 9px;
     }
+
+    .reads {
+      margin-block-end: 8px;
+    }
   }
 
-  .permissions .reads {
-    margin-block-end: 8px;
+  .before-after {
+    block-size: 52px;
   }
 
   .answer {
@@ -278,29 +302,35 @@
     gap: 8px;
     margin: 12px calc(-1 * var(--alx-page-padding)) 0;
     padding: 12px var(--alx-page-padding);
-    border-block-start: 1px solid var(--mat-sys-outline-variant);
-    background: var(--mat-sys-surface);
+    border-block-start: 1px solid var(--alx-line);
+    background: var(--alx-background);
 
     &.too-tall {
       position: static;
     }
 
     .alx-actions {
-      flex-flow: row nowrap;
+      flex-wrap: nowrap;
     }
 
-    // A name of one long word breaks and the button grows with it.
-    button {
+    // Two buttons share the phone's width. A name of one long word breaks and
+    // the button grows with it.
+    .alx-button {
       flex: 1;
-      block-size: auto;
-      min-block-size: 44px;
+      inline-size: auto;
       min-inline-size: 0;
-      padding-block: 6px;
+      padding-inline: 8px;
       overflow-wrap: anywhere;
     }
   }
 
   .summary {
     display: block;
+  }
+}
+
+@media (width <= 760px) and (height <= 520px) {
+  .answer {
+    position: static;
   }
 }

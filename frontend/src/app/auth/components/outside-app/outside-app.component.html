@@ -2,13 +2,14 @@
 <main>
   <ng-content />
 </main>
-<div class="street" [class.lively]="!deadEnd()" aria-hidden="true">
+<div class="street" aria-hidden="true">
   @for (building of street(); track $index) {
     <!-- eslint-disable-next-line @angular-eslint/template/no-inline-styles -- each invented Building has a width of its own, kept beside its form -->
     <alx-building
+      class="alx-building-on-edge"
       [form]="building.form"
       [ideaType]="building.ideaType"
-      [state]="building.state ?? 'solid'"
+      [class.colorless]="building.colorless ?? false"
       [style.--alx-building-size.px]="building.widthPx"
     />
   }

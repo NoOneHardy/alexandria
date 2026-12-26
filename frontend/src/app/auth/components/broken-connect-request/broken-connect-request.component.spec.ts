@@ -152,7 +152,7 @@ describe('BrokenConnectRequestComponent', () => {
     ],
     [
       null,
-      'The Agent without a name wants to send you back to an address it didn’t register.'
+      'Unnamed Agent wants to send you back to an address it didn’t register.'
     ]
   ])(
     'says of the Agent %s that it asks for a wrong return address, and shows that address',
@@ -173,7 +173,7 @@ describe('BrokenConnectRequestComponent', () => {
     [
       'unknown-agent',
       'Alexandria doesn’t know this Agent. It may have been registered before and been removed since.',
-      'remove Alexandria from the Agent’s settings and add it again. If that doesn’t help, paste the details into the Agent.'
+      'remove Alexandria from the Agent’s connections and add it again. If that doesn’t help, paste the details into the Agent.'
     ],
     [
       'other',

@@ -14,13 +14,7 @@ export class AgentNameService {
    * since it chose that name itself.
    */
   quote(agentName: string | null): string {
-    return agentName === null ? 'the Agent without a name' : `“${agentName}”`
-  }
-
-  /** The same at the start of a sentence. */
-  quoteAtSentenceStart(agentName: string | null): string {
-    const quoted = this.quote(agentName)
-    return quoted.charAt(0).toUpperCase() + quoted.slice(1)
+    return agentName === null ? 'Unnamed Agent' : `“${agentName}”`
   }
 
   /** A longer name is left out of a button, which stays short. */

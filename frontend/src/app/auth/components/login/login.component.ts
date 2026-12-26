@@ -1,21 +1,26 @@
 import {Component, computed, effect, inject, input, signal} from '@angular/core'
-import {MatButton} from '@angular/material/button'
 import {
   type LoginReason,
   loginReasonSchema
 } from '@alexandria/common/login-reason-schema'
+import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
+import type {IconName} from '../../../shared/models/icon-name'
 import type {WaitingAgent} from '../../models/waiting-agent'
 import {AgentNameService} from '../../services/agent-name.service'
 import {ConnectRequestService} from '../../services/connect-request.service'
 import {OutsideAppComponent} from '../outside-app/outside-app.component'
-import {WarningSignComponent} from '../warning-sign/warning-sign.component'
 
 interface LoginMessage {
   text: string
   tone: 'note' | 'done' | 'failed'
 }
 
+const TONE_ICONS: Record<LoginMessage['tone'], IconName> = {
+  note: 'info',
+  done: 'check',
+  failed: 'warning'
+}
 const LOGIN_MESSAGES: Record<LoginReason, LoginMessage> = {
   expired: {
     text: 'You were logged out. Log in again to go back to where you were.',
@@ -47,14 +52,8 @@ const BOTH_RAN_OUT: LoginMessage = {
 
 @Component({
   selector: 'alx-login',
-  imports: [
-    MatButton,
-    OutsideAppComponent,
-    PageFocusDirective,
-    WarningSignComponent
-  ],
-  templateUrl: './login.component.html',
-  styleUrl: './login.component.scss'
+  imports: [IconComponent, OutsideAppComponent, PageFocusDirective],
+  templateUrl: './login.component.html'
 })
 export class LoginComponent {
   // Both bound from the query string by withComponentInputBinding.
@@ -114,6 +113,7 @@ export class LoginComponent {
     const reason = loginReasonSchema.safeParse(this.reason())
     return reason.success ? LOGIN_MESSAGES[reason.data] : null
   })
+  protected readonly toneIcons = TONE_ICONS
   protected readonly failed = computed(() => this.message()?.tone === 'failed')
   // A request that ran out is nowhere to go back to.
   protected readonly loginUrl = computed(

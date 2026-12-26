@@ -1,18 +1,19 @@
 .waiting {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
+  gap: 12px;
+}
 
-  &::before {
-    flex: none;
-    inline-size: 14px;
-    block-size: 14px;
-    border: 2px solid var(--mat-sys-outline-variant);
-    border-block-start-color: var(--mat-sys-primary);
-    border-radius: 50%;
-    animation: spin 0.9s linear infinite;
-    content: '';
-  }
+.spinner {
+  box-sizing: border-box;
+  flex: none;
+  inline-size: 18px;
+  block-size: 18px;
+  border: 2px solid var(--alx-line);
+  border-block-start-color: var(--alx-primary);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
 }
 
 @keyframes spin {

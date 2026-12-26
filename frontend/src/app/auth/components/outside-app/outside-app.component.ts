@@ -5,13 +5,12 @@ import {
   ideaTypeSchema
 } from '@alexandria/common/idea-type-schema'
 import {BuildingComponent} from '../../../shared/components/building/building.component'
-import type {BuildingState} from '../../../shared/models/building-state'
 
 interface InventedBuilding {
   form: BuildingForm
   ideaType: IdeaType
   widthPx: number
-  state?: BuildingState
+  colorless?: true
 }
 
 // Invented: before someone is logged in, no real Idea and no count may show.
@@ -42,7 +41,7 @@ const DEAD_END_STREET: readonly InventedBuilding[] = [
     form: 'brick',
     ideaType: ideaTypeSchema.enum.other,
     widthPx: 80,
-    state: 'merged'
+    colorless: true
   },
   {form: 'scenery', ideaType: ideaTypeSchema.enum.other, widthPx: 90}
 ]

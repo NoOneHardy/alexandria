@@ -9,7 +9,6 @@ import {
   output,
   signal
 } from '@angular/core'
-import {MatButton} from '@angular/material/button'
 import {RouterLink} from '@angular/router'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
 import type {ConnectRequestOutcome} from '../../models/connect-request-outcome'
@@ -46,7 +45,6 @@ const TAB_LEFT_OPEN_TEXTS = {
 @Component({
   selector: 'alx-connect-request-progress',
   imports: [
-    MatButton,
     NgTemplateOutlet,
     OutsideAppComponent,
     PageFocusDirective,
@@ -146,13 +144,6 @@ export class ConnectRequestProgressComponent {
     return 'agentName' in state ? this.agentNames.quote(state.agentName) : ''
   })
 
-  protected readonly capitalisedAgent = computed(() => {
-    const state = this.state()
-    return 'agentName' in state
-      ? this.agentNames.quoteAtSentenceStart(state.agentName)
-      : ''
-  })
-
   protected readonly heading = computed(() => {
     const state = this.state()
     switch (state.step) {
@@ -188,11 +179,11 @@ export class ConnectRequestProgressComponent {
   private headOutcome(outcome: ConnectRequestOutcome): string {
     switch (outcome) {
       case 'already':
-        return `${this.capitalisedAgent()} is already connected`
+        return `${this.agent()} is already connected`
       case 'allow':
         return `You allowed ${this.agent()}`
       case 'deny':
-        return `${this.capitalisedAgent()} was not connected`
+        return `${this.agent()} was not connected`
     }
   }
 }

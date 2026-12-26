@@ -1,5 +1,4 @@
 import {Component, inject, signal} from '@angular/core'
-import {MatButton} from '@angular/material/button'
 import {RouterLink} from '@angular/router'
 import type {RefusedLogin} from '@alexandria/common/refused-login-schema'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
@@ -11,7 +10,6 @@ import {OutsideAppComponent} from '../outside-app/outside-app.component'
   selector: 'alx-not-allowed',
   imports: [
     CopyButtonComponent,
-    MatButton,
     OutsideAppComponent,
     PageFocusDirective,
     RouterLink
