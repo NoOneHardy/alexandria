@@ -7,52 +7,6 @@
   grid-template-columns: 392px minmax(0, 1fr);
 }
 
-.growth {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 28px 20px 24px;
-  border-radius: var(--alx-shape-lead-card) 0 0 var(--alx-shape-lead-card);
-  background: var(--alx-building-panel);
-  color: var(--alx-text-muted);
-
-  --alx-building-size: 128px;
-}
-
-figure {
-  margin: 0;
-  text-align: center;
-}
-
-// Without the room that a line of text keeps below a drawing.
-alx-building {
-  vertical-align: top;
-}
-
-figcaption {
-  margin-block-start: 10px;
-  font: var(--alx-stage);
-}
-
-.stage {
-  color: var(--alx-text);
-}
-
-.next figcaption {
-  font: var(--alx-next-stage);
-}
-
-.form {
-  display: block;
-  font: var(--alx-building-form);
-}
-
-// Level with the middle of the drawings, above the captions.
-.arrow {
-  margin-block-end: 46px;
-}
-
 .invitation {
   min-inline-size: 0;
   padding: 20px 32px 56px;
@@ -111,11 +65,11 @@ figcaption {
   margin-block: 10px 4px;
 }
 
-// Other stands apart from the Lifecycle, and so does what has left it. During a
-// search, all groups together stand apart from each one.
+// What needs the person stands apart from the Lifecycle, and so do Other and what
+// has left it.
+.group-spark,
 .group-other,
-.group-graduated,
-.group-all + .group-spark {
+.group-graduated {
   margin-inline-start: 18px;
 }
 
@@ -128,6 +82,29 @@ figcaption {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 2px 16px;
+}
+
+.card-placeholder {
+  display: grid;
+  grid-template-columns: 392px minmax(0, 1fr);
+  gap: 32px;
+  min-block-size: 300px;
+  padding: 28px;
+
+  > .alx-placeholder {
+    block-size: auto;
+  }
+
+  .lines {
+    display: grid;
+    gap: 14px;
+    align-content: start;
+  }
+
+  .lines > :first-child {
+    inline-size: 45%;
+    block-size: 34px;
+  }
 }
 
 // They stand where the Ideas will, below the search and the groups.
@@ -153,16 +130,6 @@ figcaption {
     grid-template-columns: 300px minmax(0, 1fr);
   }
 
-  .growth {
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .arrow {
-    margin: 0;
-    rotate: 90deg;
-  }
-
   .tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -179,40 +146,6 @@ figcaption {
 @media (width <= 760px) {
   .first-use {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .growth {
-    flex-direction: row;
-    padding: 6px 14px;
-    border-radius: var(--alx-shape-lead-card) var(--alx-shape-lead-card) 0 0;
-
-    --alx-building-size: 52px;
-  }
-
-  .arrow {
-    rotate: none;
-  }
-
-  // A whole number of pixels, as in the prototype, so that nothing below it
-  // stands between two.
-  figure alx-building {
-    align-items: flex-end;
-    block-size: 49px;
-  }
-
-  figure {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    text-align: start;
-  }
-
-  figcaption {
-    margin: 0;
-  }
-
-  .form {
-    display: none;
   }
 
   .invitation {
@@ -284,6 +217,17 @@ figcaption {
     margin-block-start: 6px;
   }
 
+  .card-placeholder {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    min-block-size: 0;
+    padding: 18px;
+
+    > .alx-placeholder {
+      block-size: 48px;
+    }
+  }
+
   .placeholders {
     margin-block-start: 200px;
   }
@@ -307,16 +251,5 @@ figcaption {
     .search:focus-within {
       z-index: 2;
     }
-  }
-}
-
-@media (width <= 345px) {
-  figure {
-    display: block;
-    text-align: center;
-  }
-
-  figcaption {
-    margin-block-start: 4px;
   }
 }

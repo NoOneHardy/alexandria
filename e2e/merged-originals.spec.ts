@@ -1,3 +1,4 @@
+import {showIdeaGroup} from './show-idea-group.ts'
 import {shelveSpark} from './shelve-spark.ts'
 import {getWayBack} from './get-way-back.ts'
 import {getIdeaGroup} from './get-idea-group.ts'
@@ -237,6 +238,7 @@ test('a person deletes a merged original and the new Idea says that it is gone',
     page.getByRole('heading', {level: 1, name: kettle, exact: true})
   ).toBeVisible()
   await deleteShownIdea(page)
+  await showIdeaGroup(page, 'Spark')
   await openIdea(page, merged)
 
   await expectInHistory(page, `Deleted the merged original “${kettle}”`)

@@ -1,3 +1,4 @@
+import {getIdeaList} from './get-idea-list.ts'
 import {expect, test} from '@playwright/test'
 import {createAuthorizationRequest} from './create-authorization-request.ts'
 import {expectNoSidewaysScroll} from './expect-no-sideways-scroll.ts'
@@ -32,9 +33,7 @@ test('every text is set in Figtree, which the app serves itself', async ({
     }
   })
   await logInAndOpenIdeas(page)
-  await expect(
-    page.getByRole('heading', {name: 'Ideas', exact: true})
-  ).toBeVisible()
+  await expect(getIdeaList(page)).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
 
   const loaded = await page.evaluate(() =>
@@ -73,9 +72,7 @@ test('the header names the current page to a screen reader', async ({page}) => {
 test('content is at most 1240 px wide on a wide screen', async ({page}) => {
   await page.setViewportSize({width: 1920, height: 1080})
   await logInAndOpenIdeas(page)
-  await expect(
-    page.getByRole('heading', {name: 'Ideas', exact: true})
-  ).toBeVisible()
+  await expect(getIdeaList(page)).toBeVisible()
 
   const viewport = page.viewportSize()?.width ?? 0
   const leftEdge = (viewport - PAGE_WIDTH) / 2
@@ -117,7 +114,9 @@ test('nothing scrolls sideways on a 320 px wide phone', async ({
   for (const name of ['Ideas', 'Problems', 'Proposals'] as const) {
     await openScreen(page, name)
     await expect(
-      page.getByRole('heading', {name, level: 1, exact: true})
+      name === 'Ideas'
+        ? getIdeaList(page)
+        : page.getByRole('heading', {name, level: 1, exact: true})
     ).toBeVisible()
     await expectNoSidewaysScroll(page)
   }

@@ -145,6 +145,28 @@ describe('IdeasService', () => {
     expect(ideas.loading()).toBe(false)
   })
 
+  it('shows a saved Idea in the list, which a load answered from before the save leaves alone', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const http = TestBed.inject(HttpTestingController)
+    const other = buildIdea({id: 'idea-2'})
+    const loading = ideas.load()
+    flushResponse(http.expectOne('/api/ideas'), [SAVED_IDEA, other])
+    await loading
+
+    const loadingAgain = ideas.load()
+    ideas.showSaved(ASKED_IDEA)
+    expect(ideas.ideas()).toEqual([ASKED_IDEA, other])
+    flushResponse(http.expectOne('/api/ideas'), [SAVED_IDEA, other])
+    await loadingAgain
+    expect(ideas.ideas()).toEqual([ASKED_IDEA, other])
+
+    const reloading = ideas.load()
+    const newest = {...ASKED_IDEA, version: 3}
+    flushResponse(http.expectOne('/api/ideas'), [newest])
+    await reloading
+    expect(ideas.ideas()).toEqual([newest])
+  })
+
   it('adds a captured Idea after the ones already held', async () => {
     const ideas = TestBed.inject(IdeasService)
     const loading = ideas.load()

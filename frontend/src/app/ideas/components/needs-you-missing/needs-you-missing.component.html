@@ -1,0 +1,50 @@
+<h2>Still missing for {{ stageLabels[nextStage()] }}</h2>
+@for (entry of missing(); track entry.requirement) {
+  @if (!forms.isOpen(entry.formKey)) {
+    <button
+      type="button"
+      class="alx-button alx-requirement"
+      [alxFormOpener]="entry.formKey"
+    >
+      {{ entry.label }}
+      <alx-icon name="arrow" />
+    </button>
+  } @else {
+    @switch (entry.requirement) {
+      @case ('problem') {
+        @if (linkableProblems(); as problems) {
+          <alx-idea-problems
+            [readOnly]="false"
+            [problems]="idea().problems"
+            [allProblems]="problems"
+            [linkProblem]="linkProblem"
+          />
+        } @else if (problemsLoadFailed()) {
+          <div role="alert" class="alx-failure">
+            <alx-icon name="warning" />
+            <p>The Problems could not be loaded.</p>
+            <button type="button" class="alx-button" (click)="loadProblems()">
+              Try again
+            </button>
+          </div>
+        } @else {
+          <p role="status" class="alx-muted">Loading the Problems</p>
+        }
+      }
+      @case ('scale') {
+        <alx-idea-scale
+          [idea]="idea()"
+          (chosen)="chooseScale($event)"
+          (keydown.escape)="forms.close(entry.formKey)"
+        />
+      }
+      @case ('first-step') {
+        <alx-idea-first-step
+          [readOnly]="false"
+          [firstStep]="idea().firstStep"
+          [saveFirstStep]="saveFirstStep"
+        />
+      }
+    }
+  }
+}

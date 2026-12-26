@@ -76,3 +76,11 @@ del,
 .alx-actions {
   gap: 8px;
 }
+
+:host(.in-card) article {
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}

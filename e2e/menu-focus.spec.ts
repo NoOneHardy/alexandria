@@ -1,3 +1,4 @@
+import {showIdeaGroup} from './show-idea-group.ts'
 import {expect, type Locator, test} from '@playwright/test'
 import {openRow} from './open-row.ts'
 import {captureIdea} from './capture-idea.ts'
@@ -34,6 +35,7 @@ test('a menu closed before it has rendered leaves the focus where it belongs', a
   await logInAndOpenIdeas(page)
   await captureIdea(page, title, `${SECOND_KETTLE_STATEMENT} ${run}`)
   await page.goto('/ideas')
+  await showIdeaGroup(page, 'Spark')
   await page.getByRole('link', {name: title, exact: true}).press('Enter')
   const more = page.getByRole('button', {
     name: 'More for this Idea',
@@ -117,6 +119,7 @@ test('Tab in an open menu closes it and moves on to the next control', async ({
   await logInAndOpenIdeas(page)
   await captureIdea(page, title, `${SECOND_KETTLE_STATEMENT} ${run}`)
   await page.goto('/ideas')
+  await showIdeaGroup(page, 'Spark')
   await page.getByRole('link', {name: title, exact: true}).press('Enter')
   await page
     .getByRole('button', {name: 'More for this Idea', exact: true})

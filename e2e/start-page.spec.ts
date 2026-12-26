@@ -1,3 +1,5 @@
+import {tabUntilFocused} from './tab-until-focused.ts'
+import {getIdeaList} from './get-idea-list.ts'
 import {expect, test} from '@playwright/test'
 import {buildVillageBuilding} from './build-village-building.ts'
 import {disableWebGl} from './disable-web-gl.ts'
@@ -11,9 +13,7 @@ test('the root always opens Ideas, also after the Village was open', async ({
   await page.goto('/')
   await logInThroughFake(page)
   await expect(page).toHaveURL('/ideas')
-  await expect(
-    page.getByRole('heading', {name: 'Ideas', exact: true})
-  ).toBeVisible()
+  await expect(getIdeaList(page)).toBeVisible()
 
   await openVillageWithParkedCars(page)
   await expect(page).toHaveURL('/village')
@@ -30,9 +30,7 @@ test('an unknown URL opens Ideas without its query', async ({page}) => {
   await page.goto('/nope?a=1')
 
   await expect(page).toHaveURL('/ideas')
-  await expect(
-    page.getByRole('heading', {name: 'Ideas', exact: true})
-  ).toBeVisible()
+  await expect(getIdeaList(page)).toBeVisible()
 })
 
 test('in the Village the skip link is the first tab stop and goes to the list', async ({
@@ -53,17 +51,13 @@ test('in the Village the skip link is the first tab stop and goes to the list', 
   await page.keyboard.press('Enter')
 
   await expect(page).toHaveURL('/ideas')
-  await expect(
-    page.getByRole('heading', {name: 'Ideas', exact: true})
-  ).toBeVisible()
-  // The first control of the page comes with the Ideas, once they are loaded.
+  await expect(getIdeaList(page)).toBeVisible()
   const search = page.getByRole('searchbox', {
     name: 'Search Ideas',
     exact: true
   })
   await expect(search).toBeVisible()
-  await page.keyboard.press('Tab')
-  await expect(search).toBeFocused()
+  await tabUntilFocused(page, search)
 })
 
 test('a person moves through the Village with the keyboard without the canvas taking the focus', async ({
@@ -118,8 +112,6 @@ test('without WebGL the Village says why it can’t be drawn and leads to the li
     .click()
 
   await expect(page).toHaveURL('/ideas')
-  await expect(
-    page.getByRole('heading', {name: 'Ideas', exact: true})
-  ).toBeVisible()
+  await expect(getIdeaList(page)).toBeVisible()
   await expect(page.getByRole('alert')).toHaveCount(0)
 })

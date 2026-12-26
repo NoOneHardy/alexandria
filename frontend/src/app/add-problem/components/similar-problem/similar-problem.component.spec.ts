@@ -39,6 +39,7 @@ describe('SimilarProblemComponent', () => {
     const http = TestBed.inject(HttpTestingController)
     flushResponse(http.expectOne('/api/problems'), problems, status)
     flushResponse(http.expectOne('/api/ideas'), [])
+    flushResponse(http.expectOne('/api/proposals?state=open'), [])
     await settle()
     TestBed.tick()
   }

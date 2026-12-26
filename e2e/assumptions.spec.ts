@@ -1,3 +1,4 @@
+import {getIdeaList} from './get-idea-list.ts'
 import {getWayBack} from './get-way-back.ts'
 import {expect, test} from '@playwright/test'
 import {addAssumption} from './add-assumption.ts'
@@ -52,7 +53,7 @@ test('a person adds an Assumption, refutes it with a note, sees the warning, rew
   ).toBeVisible()
 
   await getWayBack(page).click()
-  await page.getByRole('link', {name: title, exact: true}).click()
+  await getIdeaList(page).getByRole('link', {name: title, exact: true}).click()
 
   const row = page.getByRole('button', {name: 'Assumptions', exact: true})
   await expect(row).toHaveAttribute('aria-expanded', 'false')

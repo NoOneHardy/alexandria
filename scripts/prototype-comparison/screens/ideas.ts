@@ -8,7 +8,6 @@ import {ideasParts} from './ideas-parts.ts'
 import {FOLLOWS_THE_COUNTS} from './follows-the-counts.ts'
 
 const SHOWN_GROUP = 'Explored'
-const NEEDS_YOU_ISSUE = 503
 const OTHER_GROUP = 'Shaped'
 
 export const ideasScreen: ComparedScreen = {
@@ -21,21 +20,16 @@ export const ideasScreen: ComparedScreen = {
     choosePrototypeGroup(page, size, SHOWN_GROUP),
   parts: [
     {
-      name: 'Card with the next decision',
-      ...findOnBothSides('.lead'),
-      below: 'window',
-      leftToIssue: NEEDS_YOU_ISSUE
-    },
-    {
       name: 'Group "Needs you"',
       ...findOnBothSides((page) => getIdeaGroup(page, 'Needs you')),
       below: 'Search',
-      onlyOn: 'desktop',
-      leftToIssue: NEEDS_YOU_ISSUE
+      leaveOut: FOLLOWS_THE_COUNTS,
+      onlyOn: 'desktop'
     },
     ...changeParts(ideasParts, {
       Search: {
-        // The card stands above it. Without a result there is none.
+        // How high the card above it is depends on its texts. Without a result
+        // there is none.
         leaveOut: ['space above']
       }
     }),

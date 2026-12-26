@@ -56,8 +56,15 @@ export const problemWithMergedIdeaScreen: ComparedScreen = {
       name: 'Why an Idea on the street needs the person',
       app: '.street .reason',
       prototype: '.street .nd',
-      below: 'Street',
-      leftToIssue: 503
+      below: 'window',
+      // How long it is and which Idea it stands at.
+      leaveOut: [
+        'width',
+        'height',
+        'distance from the left',
+        'space above',
+        'space inside left'
+      ]
     },
     {
       name: 'Line about merged Ideas',

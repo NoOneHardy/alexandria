@@ -27,8 +27,8 @@ import {SaveRefusalComponent} from '../../../shared/components/save-refusal/save
 
 /**
  * A proposed Core Statement, compared with the one the Idea has, and its
- * decision. On a Graduated Idea it is one line until it is opened, so that the
- * Hand-off Brief stays in view.
+ * decision. On the page of a Graduated Idea it is one line until it is opened,
+ * so that the Hand-off Brief stays in view.
  */
 @Component({
   selector: 'alx-core-statement-proposal',
@@ -40,6 +40,7 @@ import {SaveRefusalComponent} from '../../../shared/components/save-refusal/save
     LongTextComponent,
     WordChangesPipe
   ],
+  host: {'[class.in-card]': 'inCard()'},
   templateUrl: './core-statement-proposal.component.html',
   styleUrl: './core-statement-proposal.component.scss'
 })
@@ -47,6 +48,8 @@ export class CoreStatementProposalComponent {
   readonly proposal = input.required<CoreStatementProposal>()
   readonly coreStatement = input.required<string>()
   readonly graduated = input.required<boolean>()
+  /** In the card that leads the start page it has no frame of its own. */
+  readonly inCard = input(false)
   /** Whether "Approve" is the next action of the page: only one can be. */
   readonly leads = input.required<boolean>()
   readonly approveProposal =
@@ -78,6 +81,7 @@ export class CoreStatementProposalComponent {
   readonly shown = computed(
     () =>
       !this.graduated() ||
+      this.inCard() ||
       this.unfolded() ||
       this.forms.isOpen(this.editKey()) ||
       this.forms.isOpen(this.rejectKey())

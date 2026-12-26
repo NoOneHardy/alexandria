@@ -7,8 +7,9 @@ import type {Signal, WritableSignal} from '@angular/core'
 import {TestBed} from '@angular/core/testing'
 import {provideRouter} from '@angular/router'
 import type {Idea} from '@alexandria/common/idea-schema'
+import type {Proposal} from '@alexandria/common/proposal-schema'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
-import {buildProposal} from '../../../shared/testing/build-proposal'
+import {buildMergeProposal} from '../../../shared/testing/build-merge-proposal'
 import {flushResponse} from '../../../shared/testing/flush-response'
 import {settle} from '../../../shared/testing/settle'
 import type {IdeaGroupOption} from '../../models/idea-group-option'
@@ -21,13 +22,14 @@ import {buildContribution} from '../../../shared/testing/build-contribution'
 import {buildIdea} from '../../../shared/testing/build-idea'
 import {IdeaListComponent} from './idea-list.component'
 
-const KETTLE = buildIdea({id: 'kettle'})
+const KETTLE = buildIdea({id: 'kettle', missingRequirements: ['problem']})
 const TEAPOT = buildIdea({id: 'teapot', stage: 'shelved'})
 const KETTLE_SHOP = buildIdea({
   id: 'kettle-shop',
   title: 'Samovar shop',
   ideaType: 'business',
-  stage: 'explored'
+  stage: 'explored',
+  missingRequirements: ['scale']
 })
 const TEA_GARDEN = buildIdea({
   id: 'tea-garden',
@@ -42,10 +44,6 @@ interface IdeaList {
   filteredProblem: Signal<{id: string; title: string | null} | null>
   onlyFilteredByProblem: Signal<boolean>
   problemName: Signal<string>
-  proposalNotes: Signal<ReadonlyMap<string, string>>
-  openProposalsLoadFailed: Signal<boolean>
-  openProposalsLoading: Signal<boolean>
-  retryLoadingOpenProposals: () => Promise<void>
   state: Signal<IdeaListState>
   groupOptions: Signal<IdeaGroupOption[]>
   shownGroup: Signal<IdeaGroupOption>
@@ -101,9 +99,20 @@ describe('IdeaListComponent', () => {
     return Object.fromEntries(
       list
         .groupOptions()
-        .filter(({ideas}) => ideas.length > 0)
-        .map(({key, ideas}) => [key, ideas.length])
+        .filter(({entries}) => entries.length > 0)
+        .map(({key, entries}) => [key, entries.length])
     )
+  }
+
+  function listShownIdeas(): Idea[] {
+    return list.shownGroup().entries.map(({idea}) => idea)
+  }
+
+  async function answerProposals(proposals: Proposal[]): Promise<void> {
+    for (const request of http.match('/api/proposals?state=open')) {
+      flushResponse(request, proposals)
+    }
+    await settle()
   }
 
   async function reload(ideas: Idea[]): Promise<void> {
@@ -112,58 +121,18 @@ describe('IdeaListComponent', () => {
       flushResponse(request, ideas)
     }
     await loading
+    await answerProposals([])
   }
-
-  it('notes the open Proposals at the Ideas they concern', async () => {
-    flushResponse(http.expectOne('/api/proposals?state=open'), [
-      buildProposal({id: 'proposal-1', ideaId: KETTLE.id})
-    ])
-    await settle()
-
-    expect([...list.proposalNotes()]).toEqual([
-      [KETTLE.id, 'Proposal to decide']
-    ])
-    expect(list.openProposalsLoadFailed()).toBe(false)
-  })
-
-  it('notes nothing at a Shelved Idea', async () => {
-    flushResponse(http.expectOne('/api/proposals?state=open'), [
-      buildProposal({id: 'proposal-1', ideaId: KETTLE.id}),
-      buildProposal({id: 'proposal-2', ideaId: TEAPOT.id})
-    ])
-    await settle()
-
-    expect([...list.proposalNotes().keys()]).toEqual([KETTLE.id])
-  })
-
-  it('says when the open Proposals could not be loaded, until another try works', async () => {
-    flushResponse(http.expectOne('/api/proposals?state=open'), null, 500)
-    await settle()
-    expect([...list.proposalNotes()]).toEqual([])
-    expect(list.openProposalsLoadFailed()).toBe(true)
-    expect(list.openProposalsLoading()).toBe(false)
-
-    const retrying = list.retryLoadingOpenProposals()
-    expect(list.openProposalsLoading()).toBe(true)
-    // The message stays until the answer is there, and a second press does nothing.
-    expect(list.openProposalsLoadFailed()).toBe(true)
-    await list.retryLoadingOpenProposals()
-    flushResponse(http.expectOne('/api/proposals?state=open'), [
-      buildProposal({id: 'proposal-1', ideaId: KETTLE.id})
-    ])
-    await retrying
-
-    expect(list.openProposalsLoadFailed()).toBe(false)
-    expect(list.openProposalsLoading()).toBe(false)
-    expect(list.proposalNotes().has(KETTLE.id)).toBe(true)
-  })
 
   describe('the states of the page', () => {
     it('is loading until the first Ideas arrive, and keeps showing Ideas while they load again', async () => {
       startList()
       expect(list.state()).toBe('loading')
 
-      await reload([KETTLE])
+      flushResponse(http.expectOne('/api/ideas'), [KETTLE])
+      await settle()
+      expect(list.state()).toBe('loading')
+      await answerProposals([])
       expect(list.state()).toBe('loaded')
 
       void TestBed.inject(IdeasService).load()
@@ -177,15 +146,30 @@ describe('IdeaListComponent', () => {
       expect(list.state()).toBe('first-use')
     })
 
+    it('shows the group of the first Idea once it is captured', async () => {
+      startList()
+      flushResponse(http.expectOne('/api/ideas'), [])
+      await answerProposals([])
+      TestBed.tick()
+      expect(list.state()).toBe('first-use')
+
+      await reload([KETTLE])
+      TestBed.tick()
+
+      expect(list.shownGroup().key).toBe('spark')
+      expect(listShownIdeas()).toEqual([KETTLE])
+    })
+
     it('says when the Ideas could not be loaded, and loads them on another try', async () => {
       startList()
       flushResponse(http.expectOne('/api/ideas'), null, 500)
-      await settle()
+      await answerProposals([])
       expect(list.state()).toBe('not-loaded')
 
       const retrying = list.retryLoading()
       expect(list.state()).toBe('loading')
       flushResponse(http.expectOne('/api/ideas'), [KETTLE])
+      await answerProposals([])
       await retrying
 
       expect(list.state()).toBe('loaded')
@@ -197,19 +181,62 @@ describe('IdeaListComponent', () => {
       await reload([TEAPOT, TEA_GARDEN, KETTLE_SHOP, KETTLE])
     })
 
-    it('shows the first group that holds an Idea until another is chosen', async () => {
-      expect(list.shownGroup().key).toBe('spark')
-      expect(list.shownGroup().ideas).toEqual([KETTLE])
+    it('shows what needs the person until another group is chosen', async () => {
+      const movable = {...KETTLE, missingRequirements: []}
+      expect(list.shownGroup().key).toBe('needs-you')
+      expect(listShownIdeas()).toEqual([])
+      expect(list.noResultMessage()).toBe('No Idea in “Needs you” right now.')
 
-      await reload([TEAPOT, TEA_GARDEN])
-      expect(list.shownGroup().key).toBe('other')
+      await reload([TEAPOT, movable])
+      expect(listShownIdeas()).toEqual([movable])
+      expect(list.resultSummary()).toBe('Needs you: 1')
 
       list.chooseGroup('shelved')
       expect(list.shownGroup().key).toBe('shelved')
-      expect(list.shownGroup().ideas).toEqual([TEAPOT])
+      expect(listShownIdeas()).toEqual([TEAPOT])
+    })
+
+    it('shows a Merge as one row while one of its Ideas matches', async () => {
+      const merge = buildMergeProposal({
+        id: 'merge',
+        originals: [KETTLE, KETTLE_SHOP].map(({id, title}) => ({id, title}))
+      })
+      startList()
+      flushResponse(http.expectOne('/api/ideas'), [KETTLE, KETTLE_SHOP])
+      await answerProposals([merge])
+      const need = {kind: 'merge', proposals: [merge]}
+
+      expect(list.shownGroup().entries).toEqual([
+        {key: 'merge', idea: KETTLE, need}
+      ])
+
+      filter.set({...NO_FILTER, ideaType: 'business'})
+      expect(list.shownGroup().entries).toEqual([
+        {key: 'merge', idea: KETTLE_SHOP, need}
+      ])
+
+      filter.set({...NO_FILTER, ideaType: 'other'})
+      expect(list.shownGroup().entries).toEqual([])
+    })
+
+    it('gives an Idea its reason in every group', async () => {
+      const movable = {...KETTLE, missingRequirements: []}
+      const need = {kind: 'move', nextStage: 'explored'}
+      await reload([movable])
+
+      list.chooseGroup('spark')
+      expect(list.shownGroup().entries).toEqual([
+        {key: KETTLE.id, idea: movable, need}
+      ])
+
+      filter.set({...NO_FILTER, search: 'kettle'})
+      expect(list.shownGroup().entries).toEqual([
+        {key: KETTLE.id, idea: movable, need}
+      ])
     })
 
     it('counts every Idea of a group, and with a filter only those that pass it', () => {
+      list.chooseGroup('spark')
       expect(countByGroup()).toEqual({
         spark: 1,
         explored: 1,
@@ -222,7 +249,7 @@ describe('IdeaListComponent', () => {
 
       expect(countByGroup()).toEqual({explored: 1})
       expect(list.shownGroup().key).toBe('spark')
-      expect(list.shownGroup().ideas).toEqual([])
+      expect(listShownIdeas()).toEqual([])
       expect(list.activeFilterCount()).toBe(1)
     })
 
@@ -230,13 +257,13 @@ describe('IdeaListComponent', () => {
       filter.set({...NO_FILTER, search: 'samovar'})
 
       expect(list.shownGroup().key).toBe('all')
-      expect(list.shownGroup().ideas).toEqual([KETTLE_SHOP, TEA_GARDEN])
+      expect(listShownIdeas()).toEqual([KETTLE_SHOP, TEA_GARDEN])
       expect(countByGroup()).toEqual({all: 2, explored: 1, other: 1})
       expect(list.resultSummary()).toBe('2 found in all groups')
 
       list.chooseGroup('other')
 
-      expect(list.shownGroup().ideas).toEqual([TEA_GARDEN])
+      expect(listShownIdeas()).toEqual([TEA_GARDEN])
       expect(list.resultSummary()).toBe('1 found in Other')
     })
 
@@ -262,14 +289,14 @@ describe('IdeaListComponent', () => {
       await reload([KETTLE])
 
       expect(list.problemName()).toBe('“Cold tea”')
-      expect(list.shownGroup().ideas).toEqual([])
+      expect(listShownIdeas()).toEqual([])
     })
 
     it('has no Title for a Problem it never saw an Idea of', () => {
       filter.set({...NO_FILTER, problemId: 'gone'})
 
       expect(list.filteredProblem()).toEqual({id: 'gone', title: null})
-      expect(list.shownGroup().ideas).toEqual([])
+      expect(listShownIdeas()).toEqual([])
     })
 
     it('says why a group shows no Idea', () => {
@@ -288,6 +315,7 @@ describe('IdeaListComponent', () => {
     })
 
     it('clears the filters alone, or the search with them', () => {
+      list.chooseGroup('spark')
       filter.set({search: 'samovar', ideaType: 'business', problemId: 'tea'})
       expect(list.activeFilterCount()).toBe(2)
 
@@ -306,7 +334,7 @@ describe('IdeaListComponent', () => {
       list = buildList()
 
       expect(list.shownGroup().key).toBe('shelved')
-      expect(list.shownGroup().ideas).toEqual([TEAPOT])
+      expect(listShownIdeas()).toEqual([TEAPOT])
       expect(list.activeFilterCount()).toBe(1)
     })
   })

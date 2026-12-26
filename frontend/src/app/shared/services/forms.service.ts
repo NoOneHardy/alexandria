@@ -1,6 +1,7 @@
 import {DOCUMENT} from '@angular/common'
 import {
   afterNextRender,
+  DestroyRef,
   inject,
   Injectable,
   Injector,
@@ -8,6 +9,7 @@ import {
 } from '@angular/core'
 import {Subject} from 'rxjs'
 import type {SaveRefusal} from '../models/save-refusal'
+import {DraftService} from './draft.service'
 
 /**
  * The forms of the record shown, an Idea or a Problem: which ones are open, and
@@ -18,6 +20,8 @@ import type {SaveRefusal} from '../models/save-refusal'
 export class FormsService {
   private readonly document = inject(DOCUMENT)
   private readonly injector = inject(Injector)
+  private readonly destroyRef = inject(DestroyRef)
+  private readonly drafts = inject(DraftService)
   private readonly openerIds = signal<ReadonlyMap<string, string>>(new Map())
   private readonly shownRefusal = signal<SaveRefusal | null>(null)
   private readonly newVersionRequests = new Subject<void>()
@@ -33,6 +37,10 @@ export class FormsService {
 
   isOpen(formKey: string): boolean {
     return this.openerIds().has(formKey)
+  }
+
+  isAnyOpen(): boolean {
+    return this.openerIds().size > 0
   }
 
   /**
@@ -58,6 +66,7 @@ export class FormsService {
       stillOpen.delete(formKey)
       return stillOpen
     })
+    if (this.destroyRef.destroyed) return
     // The form leaves with the focus in it, which then has to go somewhere.
     afterNextRender(
       () => {
@@ -165,6 +174,17 @@ export class FormsService {
    */
   buildKey(...parts: string[]): string {
     return [this.recordId(), ...parts].join(':')
+  }
+
+  /**
+   * The form of the record shown whose save the end of the session interrupted.
+   * It is handed out once, to open it again after logging in.
+   */
+  takeInterruptedForm(): string | null {
+    const formKey = this.drafts.readInterruptedForm()
+    if (formKey === null || !this.ownsForm(formKey)) return null
+    this.drafts.forgetInterruptedForm()
+    return formKey
   }
 
   /** Whether the key names a form of the record shown. */

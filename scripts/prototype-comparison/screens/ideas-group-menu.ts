@@ -44,8 +44,7 @@ export const ideasGroupMenuScreen: ComparedScreen = {
       prototype: (page) =>
         page.locator('.gmenu .menu button').filter({hasText: 'Needs you'}),
       alongside: 'Opened menu',
-      onlyOn: 'phone',
-      leftToIssue: 503
+      onlyOn: 'phone'
     },
     {
       name: 'Entry above the chosen one',

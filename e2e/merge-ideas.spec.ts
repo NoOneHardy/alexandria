@@ -1,3 +1,4 @@
+import {showIdeaGroup} from './show-idea-group.ts'
 import {expect, type Page, test} from '@playwright/test'
 import {addToMerge} from './add-to-merge.ts'
 import {captureIdea} from './capture-idea.ts'
@@ -58,7 +59,8 @@ function getMergeButton(page: Page, name: string) {
   return page.getByRole('button', {name, exact: true})
 }
 
-async function openIdea(page: Page, title: string): Promise<void> {
+async function openSpark(page: Page, title: string): Promise<void> {
+  await showIdeaGroup(page, 'Spark')
   await page.getByRole('link', {name: title, exact: true}).click()
   await expect(getHeading(page, title)).toBeVisible()
 }
@@ -87,7 +89,7 @@ test('a person starts a Merge from a Shelved Idea, adds a likely one and opens t
   })
   await page.goto('/ideas')
   await captureIdea(page, teapot, `A teapot that stays warm ${run}`)
-  await openIdea(page, teapot)
+  await openSpark(page, teapot)
   await linkProblem(page, problem)
   await shelveSpark(page)
   await expect(
@@ -202,7 +204,7 @@ test('a person merges two Ideas with the keyboard alone', async ({page}) => {
   ])
   const [kettle = '', teapot = ''] = titles
   const merged = `Warm tea set ${run}`
-  await openIdea(page, kettle)
+  await openSpark(page, kettle)
 
   await tabUntilFocused(
     page,
@@ -278,7 +280,7 @@ test('the search says why an Idea can not be merged', async ({page}) => {
     coreStatement: `Tea things that stay warm ${run}`
   })
   await page.goto('/ideas')
-  await openIdea(page, cup)
+  await openSpark(page, cup)
   await openMerge(page)
   await getSearch(page).fill(run)
 
@@ -315,7 +317,7 @@ test('an unfinished Merge is kept over a reload and offered on every Idea in it,
   const [kettle = '', teapot = ''] = titles
   const teapotId = await readIdeaId(page, teapot)
   const merged = `Warm tea set ${run}`
-  await openIdea(page, kettle)
+  await openSpark(page, kettle)
   await openMerge(page)
   await addToMerge(page, teapot)
   await getTitle(page).fill(merged)
@@ -362,7 +364,7 @@ test('the confirmation names the Proposals that turn stale', async ({page}) => {
     teapot,
     merged: proposed
   } = await logInAndProposeMerge(page, randomSuffix())
-  await openIdea(page, kettle)
+  await openSpark(page, kettle)
   await openMerge(page)
   await addToMerge(page, teapot)
   await getTitle(page).fill(`Mine: ${kettle}`)
@@ -389,7 +391,7 @@ test('a Merge names an Idea that changed or can no longer be merged meanwhile, a
   const teapotId = await readIdeaId(page, teapot)
   const cupId = await readIdeaId(page, cup)
   const merged = `Warm tea set ${run}`
-  await openIdea(page, kettle)
+  await openSpark(page, kettle)
   await openMerge(page)
   await addToMerge(page, teapot)
   await addToMerge(page, cup)
@@ -436,7 +438,7 @@ test('a Merge names an Idea that changed while another one was captured over it'
   ])
   const [kettle = '', teapot = ''] = titles
   const teapotId = await readIdeaId(page, teapot)
-  await openIdea(page, kettle)
+  await openSpark(page, kettle)
   await openMerge(page)
   await addToMerge(page, teapot)
   await getTitle(page).fill(`Warm tea set ${run}`)
@@ -478,7 +480,7 @@ test('a Merge whose session has ended leads to the login page and comes back wit
   ])
   const [kettle = '', teapot = ''] = titles
   const merged = `Warm tea set ${run}`
-  await openIdea(page, kettle)
+  await openSpark(page, kettle)
   await openMerge(page)
   await addToMerge(page, teapot)
   await getTitle(page).fill(merged)
@@ -504,7 +506,7 @@ test('a failed Merge keeps the text and can be tried again', async ({page}) => {
   ])
   const [kettle = '', teapot = ''] = titles
   const merged = `Warm tea set ${run}`
-  await openIdea(page, kettle)
+  await openSpark(page, kettle)
   await openMerge(page)
   await addToMerge(page, teapot)
   await getTitle(page).fill(merged)
@@ -530,7 +532,7 @@ test('on the phone the button that merges stays at the bottom edge', async ({
   ])
   const [kettle = '', teapot = ''] = titles
   await page.setViewportSize({width: 390, height: 700})
-  await openIdea(page, kettle)
+  await openSpark(page, kettle)
   await openMerge(page)
   await addToMerge(page, teapot)
   const button = getMergeButton(page, 'Merge 2 Ideas …')

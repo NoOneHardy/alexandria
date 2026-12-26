@@ -7,6 +7,7 @@ function buildStreet(title: string, statement: string): ProblemStreet {
   return {
     problem: buildProblem({id: title, title, statement}),
     ideas: [],
+    needs: new Map(),
     mergedOriginals: []
   }
 }

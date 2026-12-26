@@ -3,8 +3,11 @@ import {Injectable, inject} from '@angular/core'
 import {ideaStageSchema} from '@alexandria/common/idea-stage-schema'
 import {isMergedOriginal} from '@alexandria/common/is-merged-original'
 import {lifecycleStageSchema} from '@alexandria/common/lifecycle-stage-schema'
+import type {Proposal} from '@alexandria/common/proposal-schema'
 import {firstValueFrom} from 'rxjs'
+import {listIdeaNeeds} from './list-idea-needs'
 import {ProblemsService} from './problems.service'
+import {ProposalsService} from './proposals.service'
 import type {ProblemStreet} from '../models/problem-street'
 import {
   type StreetIdea,
@@ -23,27 +26,40 @@ const STAGES_FROM_FURTHEST: StreetIdea['stage'][] = [
 export class ProblemStreetsService {
   private readonly http = inject(HttpClient)
   private readonly problems = inject(ProblemsService)
+  private readonly proposals = inject(ProposalsService)
 
   /** Every Problem with the Ideas that address it, ordered by Title. */
   async list(): Promise<ProblemStreet[]> {
-    const [problems, ideas] = await Promise.all([
+    const [problems, ideas, openProposals] = await Promise.all([
       this.problems.list(),
-      this.listIdeas()
+      this.listIdeas(),
+      this.listOpenProposals()
     ])
     return problems
       .map((problem) => {
         const linkedIdeas = ideas.filter((idea) =>
           idea.problems.some(({id}) => id === problem.id)
         )
+        const ideasOnStreet = linkedIdeas.filter(
+          (idea) => !isMergedOriginal(idea)
+        )
         return {
           problem,
-          ideas: linkedIdeas
-            .filter((idea) => !isMergedOriginal(idea))
-            .sort(compareByStageThenTitle),
+          ideas: ideasOnStreet.sort(compareByStageThenTitle),
+          needs: listIdeaNeeds(ideasOnStreet, openProposals),
           mergedOriginals: linkedIdeas.filter(isMergedOriginal)
         }
       })
       .sort((street, other) => compareTitles(street.problem, other.problem))
+  }
+
+  // The streets work without them: their Ideas are then just not marked.
+  private async listOpenProposals(): Promise<Proposal[]> {
+    try {
+      return await this.proposals.listOpen()
+    } catch {
+      return []
+    }
   }
 
   private async listIdeas(): Promise<StreetIdea[]> {

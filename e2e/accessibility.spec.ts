@@ -1,3 +1,4 @@
+import {showIdeaGroup} from './show-idea-group.ts'
 import {openScreen} from './open-screen.ts'
 import {linkProblem} from './link-problem.ts'
 import {addToMerge} from './add-to-merge.ts'
@@ -24,6 +25,7 @@ import {askQuestion} from './ask-question.ts'
 import {chooseForEntry} from './choose-for-entry.ts'
 import {getLinkTypeButton} from './get-link-type-button.ts'
 import {getMessage} from './get-message.ts'
+import {getNeedsYouCard} from './get-needs-you-card.ts'
 import {getOpenedIdea} from './get-opened-idea.ts'
 import {getRelatedIdea} from './get-related-idea.ts'
 import {chooseForIdea} from './choose-for-idea.ts'
@@ -1630,6 +1632,309 @@ for (const scheme of ['dark', 'light'] as const) {
       await expectNoAxeViolations(page)
     })
 
+    test('the card with the next decision passes the accessibility scan with a Question, its form, a failure, what is missing and a Refuted Assumption, which marks its street too', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      const title = `${KETTLE_TITLE} ${run}`
+      const problem = `${KETTLE_PROBLEM_TITLE} ${run}`
+      await logInAndCaptureExploredIdea(page, {
+        title,
+        idea: `${KETTLE_STATEMENT} ${run}`,
+        problem
+      })
+      await addAssumption(page, KETTLE_ASSUMPTION)
+      await markAssumption(
+        page,
+        KETTLE_ASSUMPTION,
+        'Refuted',
+        KETTLE_REFUTING_NOTE
+      )
+      await serveOnlyIdeasTitled(page, [title])
+      const card = getNeedsYouCard(page, title)
+      await page.goto('/ideas')
+      await expect(
+        card.getByRole('button', {name: 'Shelve', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.setViewportSize({width: 390, height: 844})
+      await expect(
+        card.getByRole('button', {name: 'Shelve', exact: true})
+      ).toBeHidden()
+      await expectNoAxeViolations(page)
+      await page.setViewportSize({width: 1280, height: 720})
+
+      await page.goto('/problems')
+      await page
+        .getByRole('list', {name: 'Problems', exact: true})
+        .getByRole('link', {name: problem, exact: true})
+        .click()
+      await expect(
+        page.getByText('Assumption Refuted', {exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.getByRole('link', {name: title, exact: true}).click()
+      await askQuestion(page, KETTLE_QUESTION, {blocking: true})
+
+      await page.goto('/ideas')
+      const answer = card.getByRole('button', {name: 'Answer', exact: true})
+      await expect(answer).toBeVisible()
+      await expectNoAxeViolations(page)
+      await answer.click()
+      await page.route('**/questions/*/answer', (route) => route.abort())
+      await card.getByRole('textbox').fill('The kitchen')
+      await card.getByRole('button', {name: 'Save answer', exact: true}).click()
+      await expect(card.getByRole('alert')).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.unroute('**/questions/*/answer')
+      await card.getByRole('button', {name: 'Save answer', exact: true}).click()
+      await expect(getMessage(page, 'Answer saved')).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('the card passes the accessibility scan with each form for what is missing and with the move', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      const title = `${KETTLE_TITLE} ${run}`
+      await openNewIdea(page, run)
+      await askQuestion(page, KETTLE_QUESTION, {blocking: true})
+      await serveOnlyIdeasTitled(page, [title])
+      await page.goto('/ideas')
+      const card = getNeedsYouCard(page, title)
+      await card.getByRole('button', {name: 'Answer', exact: true}).click()
+      await card.getByRole('textbox').fill('The kitchen')
+      await card.getByRole('button', {name: 'Save answer', exact: true}).click()
+
+      await card
+        .getByRole('button', {name: 'Link a Problem', exact: true})
+        .click()
+      await expect(card.getByRole('searchbox')).toBeFocused()
+      await expectNoAxeViolations(page)
+      const problems = card.getByRole('group', {
+        name: 'Link a Problem',
+        exact: true
+      })
+      await problems.getByRole('listitem').first().getByRole('button').click()
+      const move = card.getByRole('button', {
+        name: 'Move to Explored',
+        exact: true
+      })
+      await expect(move).toBeVisible()
+      await expectNoAxeViolations(page)
+      await move.click()
+      await card
+        .getByRole('button', {name: 'Choose the Scale', exact: true})
+        .click()
+      const scale = card.getByRole('group', {name: 'Scale', exact: true})
+      await expect(scale).toBeVisible()
+      await expectNoAxeViolations(page)
+      await scale.getByRole('button').first().click()
+      await card
+        .getByRole('button', {name: 'Move to Shaped', exact: true})
+        .click()
+      await card
+        .getByRole('button', {name: 'Write the First Step', exact: true})
+        .click()
+      await expect(card.getByRole('textbox')).toBeFocused()
+      await expectNoAxeViolations(page)
+      await card.getByRole('textbox').fill('Ask five tea drinkers')
+      await card
+        .getByRole('button', {name: 'Save First Step', exact: true})
+        .click()
+      await card
+        .getByRole('button', {name: 'Move to Ready', exact: true})
+        .click()
+      await expect(
+        card.getByRole('link', {name: 'Graduate …', exact: true})
+      ).toBeVisible()
+    })
+
+    test('the card passes the accessibility scan while the Problems load, without them and when nothing on its Idea needs the person any more', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      const title = `${KETTLE_TITLE} ${run}`
+      await openNewIdea(page, run)
+      await addAssumption(page, KETTLE_ASSUMPTION)
+      await markAssumption(
+        page,
+        KETTLE_ASSUMPTION,
+        'Refuted',
+        KETTLE_REFUTING_NOTE
+      )
+      await askQuestion(page, KETTLE_QUESTION, {blocking: true})
+      await serveOnlyIdeasTitled(page, [title])
+      await page.goto('/ideas')
+      const card = getNeedsYouCard(page, title)
+      await card.getByRole('button', {name: 'Answer', exact: true}).click()
+      await card.getByRole('textbox').fill('The kitchen')
+      await card.getByRole('button', {name: 'Save answer', exact: true}).click()
+      await card.getByRole('button', {name: 'Shelve', exact: true}).click()
+      await expect(
+        card.getByText('Done. Nothing here needs you any more.', {exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      const other = `Bedtime lamp ${run}`
+      await page.unroute('**/api/ideas')
+      await page.goto('/ideas')
+      await captureIdea(page, other, `A lamp that dims at bedtime ${run}`)
+      await page.getByRole('link', {name: other, exact: true}).click()
+      await askQuestion(page, KETTLE_QUESTION, {blocking: true})
+      await serveOnlyIdeasTitled(page, [other])
+      await page.goto('/ideas')
+      const otherCard = getNeedsYouCard(page, other)
+      await otherCard.getByRole('button', {name: 'Answer', exact: true}).click()
+      await otherCard.getByRole('textbox').fill('The bedroom')
+      await otherCard
+        .getByRole('button', {name: 'Save answer', exact: true})
+        .click()
+      let failProblems = (): void => undefined
+      const held = new Promise<void>((resolve) => {
+        failProblems = resolve
+      })
+      await page.route('**/api/problems', async (route) => {
+        await held
+        await route.abort()
+      })
+      await otherCard
+        .getByRole('button', {name: 'Link a Problem', exact: true})
+        .click()
+      await expect(
+        otherCard.getByText('Loading the Problems', {exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      failProblems()
+      await expect(
+        otherCard.getByText('The Problems could not be loaded.', {exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('the card passes the accessibility scan with a Proposal on the phone, with one that was overtaken and with a decision that could not be shown', async ({
+      page,
+      context
+    }) => {
+      const {kettle, teapot} = await logInAndProposeOnTwoIdeas(
+        page,
+        randomSuffix()
+      )
+      await serveOnlyIdeasTitled(page, [kettle.title])
+      await page.setViewportSize({width: 390, height: 844})
+      await page.goto('/ideas')
+      const card = getNeedsYouCard(page, kettle.title)
+      await expect(
+        card.getByRole('link', {name: 'Read and decide', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.setViewportSize({width: 1280, height: 720})
+      await card.getByRole('button', {name: 'Edit first', exact: true}).click()
+      await card.getByRole('textbox').fill('A kettle of one’s own')
+      await expectNoAxeViolations(page)
+      const elsewhere = await context.newPage()
+      await elsewhere.goto('/proposals')
+      await elsewhere
+        .getByRole('button', {name: `Approve ${kettle.proposed}`, exact: true})
+        .click()
+      await expect(
+        elsewhere.getByRole('button', {
+          name: `Approve ${kettle.proposed}`,
+          exact: true
+        })
+      ).toBeHidden()
+      await elsewhere.close()
+      await card
+        .getByRole('button', {name: 'Approve this version', exact: true})
+        .click()
+      await expect(
+        card.getByRole('button', {
+          name: 'Use it as the Core Statement',
+          exact: true
+        })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page.unroute('**/api/ideas')
+      await serveOnlyIdeasTitled(page, [teapot.title])
+      await page.goto('/ideas')
+      const teapotCard = getNeedsYouCard(page, teapot.title)
+      const approve = teapotCard.getByRole('button', {
+        name: 'Approve',
+        exact: true
+      })
+      await expect(approve).toBeVisible()
+      await page.route('**/api/proposals?*', (route) => route.abort())
+      await approve.click()
+      await expect(
+        teapotCard.getByRole('button', {name: 'Load again', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('the card with Proposals of both kinds, a Ready Idea and nothing to do passes the accessibility scan', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      const {kettle, teapot} = await logInAndProposeMerge(page, run)
+      const ready = `${KETTLE_TITLE} ready ${run}`
+      await logInAndCaptureReadyIdea(page, {
+        title: ready,
+        idea: `${KETTLE_STATEMENT} ready ${run}`,
+        problem: `${KETTLE_PROBLEM_TITLE} ${run}`
+      })
+      const served = [kettle, teapot]
+      await serveOnlyIdeasTitled(page, served)
+      await page.goto('/ideas')
+      await expect(
+        page.getByRole('link', {name: 'Open in Proposals', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      served.splice(0, 2, ready)
+      await page.reload()
+      await expect(
+        page.getByRole('link', {name: 'Graduate …', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.getByRole('link', {name: 'Graduate …', exact: true}).click()
+      await proposeCoreStatement(page, {
+        coreStatement: `${KETTLE_STATEMENT}, always ${run}`,
+        reason: KETTLE_PROPOSAL_REASON
+      })
+
+      await page.goto('/ideas')
+      const card = getNeedsYouCard(page, ready)
+      await expect(
+        card.getByRole('button', {name: 'Approve', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await card.getByRole('button', {name: 'Reject …', exact: true}).click()
+      await expect(card.getByRole('textbox')).toBeVisible()
+      await expectNoAxeViolations(page)
+      served.length = 0
+      await page.route('**/api/ideas', async (route) => {
+        const response = await route.fetch()
+        const ideas = (await response.json()) as {title: string}[]
+        await route.fulfill({
+          response,
+          json: ideas
+            .filter(({title}) => title === ready)
+            .map((idea) => ({...idea, missingRequirements: ['first-step']}))
+        })
+      })
+      await page.route('**/api/proposals?*', (route) =>
+        route.fulfill({json: []})
+      )
+      await page.reload()
+      await expect(
+        page.getByRole('heading', {
+          name: 'Nothing needs you right now',
+          exact: true
+        })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
     test('a group of the Idea list without Ideas passes the accessibility scan', async ({
       page
     }) => {
@@ -1829,6 +2134,7 @@ for (const scheme of ['dark', 'light'] as const) {
       await linkProblem(page, problem)
       await askQuestion(page, KETTLE_QUESTION, {blocking: true})
       await page.goto('/ideas')
+      await showIdeaGroup(page, 'Spark')
       await page.getByRole('link', {name: kettle, exact: true}).click()
       await linkProblem(page, problem)
       await addAssumption(page, KETTLE_ASSUMPTION)

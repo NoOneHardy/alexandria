@@ -1,3 +1,4 @@
+import {showIdeaGroup} from './show-idea-group.ts'
 import {expect, type Page, test} from '@playwright/test'
 import {getLink} from './get-link.ts'
 import {addLink} from './add-link.ts'
@@ -153,6 +154,7 @@ test('an Idea deleted meanwhile is refused as a Link and no longer offered', asy
   const {teapot} = await logInAndOpenFirstOfTwoIdeas(page)
   const otherTab = await page.context().newPage()
   await otherTab.goto('/ideas')
+  await showIdeaGroup(otherTab, 'Spark')
   await otherTab.getByRole('link', {name: teapot, exact: true}).click()
   await deleteShownIdea(otherTab)
 

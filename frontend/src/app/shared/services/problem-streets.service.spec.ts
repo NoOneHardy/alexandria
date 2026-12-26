@@ -5,7 +5,9 @@ import {
 } from '@angular/common/http/testing'
 import {TestBed} from '@angular/core/testing'
 import type {Problem} from '@alexandria/common/problem-schema'
+import type {Proposal} from '@alexandria/common/proposal-schema'
 import {beforeEach, describe, expect, it} from 'vitest'
+import {buildProposal} from '../testing/build-proposal'
 import {flushResponse} from '../testing/flush-response'
 import {settle} from '../testing/settle'
 import type {ProblemStreet} from '../models/problem-street'
@@ -29,11 +31,17 @@ describe('ProblemStreetsService', () => {
 
   const listStreets = async (
     problems: Problem[],
-    ideas: StreetIdea[]
+    ideas: StreetIdea[],
+    proposals: Proposal[] | null = []
   ): Promise<ProblemStreet[]> => {
     const listing = service.list()
     flushResponse(http.expectOne('/api/problems'), problems)
     flushResponse(http.expectOne('/api/ideas'), ideas)
+    flushResponse(
+      http.expectOne('/api/proposals?state=open'),
+      proposals,
+      proposals === null ? 500 : 200
+    )
     await settle()
     return listing
   }
@@ -65,6 +73,30 @@ describe('ProblemStreetsService', () => {
     ])
   })
 
+  it('says why an Idea on a street needs the person', async () => {
+    const kettle = buildStreetIdea({id: 'kettle', problems: [LINKED_TEA]})
+    const cup = buildStreetIdea({
+      id: 'cup',
+      problems: [LINKED_TEA],
+      missingRequirements: []
+    })
+    const proposal = buildProposal({id: 'rewrite', ideaId: 'cup'})
+
+    const [street] = await listStreets([TEA_PROBLEM], [kettle, cup], [proposal])
+    expect([...(street?.needs ?? [])]).toEqual([
+      ['cup', {kind: 'core-statement', proposal}]
+    ])
+
+    const [withoutProposals] = await listStreets(
+      [TEA_PROBLEM],
+      [kettle, cup],
+      null
+    )
+    expect([...(withoutProposals?.needs ?? [])]).toEqual([
+      ['cup', {kind: 'move', nextStage: 'explored'}]
+    ])
+  })
+
   it('gives each Problem the Ideas linked to it', async () => {
     const kettle = buildStreetIdea({id: 'kettle', problems: [LINKED_TEA]})
     const dimmer = buildStreetIdea({
@@ -79,8 +111,18 @@ describe('ProblemStreetsService', () => {
     )
 
     expect(streets).toEqual([
-      {problem: LAMP_PROBLEM, ideas: [dimmer], mergedOriginals: []},
-      {problem: TEA_PROBLEM, ideas: [dimmer, kettle], mergedOriginals: []}
+      {
+        problem: LAMP_PROBLEM,
+        ideas: [dimmer],
+        needs: new Map(),
+        mergedOriginals: []
+      },
+      {
+        problem: TEA_PROBLEM,
+        ideas: [dimmer, kettle],
+        needs: new Map(),
+        mergedOriginals: []
+      }
     ])
   })
 
@@ -135,6 +177,7 @@ describe('ProblemStreetsService', () => {
     expect(street).toEqual({
       problem: TEA_PROBLEM,
       ideas: [kettle],
+      needs: new Map(),
       mergedOriginals: [cosy]
     })
   })

@@ -63,6 +63,16 @@ alx-building {
   overflow-wrap: anywhere;
 }
 
+.reason {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.refuted {
+  color: var(--alx-warning);
+}
+
 .shortened {
   overflow: hidden;
   text-overflow: ellipsis;

@@ -35,8 +35,8 @@ export const ideasFoundScreen: ComparedScreen = {
       name: 'Group "Needs you"',
       ...findOnBothSides((page) => getIdeaGroup(page, 'Needs you')),
       below: 'Search',
-      onlyOn: 'desktop',
-      leftToIssue: 503
+      leaveOut: FOLLOWS_THE_COUNTS,
+      onlyOn: 'desktop'
     },
     {
       name: 'Number of Ideas found',

@@ -639,7 +639,7 @@ export class ProblemListComponent {
       (streets) =>
         streets && [
           ...streets,
-          {problem: added, ideas: [], mergedOriginals: []}
+          {problem: added, ideas: [], needs: new Map(), mergedOriginals: []}
         ]
     )
     this.pinnedProblemId.set(added.id)

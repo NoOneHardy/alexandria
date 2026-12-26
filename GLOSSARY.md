@@ -104,6 +104,10 @@ _Avoid_: Summary, export, report
 The stage of an Idea deliberately parked; it can be revived to the stage it left.
 _Avoid_: Archived, abandoned, deleted
 
+**Needs you**:
+An Idea or a Merge Proposal waits for the person, for the first of these reasons that holds: a Proposal waits for a decision, a Blocking Question has no answer, the Idea can move to its next stage, or an Assumption was Refuted in the last 14 days. A Shelved Idea and a merged original need nobody, and a Graduated Idea only while a new Core Statement is proposed.
+_Avoid_: To-do, inbox, attention
+
 ## Village
 
 **Village**:

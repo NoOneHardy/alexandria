@@ -15,10 +15,9 @@ export const ideasLoadingScreen: ComparedScreen = {
   parts: [
     {
       name: 'Placeholder of the card',
-      app: '.lead',
+      app: '.card-placeholder',
       prototype: '.lead',
-      below: 'window',
-      leftToIssue: 503
+      below: 'window'
     },
     {
       name: 'Placeholder of an Idea',

@@ -113,16 +113,7 @@
       </div>
       <alx-save-refusal [formKey]="null" />
       @if (refreshFailed()) {
-        <div role="alert" class="alx-failure">
-          <alx-icon name="warning" />
-          <p>
-            Your change is saved, but the page could not be updated. Parts of it
-            may be out of date.
-          </p>
-          <button type="button" class="alx-button" (click)="reload()">
-            Load again
-          </button>
-        </div>
+        <alx-idea-refresh-failure (retried)="reload()" />
       }
       @let editable = !isMergedOriginal();
       @if (editable && forms.isOpen(titleKey())) {
@@ -266,7 +257,7 @@
       @if (editable && !hasGraduated()) {
         <alx-idea-refuted-assumptions
           [idea]="idea"
-          [hasOpenProposal]="proposals().length > 0"
+          [openProposals]="proposals()"
           (stateRequested)="openAssumptionState($event)"
           (listRequested)="showAssumptions()"
         />

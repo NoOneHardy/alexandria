@@ -32,8 +32,11 @@ describe('IdeaListViewService', () => {
     view.filter.update((filter) => ({...filter, search: text}))
   }
 
-  it('shows no group of its own until one is chosen', () => {
-    expect(view.shownGroup()).toBeNull()
+  it('shows what needs the person until a group is chosen', () => {
+    expect(view.shownGroup()).toBe('needs-you')
+    search('kettle')
+    search('')
+    expect(view.shownGroup()).toBe('needs-you')
 
     view.chooseGroup('other')
 

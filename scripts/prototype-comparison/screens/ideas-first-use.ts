@@ -16,13 +16,13 @@ const buildFigureParts = (
   },
   {
     name: `Name of ${stage}`,
-    app: (page) => page.locator('figure')[position]().locator('.stage'),
+    app: (page) => page.locator('figure')[position]().locator('.stage-name'),
     prototype: (page) => page.locator('figure')[position]().locator('b'),
     alongside: 'Drawings'
   },
   {
     name: `Form of ${stage}`,
-    app: (page) => page.locator('figure')[position]().locator('.form'),
+    app: (page) => page.locator('figure')[position]().locator('.form-name'),
     prototype: (page) => page.locator('figure')[position]().locator('small'),
     below: `Name of ${stage}`,
     onlyOn: 'desktop'

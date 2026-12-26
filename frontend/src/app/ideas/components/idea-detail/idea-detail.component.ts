@@ -1,5 +1,4 @@
 import {CdkMenu, CdkMenuItem} from '@angular/cdk/menu'
-import {DOCUMENT} from '@angular/common'
 import {
   afterNextRender,
   Component,
@@ -24,34 +23,23 @@ import {
 } from '@angular/forms/signals'
 import {ActivatedRoute, Router, RouterLink} from '@angular/router'
 import type {AddLink} from '@alexandria/common/add-link-schema'
-import type {ApproveProposal} from '@alexandria/common/approve-proposal-schema'
 import type {Assumption} from '@alexandria/common/assumption-schema'
-import type {BuildingForm} from '@alexandria/common/building-form-schema'
-import {chooseBuildingForm} from '@alexandria/common/choose-building-form'
 import type {CustomBuildingSet} from '@alexandria/common/custom-building-set-schema'
 import {CORE_STATEMENT_MAX_LENGTH} from '@alexandria/common/core-statement-max-length'
-import {coreStatementSchema} from '@alexandria/common/core-statement-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {isMergeableIdea} from '@alexandria/common/is-mergeable-idea'
 import {isMergedOriginal as isIdeaMergedOriginal} from '@alexandria/common/is-merged-original'
-import {isMovableStage} from '@alexandria/common/is-movable-stage'
 import {linkRelationshipSchema} from '@alexandria/common/link-relationship-schema'
 import {
   type IdeaType,
   ideaTypeSchema
 } from '@alexandria/common/idea-type-schema'
-import {
-  type LifecycleStage,
-  lifecycleStageSchema
-} from '@alexandria/common/lifecycle-stage-schema'
+import {lifecycleStageSchema} from '@alexandria/common/lifecycle-stage-schema'
 import type {Link} from '@alexandria/common/link-schema'
 import {linkTypeSchema} from '@alexandria/common/link-type-schema'
 import type {Problem} from '@alexandria/common/problem-schema'
-import {proposalKindSchema} from '@alexandria/common/proposal-kind-schema'
 import type {Proposal} from '@alexandria/common/proposal-schema'
 import type {Question} from '@alexandria/common/question-schema'
-import type {RejectProposal} from '@alexandria/common/reject-proposal-schema'
-import type {Scale} from '@alexandria/common/scale-schema'
 import type {SetAssumptionState} from '@alexandria/common/set-assumption-state-schema'
 import type {StageRequirement} from '@alexandria/common/stage-requirement-schema'
 import {STAGE_LABELS} from '@alexandria/common/stage-labels'
@@ -62,34 +50,27 @@ import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {SummaryRowComponent} from '../../../shared/components/summary-row/summary-row.component'
 import {IdeaBuildingPipe} from '../../../shared/pipes/idea-building.pipe'
 import {ConfirmationService} from '../../../shared/services/confirmation.service'
-import {DraftService} from '../../../shared/services/draft.service'
-import {SessionService} from '../../../shared/services/session.service'
 import {IDEA_TITLE_TAKEN_MESSAGE} from '../../../shared/validation/idea-title-taken-message'
 import {OpenFormDirective} from '../../../shared/directives/open-form.directive'
 import {MessageService} from '../../../shared/services/message.service'
-import type {SaveResult} from '../../../shared/models/save-result'
-import type {Message} from '../../../shared/models/message'
-import type {WriteOutcome} from '../../../shared/models/write-outcome'
 import {ProblemsService} from '../../../shared/services/problems.service'
 import {watchAddedProblems} from '../../../shared/services/watch-added-problems'
 import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
 import {SCALE_LABELS} from '@alexandria/common/scale-labels'
 import type {IdeaRow} from '../../../shared/models/idea-row'
-import type {SaveRefusal} from '../../../shared/models/save-refusal'
 import {IdeaRowSummaryPipe} from '../../pipes/idea-row-summary.pipe'
-import type {OvertakenProposal} from '../../models/overtaken-proposal'
-import {IdeaChangesService} from '../../services/idea-changes.service'
+import {IdeaActionsService} from '../../services/idea-actions.service'
+import {IdeaDecisionsService} from '../../services/idea-decisions.service'
 import {ideaFormsProviders} from '../../services/idea-forms-providers'
 import {IdeaFormsService} from '../../services/idea-forms.service'
+import {IdeaWritesService} from '../../services/idea-writes.service'
 import {joinTitles} from '../../services/join-titles'
 import {listChangedRows} from '../../services/list-changed-rows'
 import {listOwnLinks} from '../../services/list-own-links'
 import {MergeDraftsService} from '../../services/merge-drafts.service'
 import {OvertakenProposalsService} from '../../services/overtaken-proposals.service'
-import type {QuestionAnswer} from '../../models/question-answer'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
 import {MenuTriggerDirective} from '../../../shared/directives/menu-trigger.directive'
-import type {TitleTakenOutcome} from '../../../shared/models/title-taken-outcome'
 import {IdeaVisitsService} from '../../services/idea-visits.service'
 import {IdeasService} from '../../../shared/services/ideas.service'
 import {ProposalsService} from '../../../shared/services/proposals.service'
@@ -98,6 +79,8 @@ import {validateIdeaTitle} from '../../../shared/validation/validate-idea-title'
 import {DraftFormComponent} from '../../../shared/components/draft-form/draft-form.component'
 import {IdeaAssumptionsComponent} from '../idea-assumptions/idea-assumptions.component'
 import {IdeaFirstStepComponent} from '../idea-first-step/idea-first-step.component'
+import {LostFocusService} from '../../../shared/services/lost-focus.service'
+import {IdeaRefreshFailureComponent} from '../idea-refresh-failure/idea-refresh-failure.component'
 import {IdeaGraduationComponent} from '../idea-graduation/idea-graduation.component'
 import {IdeaHandOffBriefComponent} from '../idea-hand-off-brief/idea-hand-off-brief.component'
 import {IdeaHistoryComponent} from '../idea-history/idea-history.component'
@@ -112,9 +95,7 @@ import {IdeaStageComponent} from '../idea-stage/idea-stage.component'
 import {SaveRefusalComponent} from '../../../shared/components/save-refusal/save-refusal.component'
 
 const {ready, graduated} = lifecycleStageSchema.enum
-const stages = lifecycleStageSchema.options
 const {other} = ideaTypeSchema.enum
-const {merge, 'core-statement-rewrite': rewrite} = proposalKindSchema.enum
 const IDEA_TYPE_HINTS: Record<IdeaType, string> = {
   software: 'Something that runs on a computer or phone',
   'physical-product': 'Something you can hold',
@@ -123,11 +104,6 @@ const IDEA_TYPE_HINTS: Record<IdeaType, string> = {
   other: 'Stays outside the Lifecycle'
 }
 const MORE_BUTTON_ID = 'more-for-idea'
-// How long a change without a form may take before the page says that it is
-// being saved.
-const SAVING_MESSAGE_DELAY = 400
-const UNKNOWN_CHANGE = 'This Idea changed while you had it open'
-const SAVING_TEXT = 'Saving …'
 
 @Component({
   selector: 'alx-idea-detail',
@@ -139,6 +115,7 @@ const SAVING_TEXT = 'Saving …'
     FormField,
     FormRoot,
     IconComponent,
+    IdeaRefreshFailureComponent,
     IdeaBuildingPipe,
     IdeaAssumptionsComponent,
     IdeaFirstStepComponent,
@@ -164,7 +141,13 @@ const SAVING_TEXT = 'Saving …'
   templateUrl: './idea-detail.component.html',
   styleUrl: './idea-detail.component.scss',
   host: {'[class.graduated]': 'hasGraduated()'},
-  providers: [ideaFormsProviders, OvertakenProposalsService]
+  providers: [
+    ideaFormsProviders,
+    OvertakenProposalsService,
+    IdeaWritesService,
+    IdeaActionsService,
+    IdeaDecisionsService
+  ]
 })
 export class IdeaDetailComponent {
   private readonly ideas = inject(IdeasService)
@@ -174,15 +157,31 @@ export class IdeaDetailComponent {
   private readonly confirmations = inject(ConfirmationService)
   private readonly messages = inject(MessageService)
   protected readonly forms = inject(IdeaFormsService)
-  private readonly drafts = inject(DraftService)
   private readonly mergeDrafts = inject(MergeDraftsService)
-  private readonly overtakenService = inject(OvertakenProposalsService)
-  private readonly changes = inject(IdeaChangesService)
-  private readonly session = inject(SessionService)
+  private readonly writes = inject(IdeaWritesService)
+  private readonly actions = inject(IdeaActionsService)
+  private readonly decisions = inject(IdeaDecisionsService)
+  protected readonly idea = this.writes.idea
+  protected readonly grown = this.writes.grown
+  protected readonly refreshFailed = this.writes.refreshFailed
+  protected readonly rewriteCoreStatement = this.actions.rewriteCoreStatement
+  protected readonly linkProblem = this.actions.linkProblem
+  protected readonly saveFirstStep = this.actions.saveFirstStep
+  protected readonly answerQuestion = this.actions.answerQuestion
+  protected readonly addNote = this.actions.addNote
+  protected readonly moveTo = this.actions.moveTo
+  protected readonly shelve = this.actions.shelve
+  protected readonly chooseScale = this.actions.chooseScale
+  protected readonly proposals = this.decisions.proposals
+  protected readonly overtakenProposals = this.decisions.overtakenProposals
+  protected readonly approveProposal = this.decisions.approveProposal
+  protected readonly rejectProposal = this.decisions.rejectProposal
+  protected readonly useWrittenText = this.decisions.useWrittenText
+  protected readonly closeOvertaken = this.decisions.closeOvertaken
   private readonly router = inject(Router)
   private readonly route = inject(ActivatedRoute)
   private readonly injector = inject(Injector)
-  private readonly document = inject(DOCUMENT)
+  private readonly lostFocus = inject(LostFocusService)
   readonly ideaId = input.required<string>()
   /** The id of the Problem whose street led here, from `?problem=` in the address. */
   readonly problem = input<string>()
@@ -220,26 +219,11 @@ export class IdeaDetailComponent {
   // The rows Agents changed since the last visit, as they were when the Idea was
   // opened: opening it is a visit itself.
   protected readonly newRows = signal<ReadonlySet<IdeaRow>>(new Set())
-  protected readonly idea = signal<Idea | null>(null)
-  protected readonly proposals = signal<Proposal[]>([])
   private readonly proposalsLoadFailed = signal(false)
-  protected readonly overtakenProposals = this.overtakenService.proposals
   protected readonly customBuildingSet = signal<CustomBuildingSet | null>(null)
   protected readonly loadFailure = signal<'gone' | 'failed' | null>(null)
-  // The form the last change gave the Building, if that change was a move:
-  // it lets the Building grow.
-  protected readonly grownForm = signal<BuildingForm | null>(null)
-  protected readonly grown = computed(() => {
-    const idea = this.idea()
-    return idea !== null && this.grownForm() === chooseBuildingForm(idea)
-  })
-  protected readonly refreshFailed = signal(false)
   private readonly otherIdeasLoaded = signal(false)
   private latestLoadNumber = 0
-  // One change at a time: a second one waits, since it needs the version the
-  // first one answers with.
-  private lastWrite: Promise<unknown> = Promise.resolve()
-  private waitingWrites = 0
   private readonly loadedProblems = signal<Problem[]>([])
   // Added over this page. A load that started before doesn't know them.
   private readonly addedProblems = signal<Problem[]>([])
@@ -363,6 +347,18 @@ export class IdeaDetailComponent {
   private readonly savedIdeaType = computed(() => this.idea()?.ideaType ?? '')
 
   constructor() {
+    this.writes.connect({
+      coreStatementOpenerId: MORE_BUTTON_ID,
+      refreshAfterSave: () => this.refreshAfterSave(),
+      reload: () => this.reload(),
+      focusIfLost: () => {
+        this.focusHeadingIfFocusIsLost()
+      },
+      showNewStage: (idea) => {
+        this.focusCurrentStage()
+        if (idea.handOffBrief !== null) this.setRowOpen('hand-off-brief', true)
+      }
+    })
     this.reloadWhenLinkedByNewIdea()
     watchAddedProblems((added) => {
       this.addedProblems.update((problems) => [...problems, added])
@@ -386,17 +382,14 @@ export class IdeaDetailComponent {
   // Idea may stay: a draft would otherwise be saved to the wrong one. The panels
   // leave while no Idea is shown, and their drafts with them.
   private clearPreviousIdea(ideaId: string): void {
-    this.forms.startOverFor(ideaId)
+    this.writes.startOverFor(ideaId)
     this.takenTitle.set(null)
     this.openRows.set(new Set())
     this.newRows.set(new Set())
-    this.idea.set(null)
-    this.proposals.set([])
     this.proposalsLoadFailed.set(false)
-    this.overtakenService.startOver()
+    this.decisions.startOver()
     this.customBuildingSet.set(null)
     this.loadFailure.set(null)
-    this.grownForm.set(null)
   }
 
   // Loads can answer out of order, so only the newest one is shown, and one
@@ -407,7 +400,7 @@ export class IdeaDetailComponent {
   ): Promise<void> {
     const loadNumber = ++this.latestLoadNumber
     this.forms.clearRefusal()
-    this.refreshFailed.set(false)
+    this.writes.reportRefresh(true)
     if (!afterSave) this.loadFailure.set(null)
     const ideaRead = this.ideas.get(ideaId)
     const otherReads = Promise.all([
@@ -433,9 +426,7 @@ export class IdeaDetailComponent {
         this.newRows.set(listChangedRows(this.visits.listChangesByAgents(idea)))
         this.reopenInterruptedForm()
       }
-      this.idea.update((saved) =>
-        saved?.id === idea.id && saved.version > idea.version ? saved : idea
-      )
+      this.writes.showRead(idea)
       this.visits.rememberVisit(idea.id)
       this.loadedProblems.set(problems)
       this.showProposals(proposals)
@@ -444,7 +435,7 @@ export class IdeaDetailComponent {
       this.loadFailure.set(null)
     } catch {
       if (loadNumber !== this.latestLoadNumber) return
-      if (afterSave) this.refreshFailed.set(true)
+      if (afterSave) this.writes.reportRefresh(false)
       else this.loadFailure.set('failed')
     }
   }
@@ -461,13 +452,11 @@ export class IdeaDetailComponent {
 
   private showProposals(proposals: Proposal[] | null): void {
     this.proposalsLoadFailed.set(proposals === null)
-    // The ones shown before may have been decided or turned stale since.
-    this.proposals.set(proposals ?? [])
-    this.overtakenService.showOvertaken(proposals)
+    this.decisions.showProposals(proposals)
   }
 
   private showAsGone(): void {
-    this.idea.set(null)
+    this.writes.hideIdea()
     this.loadFailure.set('gone')
   }
 
@@ -518,9 +507,8 @@ export class IdeaDetailComponent {
   // The person comes back from logging in to the form whose save the end of
   // the session interrupted, so that one press saves what they wrote.
   private reopenInterruptedForm(): void {
-    const formKey = this.drafts.readInterruptedForm()
-    if (formKey === null || !this.forms.ownsForm(formKey)) return
-    this.drafts.forgetInterruptedForm()
+    const formKey = this.forms.takeInterruptedForm()
+    if (formKey === null) return
     const row = this.forms.findRow(formKey)
     if (row !== null) this.setRowOpen(row, true)
     this.forms.open(formKey)
@@ -552,37 +540,15 @@ export class IdeaDetailComponent {
     const idea = this.idea()
     if (idea === null) return false
     if (title === idea.title) return true
-    const result = await this.saveWithResult((shown) =>
+    const result = await this.writes.saveWithResult((shown) =>
       this.ideas.rename(shown, title)
     )
     if (result === 'title-taken') this.takenTitle.set(title)
     if (result !== 'saved') return false
-    this.showWithUndo(idea, 'Title changed', () =>
-      this.save((renamed) => this.ideas.rename(renamed, idea.title))
+    this.writes.showWithUndo(idea, 'Title changed', () =>
+      this.writes.save((renamed) => this.ideas.rename(renamed, idea.title))
     )
     return true
-  }
-
-  protected readonly rewriteCoreStatement = async (
-    coreStatement: string
-  ): Promise<boolean> => {
-    const idea = this.idea()
-    if (idea === null) return false
-    if (coreStatement === idea.coreStatement) return true
-    if (!(await this.saveCoreStatement(coreStatement))) return false
-    this.showWithUndo(idea, 'Core Statement rewritten', () =>
-      this.saveCoreStatement(idea.coreStatement)
-    )
-    return true
-  }
-
-  private async saveCoreStatement(coreStatement: string): Promise<boolean> {
-    const rewritten = await this.save((idea) =>
-      this.ideas.rewriteCoreStatement(idea, coreStatement)
-    )
-    // The rewrite turned the open Proposals stale.
-    if (rewritten) await this.refreshAfterSave()
-    return rewritten
   }
 
   private async changeIdeaType(ideaType: IdeaType): Promise<boolean> {
@@ -596,13 +562,15 @@ export class IdeaDetailComponent {
     if (ideaType === other || idea.ideaType === other) {
       this.messages.show({text})
     } else {
-      this.showWithUndo(idea, text, () => this.saveIdeaType(idea.ideaType))
+      this.writes.showWithUndo(idea, text, () =>
+        this.saveIdeaType(idea.ideaType)
+      )
     }
     return true
   }
 
   private async saveIdeaType(ideaType: IdeaType): Promise<boolean> {
-    const retyped = await this.save((idea) =>
+    const retyped = await this.writes.save((idea) =>
       this.ideas.setIdeaType(idea, ideaType)
     )
     // Its open Merge Proposals turned stale.
@@ -610,21 +578,15 @@ export class IdeaDetailComponent {
     return retyped
   }
 
-  protected readonly linkProblem = (problemId: string): Promise<boolean> =>
-    this.saveAndOfferUndo(
-      (idea) => this.ideas.linkProblem(idea, problemId),
-      'Problem linked',
-      () => this.save((idea) => this.ideas.unlinkProblem(idea, problemId))
-    )
-
   protected async unlinkProblem(problemId: string): Promise<void> {
-    const unlinked = await this.send(
+    const unlinked = await this.writes.send(
       () => this.unlinkProblem(problemId),
       () =>
-        this.saveAndOfferUndo(
+        this.writes.saveAndOfferUndo(
           (idea) => this.ideas.unlinkProblem(idea, problemId),
           'Problem unlinked',
-          () => this.save((idea) => this.ideas.linkProblem(idea, problemId))
+          () =>
+            this.writes.save((idea) => this.ideas.linkProblem(idea, problemId))
         )
     )
     if (unlinked) this.problemsPanel()?.focusOpener()
@@ -636,7 +598,9 @@ export class IdeaDetailComponent {
     link: Pick<AddLink, 'type' | 'linkedIdeaId'>
   ): Promise<boolean> => {
     const before = this.idea()
-    const added = await this.save((idea) => this.ideas.addLink(idea, link))
+    const added = await this.writes.save((idea) =>
+      this.ideas.addLink(idea, link)
+    )
     if (!added) {
       await this.loadOtherIdeas()
       return false
@@ -648,8 +612,8 @@ export class IdeaDetailComponent {
     if (after === null) return true
     if (addedLink === undefined) this.messages.show({text: 'Link added'})
     else {
-      this.showWithUndo(after, 'Link added', () =>
-        this.save((idea) => this.ideas.removeLink(idea, addedLink.id))
+      this.writes.showWithUndo(after, 'Link added', () =>
+        this.writes.save((idea) => this.ideas.removeLink(idea, addedLink.id))
       )
     }
     return true
@@ -668,15 +632,15 @@ export class IdeaDetailComponent {
     const {id, relationship, linkedIdea} = link
     // Only a Link that starts at this Idea can be added from here again.
     const type = linkTypeSchema.safeParse(relationship)
-    const removed = await this.send(
+    const removed = await this.writes.send(
       () => this.removeLink(link),
       () =>
-        this.saveAndOfferUndo(
+        this.writes.saveAndOfferUndo(
           (idea) => this.ideas.removeLink(idea, id),
           'Link removed',
           type.success
             ? () =>
-                this.save((idea) =>
+                this.writes.save((idea) =>
                   this.ideas.addLink(idea, {
                     type: type.data,
                     linkedIdeaId: linkedIdea.id
@@ -688,40 +652,22 @@ export class IdeaDetailComponent {
     if (removed) this.linksPanel()?.focusOpener()
   }
 
-  protected readonly saveFirstStep = (firstStep: string): Promise<boolean> => {
-    const previous = this.idea()?.firstStep ?? null
-    if (firstStep === previous) return Promise.resolve(true)
-    return this.saveAndOfferUndo(
-      (idea) => this.ideas.setFirstStep(idea, firstStep),
-      'First Step saved',
-      () => this.restoreFirstStep(previous)
-    )
-  }
-
   protected async clearFirstStep(): Promise<void> {
     const previous = this.idea()?.firstStep ?? null
-    const cleared = await this.send(
+    const cleared = await this.writes.send(
       () => this.clearFirstStep(),
       () =>
-        this.saveAndOfferUndo(
+        this.writes.saveAndOfferUndo(
           (idea) => this.ideas.clearFirstStep(idea),
           'First Step cleared',
-          () => this.restoreFirstStep(previous)
+          () => this.actions.restoreFirstStep(previous)
         )
     )
     if (cleared) this.firstStepPanel()?.focusOpener()
   }
 
-  private restoreFirstStep(firstStep: string | null): Promise<boolean> {
-    return this.save((idea) =>
-      firstStep === null
-        ? this.ideas.clearFirstStep(idea)
-        : this.ideas.setFirstStep(idea, firstStep)
-    )
-  }
-
   protected readonly graduate = async (link: string): Promise<boolean> => {
-    const hasGraduated = await this.changeStage((idea) =>
+    const hasGraduated = await this.writes.changeStage((idea) =>
       this.ideas.graduate(idea, link)
     )
     // Its open Merge Proposals turned stale.
@@ -729,115 +675,19 @@ export class IdeaDetailComponent {
     return hasGraduated
   }
 
-  protected async moveTo(idea: Idea, stage: LifecycleStage): Promise<void> {
-    const previousStage = idea.stage
-    const movesOn =
-      isMovableStage(previousStage) &&
-      stages.indexOf(stage) > stages.indexOf(previousStage)
-    const nextStageKey = this.forms.buildNextStageKey()
-    if (movesOn && this.forms.isWaitingAtButton(nextStageKey)) return
-    const moved = await this.send(
-      () => this.moveTo(idea, stage),
-      () => this.changeStage(() => this.ideas.moveStage(idea, stage)),
-      movesOn ? nextStageKey : null
-    )
-    if (!moved) return
-    this.showWithUndo(idea, `Moved to ${STAGE_LABELS[stage]}`, () =>
-      isMovableStage(previousStage)
-        ? this.moveStageByStage(stage, previousStage)
-        : Promise.resolve(false)
-    )
-  }
-
-  // The backend moves forward one stage at a time and back in one step.
-  private async moveStageByStage(
-    from: LifecycleStage,
-    to: LifecycleStage
-  ): Promise<boolean> {
-    const start = stages.indexOf(from)
-    const end = stages.indexOf(to)
-    const path = end < start ? [to] : stages.slice(start + 1, end + 1)
-    let reached = from
-    for (const stage of path) {
-      const move = () =>
-        this.changeStage((idea) => this.ideas.moveStage(idea, stage))
-      const stoppedAt = reached
-      // The first step is sent again with the whole Undo, a later one goes on
-      // from the stage it stopped at.
-      const moved = await (stoppedAt === from
-        ? move()
-        : this.send(() => this.moveStageByStage(stoppedAt, to), move))
-      if (!moved) return false
-      reached = stage
-    }
-    return true
-  }
-
-  protected async shelve(idea: Idea): Promise<void> {
-    const shelved = await this.send(
-      () => this.shelve(idea),
-      () => this.changeStage(() => this.ideas.shelve(idea))
-    )
-    if (!shelved) return
-    this.showWithUndo(idea, 'Shelved', () =>
-      this.changeStage((shelved) => this.ideas.revive(shelved))
-    )
-  }
-
   protected async revive(idea: Idea): Promise<void> {
-    const revived = await this.send(
+    const revived = await this.writes.send(
       () => this.revive(idea),
-      () => this.changeStage(() => this.ideas.revive(idea))
+      () => this.writes.changeStage(() => this.ideas.revive(idea))
     )
     if (!revived) return
-    this.showWithUndo(
+    this.writes.showWithUndo(
       idea,
       idea.shelvedFrom === null
         ? 'Revived'
         : `Revived to ${STAGE_LABELS[idea.shelvedFrom]}`,
-      () => this.changeStage((revived) => this.ideas.shelve(revived))
+      () => this.writes.changeStage((revived) => this.ideas.shelve(revived))
     )
-  }
-
-  protected async chooseScale(idea: Idea, scale: Scale): Promise<void> {
-    const previous = idea.scale
-    const scaled = await this.send(
-      () => this.chooseScale(idea, scale),
-      () => this.save(() => this.ideas.setScale(idea, scale))
-    )
-    if (!scaled) return
-    const text = `Scale is now ${SCALE_LABELS[scale]}`
-    // The backend can't clear a Scale, so the first choice has no way back.
-    if (previous === null) {
-      this.messages.show({text})
-      return
-    }
-    this.showWithUndo(idea, text, () =>
-      this.save((scaled) => this.ideas.setScale(scaled, previous))
-    )
-  }
-
-  // An Undo may be pressed after the person went on to another Idea, which it
-  // must not change.
-  private showWithUndo(
-    {id}: Idea,
-    text: string,
-    undo: () => Promise<boolean>,
-    wording: Pick<NonNullable<Message['undo']>, 'label' | 'undoneText'> = {}
-  ): void {
-    const runUndo = (): Promise<boolean> =>
-      this.send(async () => {
-        if (await runUndo()) {
-          this.messages.show({text: wording.undoneText ?? 'Undone'})
-        }
-      }, undo)
-    this.messages.show({
-      text,
-      undo: {
-        ...wording,
-        run: async () => id === this.idea()?.id && (await runUndo())
-      }
-    })
   }
 
   protected showAssumptions(): void {
@@ -901,9 +751,9 @@ export class IdeaDetailComponent {
   }
 
   private async remove(idea: Idea): Promise<void> {
-    const outcome = await this.send(
+    const outcome = await this.writes.send(
       () => this.remove(idea),
-      () => this.attemptWrite(() => this.ideas.delete(idea))
+      () => this.writes.attemptWrite(() => this.ideas.delete(idea))
     )
     if (outcome === null || idea.id !== this.ideaId()) return
     await this.router.navigateByUrl('/ideas')
@@ -916,7 +766,7 @@ export class IdeaDetailComponent {
   protected readonly addQuestion = (
     question: Pick<Question, 'text' | 'blocking'>
   ): Promise<boolean> =>
-    this.saveAndOfferUndo(
+    this.writes.saveAndOfferUndo(
       (idea) => this.ideas.addQuestion(idea, question),
       'Question added'
     )
@@ -925,51 +775,30 @@ export class IdeaDetailComponent {
     id,
     text
   }: Pick<Question, 'id' | 'text'>): Promise<boolean> => {
-    const previous = this.findQuestion(id)?.text
+    const previous = this.actions.findQuestion(id)?.text
     if (text === previous) return Promise.resolve(true)
-    return this.saveAndOfferUndo(
+    return this.writes.saveAndOfferUndo(
       (idea) => this.ideas.editQuestion(idea, id, text),
       'Question reworded',
       previous === undefined
         ? undefined
-        : () => this.save((idea) => this.ideas.editQuestion(idea, id, previous))
-    )
-  }
-
-  protected readonly answerQuestion = ({
-    id,
-    answer
-  }: QuestionAnswer): Promise<boolean> => {
-    const previous = this.findQuestion(id)?.answer ?? null
-    if (answer === previous) return Promise.resolve(true)
-    return this.saveAndOfferUndo(
-      (idea) => this.ideas.answerQuestion(idea, id, answer),
-      'Answer saved',
-      () => this.restoreAnswer(id, previous)
+        : () =>
+            this.writes.save((idea) =>
+              this.ideas.editQuestion(idea, id, previous)
+            )
     )
   }
 
   protected async reopenQuestion(questionId: string): Promise<void> {
-    const previous = this.findQuestion(questionId)?.answer ?? null
-    await this.send(
+    const previous = this.actions.findQuestion(questionId)?.answer ?? null
+    await this.writes.send(
       () => this.reopenQuestion(questionId),
       () =>
-        this.saveAndOfferUndo(
+        this.writes.saveAndOfferUndo(
           (idea) => this.ideas.reopenQuestion(idea, questionId),
           'Question reopened',
-          () => this.restoreAnswer(questionId, previous)
+          () => this.actions.restoreAnswer(questionId, previous)
         )
-    )
-  }
-
-  private restoreAnswer(
-    questionId: string,
-    answer: string | null
-  ): Promise<boolean> {
-    return this.save((idea) =>
-      answer === null
-        ? this.ideas.reopenQuestion(idea, questionId)
-        : this.ideas.answerQuestion(idea, questionId, answer)
     )
   }
 
@@ -977,33 +806,22 @@ export class IdeaDetailComponent {
     change: Pick<Question, 'id' | 'blocking'>
   ): Promise<void> {
     const {id, blocking} = change
-    await this.send(
+    await this.writes.send(
       () => this.setQuestionBlocking(change),
       () =>
-        this.saveAndOfferUndo(
+        this.writes.saveAndOfferUndo(
           (idea) => this.ideas.setQuestionBlocking(idea, id, blocking),
           blocking ? 'Question is Blocking' : 'Question is no longer Blocking',
           () =>
-            this.save((idea) =>
+            this.writes.save((idea) =>
               this.ideas.setQuestionBlocking(idea, id, !blocking)
             )
         )
     )
   }
 
-  private findQuestion(questionId: string): Question | undefined {
-    return this.idea()?.questions.find(({id}) => id === questionId)
-  }
-
-  // The backend keeps every Note, so adding one offers no Undo.
-  protected readonly addNote = (text: string): Promise<boolean> =>
-    this.saveAndOfferUndo(
-      (idea) => this.ideas.addNote(idea, text),
-      'Note added'
-    )
-
   protected readonly addAssumption = (text: string): Promise<boolean> =>
-    this.saveAndOfferUndo(
+    this.writes.saveAndOfferUndo(
       (idea) => this.ideas.addAssumption(idea, text),
       'Assumption added'
     )
@@ -1014,13 +832,15 @@ export class IdeaDetailComponent {
   }: Pick<Assumption, 'id' | 'text'>): Promise<boolean> => {
     const previous = this.findAssumption(id)?.text
     if (text === previous) return Promise.resolve(true)
-    return this.saveAndOfferUndo(
+    return this.writes.saveAndOfferUndo(
       (idea) => this.ideas.editAssumption(idea, id, text),
       'Assumption reworded',
       previous === undefined
         ? undefined
         : () =>
-            this.save((idea) => this.ideas.editAssumption(idea, id, previous))
+            this.writes.save((idea) =>
+              this.ideas.editAssumption(idea, id, previous)
+            )
     )
   }
 
@@ -1038,13 +858,13 @@ export class IdeaDetailComponent {
     ) {
       return Promise.resolve(true)
     }
-    return this.saveAndOfferUndo(
+    return this.writes.saveAndOfferUndo(
       (idea) => this.ideas.setAssumptionState(idea, assumptionId, change),
       `Assumption is ${ASSUMPTION_STATE_LABELS[change.state]}`,
       previous === undefined
         ? undefined
         : () =>
-            this.save((idea) =>
+            this.writes.save((idea) =>
               this.ideas.setAssumptionState(idea, assumptionId, {
                 state: previous.state,
                 ...(previous.note === null ? {} : {note: previous.note})
@@ -1057,170 +877,8 @@ export class IdeaDetailComponent {
     return this.idea()?.assumptions.find(({id}) => id === assumptionId)
   }
 
-  protected readonly approveProposal = async (
-    decision: ApproveProposal
-  ): Promise<SaveResult> => {
-    const {proposalId, ...approval} = decision
-    const approvalKey = this.forms.buildApprovalKey(proposalId)
-    if (this.forms.isWaitingAtButton(approvalKey)) return 'not-saved'
-    const before = this.idea()
-    const proposal = this.proposals().find(({id}) => id === proposalId)
-    const decide = () =>
-      this.decide(proposalId, () =>
-        this.proposalsService.approve(proposalId, approval)
-      )
-    const result = await (proposal?.kind === rewrite &&
-    approval.coreStatement === undefined
-      ? this.send(() => this.approveProposal(decision), decide, approvalKey)
-      : decide())
-    if (
-      result === 'saved' &&
-      before?.id === this.ideaId() &&
-      proposal?.kind === rewrite
-    ) {
-      this.offerOldCoreStatement(
-        before,
-        approval.coreStatement ?? proposal.coreStatement
-      )
-    }
-    return result
-  }
-
-  private offerOldCoreStatement(before: Idea, approved: string): void {
-    const text = 'Proposal approved'
-    if (approved === before.coreStatement) {
-      this.messages.show({text})
-      return
-    }
-    this.showWithUndo(
-      before,
-      text,
-      () => this.restoreCoreStatement(before.coreStatement),
-      {
-        label: 'Restore old text',
-        undoneText:
-          'The old Core Statement is back. The Proposal stays decided.'
-      }
-    )
-  }
-
-  private async restoreCoreStatement(coreStatement: string): Promise<boolean> {
-    // The page then still has the version from before the approval, which the
-    // backend would refuse.
-    if (this.refreshFailed()) await this.refreshAfterSave()
-    if (this.refreshFailed()) return false
-    return this.send(
-      () => this.restoreCoreStatement(coreStatement),
-      () => this.saveCoreStatement(coreStatement)
-    )
-  }
-
-  protected readonly rejectProposal = async ({
-    proposalId,
-    ...rejection
-  }: RejectProposal): Promise<boolean> => {
-    const ideaId = this.ideaId()
-    const isRewrite = this.proposals().some(
-      ({id, kind}) => id === proposalId && kind === rewrite
-    )
-    const result = await this.decide(proposalId, () =>
-      this.proposalsService.reject(proposalId, rejection)
-    )
-    if (result === 'saved' && isRewrite && ideaId === this.ideaId()) {
-      this.messages.show({text: 'Proposal rejected'})
-    }
-    return result === 'saved'
-  }
-
-  private async decide(
-    proposalId: string,
-    write: () => Promise<WriteOutcome<Proposal> | TitleTakenOutcome>
-  ): Promise<SaveResult> {
-    const ideaId = this.ideaId()
-    const isMerge = this.proposals().some(
-      ({id, kind}) => id === proposalId && kind === merge
-    )
-    const outcome = await this.attemptWrite(
-      write,
-      isMerge
-        ? undefined
-        : () => {
-            this.overtakenService.addRefused(proposalId)
-          }
-    )
-    if (outcome === null) {
-      if (this.overtakenService.isRefused(proposalId)) {
-        await this.showAsOvertaken(proposalId)
-      }
-      return 'not-saved'
-    }
-    if (outcome.status === 'title-taken') return 'title-taken'
-    this.overtakenService.discardWritten(proposalId)
-    this.removeProposal(proposalId)
-    await this.refreshAfterSave()
-    if (ideaId === this.ideaId()) this.focusHeadingIfFocusIsLost()
-    return 'saved'
-  }
-
-  private async showAsOvertaken(proposalId: string): Promise<void> {
-    const ideaId = this.ideaId()
-    this.removeProposal(proposalId)
-    await this.reload(ideaId)
-    if (ideaId === this.ideaId()) this.focusHeadingIfFocusIsLost()
-  }
-
-  private removeProposal(proposalId: string): void {
-    this.proposals.update((open) => open.filter(({id}) => id !== proposalId))
-  }
-
-  protected readonly useWrittenText = async (
-    overtaken: OvertakenProposal
-  ): Promise<void> => {
-    const {written} = overtaken
-    if (written === null) return
-    const saved = await this.send(
-      () => this.useWrittenText(overtaken),
-      () =>
-        written.form === 'edit'
-          ? this.useAsCoreStatement(written.text)
-          : this.addNote(written.text)
-    )
-    if (saved) this.closeOvertaken(overtaken)
-  }
-
-  private async useAsCoreStatement(text: string): Promise<boolean> {
-    if (coreStatementSchema.safeParse(text).success) {
-      return this.rewriteCoreStatement(text)
-    }
-    // Too long to be saved as it is, which the form says and lets correct.
-    const formKey = this.coreStatementKey()
-    if (this.forms.isOpen(formKey) || this.drafts.read(formKey) !== null) {
-      this.messages.show({
-        text: 'Save or discard the Core Statement you are writing first'
-      })
-      return false
-    }
-    this.drafts.keep(formKey, text)
-    this.forms.open(formKey, MORE_BUTTON_ID)
-    return true
-  }
-
-  protected closeOvertaken(overtaken: OvertakenProposal): void {
-    this.overtakenService.close(overtaken)
-    this.focusHeadingIfFocusIsLost()
-  }
-
-  // What was pressed often leaves with what it decided, and the focus with it.
-  // A person who has moved on keeps the focus where it is.
   private focusHeadingIfFocusIsLost(): void {
-    afterNextRender(
-      () => {
-        if (this.document.activeElement === this.document.body) {
-          this.heading()?.nativeElement.focus()
-        }
-      },
-      {injector: this.injector}
-    )
+    this.lostFocus.moveTo(() => this.heading()?.nativeElement)
   }
 
   private nameStaleProposals(): string {
@@ -1232,20 +890,6 @@ export class IdeaDetailComponent {
       : `Its ${count.toString()} open Proposals turn stale. `
   }
 
-  private async changeStage(
-    write: (idea: Idea) => Promise<WriteOutcome<Idea>>
-  ): Promise<boolean> {
-    const before = this.idea()
-    const changed = await this.save(write)
-    const after = this.idea()
-    if (!changed || before === null || after === null) return changed
-    this.focusCurrentStage()
-    if (after.handOffBrief !== null) this.setRowOpen('hand-off-brief', true)
-    const form = chooseBuildingForm(after)
-    if (form !== chooseBuildingForm(before)) this.grownForm.set(form)
-    return changed
-  }
-
   // Graduating replaces the panel, so the new one has to be there first.
   private focusCurrentStage(): void {
     afterNextRender(
@@ -1255,154 +899,6 @@ export class IdeaDetailComponent {
       },
       {injector: this.injector}
     )
-  }
-
-  // Sends a change that has no form of its own. If it fails, "Try again" does
-  // all of it once more. With the key of a button, that button says that the
-  // change is on its way, and a failure stands beside it.
-  private send<Result>(
-    startAgain: () => Promise<unknown>,
-    change: () => Promise<Result>,
-    buttonKey: string | null = null
-  ): Promise<Result> {
-    const sent = this.forms.sendFrom(buttonKey, change, () => {
-      void startAgain().then(() => {
-        this.focusHeadingIfFocusIsLost()
-      })
-    })
-    return buttonKey === null ? sent : this.forms.waitAtButton(buttonKey, sent)
-  }
-
-  private async saveAndOfferUndo(
-    write: (idea: Idea) => Promise<WriteOutcome<Idea>>,
-    text: string,
-    undo?: () => Promise<boolean>
-  ): Promise<boolean> {
-    const idea = this.idea()
-    if (idea === null || !(await this.save(write))) return false
-    if (undo === undefined) this.messages.show({text})
-    else this.showWithUndo(idea, text, undo)
-    return true
-  }
-
-  private async save(
-    write: (idea: Idea) => Promise<WriteOutcome<Idea> | TitleTakenOutcome>
-  ): Promise<boolean> {
-    return (await this.saveWithResult(write)) === 'saved'
-  }
-
-  private async saveWithResult(
-    write: (idea: Idea) => Promise<WriteOutcome<Idea> | TitleTakenOutcome>
-  ): Promise<SaveResult> {
-    // The Idea is read when its turn comes, with the version the write before
-    // answered with.
-    const outcome = await this.attemptWrite(() => {
-      const idea = this.idea()
-      if (idea === null) throw new Error('No Idea is shown')
-      return write(idea)
-    })
-    if (outcome === null) return 'not-saved'
-    if (outcome.status === 'title-taken') return 'title-taken'
-    this.idea.set(outcome.value)
-    this.grownForm.set(null)
-    return 'saved'
-  }
-
-  // Null when nothing was saved, which the page then says where the change
-  // was started, or when the person has gone to another Idea, which the answer
-  // must not touch.
-  private async attemptWrite<T>(
-    write: () => Promise<WriteOutcome<T> | TitleTakenOutcome>,
-    reportConflict = (shown: Idea, formKey: string | null): void => {
-      this.showConflict(shown, formKey)
-    }
-  ): Promise<{status: 'saved'; value: T} | TitleTakenOutcome | null> {
-    const ideaId = this.ideaId()
-    const formKey = this.forms.readSendingForm()
-    const retry = this.forms.readSendingRetry()
-    const sendWrite = () =>
-      this.sendWrite(write, formKey, retry, reportConflict)
-    const attempt =
-      this.waitingWrites === 0
-        ? sendWrite()
-        : this.lastWrite.then(() =>
-            ideaId === this.ideaId() ? sendWrite() : null
-          )
-    this.waitingWrites++
-    this.lastWrite = attempt
-      .catch(() => undefined)
-      .finally(() => this.waitingWrites--)
-    return attempt
-  }
-
-  private async sendWrite<T>(
-    write: () => Promise<WriteOutcome<T> | TitleTakenOutcome>,
-    formKey: string | null,
-    retry: (() => void) | null,
-    reportConflict: (shown: Idea, formKey: string | null) => void
-  ): Promise<{status: 'saved'; value: T} | TitleTakenOutcome | null> {
-    const shown = this.idea()
-    if (shown === null) return null
-    this.forms.clearRefusal()
-    const stopSayingSaving = this.saySavingWithoutForm(formKey)
-    try {
-      const outcome = await write()
-      if (shown.id !== this.ideaId()) return null
-      if (outcome.status !== 'conflict') return outcome
-      reportConflict(shown, formKey)
-    } catch {
-      if (shown.id !== this.ideaId()) return null
-      // The login page is on its way: the form waits there for the person.
-      if (
-        formKey !== null &&
-        this.forms.isForm(formKey) &&
-        this.session.account() === null
-      ) {
-        this.drafts.keepInterruptedForm(formKey)
-      }
-      this.forms.showRefusal({kind: 'failed', formKey, retry})
-    } finally {
-      stopSayingSaving()
-    }
-    return null
-  }
-
-  // A form says on its button that it is saving. A change without a form has
-  // only the message for it, once it takes long.
-  private saySavingWithoutForm(formKey: string | null): () => void {
-    if (formKey !== null) return () => undefined
-    const timer = setTimeout(() => {
-      this.messages.show({text: SAVING_TEXT})
-    }, SAVING_MESSAGE_DELAY)
-    return () => {
-      clearTimeout(timer)
-      if (this.messages.message()?.text === SAVING_TEXT) this.messages.dismiss()
-    }
-  }
-
-  private showConflict(shown: Idea, formKey: string | null): void {
-    const refusal: SaveRefusal = {
-      kind: 'conflict',
-      formKey,
-      cause: UNKNOWN_CHANGE,
-      changes: []
-    }
-    this.forms.showRefusal(refusal)
-    void this.ideas
-      .get(shown.id)
-      .then((changed) => {
-        if (this.forms.refusal() !== refusal || changed === null) return
-        const {onlyChange, changes} = this.changes.describe(shown, changed)
-        this.forms.showRefusal({
-          ...refusal,
-          cause:
-            onlyChange === null
-              ? UNKNOWN_CHANGE
-              : `${onlyChange} here while you had the Idea open`,
-          changes
-        })
-      })
-      .catch(() => undefined)
   }
 }
 

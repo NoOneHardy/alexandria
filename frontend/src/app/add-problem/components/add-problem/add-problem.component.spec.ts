@@ -70,6 +70,7 @@ describe('AddProblemComponent', () => {
     add = fixture.componentInstance as unknown as AddForm
     flushResponse(http.expectOne('/api/problems'), others)
     flushResponse(http.expectOne('/api/ideas'), [])
+    flushResponse(http.expectOne('/api/proposals?state=open'), [])
     await vi.advanceTimersByTimeAsync(0)
   }
 
@@ -320,6 +321,7 @@ describe('AddProblemComponent', () => {
       await vi.advanceTimersByTimeAsync(0)
       flushResponse(http.expectOne('/api/problems'), [KITCHEN])
       flushResponse(http.expectOne('/api/ideas'), [])
+      flushResponse(http.expectOne('/api/proposals?state=open'), [])
       await submitted
 
       expect(add.refusal()).toEqual({

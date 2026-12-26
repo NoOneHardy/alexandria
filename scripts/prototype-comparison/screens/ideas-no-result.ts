@@ -9,7 +9,7 @@ const searchForNothing = async (page: Page): Promise<void> => {
   await page.getByText('Clear search and filters').waitFor()
 }
 
-// The search hides the card with the next decision (#503), so this state also
+// The search hides the card with the next decision, so this state also
 // shows how high on the page the search starts.
 export const ideasNoResultScreen: ComparedScreen = {
   name: 'ideas-no-result',
