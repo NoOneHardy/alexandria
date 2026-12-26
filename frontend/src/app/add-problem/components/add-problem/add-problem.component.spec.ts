@@ -32,6 +32,7 @@ const KITCHEN = buildProblem({id: 'kitchen', ...READY_DRAFT})
 interface AddForm {
   form: FieldTree<CreateProblem>
   draft: WritableSignal<CreateProblem>
+  otherProblems: Signal<Problem[]>
   titleHolderId: Signal<string | null>
   missingParts: Signal<string>
   titleValid: Signal<boolean>
@@ -309,6 +310,28 @@ describe('AddProblemComponent', () => {
       expect(await readMessage()).toBe('“Loud kitchen” is added')
     })
 
+    it.each([
+      {shared: 'statement', difference: {title: 'Quiet kitchen'}},
+      {shared: 'Title', difference: {statement: 'It is never quiet'}}
+    ])(
+      'leaves only the Problem of the lost try out of the others after the login, not one that shares its $shared',
+      async ({difference}) => {
+        await loseTry()
+        await submitted
+        TestBed.inject(SessionService).end()
+        fixture.destroy()
+        await openForm([KITCHEN])
+        expect(add.otherProblems()).toEqual([])
+
+        TestBed.inject(SessionService).end()
+        fixture.destroy()
+        const someoneElses = {...KITCHEN, id: 'other-kitchen', ...difference}
+        await openForm([someoneElses])
+
+        expect(add.otherProblems()).toEqual([someoneElses])
+      }
+    )
+
     it('takes the Problem of a lost try for another one once it says that it was added', async () => {
       await loseTry()
       await submitted
@@ -325,6 +348,7 @@ describe('AddProblemComponent', () => {
       await submitted
 
       expect(add.refusal()?.kind).toBe('added-before-change')
+      expect(add.otherProblems()).toEqual([KITCHEN])
       expect(add.titleHolderId()).toBe(KITCHEN.id)
     })
 

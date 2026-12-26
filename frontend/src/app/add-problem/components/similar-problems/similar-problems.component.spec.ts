@@ -47,6 +47,7 @@ describe('SimilarProblemsComponent', () => {
     })
     fixture = TestBed.createComponent(SimilarProblemsComponent)
     similar = fixture.componentInstance as unknown as SimilarProblems
+    fixture.componentRef.setInput('problems', [PANTRY, FRIDGE])
     fixture.componentRef.setInput('scrollArea', document.createElement('div'))
     write('')
     void TestBed.inject(OtherProblemsService).load()

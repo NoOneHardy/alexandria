@@ -74,11 +74,12 @@ export class AddProblemComponent {
   private readonly others = inject(OtherProblemsService)
   private readonly keptProblems = inject(KeptProblemService)
   private readonly suggestedTitle = inject(SuggestedProblemTitleService)
-  private readonly takenTitles = createTakenTitles(() =>
+  protected readonly otherProblems = computed(() =>
     this.others
       .problems()
       .filter((problem) => !this.newProblem.isFromLostTry(problem))
   )
+  private readonly takenTitles = createTakenTitles(this.otherProblems)
   private readonly messages = inject(MessageService)
   private readonly router = inject(Router)
   private readonly session = inject(SessionService)

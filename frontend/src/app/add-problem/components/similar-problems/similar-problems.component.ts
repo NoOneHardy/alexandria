@@ -9,6 +9,7 @@ import {
   viewChildren
 } from '@angular/core'
 import type {CreateProblem} from '@alexandria/common/create-problem-schema'
+import type {Problem} from '@alexandria/common/problem-schema'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {countNoun} from '../../../shared/services/count-noun'
 import {followSimilarProblems} from '../../../shared/services/follow-similar-problems'
@@ -26,6 +27,8 @@ import {OtherProblemsService} from '../../services/other-problems.service'
 export class SimilarProblemsComponent {
   private readonly others = inject(OtherProblemsService)
   readonly written = input.required<CreateProblem>()
+  /** Those that may be listed. */
+  readonly problems = input.required<readonly Problem[]>()
   /** The part of the form that scrolls, with this list in it. */
   readonly scrollArea = input.required<HTMLElement>()
   /** The ID of the Problem to open over the form. */
@@ -38,7 +41,7 @@ export class SimilarProblemsComponent {
   })
   protected readonly similarProblems = followSimilarProblems(
     this.written,
-    this.others.problems
+    this.problems
   )
   protected readonly countText = computed(
     () => countNoun(this.similarProblems().length, 'similar Problem') ?? ''
