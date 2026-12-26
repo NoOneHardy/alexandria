@@ -284,6 +284,12 @@ describe('CaptureIdeaComponent', () => {
         .error(new ProgressEvent('error'))
     }
 
+    async function loseTry(): Promise<void> {
+      loseAnswer('POST')
+      await vi.advanceTimersByTimeAsync(0)
+      loseAnswer('GET')
+    }
+
     async function readMessage(): Promise<string | undefined> {
       await submitted
       await vi.advanceTimersByTimeAsync(0)
@@ -474,9 +480,7 @@ describe('CaptureIdeaComponent', () => {
 
     it('says after the form is closed that nobody knows whether it worked', async () => {
       fixture.destroy()
-      loseAnswer('POST')
-      await vi.advanceTimersByTimeAsync(0)
-      loseAnswer('GET')
+      await loseTry()
 
       expect(await readMessage()).toBe(
         'Alexandria didn’t answer, so “Self-warming teapot” may not be captured. Look for it in your Ideas before you capture it again.'
@@ -506,13 +510,14 @@ describe('CaptureIdeaComponent', () => {
     })
 
     it('carries a lost try over the login, so that it isn’t captured twice', async () => {
-      loseAnswer('POST')
-      await vi.advanceTimersByTimeAsync(0)
-      loseAnswer('GET')
+      await loseTry()
       await submitted
       TestBed.inject(SessionService).end()
       fixture.destroy()
-      await openForm([])
+      // The Idea of the lost try is among the others by now.
+      await openForm([TEAPOT])
+      capture.settleTitle()
+      expect(capture.titleHolder()).toBeNull()
 
       const retried = submit(capture.form)
       await vi.advanceTimersByTimeAsync(0)
@@ -523,6 +528,70 @@ describe('CaptureIdeaComponent', () => {
       expect(await readMessage()).toBe(
         '“Self-warming teapot” is captured as a Spark'
       )
+    })
+
+    it('leaves only the Idea of the lost try out of the others after the login', async () => {
+      await loseTry()
+      await submitted
+      TestBed.inject(SessionService).end()
+      fixture.destroy()
+      await openForm([TEAPOT])
+      expect(listRelatedIds()).toEqual([])
+
+      TestBed.inject(SessionService).end()
+      fixture.destroy()
+      const someoneElses = {
+        ...TEAPOT,
+        id: 'other-teapot',
+        coreStatement: 'A teapot that whistles'
+      }
+      await openForm([someoneElses])
+      capture.settleTitle()
+
+      expect(capture.titleHolder()?.ideaId).toBe(someoneElses.id)
+      expect(listRelatedIds()).toEqual([someoneElses.id])
+    })
+
+    it('takes the Idea of a lost try for another one once it says that it was captured', async () => {
+      await loseTry()
+      await submitted
+      TestBed.inject(SessionService).end()
+      fixture.destroy()
+      await openForm([TEAPOT])
+      type({coreStatement: 'A teapot that never gets cold'})
+      capture.settleTitle()
+      expect(capture.titleHolder()).toBeNull()
+
+      const retried = submit(capture.form)
+      await vi.advanceTimersByTimeAsync(0)
+      flushResponse(http.expectOne('/api/ideas'), [TEAPOT])
+      await retried
+
+      expect(capture.refusal()?.kind).toBe('captured-before-change')
+      expect(capture.titleHolder()?.ideaId).toBe(TEAPOT.id)
+      expect(capture.missingParts()).toBe('another Title')
+    })
+
+    it('never takes the Idea of a lost try for another one while its Links are added', async () => {
+      answer({}, 400)
+      await submitted
+      type({links: [TO_KETTLE]})
+      submitted = submit(capture.form)
+      await vi.advanceTimersByTimeAsync(0)
+      await loseTry()
+      await submitted
+      TestBed.inject(SessionService).end()
+      fixture.destroy()
+      await openForm([TEAPOT])
+
+      void submit(capture.form)
+      await vi.advanceTimersByTimeAsync(0)
+      flushResponse(http.expectOne('/api/ideas'), [TEAPOT])
+      await vi.advanceTimersByTimeAsync(0)
+
+      http.expectOne(`/api/ideas/${TEAPOT.id}/links`)
+      expect(capture.titleHolder()).toBeNull()
+      expect(listRelatedIds()).toEqual([])
     })
 
     it('names the Idea that the server says holds the Title', async () => {
@@ -542,9 +611,7 @@ describe('CaptureIdeaComponent', () => {
     ])(
       'says that a lost try was saved without what changed since, its Links included: $withoutLinks',
       async ({links, withoutLinks}) => {
-        loseAnswer('POST')
-        await vi.advanceTimersByTimeAsync(0)
-        loseAnswer('GET')
+        await loseTry()
         await submitted
         expect(capture.refusal()).toEqual({kind: 'unanswered'})
 

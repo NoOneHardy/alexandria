@@ -6,6 +6,7 @@ import type {RelatedMatch} from '../../shared/models/related-match'
 import {CaptureDraftService} from './capture-draft.service'
 import {createRelatedIdeasFinder} from '../../shared/services/create-related-ideas-finder'
 import {OtherIdeasService} from '../../shared/services/other-ideas.service'
+import {IdeaCaptureService} from './idea-capture.service'
 
 /**
  * The Ideas listed in one capture form while someone writes: those that
@@ -14,11 +15,16 @@ import {OtherIdeasService} from '../../shared/services/other-ideas.service'
  */
 @Injectable()
 export class RelatedIdeasService {
+  private readonly captures = inject(IdeaCaptureService)
   private readonly drafts = inject(CaptureDraftService)
   private readonly others = inject(OtherIdeasService)
   private readonly sheets = inject(SheetService)
+  /** The Ideas the new one can be linked to, without the one a lost try saved. */
+  readonly linkableIdeas = computed(() =>
+    this.others.ideas().filter((idea) => !this.captures.isFromLostTry(idea))
+  )
   private readonly findRelated = computed(() =>
-    createRelatedIdeasFinder(this.others.ideas())
+    createRelatedIdeasFinder(this.linkableIdeas())
   )
   /** The IDs of the Ideas captured in a row before, the last one first. */
   readonly capturedBefore = signal<readonly string[]>([])

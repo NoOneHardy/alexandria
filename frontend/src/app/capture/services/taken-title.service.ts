@@ -4,6 +4,7 @@ import {isSameTitle} from '@alexandria/common/is-same-title'
 import type {TitleHolder} from '../models/title-holder'
 import {followMerges} from '../../shared/services/follow-merges'
 import {OtherIdeasService} from '../../shared/services/other-ideas.service'
+import {IdeaCaptureService} from './idea-capture.service'
 
 /**
  * Knows whether another Idea already has the Title of one form, and which.
@@ -11,6 +12,7 @@ import {OtherIdeasService} from '../../shared/services/other-ideas.service'
  */
 @Injectable()
 export class TakenTitleService {
+  private readonly captures = inject(IdeaCaptureService)
   // Until they are loaded, only the server notices a taken Title.
   private readonly others = inject(OtherIdeasService)
   // The Title as it was when the person last paused or left the field.
@@ -51,7 +53,12 @@ export class TakenTitleService {
   private findKnownHolder(title: string): Idea | null {
     if (title !== this.settledTitle()) return null
     return (
-      this.others.ideas().find((idea) => isSameTitle(idea.title, title)) ?? null
+      this.others
+        .ideas()
+        .find(
+          (idea) =>
+            isSameTitle(idea.title, title) && !this.captures.isFromLostTry(idea)
+        ) ?? null
     )
   }
 }
