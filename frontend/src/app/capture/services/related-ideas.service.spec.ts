@@ -10,6 +10,7 @@ import {buildIdea} from '../../shared/testing/build-idea'
 import {flushResponse} from '../../shared/testing/flush-response'
 import {settle} from '../../shared/testing/settle'
 import {CaptureDraftService} from './capture-draft.service'
+import {IdeaCaptureService} from './idea-capture.service'
 import {OtherIdeasService} from '../../shared/services/other-ideas.service'
 import {RelatedIdeasService} from './related-ideas.service'
 
@@ -27,6 +28,7 @@ describe('RelatedIdeasService', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         CaptureDraftService,
+        IdeaCaptureService,
         OtherIdeasService,
         RelatedIdeasService
       ]

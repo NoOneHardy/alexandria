@@ -1,5 +1,5 @@
 import {HttpErrorResponse} from '@angular/common/http'
-import {Injectable} from '@angular/core'
+import {Injectable, type Signal, signal} from '@angular/core'
 import type {OnceOnlyOutcome} from '../models/once-only-outcome'
 import type {TitleTakenOutcome} from '../models/title-taken-outcome'
 
@@ -16,7 +16,7 @@ interface SaveSteps<Input, Saved> {
 interface OnceOnlySave<Input, Saved> {
   /** Throws when nothing was saved, or when that can't be found out. */
   save: (input: Input) => Promise<OnceOnlyOutcome<Saved> | TitleTakenOutcome>
-  readLostTry: () => Input | null
+  readLostTry: Signal<Input | null>
   /** Takes over the lost try of a form that the end of the session closed. */
   resumeAfter: (lostTry: Input | null) => void
 }
@@ -35,14 +35,17 @@ export class OnceOnlySaveService {
   }: SaveSteps<Input, Saved>): OnceOnlySave<Input, Saved> {
     // The last try whose answer was lost, so that nobody knows yet whether the
     // server saved it.
-    let lostTry: Input | null = null
+    const lostTry = signal<Input | null>(null)
 
-    const findLostTry = async (): Promise<Saved | null> =>
-      lostTry === null ? null : findSaved(lostTry)
+    const findLostTry = async (): Promise<Saved | null> => {
+      const input = lostTry()
+      return input === null ? null : findSaved(input)
+    }
 
     function settleLostTry(saved: Saved, input: Input): OnceOnlyOutcome<Saved> {
-      const unchanged = JSON.stringify(lostTry) === JSON.stringify(input)
-      lostTry = null
+      const unchanged = JSON.stringify(lostTry()) === JSON.stringify(input)
+      // Unchanged, what was saved is still the form's own, not someone else's.
+      if (!unchanged) lostTry.set(null)
       acknowledge(saved)
       return {status: unchanged ? 'saved' : 'saved-before-change', saved}
     }
@@ -60,7 +63,7 @@ export class OnceOnlySaveService {
         return late === null ? outcome : settleLostTry(late, input)
       } catch (error) {
         if (wasRefused(error)) throw error
-        lostTry = input
+        lostTry.set(input)
         const saved = await findLostTry()
         if (saved === null) throw error
         return settleLostTry(saved, input)
@@ -69,9 +72,9 @@ export class OnceOnlySaveService {
 
     return {
       save,
-      readLostTry: () => lostTry,
+      readLostTry: lostTry.asReadonly(),
       resumeAfter: (kept) => {
-        lostTry = kept
+        lostTry.set(kept)
       }
     }
   }

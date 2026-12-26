@@ -32,6 +32,12 @@ export class IdeaCaptureService {
   readonly readLostTry = this.onceOnly.readLostTry
   readonly resumeAfter = this.onceOnly.resumeAfter
 
+  /** Whether a lost try of this form saved the Idea, so that no one else did. */
+  isFromLostTry(idea: Idea): boolean {
+    const lostTry = this.readLostTry()
+    return lostTry !== null && isIdeaOf(lostTry, idea)
+  }
+
   /** Throws when the Idea wasn't captured, or when that can't be found out. */
   async capture(input: CaptureIdea): Promise<CaptureOutcome> {
     const outcome = await this.onceOnly.save(input)

@@ -24,13 +24,12 @@ import {LinkedRowComponent} from '../linked-row/linked-row.component'
 })
 export class CaptureLinksComponent {
   private readonly drafts = inject(CaptureDraftService)
-  private readonly others = inject(OtherIdeasService)
   private readonly related = inject(RelatedIdeasService)
   private readonly picker = viewChild(LinkPickerComponent)
   protected readonly labels = LINK_RELATIONSHIP_LABELS
   protected readonly links = this.drafts.links
-  protected readonly ideas = this.others.ideas
-  protected readonly state = this.others.state
+  protected readonly ideas = this.related.linkableIdeas
+  protected readonly state = inject(OtherIdeasService).state
   /** The Idea whose kind of Link is being chosen. */
   protected readonly chosenIdea = signal<Idea | null>(null)
   protected readonly likely = computed(() =>
