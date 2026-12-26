@@ -1,6 +1,6 @@
 import type {ComparedPart} from './compared-part.ts'
 
-type Changes = Pick<ComparedPart, 'leaveOut'>
+type Changes = Pick<ComparedPart, 'leaveOut' | 'leftToIssue'>
 
 /** Changes some parts, by their names, of a list that several states share. */
 export function changeParts(

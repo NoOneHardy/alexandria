@@ -18,15 +18,14 @@ const DRAWN_BY_CONTENT: readonly Measure[] = ['width', 'space inside left']
 export const buildIdeaParts = (aboveMoveBack: string): ComparedPart[] => [
   {
     name: 'Way back',
-    app: '.back a',
+    app: '.back',
     prototype: '.back',
     below: 'window'
   },
   {
     name: 'Icon of the way back',
     alongside: 'Way back',
-    app: '.back svg',
-    prototype: '.back svg'
+    ...findOnBothSides('.back svg')
   },
   {
     name: 'Stage card',

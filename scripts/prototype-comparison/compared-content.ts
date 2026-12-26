@@ -3,6 +3,17 @@ export interface ComparedContent {
   exploredIdea: string
   readyIdea: string
   graduatedIdea: string
+  /** Refuted today, without a Scale, and nothing comes before it. */
+  refutedIdea: string
+  /** The same with an open Blocking Question, which comes first. */
+  blockedIdea: string
+  shelvedIdea: string
+  otherIdea: string
+  /** Has a Hand-off Brief by an Agent, too long to be shown whole. */
+  agentBriefIdea: string
+  mergedIdea: string
+  /** One that went into `mergedIdea`. */
+  mergedOriginal: string
   problem: string
   /** One without Ideas. */
   unusedProblem: string

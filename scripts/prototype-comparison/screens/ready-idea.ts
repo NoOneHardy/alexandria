@@ -28,7 +28,12 @@ export const readyIdeaScreen: ComparedScreen = {
       },
       // Its width follows the count, which differs here.
       History: {leaveOut: ['width', 'distance from the left']},
-      'Icon of History': {leaveOut: ['distance from the left']}
+      'Icon of History': {leaveOut: ['distance from the left']},
+      // On the phone the taller card stands above it.
+      'First row': {
+        leaveOut: ['height', 'space inside left', 'space inside top'],
+        leftToIssue: GRADUATING_ISSUE
+      }
     }),
     {
       name: 'Address of the next Building',
@@ -39,10 +44,7 @@ export const readyIdeaScreen: ComparedScreen = {
     {
       name: 'Label of the link',
       below: 'Panel with the Buildings',
-      app: (page) =>
-        page
-          .getByRole('region', {name: 'Stage', exact: true})
-          .getByText('Link to where the work continues'),
+      app: '.graduate label',
       prototype: '.lfi label',
       leftToIssue: GRADUATING_ISSUE
     },
@@ -50,7 +52,7 @@ export const readyIdeaScreen: ComparedScreen = {
       name: 'Field for the link',
       below: 'Label of the link',
       // Without the hint below it.
-      app: '.graduate [class*=text-field-wrapper]',
+      app: '.graduate input',
       prototype: '.lfi input',
       leftToIssue: GRADUATING_ISSUE
     },
@@ -101,8 +103,8 @@ export const readyIdeaScreen: ComparedScreen = {
       ...findOnBothSides((page) =>
         page.getByRole('button', {name: 'Show all, about'})
       ),
-      // The number of words is part of it.
-      leaveOut: ['width']
+      // The number of words is part of it, and what is shortened differs.
+      leaveOut: ['width', 'distance from the top of the part beside it']
     },
     {
       name: 'Copy as Markdown',

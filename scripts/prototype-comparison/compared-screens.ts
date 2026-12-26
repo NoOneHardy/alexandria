@@ -44,6 +44,30 @@ import {captureNotLoadedScreen} from './screens/capture-not-loaded.ts'
 import {captureOtherScreen} from './screens/capture-other.ts'
 import {captureRefusedMatchScreen} from './screens/capture-refused-match.ts'
 import {capturingScreen} from './screens/capturing.ts'
+import {ideaTitleFormScreen} from './screens/idea-title-form.ts'
+import {ideaCoreStatementFormScreen} from './screens/idea-core-statement-form.ts'
+import {ideaTypeFormScreen} from './screens/idea-type-form.ts'
+import {ideaMenuScreen} from './screens/idea-menu.ts'
+import {moveBackMenuScreen} from './screens/move-back-menu.ts'
+import {refutedIdeaScreen} from './screens/refuted-idea.ts'
+import {refutedLineScreen} from './screens/refuted-line.ts'
+import {shelvedIdeaScreen} from './screens/shelved-idea.ts'
+import {otherIdeaScreen} from './screens/other-idea.ts'
+import {mergedIdeaScreen} from './screens/merged-idea.ts'
+import {mergedOriginalScreen} from './screens/merged-original.ts'
+import {ideaNotMovedScreen} from './screens/idea-not-moved.ts'
+import {ideaGoneScreen} from './screens/idea-gone.ts'
+import {graduatedProposalScreen} from './screens/graduated-proposal.ts'
+import {proposalRejectionScreen} from './screens/proposal-rejection.ts'
+import {agentBriefScreen} from './screens/agent-brief.ts'
+import {rawBriefScreen} from './screens/raw-brief.ts'
+import {ideaChangedScreen} from './screens/idea-changed.ts'
+import {ideaNotUpdatedScreen} from './screens/idea-not-updated.ts'
+import {ideaNotLoadedScreen} from './screens/idea-not-loaded.ts'
+import {proposalOvertakenScreen} from './screens/proposal-overtaken.ts'
+import {proposalNotApprovedScreen} from './screens/proposal-not-approved.ts'
+import {copyingBlockedScreen} from './screens/copying-blocked.ts'
+import {newInRowsScreen} from './screens/new-in-rows.ts'
 
 export const COMPARED_SCREENS: readonly ComparedScreen[] = [
   headerScreen,
@@ -63,6 +87,30 @@ export const COMPARED_SCREENS: readonly ComparedScreen[] = [
   ideaScreen,
   ideaQuestionFormScreen,
   readyIdeaScreen,
+  ideaTitleFormScreen,
+  ideaCoreStatementFormScreen,
+  ideaTypeFormScreen,
+  ideaMenuScreen,
+  moveBackMenuScreen,
+  refutedIdeaScreen,
+  refutedLineScreen,
+  shelvedIdeaScreen,
+  otherIdeaScreen,
+  mergedIdeaScreen,
+  mergedOriginalScreen,
+  ideaNotMovedScreen,
+  ideaGoneScreen,
+  graduatedProposalScreen,
+  proposalRejectionScreen,
+  agentBriefScreen,
+  rawBriefScreen,
+  ideaChangedScreen,
+  ideaNotUpdatedScreen,
+  ideaNotLoadedScreen,
+  proposalOvertakenScreen,
+  proposalNotApprovedScreen,
+  copyingBlockedScreen,
+  newInRowsScreen,
   problemsScreen,
   problemScreen,
   captureFieldsScreen,
