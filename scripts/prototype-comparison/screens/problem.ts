@@ -1,8 +1,6 @@
 import type {ComparedScreen} from '../compared-screen.ts'
 import {findOnBothSides} from '../find-on-both-sides.ts'
 
-const CAPTURING_ISSUE = 509
-
 /** An opened Problem with Ideas, on the phone on a page of its own. */
 export const problemScreen: ComparedScreen = {
   name: 'problem',
@@ -65,8 +63,14 @@ export const problemScreen: ComparedScreen = {
     {
       name: 'Capture an Idea for this',
       below: 'Statement',
-      ...findOnBothSides((page) => page.getByText('Capture an Idea for this')),
-      leftToIssue: CAPTURING_ISSUE
+      ...findOnBothSides((page) => page.getByText('Capture an Idea for this'))
+    },
+    {
+      name: 'Icon of Capture an Idea for this',
+      alongside: 'Capture an Idea for this',
+      ...findOnBothSides((page) =>
+        page.getByText('Capture an Idea for this').locator('svg')
+      )
     },
     {
       name: 'Link an existing Idea',

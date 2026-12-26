@@ -1,4 +1,5 @@
 import type {Page} from '@playwright/test'
+import {refusePosts} from '../../../e2e/refuse-posts.ts'
 import {openAddProblem} from '../../../e2e/open-add-problem.ts'
 import type {ComparedScreen} from '../compared-screen.ts'
 import {findSheet} from './find-sheet.ts'
@@ -22,11 +23,7 @@ export const addProblemFailedScreen: ComparedScreen = {
   appAddress: () => '/problems',
   prepareApp: async (page) => {
     await openAddProblem(page)
-    await page.route('**/api/problems', (route) =>
-      route.request().method() === 'POST'
-        ? route.fulfill({status: 429, json: {}})
-        : route.fallback()
-    )
+    await refusePosts(page, '**/api/problems')
     await addInVain(page)
   },
   prototypeAddress: '#/problems',
