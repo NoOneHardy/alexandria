@@ -309,6 +309,25 @@ describe('AddProblemComponent', () => {
       expect(await readMessage()).toBe('“Loud kitchen” is added')
     })
 
+    it('takes the Problem of a lost try for another one once it says that it was added', async () => {
+      await loseTry()
+      await submitted
+      TestBed.inject(SessionService).end()
+      fixture.destroy()
+      await openForm([KITCHEN])
+      type({statement: 'Nobody can talk while cooking'})
+      add.settleTitle()
+      expect(add.titleHolderId()).toBeNull()
+
+      submitted = submit(add.form)
+      await vi.advanceTimersByTimeAsync(0)
+      flushResponse(http.expectOne('/api/problems'), [KITCHEN])
+      await submitted
+
+      expect(add.refusal()?.kind).toBe('added-before-change')
+      expect(add.titleHolderId()).toBe(KITCHEN.id)
+    })
+
     it('says that a lost try was saved without what changed since, and keeps the text', async () => {
       await loseTry()
       await submitted
