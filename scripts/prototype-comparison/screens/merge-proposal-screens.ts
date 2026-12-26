@@ -516,6 +516,7 @@ export const mergeProposalScreens: readonly ComparedScreen[] = [
         const response = await route.fetch()
         const ideas = (await response.json()) as {
           version: number
+          questions: Record<string, unknown>[]
           contributions: Record<string, unknown>[]
         }[]
         await route.fulfill({
@@ -525,6 +526,15 @@ export const mergeProposalScreens: readonly ComparedScreen[] = [
               ? {
                   ...idea,
                   version: idea.version + 1,
+                  questions: [
+                    ...idea.questions,
+                    {
+                      id: 'question-since',
+                      text: 'Would it still be useful in winter?',
+                      blocking: false,
+                      answer: null
+                    }
+                  ],
                   contributions: [
                     ...idea.contributions,
                     {
