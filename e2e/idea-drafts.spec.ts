@@ -142,6 +142,7 @@ test('a save that an ended session interrupted is one press away after logging i
 
   await page.getByRole('button', {name: 'Rename', exact: true}).click()
 
+  await page.waitForURL(/\/login\?/)
   await expect(page.getByRole('status')).toHaveText(
     'You were logged out. Log in again to go back to where you were.'
   )
@@ -176,6 +177,7 @@ test('a draft outlives a session that ended, and logging out on purpose removes 
 
   await row.getByRole('button', {name: 'Save First Step', exact: true}).click()
 
+  await page.waitForURL(/\/login\?/)
   await expect(page.getByRole('status')).toHaveText(
     'You were logged out. Log in again to go back to where you were.'
   )
@@ -199,6 +201,7 @@ test('a draft outlives a session that ended, and logging out on purpose removes 
   const ideaUrl = page.url()
 
   await logOut(page)
+  await page.waitForURL(/\/login\?/)
   await expect(page.getByRole('status')).toHaveText('You’re logged out.')
   await logInThroughFake(page)
   await page.goto(ideaUrl)
