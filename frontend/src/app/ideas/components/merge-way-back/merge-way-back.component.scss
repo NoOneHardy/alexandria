@@ -1,0 +1,16 @@
+.alx-button {
+  max-inline-size: 100%;
+  margin-inline-start: -2px;
+
+  alx-icon {
+    flex: none;
+  }
+}
+
+// A long Title stays on one line.
+.back-to {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

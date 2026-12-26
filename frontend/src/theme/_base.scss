@@ -510,6 +510,23 @@
     gap: 8px 12px;
   }
 
+  // The buttons that end a long view, such as a Merge. On the phone they are
+  // docked at the bottom edge.
+  .alx-docked-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    @media (width <= 760px) {
+      gap: 6px;
+
+      .alx-button {
+        padding-inline: 10px;
+        font: var(--alx-docked-button);
+      }
+    }
+  }
+
   // A form on one line, its button after the field.
   .alx-inline-form {
     display: flex;

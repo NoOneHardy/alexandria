@@ -1,17 +1,5 @@
-@let from = origin();
 <div class="head">
-  <a
-    class="alx-button back"
-    [routerLink]="from === null ? '/ideas' : ['/ideas', from.id]"
-  >
-    <alx-icon name="arrow-back" />
-    @if (from === null) {
-      Ideas
-    } @else {
-      <span class="alx-visually-hidden">Back to the Idea: </span>
-      <span class="back-to">{{ from.title }}</span>
-    }
-  </a>
+  <alx-merge-way-back [origin]="origin()" />
   @if (state() === 'loading' || state() === 'loaded') {
     <h1 #heading alxPageFocus>Merge Ideas</h1>
     <p class="alx-muted">Several Ideas become one new Spark.</p>
@@ -42,43 +30,19 @@
     </section>
   }
   @case ('loading') {
-    <div class="columns" aria-busy="true">
-      <p role="status" class="alx-visually-hidden">Loading</p>
-      <span class="placeholders">
-        <span class="alx-placeholder"></span>
-        <span class="alx-placeholder"></span>
-      </span>
-      <span class="alx-placeholder card"></span>
-    </div>
+    <alx-merge-placeholder />
   }
   @case ('loaded') {
-    <form class="columns" [formRoot]="form">
-      <section aria-labelledby="originals-heading">
-        <h2 id="originals-heading">
-          @switch (originals().length) {
-            @case (0) {
-              Ideas to merge
-            }
-            @case (1) {
-              1 Idea to merge
-            }
-            @default {
-              {{ originals().length }} Ideas to merge
-            }
-          }
-        </h2>
-        <ul aria-labelledby="originals-heading">
-          @for (original of originals(); track original.id) {
-            <li>
-              <alx-merge-original
-                [idea]="original"
-                [ideaCountByProblem]="ideaCountByProblem()"
-                (leftOut)="leaveOut(original)"
-                (coreStatementUsed)="useCoreStatement(original)"
-              />
-            </li>
-          }
-        </ul>
+    <form [formRoot]="form">
+      <alx-merge-comparison
+        [originals]="originals()"
+        [ideaType]="form.ideaType().value()"
+        [ideasRemovable]="true"
+        [textsUsable]="true"
+        [sparkFirst]="false"
+        (leftOut)="leaveOut($event)"
+        (coreStatementUsed)="useCoreStatement($event)"
+      >
         <div class="add">
           <h3>
             {{
@@ -95,80 +59,55 @@
             (chosen)="add($event)"
           />
         </div>
-      </section>
-      <section aria-label="New Spark" class="spark">
-        <div class="ground">
-          <alx-building
-            form="brick"
-            state="dashed"
-            [ideaType]="form.ideaType().value() ?? defaultIdeaType"
+        <div newSpark class="fields">
+          <alx-merge-texts
+            titleHint="A new one, because the merged Ideas keep theirs."
+            [titleField]="form.title"
+            [coreStatementField]="form.coreStatement"
           />
-          <p>
-            <b>New Spark</b>
-            <span class="brick">starts as a Brick</span>
-          </p>
+          @let ideaType = form.ideaType();
+          @let ideaTypeInvalid = ideaType.touched() && ideaType.invalid();
+          <fieldset
+            role="radiogroup"
+            aria-required="true"
+            aria-describedby="merge-idea-type-hint"
+            [attr.aria-invalid]="ideaTypeInvalid"
+          >
+            <legend>Idea Type</legend>
+            <div class="types">
+              @for (choice of ideaTypes; track choice) {
+                <label class="alx-choice">
+                  <input
+                    type="radio"
+                    [alxRadioChoice]="choice"
+                    [formField]="form.ideaType"
+                  />
+                  <span
+                    class="alx-swatch"
+                    [class]="'alx-swatch-' + choice"
+                  ></span>
+                  {{ ideaTypeLabels[choice] }}
+                </label>
+              }
+            </div>
+            <div id="merge-idea-type-hint" class="hint">
+              @if (ideaTypeInvalid) {
+                @for (error of ideaType.errors(); track error.kind) {
+                  <p role="alert" class="alx-field-error">
+                    {{ error.message }}
+                  </p>
+                }
+              } @else if (ideaType.value() === null) {
+                @if (originals().length > 1) {
+                  <p role="status">
+                    These Ideas have different types. Choose one.
+                  </p>
+                }
+              }
+            </div>
+          </fieldset>
         </div>
-        <div class="content">
-          <div class="fields">
-            <alx-title-field
-              hint="A new one, because the merged Ideas keep theirs."
-              [field]="form.title"
-            />
-            <alx-core-statement-field [field]="form.coreStatement" />
-            @let ideaType = form.ideaType();
-            @let ideaTypeInvalid = ideaType.touched() && ideaType.invalid();
-            <fieldset
-              role="radiogroup"
-              aria-required="true"
-              aria-describedby="merge-idea-type-hint"
-              [attr.aria-invalid]="ideaTypeInvalid"
-            >
-              <legend>Idea Type</legend>
-              <div class="types">
-                @for (choice of ideaTypes; track choice) {
-                  <label class="alx-choice">
-                    <input
-                      type="radio"
-                      [alxRadioChoice]="choice"
-                      [formField]="form.ideaType"
-                    />
-                    <span
-                      class="alx-swatch"
-                      [class]="'alx-swatch-' + choice"
-                    ></span>
-                    {{ ideaTypeLabels[choice] }}
-                  </label>
-                }
-              </div>
-              <div id="merge-idea-type-hint" class="hint">
-                @if (ideaTypeInvalid) {
-                  @for (error of ideaType.errors(); track error.kind) {
-                    <p role="alert" class="alx-field-error">
-                      {{ error.message }}
-                    </p>
-                  }
-                } @else if (ideaType.value() === null) {
-                  @if (originals().length > 1) {
-                    <p role="status">
-                      These Ideas have different types. Choose one.
-                    </p>
-                  }
-                }
-              </div>
-            </fieldset>
-          </div>
-          <ul aria-label="It starts with" class="totals">
-            @for (total of totals(); track $index) {
-              <li [class.none]="total.count === 0">
-                <b>{{ total.count }}</b> {{ total.noun }}
-                @if (total.detail !== null) {
-                  <span class="detail">{{ total.detail }}</span>
-                }
-              </li>
-            }
-          </ul>
-        </div>
-        <div class="actions" alxClearOfMessage>
+        <ng-container ngProjectAs="[actions]">
           @if (refusal(); as refusal) {
             <div role="alert" class="alx-failure">
               <alx-icon name="warning" />
@@ -185,17 +124,17 @@
                       {{ describeLeftOut(refusal.leftOut) }}, so nothing was
                       merged.
                       @if (refusal.changed.length > 0) {
-                        {{ changeSentence() }} as well.
+                        {{ changes().sentence }} as well.
                       }
                     } @else {
-                      {{ changeSentence() }} while you had this open, so nothing
-                      was merged.
+                      {{ changes().sentence }} while you had this open, so
+                      nothing was merged.
                     }
                     What you wrote is still here.
                   </p>
-                  @if (listedChanges().length > 0) {
+                  @if (changes().listed.length > 0) {
                     <ul aria-label="What changed" class="changes">
-                      @for (change of listedChanges(); track $index) {
+                      @for (change of changes().listed; track $index) {
                         <li>{{ change }}</li>
                       }
                     </ul>
@@ -213,7 +152,7 @@
               }
             </div>
           }
-          <div class="buttons">
+          <div class="alx-docked-buttons">
             <button
               #mergeButton
               type="submit"
@@ -237,47 +176,9 @@
               Cancel
             </button>
           </div>
-        </div>
-      </section>
+        </ng-container>
+      </alx-merge-comparison>
     </form>
   }
 }
-<ng-template #consequences>
-  <ul aria-label="Ideas that will be frozen" class="frozen">
-    @for (original of originals(); track original.id) {
-      @let building = original | ideaBuilding;
-      <li>
-        <alx-building
-          [form]="building.form"
-          [ideaType]="building.ideaType"
-          [state]="building.state"
-        />
-        <b>{{ original.title }}</b>
-        <span class="detail">{{ original.stage | stageLabel }}</span>
-      </li>
-    }
-  </ul>
-  @let stale = staleProposals();
-  @if (stale.length > 0) {
-    <div class="stale">
-      <p class="stale-heading">
-        <alx-icon name="warning" [size]="16" />
-        <b>{{
-          stale.length === 1
-            ? 'Another open Proposal turns stale'
-            : stale.length + ' other open Proposals turn stale'
-        }}</b>
-      </p>
-      <p>{{ stale.length === 1 ? 'It' : 'They' }} can no longer be decided:</p>
-      <ul aria-label="Proposals that turn stale">
-        @for (proposal of stale; track proposal.id) {
-          <li>
-            {{ proposal.text }}
-            <span class="detail">by {{ proposal.agentName }}</span>
-          </li>
-        }
-      </ul>
-    </div>
-  }
-  <p><b class="final">A Merge can’t be undone.</b></p>
-</ng-template>
+<alx-merge-confirmation />

@@ -230,7 +230,7 @@ export const mergeScreens: readonly ComparedScreen[] = [
     name: 'merge-unfinished',
     prepareApp: async (page) => {
       await addFirstOfferedIdea(page)
-      await page.locator('.back').click()
+      await page.locator('alx-merge-way-back a').click()
       await page.locator('.unfinished-merge').waitFor()
     },
     preparePrototype: async (page) => {

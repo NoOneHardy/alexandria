@@ -1,0 +1,61 @@
+<div class="columns">
+  <section aria-labelledby="originals-heading">
+    <h2 id="originals-heading">
+      @switch (originals().length) {
+        @case (0) {
+          Ideas to merge
+        }
+        @case (1) {
+          1 Idea to merge
+        }
+        @default {
+          {{ originals().length }} Ideas to merge
+        }
+      }
+    </h2>
+    <ul aria-labelledby="originals-heading">
+      @for (original of originals(); track original.id) {
+        <li>
+          <alx-merge-original
+            [idea]="original"
+            [ideaCountByProblem]="ideaCountByProblem()"
+            [removable]="ideasRemovable()"
+            [textUsable]="textsUsable()"
+            (leftOut)="leftOut.emit(original)"
+            (coreStatementUsed)="coreStatementUsed.emit(original)"
+          />
+        </li>
+      }
+    </ul>
+    <ng-content />
+  </section>
+  <section aria-label="New Spark" class="spark">
+    <div class="ground">
+      <alx-building
+        form="brick"
+        state="dashed"
+        [ideaType]="ideaType() ?? defaultIdeaType"
+      />
+      <p>
+        <b>New Spark</b>
+        <span class="brick">starts as a Brick</span>
+      </p>
+    </div>
+    <div class="content">
+      <ng-content select="[newSpark]" />
+      <ul aria-label="It starts with" class="totals">
+        @for (total of totals(); track $index) {
+          <li [class.none]="total.count === 0">
+            <b>{{ total.count }}</b> {{ total.noun }}
+            @if (total.detail !== null) {
+              <span class="detail">{{ total.detail }}</span>
+            }
+          </li>
+        }
+      </ul>
+    </div>
+    <div class="actions" alxClearOfMessage>
+      <ng-content select="[actions]" />
+    </div>
+  </section>
+</div>

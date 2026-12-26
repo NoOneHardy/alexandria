@@ -10,7 +10,7 @@ export const buildMergeParts = (): ComparedPart[] => [
   {
     name: 'Way back',
     below: 'window',
-    app: '.back',
+    app: 'alx-merge-way-back a',
     prototype: '.back',
     leaveOut: ['width']
   },

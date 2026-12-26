@@ -10,7 +10,6 @@ import {
   Injector,
   input,
   signal,
-  type TemplateRef,
   untracked,
   viewChild
 } from '@angular/core'
@@ -23,43 +22,33 @@ import {
 import {Router, RouterLink} from '@angular/router'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
-import {ideaTypeSchema} from '@alexandria/common/idea-type-schema'
 import {isMergeableIdea} from '@alexandria/common/is-mergeable-idea'
-import {isSameTitle} from '@alexandria/common/is-same-title'
 import type {MergeIdeasDraft} from '@alexandria/common/merge-ideas-draft-schema'
 import {mergeIdeasSchema} from '@alexandria/common/merge-ideas-schema'
-import {BuildingComponent} from '../../../shared/components/building/building.component'
-import {CoreStatementFieldComponent} from '../../../shared/components/core-statement-field/core-statement-field.component'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
-import {TitleFieldComponent} from '../../../shared/components/title-field/title-field.component'
-import {ClearOfMessageDirective} from '../../../shared/directives/clear-of-message.directive'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
 import {RadioChoiceDirective} from '../../../shared/directives/radio-choice.directive'
-import {IdeaBuildingPipe} from '../../../shared/pipes/idea-building.pipe'
-import {ConfirmationService} from '../../../shared/services/confirmation.service'
 import {countNoun} from '../../../shared/services/count-noun'
 import {IdeasService} from '../../../shared/services/ideas.service'
 import {MessageService} from '../../../shared/services/message.service'
-import {ProposalsService} from '../../../shared/services/proposals.service'
-import {SessionService} from '../../../shared/services/session.service'
 import {IDEA_TITLE_TAKEN_MESSAGE} from '../../../shared/validation/idea-title-taken-message'
 import type {MergeRefusal} from '../../models/merge-refusal'
-import type {StaleProposal} from '../../models/stale-proposal'
-import {StageLabelPipe} from '../../pipes/stage-label.pipe'
 import {IdeaChangesService} from '../../services/idea-changes.service'
 import {describeLeftOut} from '../../services/describe-left-out'
 import {findMergeOf} from '../../services/find-merge-of'
-import {joinTitles} from '../../../shared/services/join-titles'
-import {listInheritance} from '../../services/list-inheritance'
-import {listStaleProposals} from '../../services/list-stale-proposals'
+import {describeChangedIdeas} from '../../services/describe-changed-ideas'
+import {findMergeTitleRefusal} from '../../services/find-merge-title-refusal'
+import {TITLE_OF_ORIGINAL_MESSAGE} from '../../services/title-of-original-message'
 import {MergeDraftsService} from '../../services/merge-drafts.service'
-import {totalInheritance} from '../../services/total-inheritance'
 import {validateMergeIdeas} from '../../validation/validate-merge-ideas'
-import {MergeOriginalComponent} from '../merge-original/merge-original.component'
+import {findMergeOrigin} from '../../services/find-merge-origin'
+import {MergeComparisonComponent} from '../merge-comparison/merge-comparison.component'
+import {MergeConfirmationComponent} from '../merge-confirmation/merge-confirmation.component'
+import {MergePlaceholderComponent} from '../merge-placeholder/merge-placeholder.component'
+import {MergeTextsComponent} from '../merge-texts/merge-texts.component'
+import {MergeWayBackComponent} from '../merge-way-back/merge-way-back.component'
 import {MergePickerComponent} from '../merge-picker/merge-picker.component'
 
-const TITLE_OF_ORIGINAL_MESSAGE =
-  'One of the merged Ideas keeps this Title. Choose another one.'
 const ideaTypeFieldSchema = mergeIdeasSchema.shape.ideaType
 
 /**
@@ -70,32 +59,27 @@ const ideaTypeFieldSchema = mergeIdeasSchema.shape.ideaType
 @Component({
   selector: 'alx-merge-ideas',
   imports: [
-    BuildingComponent,
-    ClearOfMessageDirective,
-    CoreStatementFieldComponent,
     FormField,
     FormRoot,
     IconComponent,
-    IdeaBuildingPipe,
-    MergeOriginalComponent,
+    MergeComparisonComponent,
+    MergeConfirmationComponent,
     MergePickerComponent,
+    MergePlaceholderComponent,
+    MergeTextsComponent,
+    MergeWayBackComponent,
     PageFocusDirective,
     RadioChoiceDirective,
-    RouterLink,
-    StageLabelPipe,
-    TitleFieldComponent
+    RouterLink
   ],
   templateUrl: './merge-ideas.component.html',
   styleUrl: './merge-ideas.component.scss'
 })
 export class MergeIdeasComponent {
   private readonly ideas = inject(IdeasService)
-  private readonly proposals = inject(ProposalsService)
   private readonly drafts = inject(MergeDraftsService)
-  private readonly changes = inject(IdeaChangesService)
-  private readonly confirmations = inject(ConfirmationService)
+  private readonly ideaChanges = inject(IdeaChangesService)
   private readonly messages = inject(MessageService)
-  private readonly session = inject(SessionService)
   private readonly router = inject(Router)
   private readonly injector = inject(Injector)
   private readonly document = inject(DOCUMENT)
@@ -107,7 +91,6 @@ export class MergeIdeasComponent {
   protected readonly ideaTypes = ideaTypeFieldSchema.options
   protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
   protected readonly describeLeftOut = describeLeftOut
-  protected readonly defaultIdeaType = ideaTypeSchema.enum.software
   protected readonly allIdeas = this.ideas.ideas
   protected readonly state = signal<
     'loading' | 'loaded' | 'not-loaded' | 'gone'
@@ -116,7 +99,9 @@ export class MergeIdeasComponent {
   protected readonly form = form(
     this.draft,
     (draft) => {
-      validateMergeIdeas(draft, (title) => this.findTitleRefusal(title))
+      validateMergeIdeas(draft, (title) =>
+        findMergeTitleRefusal(title, this.originals(), this.allIdeas())
+      )
     },
     {
       submission: {
@@ -140,31 +125,14 @@ export class MergeIdeasComponent {
       return shown.get(id) ?? listed
     })
   })
-  protected readonly inheritance = computed(() =>
-    listInheritance(this.originals())
-  )
-  protected readonly ideaCountByProblem = computed(
-    () =>
-      new Map(
-        this.inheritance().problems.map(({problem, ideaCount}) => [
-          problem.id,
-          ideaCount
-        ])
-      )
-  )
-  protected readonly totals = computed(() =>
-    totalInheritance(this.inheritance())
-  )
   private readonly sharedIdeaType = computed(() => {
     const [first, ...others] = this.originals()
     if (others.some(({ideaType}) => ideaType !== first?.ideaType)) return null
     return ideaTypeFieldSchema.safeParse(first?.ideaType).data ?? null
   })
   /** Where "Cancel" and the way back lead. */
-  protected readonly origin = computed(
-    () =>
-      this.allIdeas().find(({id}) => id === (this.from() ?? this.ideaId())) ??
-      null
+  protected readonly origin = computed(() =>
+    findMergeOrigin(this.from() ?? this.ideaId(), this.allIdeas())
   )
   protected readonly leftOutTitles = signal<string[]>([])
   protected readonly leftOutNotice = computed(() => {
@@ -183,40 +151,19 @@ export class MergeIdeasComponent {
   })
   protected readonly announcement = signal('')
   protected readonly refusal = signal<MergeRefusal | null>(null)
-  private readonly changedIdeas = computed(() => {
+  protected readonly changes = computed(() => {
     const refusal = this.refusal()
-    return refusal?.kind === 'overtaken' ? refusal.changed : []
-  })
-  /** The change, when there was a single one that one sentence can say. */
-  private readonly changedOnce = computed(() => {
-    const [first, ...others] = this.changedIdeas()
-    return first === undefined || first.onlyChange === null || others.length > 0
-      ? null
-      : `${first.onlyChange} on “${first.title}”`
-  })
-  protected readonly changeSentence = computed(
-    () =>
-      this.changedOnce() ??
-      `${joinTitles(this.changedIdeas().map(({title}) => title))} changed`
-  )
-  protected readonly listedChanges = computed(() => {
-    if (this.changedOnce() !== null) return []
-    const ideas = this.changedIdeas()
-    return ideas.flatMap(({title, onlyChange, changes}) =>
-      (onlyChange === null ? changes : [onlyChange]).map((change) =>
-        ideas.length > 1 ? `“${title}”: ${change}` : change
-      )
+    return describeChangedIdeas(
+      refusal?.kind === 'overtaken' ? refusal.changed : []
     )
   })
   protected readonly merging = signal(false)
-  protected readonly staleProposals = signal<StaleProposal[]>([])
   private readonly heading =
     viewChild<ElementRef<HTMLHeadingElement>>('heading')
   private readonly picker = viewChild(MergePickerComponent)
   private readonly mergeButton =
     viewChild<ElementRef<HTMLButtonElement>>('mergeButton')
-  private readonly consequences =
-    viewChild.required<TemplateRef<unknown>>('consequences')
+  private readonly confirmation = viewChild.required(MergeConfirmationComponent)
   // Whose draft the form holds: null until it is read, and once the Merge has
   // ended and there is nothing left to keep.
   private draftOwnerId: string | null = null
@@ -313,9 +260,7 @@ export class MergeIdeasComponent {
     this.draftOwnerId = null
     this.drafts.discard(startIdeaId)
     const origin = this.origin()
-    await this.router.navigate(
-      origin === null ? ['/ideas'] : ['/ideas', origin.id]
-    )
+    await this.router.navigate([...origin.address])
     if (!this.drafts.isStarted(draft)) return
     this.messages.show({
       text: 'Merge discarded',
@@ -419,12 +364,6 @@ export class MergeIdeasComponent {
     )
   }
 
-  private findTitleRefusal(title: string): string | null {
-    const hasTitle = (idea: Idea): boolean => isSameTitle(idea.title, title)
-    if (this.originals().some(hasTitle)) return TITLE_OF_ORIGINAL_MESSAGE
-    return this.allIdeas().some(hasTitle) ? IDEA_TITLE_TAKEN_MESSAGE : null
-  }
-
   private async merge(): Promise<ValidationError.WithFieldTree | undefined> {
     const startIdeaId = this.ideaId()
     this.refusal.set(null)
@@ -436,7 +375,12 @@ export class MergeIdeasComponent {
       coreStatement: coreStatement.trim(),
       ideaType
     }
-    if (!(await this.confirm(originals, newIdea.title))) return undefined
+    const confirmed = await this.confirmation().confirm(
+      originals,
+      newIdea.title,
+      'Merge for good'
+    )
+    if (!confirmed) return undefined
     if (!this.isShown(startIdeaId)) return undefined
     this.merging.set(true)
     try {
@@ -462,32 +406,6 @@ export class MergeIdeasComponent {
     } finally {
       if (this.isShown(startIdeaId)) this.merging.set(false)
     }
-  }
-
-  private async confirm(originals: Idea[], title: string): Promise<boolean> {
-    // Read now, so that the confirmation names those made meanwhile, too.
-    // Without the Proposals the Ideas can still be merged.
-    const openProposals = await this.proposals.listOpen().catch(() => [])
-    // On the login page, which is on its way then, nothing can be confirmed.
-    if (this.destroyRef.destroyed || this.session.endedWithoutLogOut()) {
-      return false
-    }
-    this.staleProposals.set(
-      listStaleProposals(
-        originals.map(({id}) => id),
-        openProposals
-      )
-    )
-    return this.confirmations.confirm({
-      title: `Merge ${String(originals.length)} Ideas into “${title}”?`,
-      message:
-        'These Ideas will be frozen. They stay as a record that can’t be changed:',
-      details: this.consequences(),
-      confirmLabel: 'Merge for good',
-      cancelLabel: 'Not yet',
-      panelClass: 'alx-dialog-consequences',
-      deletes: false
-    })
   }
 
   private async showNewIdea(
@@ -547,15 +465,11 @@ export class MergeIdeasComponent {
     originals: Idea[],
     current: Idea[]
   ): Promise<MergeRefusal> {
-    const findCurrent = (ideaId: string): Idea | undefined =>
-      current.find((idea) => idea.id === ideaId && isMergeableIdea(idea))
-    const lost = originals.filter(({id}) => findCurrent(id) === undefined)
-    const changed = originals.flatMap((shown) => {
-      const now = findCurrent(shown.id)
-      return now === undefined || now.version === shown.version
-        ? []
-        : [{title: now.title, ...this.changes.describe(shown, now)}]
-    })
+    const mergeable = current.filter(isMergeableIdea)
+    const lost = originals.filter(({id}) =>
+      mergeable.every((idea) => idea.id !== id)
+    )
+    const changed = this.ideaChanges.listChangedIdeas(originals, mergeable)
     if (lost.length === 0 && changed.length === 0) return {kind: 'failed'}
     // The lost ones leave the Merge with the new list.
     if (lost.length > 0) await this.ideas.load().catch(() => undefined)

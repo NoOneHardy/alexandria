@@ -1,0 +1,8 @@
+@let to = origin();
+<a class="alx-button alx-button-back" [routerLink]="to.address">
+  <alx-icon name="arrow-back" />
+  @if (to.isIdea) {
+    <span class="alx-visually-hidden">Back to the Idea: </span>
+  }
+  <span class="back-to">{{ to.title }}</span>
+</a>

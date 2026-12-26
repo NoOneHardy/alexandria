@@ -11,18 +11,16 @@ import {provideRouter, Router} from '@angular/router'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {IDEA_TITLE_TAKEN_TYPE} from '@alexandria/common/idea-title-taken-type'
 import type {MergeIdeasDraft} from '@alexandria/common/merge-ideas-draft-schema'
-import type {Proposal} from '@alexandria/common/proposal-schema'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {IdeasService} from '../../../shared/services/ideas.service'
 import {MessageService} from '../../../shared/services/message.service'
 import {SessionService} from '../../../shared/services/session.service'
 import {buildContribution} from '../../../shared/testing/build-contribution'
 import {buildIdea} from '../../../shared/testing/build-idea'
-import {buildProposal} from '../../../shared/testing/build-proposal'
 import {flushResponse} from '../../../shared/testing/flush-response'
 import {settle} from '../../../shared/testing/settle'
 import type {MergeRefusal} from '../../models/merge-refusal'
-import type {StaleProposal} from '../../models/stale-proposal'
+import type {DescribedChanges} from '../../models/described-changes'
 import {MergeDraftsService} from '../../services/merge-drafts.service'
 import {MergeIdeasComponent} from './merge-ideas.component'
 
@@ -46,10 +44,8 @@ interface MergeIdeas {
   state: Signal<string>
   originals: Signal<Idea[]>
   leftOutNotice: Signal<string | null>
-  changeSentence: Signal<string>
-  listedChanges: Signal<string[]>
+  changes: Signal<DescribedChanges>
   refusal: Signal<MergeRefusal | null>
-  staleProposals: Signal<StaleProposal[]>
   add: (idea: Idea) => void
   leaveOut: (idea: Idea) => void
   useCoreStatement: (idea: Idea) => void
@@ -107,11 +103,9 @@ describe('MergeIdeasComponent', () => {
   }
 
   // Up to the confirmation, which names the Proposals that turn stale.
-  async function startMerging(
-    proposals: Proposal[] = []
-  ): Promise<{submitting: Promise<boolean>}> {
+  async function startMerging(): Promise<{submitting: Promise<boolean>}> {
     const submitting = submit(merge.form)
-    flushResponse(http.expectOne('/api/proposals?state=open'), proposals)
+    flushResponse(http.expectOne('/api/proposals?state=open'), [])
     await settle()
     return {submitting}
   }
@@ -209,39 +203,15 @@ describe('MergeIdeasComponent', () => {
     ])
   })
 
-  it('names the Proposals that turn stale before it merges', async () => {
+  it('merges nothing when the person does not confirm', async () => {
     await openMerge()
     await fillIn()
 
-    const {submitting} = await startMerging([
-      buildProposal({id: 'rewrite', ideaId: KETTLE.id, ideaTitle: 'Kettle'}),
-      buildProposal({id: 'elsewhere', ideaId: SHOP.id})
-    ])
-
-    expect(merge.staleProposals()).toEqual([
-      {
-        id: 'rewrite',
-        text: 'New Core Statement for “Kettle”',
-        agentName: 'Claude'
-      }
-    ])
+    const {submitting} = await startMerging()
     TestBed.inject(Dialog).openDialogs[0]?.close(false)
-    await submitting
-    http.expectNone('/api/merges')
-  })
 
-  it('still merges when the Proposals can not be read', async () => {
-    await openMerge()
-    await fillIn()
-    const submitting = submit(merge.form)
-    flushResponse(http.expectOne('/api/proposals?state=open'), null, 500)
-    await settle()
-
-    expect(merge.staleProposals()).toEqual([])
-    TestBed.inject(Dialog).openDialogs[0]?.close(true)
-    await settle()
-    flushResponse(http.expectOne('/api/merges'), NEW_IDEA)
     await submitting
+    expect(http.match('/api/merges')).toEqual([])
   })
 
   it('sends every Idea with its version and opens the new Idea in place of the Merge', async () => {
@@ -401,8 +371,8 @@ describe('MergeIdeasComponent', () => {
     await submitting
 
     expect(merge.refusal()).toMatchObject({leftOut: [SHOP.title]})
-    expect(merge.changeSentence()).toBe('Kettle and Teapot changed')
-    expect(merge.listedChanges()).toEqual([
+    expect(merge.changes().sentence).toBe('Kettle and Teapot changed')
+    expect(merge.changes().listed).toEqual([
       '“Kettle”: Claude linked the Problem “Cold tea”',
       '“Teapot”: Claude: Linked the Problem: Cold tea',
       '“Teapot”: Claude: Linked the Problem: Cold tea'
@@ -438,8 +408,8 @@ describe('MergeIdeasComponent', () => {
         {title: 'Teapot', onlyChange: 'Claude asked a Question', changes: []}
       ]
     })
-    expect(merge.changeSentence()).toBe('Claude asked a Question on “Teapot”')
-    expect(merge.listedChanges()).toEqual([])
+    expect(merge.changes().sentence).toBe('Claude asked a Question on “Teapot”')
+    expect(merge.changes().listed).toEqual([])
     expect(merge.originals()).toEqual([KETTLE, TEAPOT])
     expect(merge.form.title().value()).toBe(TEA_SET.title)
 

@@ -1,0 +1,36 @@
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 440px;
+  gap: 40px;
+  align-items: start;
+}
+
+.ideas {
+  display: grid;
+  gap: 14px;
+
+  .alx-placeholder {
+    block-size: 130px;
+  }
+}
+
+.spark {
+  block-size: 420px;
+  border-radius: var(--alx-shape-lead);
+}
+
+@media (width <= 1080px) {
+  :host {
+    grid-template-columns: minmax(0, 1fr) 380px;
+    gap: 24px;
+  }
+}
+
+@media (width <= 760px) {
+  :host {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 20px;
+  }
+}
