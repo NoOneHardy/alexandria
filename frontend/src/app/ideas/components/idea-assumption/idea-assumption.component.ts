@@ -13,17 +13,11 @@ import type {SetAssumptionState} from '@alexandria/common/set-assumption-state-s
 import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {LongTextComponent} from '../../../shared/components/long-text/long-text.component'
 import {MenuTriggerDirective} from '../../../shared/directives/menu-trigger.directive'
-import type {IconName} from '../../../shared/models/icon-name'
 import {IdeaFormsService} from '../../services/idea-forms.service'
 import {validateAssumptionNote} from '../../validation/validate-assumption-note'
 import {validateAssumptionText} from '../../validation/validate-assumption-text'
 import {DraftFormComponent} from '../../../shared/components/draft-form/draft-form.component'
-
-const STATE_ICONS: Record<AssumptionState, IconName> = {
-  untested: 'circle-dashed',
-  confirmed: 'check',
-  refuted: 'warning'
-}
+import {ASSUMPTION_STATE_ICONS} from './assumption-state-icons'
 
 /** One Assumption of an Idea, with its state and what can be changed on it. */
 @Component({
@@ -58,7 +52,7 @@ export class IdeaAssumptionComponent {
   protected readonly noteLimit = ASSUMPTION_NOTE_MAX_LENGTH
   protected readonly states = assumptionStateSchema.options
   protected readonly stateLabels = ASSUMPTION_STATE_LABELS
-  protected readonly stateIcons = STATE_ICONS
+  protected readonly stateIcons = ASSUMPTION_STATE_ICONS
   protected readonly validateText = validateAssumptionText
   protected readonly validateNote = validateAssumptionNote
   protected readonly textKey = computed(() =>

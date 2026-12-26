@@ -1,5 +1,4 @@
 import {Component, computed, inject, input} from '@angular/core'
-import {type FieldTree, FormField} from '@angular/forms/signals'
 import {RouterLink} from '@angular/router'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {BuildingComponent} from '../../../shared/components/building/building.component'
@@ -9,7 +8,7 @@ import {LinkHostPipe} from '../../pipes/link-host.pipe'
 /** An Idea in the list: its Building, its Title and one line about it. */
 @Component({
   selector: 'alx-idea-row',
-  imports: [BuildingComponent, FormField, LinkHostPipe, RouterLink],
+  imports: [BuildingComponent, LinkHostPipe, RouterLink],
   providers: [IdeaBuildingPipe],
   templateUrl: './idea-row.component.html',
   styleUrl: './idea-row.component.scss',
@@ -24,7 +23,6 @@ export class IdeaRowComponent {
   /** Says where a Graduated Idea continues instead of its Core Statement. */
   readonly namesGraduationLink = input.required<boolean>()
   readonly changedByAgents = input.required<boolean>()
-  readonly mergeSelection = input<FieldTree<boolean>>()
   private readonly ideaBuilding = inject(IdeaBuildingPipe)
   protected readonly building = computed(() =>
     this.ideaBuilding.transform(this.idea())

@@ -16,7 +16,7 @@ export class ConfirmationService {
   async confirm(confirmation: Confirmation): Promise<boolean> {
     const opened = this.dialog.open<boolean>(ConfirmDialogComponent, {
       data: confirmation,
-      panelClass: 'alx-dialog',
+      panelClass: ['alx-dialog', confirmation.panelClass ?? []].flat(),
       ariaLabelledBy: CONFIRMATION_TITLE_ID,
       restoreFocus: confirmation.returnFocusTo ?? true
     })

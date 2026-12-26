@@ -14,6 +14,7 @@ import {randomSuffix} from './random-suffix.ts'
 import {getAccountButton} from './get-account-button.ts'
 import {logOut} from './log-out.ts'
 import {openAccountMenu} from './open-account-menu.ts'
+import {openMerge} from './open-merge.ts'
 import {openScreen} from './open-screen.ts'
 import {openVillageWithParkedCars} from './open-village-with-parked-cars.ts'
 
@@ -102,6 +103,7 @@ test('nothing scrolls sideways on a 320 px wide phone', async ({
     page.getByRole('heading', {name: title, exact: true})
   ).toBeVisible()
 
+  const ideaUrl = page.url()
   await page.setViewportSize(NARROWEST_PHONE)
   await expectNoSidewaysScroll(page)
   await openAccountMenu(page)
@@ -143,10 +145,8 @@ test('nothing scrolls sideways on a 320 px wide phone', async ({
   await expectNoSidewaysScroll(page)
   await form.getByRole('button', {name: 'Cancel', exact: true}).click()
 
-  await page.getByRole('button', {name: 'Merge Ideas', exact: true}).click()
-  await expect(
-    page.getByRole('region', {name: 'Merge Ideas', exact: true})
-  ).toBeVisible()
+  await page.goto(ideaUrl)
+  await openMerge(page)
   await expectNoSidewaysScroll(page)
 
   await page.goto((await createAuthorizationRequest(request)).url)

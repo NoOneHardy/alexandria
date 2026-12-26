@@ -33,6 +33,7 @@ import {settle} from '../../../shared/testing/settle'
 import type {IdeaRow} from '../../../shared/models/idea-row'
 import type {OvertakenProposal} from '../../models/overtaken-proposal'
 import type {SaveRefusal} from '../../../shared/models/save-refusal'
+import {MergeDraftsService} from '../../services/merge-drafts.service'
 import {IdeaFormsService} from '../../services/idea-forms.service'
 import {buildContribution} from '../../../shared/testing/build-contribution'
 import {buildIdea} from '../../../shared/testing/build-idea'
@@ -64,6 +65,11 @@ interface IdeaDetail {
   loadFailure: Signal<'gone' | 'failed' | null>
   problemLedHere: Signal<Pick<Problem, 'id' | 'title'> | undefined>
   grown: Signal<boolean>
+  mergeable: Signal<boolean>
+  hasOwnMerge: Signal<boolean>
+  unfinishedMerges: Signal<
+    {startIdeaId: string; titles: string; from: string | undefined}[]
+  >
   mergedFrom: Signal<{id: string; title: string; listed: Idea | null}[]>
   refreshFailed: Signal<boolean>
   openRows: Signal<ReadonlySet<IdeaRow>>
@@ -193,6 +199,47 @@ describe('IdeaDetailComponent', () => {
     TestBed.tick()
     await answerLoad(linked)
     expect(detail.idea()).toEqual(linked)
+  })
+
+  it('offers to continue every unfinished Merge the Idea is part of', async () => {
+    const drafts = TestBed.inject(MergeDraftsService)
+    drafts.keep(TEAPOT.id, {
+      ideas: [TEAPOT, KETTLE].map(({id, title}) => ({id, title})),
+      title: '',
+      coreStatement: '',
+      ideaType: null
+    })
+
+    await answerLoad(KETTLE)
+
+    expect(detail.unfinishedMerges()).toEqual([
+      {
+        startIdeaId: TEAPOT.id,
+        titles: `${TEAPOT.title} and ${KETTLE.title}`,
+        from: KETTLE.id
+      }
+    ])
+    expect(detail.hasOwnMerge()).toBe(false)
+    drafts.discard(TEAPOT.id)
+  })
+
+  it('offers a Merge, also an unfinished one, only for an Idea that can be merged', async () => {
+    const drafts = TestBed.inject(MergeDraftsService)
+    drafts.keep(KETTLE.id, {
+      ideas: [{id: KETTLE.id, title: KETTLE.title}],
+      title: 'Tea set',
+      coreStatement: '',
+      ideaType: null
+    })
+    await answerLoad(KETTLE)
+    expect(detail.mergeable()).toBe(true)
+    expect(detail.hasOwnMerge()).toBe(true)
+    expect(detail.unfinishedMerges()).toHaveLength(1)
+
+    await retypeKettleToOther()
+    expect(detail.mergeable()).toBe(false)
+    expect(detail.unfinishedMerges()).toEqual([])
+    drafts.discard(KETTLE.id)
   })
 
   it('leads back to the Problem whose street led to the Idea', async () => {
@@ -2438,18 +2485,24 @@ describe('IdeaDetailComponent', () => {
       expect(detail.idea()).toEqual(SHOWN)
     })
 
-    it('names the three newest changes and counts the others', async () => {
-      await saveOvertaken()
-      flushResponse(http.expectOne('/api/ideas/kettle'), {
-        ...SHOWN,
-        version: 6,
-        contributions: [CAPTURED, ASKED, ASKED, ASKED, ASKED, ASKED]
-      })
-      await settle()
+    it.each([
+      {count: 4, others: 'and 1 more change'},
+      {count: 5, others: 'and 2 more changes'}
+    ])(
+      'names the three newest of $count changes and counts the others',
+      async ({count, others}) => {
+        await saveOvertaken()
+        flushResponse(http.expectOne('/api/ideas/kettle'), {
+          ...SHOWN,
+          version: count + 1,
+          contributions: [CAPTURED, ...Array.from({length: count}, () => ASKED)]
+        })
+        await settle()
 
-      expect(listChanges()).toHaveLength(4)
-      expect(listChanges()?.at(-1)).toBe('and 2 more changes')
-    })
+        expect(listChanges()).toHaveLength(4)
+        expect(listChanges()?.at(-1)).toBe(others)
+      }
+    )
 
     it('names a single change in the sentence instead of a list', async () => {
       await saveOvertaken()

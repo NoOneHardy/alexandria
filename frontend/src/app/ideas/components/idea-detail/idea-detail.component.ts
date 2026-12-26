@@ -28,12 +28,11 @@ import type {ApproveProposal} from '@alexandria/common/approve-proposal-schema'
 import type {Assumption} from '@alexandria/common/assumption-schema'
 import type {BuildingForm} from '@alexandria/common/building-form-schema'
 import {chooseBuildingForm} from '@alexandria/common/choose-building-form'
-import {contributionKindSchema} from '@alexandria/common/contribution-kind-schema'
-import type {Contribution} from '@alexandria/common/contribution-schema'
 import type {CustomBuildingSet} from '@alexandria/common/custom-building-set-schema'
 import {CORE_STATEMENT_MAX_LENGTH} from '@alexandria/common/core-statement-max-length'
 import {coreStatementSchema} from '@alexandria/common/core-statement-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
+import {isMergeableIdea} from '@alexandria/common/is-mergeable-idea'
 import {isMergedOriginal as isIdeaMergedOriginal} from '@alexandria/common/is-merged-original'
 import {isMovableStage} from '@alexandria/common/is-movable-stage'
 import {linkRelationshipSchema} from '@alexandria/common/link-relationship-schema'
@@ -76,15 +75,15 @@ import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
 import {SCALE_LABELS} from '@alexandria/common/scale-labels'
 import type {IdeaRow} from '../../../shared/models/idea-row'
 import type {SaveRefusal} from '../../../shared/models/save-refusal'
-import {ContributionLinePipe} from '../../pipes/contribution-line.pipe'
-import {ContributionSummaryPipe} from '../../pipes/contribution-summary.pipe'
-import {ContributorNamePipe} from '../../pipes/contributor-name.pipe'
 import {IdeaRowSummaryPipe} from '../../pipes/idea-row-summary.pipe'
 import type {OvertakenProposal} from '../../models/overtaken-proposal'
+import {IdeaChangesService} from '../../services/idea-changes.service'
 import {ideaFormsProviders} from '../../services/idea-forms-providers'
 import {IdeaFormsService} from '../../services/idea-forms.service'
+import {joinTitles} from '../../services/join-titles'
 import {listChangedRows} from '../../services/list-changed-rows'
 import {listOwnLinks} from '../../services/list-own-links'
+import {MergeDraftsService} from '../../services/merge-drafts.service'
 import {OvertakenProposalsService} from '../../services/overtaken-proposals.service'
 import type {QuestionAnswer} from '../../models/question-answer'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
@@ -123,8 +122,6 @@ const IDEA_TYPE_HINTS: Record<IdeaType, string> = {
   other: 'Stays outside the Lifecycle'
 }
 const MORE_BUTTON_ID = 'more-for-idea'
-const SHOWN_CHANGES_MAX = 3
-const CHANGE_MAX_LENGTH = 140
 // How long a change without a form may take before the page says that it is
 // being saved.
 const SAVING_MESSAGE_DELAY = 400
@@ -166,13 +163,7 @@ const SAVING_TEXT = 'Saving …'
   templateUrl: './idea-detail.component.html',
   styleUrl: './idea-detail.component.scss',
   host: {'[class.graduated]': 'hasGraduated()'},
-  providers: [
-    ideaFormsProviders,
-    OvertakenProposalsService,
-    ContributionSummaryPipe,
-    ContributionLinePipe,
-    ContributorNamePipe
-  ]
+  providers: [ideaFormsProviders, OvertakenProposalsService]
 })
 export class IdeaDetailComponent {
   private readonly ideas = inject(IdeasService)
@@ -183,11 +174,10 @@ export class IdeaDetailComponent {
   private readonly messages = inject(MessageService)
   protected readonly forms = inject(IdeaFormsService)
   private readonly drafts = inject(DraftService)
+  private readonly mergeDrafts = inject(MergeDraftsService)
   private readonly overtakenService = inject(OvertakenProposalsService)
+  private readonly changes = inject(IdeaChangesService)
   private readonly session = inject(SessionService)
-  private readonly contributionSummary = inject(ContributionSummaryPipe)
-  private readonly contributionLine = inject(ContributionLinePipe)
-  private readonly contributorName = inject(ContributorNamePipe)
   private readonly router = inject(Router)
   private readonly route = inject(ActivatedRoute)
   private readonly injector = inject(Injector)
@@ -292,6 +282,25 @@ export class IdeaDetailComponent {
   protected readonly isMergedOriginal = computed(() => {
     const idea = this.idea()
     return idea !== null && isIdeaMergedOriginal(idea)
+  })
+  protected readonly mergeable = computed(() => {
+    const idea = this.idea()
+    return idea !== null && isMergeableIdea(idea)
+  })
+  /** The unfinished Merges this Idea is part of. */
+  protected readonly unfinishedMerges = computed(() => {
+    const idea = this.idea()
+    if (idea === null || !isMergeableIdea(idea)) return []
+    return this.mergeDrafts.listWith(idea.id).map(({startIdeaId, draft}) => ({
+      startIdeaId,
+      titles: joinTitles(draft.ideas.map(({title}) => title)),
+      from: startIdeaId === idea.id ? undefined : idea.id
+    }))
+  })
+  // Whether the entry of the menu goes on with a Merge or starts one.
+  protected readonly hasOwnMerge = computed(() => {
+    const idea = this.idea()
+    return idea !== null && this.mergeDrafts.read(idea.id) !== null
   })
   protected readonly hasGraduated = computed(
     () => this.idea()?.stage === graduated
@@ -506,6 +515,10 @@ export class IdeaDetailComponent {
   // back.
   protected openForm(formKey: string): void {
     this.forms.open(formKey, MORE_BUTTON_ID)
+  }
+
+  protected openMerge(): void {
+    void this.router.navigate(['/ideas', this.ideaId(), 'merge'])
   }
 
   protected openIdeaTypeForm(): void {
@@ -1364,62 +1377,17 @@ export class IdeaDetailComponent {
       .get(shown.id)
       .then((changed) => {
         if (this.forms.refusal() !== refusal || changed === null) return
+        const {onlyChange, changes} = this.changes.describe(shown, changed)
         this.forms.showRefusal({
           ...refusal,
-          ...this.describeChanges(shown, changed)
+          cause:
+            onlyChange === null
+              ? UNKNOWN_CHANGE
+              : `${onlyChange} here while you had the Idea open`,
+          changes
         })
       })
       .catch(() => undefined)
-  }
-
-  // Contributions are only ever added, so those after the ones shown are what
-  // changed.
-  private describeChanges(
-    shown: Idea,
-    changed: Idea
-  ): Pick<Extract<SaveRefusal, {kind: 'conflict'}>, 'cause' | 'changes'> {
-    const added = changed.contributions
-      .slice(shown.contributions.length)
-      .reverse()
-    const [newest] = added
-    if (newest === undefined || added.length > 1) {
-      return {cause: UNKNOWN_CHANGE, changes: this.listChanges(added)}
-    }
-    // The line of a move is too short for a sentence.
-    const line = (
-      newest.kind === contributionKindSchema.enum['stage-changed']
-        ? this.contributionSummary
-        : this.contributionLine
-    ).transform(newest)
-    return {
-      cause: `${this.nameContributor(newest)} ${line.charAt(0).toLowerCase()}${line.slice(1)} here while you had the Idea open`,
-      changes: []
-    }
-  }
-
-  private nameContributor(contribution: Contribution): string {
-    return (
-      contribution.agentName ??
-      this.contributorName.transform(contribution, this.session.account())
-    )
-  }
-
-  private listChanges(added: Contribution[]): string[] {
-    const changes = added.slice(0, SHOWN_CHANGES_MAX).map((contribution) => {
-      const summary = this.contributionSummary.transform(contribution)
-      const shortened =
-        summary.length > CHANGE_MAX_LENGTH
-          ? `${summary.slice(0, CHANGE_MAX_LENGTH)} …`
-          : summary
-      return `${this.nameContributor(contribution)}: ${shortened}`
-    })
-    const left = added.length - changes.length
-    return left > 0
-      ? [
-          ...changes,
-          `and ${String(left)} more ${left === 1 ? 'change' : 'changes'}`
-        ]
-      : changes
   }
 }
 

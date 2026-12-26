@@ -1,0 +1,71 @@
+<div class="alx-search">
+  <alx-icon name="search" />
+  <input
+    #searchField
+    type="search"
+    class="alx-control"
+    autocomplete="off"
+    aria-label="Search Ideas to merge"
+    placeholder="Search Ideas to merge"
+    [attr.aria-invalid]="error() !== null"
+    [attr.aria-describedby]="error() === null ? null : 'merge-picker-error'"
+    [formField]="searchForm.search"
+    (keydown.enter)="chooseMarked($event)"
+  />
+</div>
+@if (error(); as message) {
+  <p id="merge-picker-error" role="alert" class="alx-field-error">
+    {{ message }}
+  </p>
+}
+<p role="status" class="alx-visually-hidden">{{ status() }}</p>
+<div class="offers">
+  @for (group of groups(); track group.heading) {
+    @if (group.heading !== null) {
+      <h4>
+        {{ group.heading }} <span>{{ group.rows.length }}</span>
+      </h4>
+    }
+    <ul [attr.aria-label]="group.heading ?? 'Found Ideas'">
+      @for (row of group.rows; track row.idea.id) {
+        @let building = row.idea | ideaBuilding;
+        <!-- One stop for the Tab key: the arrow keys go through the rows. The
+        reason stays within their reach. -->
+        <li>
+          <button
+            #rowButton
+            type="button"
+            [class.marked]="row === marked()"
+            [tabindex]="row === rows()[0] ? 0 : -1"
+            [attr.aria-disabled]="row.refused ? 'true' : null"
+            (click)="choose(row)"
+          >
+            <alx-building
+              [form]="building.form"
+              [ideaType]="building.ideaType"
+              [state]="building.state"
+            />
+            <span class="text">
+              <span class="title">{{ row.idea.title }}</span>
+              <span class="note">{{
+                row.note ?? (row.idea | stageAndType)
+              }}</span>
+              <span class="core-statement"
+                >{{ row.coreStatement.before
+                }}<mark>{{ row.coreStatement.match }}</mark
+                >{{ row.coreStatement.after }}</span
+              >
+            </span>
+            @if (!row.refused) {
+              <kbd aria-hidden="true">Enter</kbd>
+              <alx-icon name="plus" [size]="17" />
+            }
+          </button>
+        </li>
+      }
+    </ul>
+  }
+  @if (search() !== '' && rows().length === 0) {
+    <p class="alx-no-match">No Idea matches “{{ search() }}”.</p>
+  }
+</div>

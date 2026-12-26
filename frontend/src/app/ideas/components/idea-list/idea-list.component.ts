@@ -9,7 +9,6 @@ import {
   ElementRef,
   inject,
   Injector,
-  linkedSignal,
   signal,
   viewChild
 } from '@angular/core'
@@ -18,10 +17,8 @@ import {form, FormField} from '@angular/forms/signals'
 import {NavigationStart, Router, RouterLink} from '@angular/router'
 import {buildingFormSchema} from '@alexandria/common/building-form-schema'
 import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
-import type {Idea} from '@alexandria/common/idea-schema'
 import {ideaStageSchema} from '@alexandria/common/idea-stage-schema'
 import {ideaTypeSchema} from '@alexandria/common/idea-type-schema'
-import {isMergeableIdea} from '@alexandria/common/is-mergeable-idea'
 import {lifecycleStageSchema} from '@alexandria/common/lifecycle-stage-schema'
 import type {Proposal} from '@alexandria/common/proposal-schema'
 import {STAGE_LABELS} from '@alexandria/common/stage-labels'
@@ -46,7 +43,6 @@ import {IdeaVisitsService} from '../../services/idea-visits.service'
 import {IdeasService} from '../../../shared/services/ideas.service'
 import {BUILDING_FORM_LABELS} from '../idea-stage/building-form-labels'
 import {IdeaRowComponent} from '../idea-row/idea-row.component'
-import {MergeIdeasComponent} from '../merge-ideas/merge-ideas.component'
 
 const ALL_GROUPS_LABEL = 'All groups'
 
@@ -60,7 +56,6 @@ const ALL_GROUPS_LABEL = 'All groups'
     IconComponent,
     IdeaRowComponent,
     MenuTriggerDirective,
-    MergeIdeasComponent,
     PageFocusDirective,
     ProblemFilterOptionsPipe,
     RouterLink
@@ -179,23 +174,6 @@ export class IdeaListComponent {
           .map(({id}) => id)
       )
   )
-  protected readonly merging = signal(false)
-  private readonly mergeSelection = linkedSignal<
-    Idea[],
-    Record<string, boolean>
-  >({
-    source: () => this.ideaList().filter(isMergeableIdea),
-    computation: (mergeableIdeas, previous) =>
-      Object.fromEntries(
-        mergeableIdeas.map(({id}) => [id, previous?.value[id] ?? false])
-      )
-  })
-  protected readonly mergeSelectionForm = form(this.mergeSelection)
-  protected readonly originals = computed(() =>
-    this.ideaList().filter(({id}) => this.mergeSelection()[id])
-  )
-  private readonly mergeButton =
-    viewChild<ElementRef<HTMLElement>>('mergeButton')
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading')
   private readonly searchField =
     viewChild<ElementRef<HTMLElement>>('searchField')
@@ -278,16 +256,6 @@ export class IdeaListComponent {
 
   protected openCapture(): void {
     void this.sheets.open('capture')
-  }
-
-  protected cancelMerge(): void {
-    this.merging.set(false)
-    this.mergeSelection.update((selection) =>
-      Object.fromEntries(Object.keys(selection).map((id) => [id, false]))
-    )
-    afterNextRender(() => this.mergeButton()?.nativeElement.focus(), {
-      injector: this.injector
-    })
   }
 
   private findLinkedProblem(

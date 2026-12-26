@@ -63,6 +63,23 @@
     margin-block-start: 20px;
   }
 
+  // On top of alx-dialog: a confirmation that lists what it leads to.
+  .alx-dialog-consequences.cdk-overlay-pane {
+    inline-size: min(520px, 100vw - 38px);
+
+    // As those docked at the bottom edge, which it opens from.
+    @media (width <= 760px) {
+      .alx-dialog-actions {
+        gap: 6px;
+      }
+
+      .alx-button {
+        padding-inline: 10px;
+        font: var(--alx-docked-button);
+      }
+    }
+  }
+
   // On top of alx-dialog: the one that deletes a Problem.
   .alx-dialog-problem.cdk-overlay-pane > .cdk-dialog-container {
     border-radius: var(--alx-shape-section);
