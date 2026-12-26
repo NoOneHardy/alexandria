@@ -343,6 +343,9 @@ Icons are drawn as lines on a 24 px grid: 1.9 wide, with round ends and corners,
 - What an Agent changed since the last visit has the word "new" beside it, 13 px in weight 600 and primary.
 - A tag is 13 px and muted, 5 px after its icon of 15 px. Blocking and Refuted have weight 600, Refuted in rust and Blocking with a rust icon. A tag that names a Link has weight 600, the primary tint, 8 px corners and 3 px 9 px inside.
 - What lies on the Village has the surface color, 16 px corners and the floating shadow; the card of a Building has 20 px corners.
+- The Village's buttons are icon buttons in the text color with 4 px around them, one below the other, 24 px from the right and 20 px from the bottom. On the phone they are a row with 2 px around it, 12 px from the right and 10 px from the top; up to 350 px they are 36 px wide and 8 px from the right. In a window from 480 px wide and up to 520 px high they are a column 10 px from the top left corner. The browser's own tooltip names them.
+- What the Village says in place of its scene, such as that it could not be loaded, stands on a surface at most 440 px wide with 24 px corners, 28 px 32 px inside and the floating shadow, 16% of the window's height and at most 120 px below the header. Its title is 28 px in weight 700, also on the phone. 12 px stand between its parts and 18 px above its button.
+- The name beside the pointer on a Building has the text color with the page's color on it, 10 px corners, 7 px 12 px inside and is at most 260 px wide. Its text is 14 px with a line height of 1.35, the Title in weight 600.
 
 ### Closed rows
 
