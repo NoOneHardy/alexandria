@@ -1,9 +1,3 @@
-.content {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
 header {
   --alx-building-size: 72px;
 
@@ -16,12 +10,24 @@ header {
   }
 }
 
+h3 {
+  margin-block: 18px 8px;
+  font: var(--alx-title-choice);
+}
+
 .kind {
   display: flex;
   align-items: center;
   gap: 8px;
   margin-block-start: 4px;
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--alx-text-muted);
+}
+
+.core-statement {
+  margin-block: 12px;
+  font: var(--alx-statement-small);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 
 dl {
@@ -38,7 +44,7 @@ dl {
 dt {
   flex: none;
   inline-size: 84px;
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--alx-text-muted);
 }
 
 dd {
@@ -47,6 +53,7 @@ dd {
   overflow-wrap: anywhere;
 }
 
-.alx-actions {
-  justify-content: flex-end;
+.not-linkable {
+  margin-block-start: 18px;
+  color: var(--alx-text-muted);
 }

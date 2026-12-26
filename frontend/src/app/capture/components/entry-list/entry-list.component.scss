@@ -1,82 +1,30 @@
 :host {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  align-items: flex-start;
 }
 
 ul {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 8px;
+  inline-size: 100%;
+  margin-block-start: 8px;
 }
 
 li {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 6px 6px 6px 10px;
-  border: 1px solid var(--mat-sys-outline);
-  border-radius: var(--alx-shape-control);
-  background: var(--mat-sys-surface-container);
-
-  &:focus-within {
-    border-color: var(--mat-sys-primary);
-    outline: 1px solid var(--mat-sys-primary);
-  }
-
-  &.invalid {
-    border-color: var(--mat-sys-error);
-  }
+  position: relative;
 }
 
-.tag {
-  box-sizing: border-box;
-  flex: 0 0 auto;
-  min-width: 30px;
-  height: 22px;
-  margin-top: 9px;
-  padding: 0 6px;
-  border-radius: var(--alx-shape-small);
-  background: var(--mat-sys-primary-container);
-  color: var(--mat-sys-on-primary-container);
-  font: var(--mat-sys-label-small);
-  text-align: center;
+alx-field {
+  grid-template-columns: minmax(0, 1fr) var(--alx-target);
+  align-items: start;
+  gap: 2px 4px;
 }
 
-textarea {
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: var(--alx-target);
-  padding: 8px 2px;
-  border: 0;
-  background: transparent;
-  color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-body-large);
-  resize: none;
-
-  &:focus-visible {
-    outline: 0;
-  }
-
-  &::placeholder {
-    color: var(--mat-sys-on-surface-variant);
-  }
+alx-field textarea {
+  min-block-size: 44px;
 }
 
-.meta {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 0 4px;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-small);
-}
-
-.count {
-  flex: 0 0 auto;
-  font-variant-numeric: tabular-nums;
-}
-
-.add {
-  align-self: flex-start;
+alx-field button {
+  margin-block-start: 2px;
 }

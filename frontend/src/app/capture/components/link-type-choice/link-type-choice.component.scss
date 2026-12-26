@@ -1,5 +1,3 @@
-@use '@angular/material' as mat;
-
 :host {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -10,44 +8,30 @@
   }
 }
 
-button {
-  @include mat.button-overrides(
-    (
-      outlined-container-height: auto,
-      outlined-horizontal-padding: 14px,
-      outlined-label-text-color: var(--mat-sys-on-surface)
-    )
-  );
+.alx-pick {
+  padding: 12px 14px;
+  border-radius: var(--alx-shape-control);
 
-  justify-content: flex-start;
-  padding-block: 10px;
-  text-align: start;
-  white-space: normal;
-}
-
-.chosen {
-  @include mat.button-overrides(
-    (
-      outlined-outline-color: var(--mat-sys-primary),
-      outlined-label-text-color: var(--mat-sys-on-primary-container)
-    )
-  );
-
-  &:not(:disabled) {
-    background: var(--mat-sys-primary-container);
+  &[aria-pressed='true'] {
+    background: var(--alx-primary-tint);
   }
 
-  .hint {
-    color: inherit;
+  @media (width <= 760px) {
+    padding-block: 9px;
   }
 }
 
-.label,
-.hint {
+.label {
   display: block;
+  font: var(--alx-pick-label);
 }
 
-.hint {
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-small);
+:host(.compact) {
+  .alx-pick {
+    padding-block: 9px;
+  }
+
+  .label {
+    font: var(--alx-label);
+  }
 }

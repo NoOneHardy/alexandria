@@ -192,7 +192,8 @@
     color: var(--alx-error);
   }
 
-  // The second line of a menu entry, of a match in a search and of an option.
+  // The second line of a menu entry, of a match in a search and of an
+  // option or another button with two lines.
   .alx-menu-hint,
   .alx-match-note,
   .alx-option-hint {
@@ -362,9 +363,10 @@
     font: var(--alx-label-small);
   }
 
-  // A radio button shown as a button, such as an Idea Type with its swatch: a
-  // label around the input, which lies unseen over all of it.
-  label.alx-choice {
+  // One of a few choices shown as a button, such as an Idea Type with its
+  // swatch: a label around a radio button, which lies unseen over all of it, or
+  // a button with aria-pressed, when pressing it again takes the choice back.
+  .alx-choice {
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -375,7 +377,9 @@
     border: 1px solid var(--alx-field-line);
     border-radius: var(--alx-shape-control);
     background: var(--alx-surface);
+    color: var(--alx-text);
     font: var(--alx-button);
+    text-align: start;
     cursor: pointer;
 
     input {
@@ -392,7 +396,8 @@
       border-color: var(--alx-primary);
     }
 
-    &:has(:checked) {
+    &:has(:checked),
+    &[aria-pressed='true'] {
       border-color: var(--alx-primary);
       background: var(--alx-primary-tint);
       box-shadow: inset 0 0 0 1px var(--alx-primary);
@@ -410,7 +415,7 @@
   }
 
   // Their fieldset says when none was chosen.
-  fieldset[aria-invalid='true'] label.alx-choice {
+  fieldset[aria-invalid='true'] .alx-choice {
     border-color: var(--alx-error);
   }
 
@@ -532,64 +537,6 @@
     display: block;
     color: var(--mat-sys-on-surface-variant);
     font: var(--mat-sys-body-small);
-  }
-
-  // A radio button shown as a plain button, for a few short choices that are
-  // all visible, such as the Idea Types with their swatches.
-  .mat-mdc-radio-button.alx-choice {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    min-block-size: 44px;
-    padding-inline: 12px;
-    border: 1px solid var(--mat-sys-outline);
-    border-radius: var(--alx-shape-control);
-    transition:
-      background 0.18s,
-      border-color 0.18s;
-
-    --mat-radio-label-text-font: var(--alx-font);
-    --mat-radio-label-text-size: 1rem;
-    --mat-radio-label-text-weight: 600;
-
-    // The radio button itself lies unseen over all of it.
-    .mdc-radio {
-      position: absolute;
-      inset: 0;
-      inline-size: auto;
-      block-size: auto;
-      padding: 0;
-      opacity: 0;
-    }
-
-    .mdc-radio__native-control {
-      inset: 0;
-      inline-size: 100%;
-      block-size: 100%;
-    }
-
-    label {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 0;
-    }
-
-    &:hover {
-      border-color: var(--mat-sys-primary);
-    }
-
-    &:has(:focus-visible) {
-      outline: 2px solid var(--mat-sys-primary);
-      outline-offset: 2px;
-    }
-
-    &.mat-mdc-radio-checked {
-      border-color: var(--mat-sys-primary);
-      background: var(--mat-sys-primary-container);
-
-      --mat-radio-label-text-color: var(--mat-sys-on-primary-container);
-    }
   }
 
   // The Blocking control on an answered Question: the same checkbox, shown

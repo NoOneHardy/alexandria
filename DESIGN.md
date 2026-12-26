@@ -311,6 +311,11 @@ Icons are drawn as lines on a 24 px grid: 1.9 wide, with round ends and corners,
 
 - The head has the building panel color and a title of 20 px (18 px on the phone) in weight 700. A 1 px line stands above the foot. Only the content scrolls. In a window up to 460 px high the sheet fills the window with square corners, and up to 340 px all three scroll together.
 - The page behind it is dimmed like behind a dialog. On the phone the sheet rises 40 px within 0.22 s.
+- What is still missing stands below the title in 14 px (13.5 px on the phone), muted. Once nothing is, it says so in weight 600 after a check. What lies out of sight, such as related Ideas, is a link at the right of the title in 14 px and weight 600.
+- "Add more" is one button as wide as the content, at least 52 px tall: its icon, then its name in weight 600 above what it holds in 13 px. Each part below it starts with a 1 px line, 10 px above its heading of 15 px in weight 600, and ends 8 px below its content.
+- Several texts of one kind, such as Questions, are fields without a visible label, 8 px apart, each with a 40 px icon button to remove it 4 px beside it. The hint, the error and the count stand 2 px below, as wide as both.
+- What was chosen to be linked is a row at least 44 px tall: its name in weight 600, the kind of the Link in 13 px below it, and the icon button to remove it at the end.
+- The Scale is chosen like an Idea Type here: two buttons that share the width, each with a second line in 13 px. Pressing the chosen one again takes the choice back.
 - A side panel, such as History, is 560 px wide and as tall as the window, at its right edge, with 18 px corners at the left. Its head has 16 px 16 px 12 px 24 px inside and a line below it, its content 8 px 24 px 24 px.
 
 ### Messages

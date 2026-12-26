@@ -6,4 +6,8 @@
     [alxAutofocus]="autofocused()"
     [formField]="field()"
   />
+  <ng-content
+    select="[alxFieldNoteAction]"
+    ngProjectAs="[alxFieldNoteAction]"
+  />
 </alx-field>

@@ -1,6 +1,7 @@
 import {expect, test} from '@playwright/test'
 import {captureIdea} from './capture-idea.ts'
 import {fillCaptureForm} from './fill-capture-form.ts'
+import {getAddMore} from './get-add-more.ts'
 import {getLinkTypeButton} from './get-link-type-button.ts'
 import {getMessage} from './get-message.ts'
 import {getOpenedIdea} from './get-opened-idea.ts'
@@ -183,7 +184,7 @@ test('a person links any Idea from the search, which says why others can’t be 
     title: `Umbrella ${randomSuffix()}`,
     coreStatement: 'Dry shoulders for two'
   })
-  await form.getByRole('button', {name: 'Add more', exact: true}).click()
+  await getAddMore(form).click()
   await form.getByRole('button', {name: 'Link an Idea', exact: true}).click()
   const search = form.getByRole('searchbox', {
     name: 'Which Idea is it linked to?',
@@ -350,7 +351,7 @@ test('an Idea is captured although the others can’t be loaded', async ({
   const form = await openCapture(page)
   await expect(
     form.getByText(
-      'The other Ideas can’t be loaded, so related ones are not shown. You can still capture.',
+      'The other Ideas can’t be loaded, so similar ones are not shown. You can still capture.',
       {exact: true}
     )
   ).toBeVisible()

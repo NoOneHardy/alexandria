@@ -1,4 +1,4 @@
-import {Component, computed, input} from '@angular/core'
+import {booleanAttribute, Component, computed, input} from '@angular/core'
 import type {FieldTree} from '@angular/forms/signals'
 
 const COUNT_SHOWN_ABOVE = 0.7
@@ -8,7 +8,8 @@ let lastFieldNumber = 0
 /**
  * The label above a control and, below it, the hint or the error and the
  * count. The control inside carries `alxFieldControl`, which tells a screen
- * reader about all of them.
+ * reader about all of them. What carries `alxFieldNoteAction` follows the hint
+ * or the error on its line.
  */
 @Component({
   selector: 'alx-field',
@@ -18,6 +19,8 @@ let lastFieldNumber = 0
 export class FieldComponent<T> {
   readonly label = input.required<string>()
   readonly field = input.required<FieldTree<T>>()
+  /** Leaves the label to screen readers, where the place says what to fill in. */
+  readonly labelHidden = input(false, {transform: booleanAttribute})
   readonly hint = input('')
   /** The most characters that can be saved. Without it there is no count. */
   readonly limit = input<number>()

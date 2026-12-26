@@ -3,7 +3,6 @@ import {
   ElementRef,
   Injector,
   afterNextRender,
-  computed,
   inject,
   input,
   signal,
@@ -12,10 +11,11 @@ import {
 } from '@angular/core'
 import {CdkTextareaAutosize} from '@angular/cdk/text-field'
 import {type FieldTree, FormField} from '@angular/forms/signals'
-import {MatButton, MatIconButton} from '@angular/material/button'
 import type {EntryDraft} from '@alexandria/common/entry-draft-schema'
-import {AutofocusDirective} from '../../../shared/directives/autofocus.directive'
+import {FieldComponent} from '../../../shared/components/field/field.component'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
+import {AutofocusDirective} from '../../../shared/directives/autofocus.directive'
+import {FieldControlDirective} from '../../../shared/directives/field-control.directive'
 
 // One field per Question or Assumption on Capture an Idea, so long text wraps
 // inside its entry instead of turning into a second one. It edits the
@@ -26,10 +26,10 @@ import {IconComponent} from '../../../shared/components/icon/icon.component'
   imports: [
     AutofocusDirective,
     CdkTextareaAutosize,
+    FieldComponent,
+    FieldControlDirective,
     FormField,
-    IconComponent,
-    MatButton,
-    MatIconButton
+    IconComponent
   ],
   templateUrl: './entry-list.component.html',
   styleUrl: './entry-list.component.scss'
@@ -38,7 +38,6 @@ export class EntryListComponent {
   readonly entries = input.required<FieldTree<EntryDraft[]>>()
   readonly noun = input.required<string>()
   readonly article = input.required<'a' | 'an'>()
-  readonly prefix = input.required<string>()
   readonly limit = input.required<number>()
   readonly placeholder = input('')
   private readonly injector = inject(Injector)
@@ -48,23 +47,10 @@ export class EntryListComponent {
     string,
     ElementRef<HTMLElement>
   >('addButton', {read: ElementRef})
+  // Where the theme's `field-sizing` isn't known, the CDK sets the height.
+  protected readonly growsByItself = CSS.supports('field-sizing', 'content')
   // Only a new entry takes the focus, not those of a list shown again.
   protected readonly addedIndex = signal<number | null>(null)
-  protected readonly hintId = `entry-hint-${crypto.randomUUID()}`
-  protected readonly longest = computed(() =>
-    this.entries()()
-      .value()
-      .reduce((most, {text}) => Math.max(most, text.trim().length), 0)
-  )
-  protected readonly errorMessage = computed(() => {
-    for (const entry of this.entries()) {
-      const text = entry.text()
-      if (text.touched() && text.invalid()) {
-        return text.errors()[0]?.message ?? null
-      }
-    }
-    return null
-  })
 
   protected add(after = this.entries().length - 1): void {
     this.addedIndex.set(after + 1)

@@ -1,3 +1,4 @@
+import {LiveAnnouncer} from '@angular/cdk/a11y'
 import {provideHttpClient} from '@angular/common/http'
 import {
   HttpTestingController,
@@ -116,6 +117,23 @@ describe('CaptureIdeaComponent', () => {
     type(READY_DRAFT)
     expect(capture.missingParts()).toBe('')
     expect(capture.laidParts()).toEqual([true, true, true])
+  })
+
+  it('announces a taken Title only while the field was never left', () => {
+    const announce = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce')
+    type({title: KETTLE.title})
+    capture.settleTitle()
+    TestBed.tick()
+    expect(announce).toHaveBeenCalledExactlyOnceWith(
+      'Another Idea already has this Title.'
+    )
+
+    type({title: 'Another one'})
+    capture.form.title().markAsTouched()
+    type({title: KETTLE.title})
+    capture.settleTitle()
+    TestBed.tick()
+    expect(announce).toHaveBeenCalledOnce()
   })
 
   it('says which text is too long', () => {

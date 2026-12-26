@@ -1,12 +1,13 @@
 @for (type of types; track type) {
   <button
-    matButton="outlined"
     type="button"
+    class="alx-pick"
     [attr.aria-pressed]="chosen() === type"
-    [class.chosen]="chosen() === type"
     (click)="pressed.emit(type)"
   >
-    <span class="label">{{ labels[type] }}</span>
-    <span class="hint">{{ hints[type] }}</span>
+    <span>
+      <span class="label">{{ labels[type] }}</span>
+      <span class="alx-option-hint">{{ hints[type] }}</span>
+    </span>
   </button>
 }

@@ -3,6 +3,7 @@ import {addProblem} from './add-problem.ts'
 import {captureIdea} from './capture-idea.ts'
 import {expectCapturedIdea} from './expect-captured-idea.ts'
 import {fillCaptureForm} from './fill-capture-form.ts'
+import {getAddMore} from './get-add-more.ts'
 import {getIdeaGroup} from './get-idea-group.ts'
 import {getMessage} from './get-message.ts'
 import {getOpenedIdea} from './get-opened-idea.ts'
@@ -124,9 +125,17 @@ test('a person captures a Spark with its Scale and a Problem', async ({
     coreStatement: `${KETTLE_STATEMENT} ${run}`
   })
 
-  const more = form.getByRole('button', {name: 'Add more', exact: true})
+  const more = getAddMore(form)
   await more.click()
-  await form.getByRole('radio', {name: 'Large', exact: true}).check()
+  const large = form.getByRole('button', {
+    name: 'Large More people, money or time',
+    exact: true
+  })
+  await large.click()
+  await expect(large).toHaveAttribute('aria-pressed', 'true')
+  await large.click()
+  await expect(large).toHaveAttribute('aria-pressed', 'false')
+  await large.click()
   const linkProblem = form.getByRole('button', {
     name: 'Link a Problem',
     exact: true
@@ -150,7 +159,7 @@ test('a person captures a Spark with its Scale and a Problem', async ({
     form.getByRole('button', {name: 'Link another Problem', exact: true})
   ).toBeFocused()
   await more.click()
-  await expect(more).toHaveAccessibleDescription('Scale Large, 1 Problem')
+  await expect(more).toHaveAccessibleName('Add more Scale Large, 1 Problem')
   await form.getByRole('button', {name: 'Capture', exact: true}).click()
 
   await expectCapturedIdea(page, title)
@@ -261,7 +270,7 @@ test('a Question that is too long takes the focus, also when "Add more" is close
     title: KETTLE_TITLE,
     coreStatement: KETTLE_STATEMENT
   })
-  const more = form.getByRole('button', {name: 'Add more', exact: true})
+  const more = getAddMore(form)
   await more.click()
   await form.getByRole('button', {name: 'Add a Question', exact: true}).click()
   const question = form.getByLabel('Question 1', {exact: true})
@@ -290,6 +299,9 @@ test('a person learns after a pause in typing that a Title is taken, and gets to
   await expect(taken).toBeVisible()
   await expect(titleField).toBeFocused()
   await expect(titleField).toHaveAttribute('aria-invalid', 'false')
+  await expect(page.locator('.cdk-live-announcer-element')).toHaveText(
+    'Another Idea already has this Title.'
+  )
   await expect(form).toHaveAccessibleDescription(
     'Needs another Title, Core Statement, Idea Type'
   )
@@ -414,16 +426,47 @@ test('the text of an open form outlives a session that ended', async ({
   )
   await logInThroughFake(page)
   await expect(form.getByRole('alert')).toHaveText(
-    'The Idea was not captured, because you were logged out. Everything you typed is still here.'
+    'The Idea was not captured, because you are logged out. Everything you typed is still here.'
   )
   await expect(form.getByLabel('Title', {exact: true})).toHaveValue(title)
-  await form.getByRole('button', {name: 'Capture', exact: true}).click()
+  await form
+    .getByRole('button', {name: 'Log in and capture', exact: true})
+    .click()
 
   await expect(form).toBeHidden()
   await expect(page).toHaveURL('/problems')
   await expect(
     getMessage(page, `“${title}” is captured as a Spark`)
   ).toBeVisible()
+})
+
+test('the Idea Type and the Scale stay as they are while the Idea is captured', async ({
+  page
+}) => {
+  await logInAndOpenIdeas(page)
+  const form = await openCapture(page)
+  await fillCaptureForm(form, {
+    title: `${KETTLE_TITLE} ${randomSuffix()}`,
+    coreStatement: KETTLE_STATEMENT
+  })
+  await getAddMore(form).click()
+  await page.route(IDEAS_ROUTE, () => undefined)
+  await form.getByRole('button', {name: 'Capture', exact: true}).click()
+  await expect(
+    form.getByRole('button', {name: 'Capturing …', exact: true})
+  ).toBeVisible()
+
+  await form.getByRole('radio', {name: 'Business', exact: true}).click()
+  const large = form.getByRole('button', {
+    name: 'Large More people, money or time',
+    exact: true
+  })
+  await large.click()
+
+  await expect(
+    form.getByRole('radio', {name: 'Software', exact: true})
+  ).toBeChecked()
+  await expect(large).toHaveAttribute('aria-pressed', 'false')
 })
 
 test('a form closed while it saves says so, and then how it went', async ({
@@ -521,7 +564,7 @@ test('a person lists Questions and Assumptions one per entry from the keyboard',
   await logInAndOpenIdeas(page)
   const form = await openCapture(page)
   await fillCaptureForm(form, {title, coreStatement: idea})
-  await form.getByRole('button', {name: 'Add more', exact: true}).click()
+  await getAddMore(form).click()
 
   await page.getByRole('button', {name: 'Add a Question', exact: true}).click()
   await expect(page.getByLabel('Question 1', {exact: true})).toBeFocused()
@@ -567,7 +610,7 @@ test('a person removes a listed Question with its remove button', async ({
 }) => {
   await logInAndOpenIdeas(page)
   const form = await openCapture(page)
-  await form.getByRole('button', {name: 'Add more', exact: true}).click()
+  await getAddMore(form).click()
   await page.getByRole('button', {name: 'Add a Question', exact: true}).click()
   await expect(page.getByLabel('Question 1', {exact: true})).toBeFocused()
   await page.keyboard.type(KETTLE_QUESTION)
@@ -589,7 +632,7 @@ test('a person removes a listed Question with its remove button', async ({
 test('a person is told which Question is over the limit', async ({page}) => {
   await logInAndOpenIdeas(page)
   const form = await openCapture(page)
-  await form.getByRole('button', {name: 'Add more', exact: true}).click()
+  await getAddMore(form).click()
   await page.getByRole('button', {name: 'Add a Question', exact: true}).click()
   await expect(page.getByLabel('Question 1', {exact: true})).toBeFocused()
   await page.keyboard.type(KETTLE_QUESTION)
@@ -607,7 +650,7 @@ test('a person is told which Question is over the limit', async ({page}) => {
     'false'
   )
   await expect(
-    page.getByText('Keep each Question to 300 characters or fewer.', {
+    page.getByText('Shorten it to 300 characters.', {
       exact: true
     })
   ).toBeVisible()

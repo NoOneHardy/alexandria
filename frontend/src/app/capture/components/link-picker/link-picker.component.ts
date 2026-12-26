@@ -1,6 +1,7 @@
 import {NgTemplateOutlet} from '@angular/common'
 import {
   afterNextRender,
+  afterRenderEffect,
   Component,
   contentChild,
   type ElementRef,
@@ -12,7 +13,6 @@ import {
   TemplateRef,
   viewChild
 } from '@angular/core'
-import {MatButton} from '@angular/material/button'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
 
 /**
@@ -21,9 +21,9 @@ import {IconComponent} from '../../../shared/components/icon/icon.component'
  */
 @Component({
   selector: 'alx-link-picker',
-  imports: [IconComponent, MatButton, NgTemplateOutlet],
+  imports: [IconComponent, NgTemplateOutlet],
   templateUrl: './link-picker.component.html',
-  host: {class: 'alx-entries'}
+  styleUrl: './link-picker.component.scss'
 })
 export class LinkPickerComponent {
   private readonly injector = inject(Injector)
@@ -31,9 +31,25 @@ export class LinkPickerComponent {
   readonly searchLabel = input.required<string>()
   readonly closed = output()
   protected readonly search = contentChild.required(TemplateRef)
-  private readonly opener = viewChild('opener', {read: MatButton})
+  private readonly opener = viewChild<ElementRef<HTMLElement>>('opener')
   private readonly searchArea = viewChild<ElementRef<HTMLElement>>('searchArea')
   protected readonly searching = signal(false)
+
+  constructor() {
+    // The matches below the field are to be seen too, also once they are loaded
+    // or others are found.
+    afterRenderEffect((onCleanup) => {
+      const area = this.searchArea()?.nativeElement
+      if (area === undefined) return
+      const observer = new ResizeObserver(() => {
+        area.scrollIntoView({block: 'nearest'})
+      })
+      observer.observe(area)
+      onCleanup(() => {
+        observer.disconnect()
+      })
+    })
+  }
 
   close(): void {
     this.searching.set(false)
@@ -42,16 +58,13 @@ export class LinkPickerComponent {
   }
 
   focusOpener(): void {
-    afterNextRender(() => this.opener()?.focus(), {injector: this.injector})
+    afterNextRender(() => this.opener()?.nativeElement.focus(), {
+      injector: this.injector
+    })
   }
 
   protected open(): void {
     this.searching.set(true)
-    // Room for the matches below the field, not only the field itself.
-    afterNextRender(
-      () => this.searchArea()?.nativeElement.scrollIntoView({block: 'start'}),
-      {injector: this.injector}
-    )
   }
 
   // Closes the search alone: the sheet around it listens for Escape too.

@@ -123,6 +123,11 @@
     font: var(--mat-sys-body-medium);
   }
 
+  // Main text that stands back, such as why something can't be shown.
+  .alx-muted {
+    color: var(--alx-text-muted);
+  }
+
   // Page-level surface, such as a form or a section of a detail screen.
   .alx-surface {
     display: flex;
@@ -328,6 +333,7 @@
 
     > p {
       flex: 1 1 150px;
+      overflow-wrap: anywhere;
     }
   }
 
