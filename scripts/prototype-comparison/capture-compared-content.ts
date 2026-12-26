@@ -27,7 +27,7 @@ export async function captureComparedContent(
   page: Page
 ): Promise<ComparedContent> {
   // First, so that these two stand last wherever Ideas are listed.
-  await proposeMergeAndChangeIdea(page)
+  const proposed = await proposeMergeAndChangeIdea(page)
 
   await logInAndCaptureGraduatedIdea(
     page,
@@ -87,6 +87,7 @@ export async function captureComparedContent(
     exploredIdea,
     readyIdea,
     graduatedIdea,
+    ...proposed,
     problem,
     unusedProblem: page.url()
   }
