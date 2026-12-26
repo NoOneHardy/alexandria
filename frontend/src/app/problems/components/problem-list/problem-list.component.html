@@ -1,40 +1,6 @@
 @let streets = this.streets();
 @let shown = shownStreet();
 @let opened = problemId() !== undefined;
-<ng-template #addForm>
-  <form
-    class="alx-open-form add"
-    aria-labelledby="add-problem-heading"
-    [formRoot]="createForm"
-  >
-    <h2 id="add-problem-heading">Add a Problem</h2>
-    <alx-title-field
-      placeholder="A few words that name it"
-      [autofocused]="true"
-      [field]="createForm.title"
-    />
-    <alx-problem-statement-field [field]="createForm.statement" />
-    @if (createFailed()) {
-      <div role="alert" class="alx-failure">
-        <alx-icon name="warning" />
-        <p>The Problem was not added. Try again.</p>
-      </div>
-    }
-    <div class="alx-actions">
-      <button
-        type="submit"
-        class="alx-button alx-button-filled"
-        [attr.aria-disabled]="createForm().submitting() || null"
-      >
-        Add Problem
-      </button>
-      <button type="button" class="alx-button" (click)="stopAdding()">
-        Cancel
-      </button>
-    </div>
-  </form>
-</ng-template>
-
 <ng-template #reloadFailure>
   <div role="alert" class="alx-failure">
     <alx-icon name="warning" />
@@ -63,20 +29,7 @@
       >
         Try again
       </button>
-      @if (!adding()) {
-        <button
-          #addButton
-          type="button"
-          class="alx-button"
-          (click)="startAdding()"
-        >
-          Add a Problem
-        </button>
-      }
     </div>
-    @if (adding()) {
-      <ng-container [ngTemplateOutlet]="addForm" />
-    }
   </section>
 } @else if (streets === null) {
   <div class="columns" aria-busy="true">
@@ -101,19 +54,14 @@
       A Problem is a need, a frustration or something you noticed. Ideas can
       then address it, and an Idea needs one before it can be Explored.
     </p>
-    @if (adding()) {
-      <ng-container [ngTemplateOutlet]="addForm" />
-    } @else {
-      <button
-        #addButton
-        type="button"
-        class="alx-button alx-button-filled"
-        (click)="startAdding()"
-      >
-        <alx-icon name="plus" />
-        Add a Problem
-      </button>
-    }
+    <button
+      type="button"
+      class="alx-button alx-button-filled"
+      (click)="startAdding()"
+    >
+      <alx-icon name="plus" />
+      Add a Problem
+    </button>
   </section>
 } @else {
   @if (onPhone() && opened) {
@@ -147,7 +95,6 @@
             />
           </div>
           <button
-            #addButton
             type="button"
             class="alx-button add-button"
             aria-label="Add a Problem"
@@ -157,9 +104,6 @@
             <span><span class="add-words">Add a </span>Problem</span>
           </button>
         </div>
-        @if (adding()) {
-          <ng-container [ngTemplateOutlet]="addForm" />
-        }
         <div class="alx-groups" role="group" aria-label="Groups of Problems">
           @for (listed of groups(); track listed.group) {
             <button
@@ -182,7 +126,11 @@
           <ul class="rows" aria-label="Problems">
             @for (street of listedStreets(); track street.problem.id) {
               @let aboutId = 'problem-about-' + street.problem.id;
-              <li class="row" [class.shown]="!onPhone() && street === shown">
+              <li
+                class="row"
+                [class.shown]="!onPhone() && street === shown"
+                [class.alx-laid]="street.problem.id === justAddedId()"
+              >
                 <span class="text">
                   <a
                     class="row-title alx-stretched-link"
@@ -270,6 +218,20 @@
                   Clear search
                 </button>
               </div>
+              @if (similarProblems().length > 0) {
+                <p>Similar Problems:</p>
+                <ul class="similar">
+                  @for (problem of similarProblems(); track problem.id) {
+                    <li>
+                      <a
+                        [routerLink]="['/problems', problem.id]"
+                        (click)="focusTitleOnceOpened(problem.id)"
+                        >{{ problem.title }}</a
+                      >
+                    </li>
+                  }
+                </ul>
+              }
             } @else {
               <p>Every Problem has at least one Idea.</p>
               <button

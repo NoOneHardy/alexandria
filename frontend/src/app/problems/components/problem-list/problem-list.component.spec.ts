@@ -6,7 +6,7 @@ import {
 } from '@angular/common/http/testing'
 import type {Signal} from '@angular/core'
 import {type ComponentFixture, TestBed} from '@angular/core/testing'
-import {type FieldTree, submit} from '@angular/forms/signals'
+import type {FieldTree} from '@angular/forms/signals'
 import {provideRouter, Router} from '@angular/router'
 import type {Idea} from '@alexandria/common/idea-schema'
 import type {Problem} from '@alexandria/common/problem-schema'
@@ -16,6 +16,8 @@ import {DraftService} from '../../../shared/services/draft.service'
 import type {FormsService} from '../../../shared/services/forms.service'
 import {IdeaListViewService} from '../../../shared/services/idea-list-view.service'
 import {MessageService} from '../../../shared/services/message.service'
+import {ProblemsService} from '../../../shared/services/problems.service'
+import {SuggestedProblemTitleService} from '../../../shared/services/suggested-problem-title.service'
 import {buildIdea} from '../../../shared/testing/build-idea'
 import {flushResponse} from '../../../shared/testing/flush-response'
 import {settle} from '../../../shared/testing/settle'
@@ -78,8 +80,8 @@ interface ProblemList {
   matchCountOutsideGroup: Signal<number>
   shownStreet: Signal<ProblemStreet | undefined>
   problemGone: Signal<boolean>
-  adding: Signal<boolean>
-  createForm: FieldTree<{title: string; statement: string}>
+  justAddedId: Signal<string | null>
+  similarProblems: Signal<Problem[]>
   loadStreets: () => Promise<void>
   showGroup: (group: ProblemGroup) => void
   clearSearch: () => void
@@ -131,6 +133,12 @@ describe('ProblemListComponent', () => {
     TestBed.tick()
   }
 
+  // As the form does that opens over the page.
+  const addProblem = (problem: Problem): void => {
+    TestBed.inject(ProblemsService).acknowledgeAddition(problem)
+    TestBed.tick()
+  }
+
   const listTitles = (streets: ProblemStreet[]): string[] =>
     streets.map(({problem}) => problem.title)
 
@@ -139,7 +147,7 @@ describe('ProblemListComponent', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        provideRouter([])
+        provideRouter([{path: 'add-problem', outlet: 'sheet', children: []}])
       ]
     })
     fixture = TestBed.createComponent(ProblemListComponent)
@@ -177,33 +185,15 @@ describe('ProblemListComponent', () => {
       expect(listTitles(list.listedStreets())).toEqual(['Cold tea'])
     })
 
-    it('adds a Problem while the Problems are not loaded, and lists none until they are', async () => {
+    it('loads again for a Problem that is added while the Problems are not loaded', async () => {
       const added = buildProblem({id: 'new', title: 'Zips get stuck'})
       flushResponse(http.expectOne('/api/problems'), null, 500)
       http.expectOne('/api/ideas').flush([])
       await settle()
-      list.startAdding()
-      list.createForm.title().value.set(added.title)
-      list.createForm.statement().value.set(added.statement)
 
-      const submitting = submit(list.createForm)
-      flushResponse(
-        http.expectOne({method: 'POST', url: '/api/problems'}),
-        added,
-        201
-      )
-      await settle()
-      flushResponse(http.expectOne('/api/problems'), null, 500)
-      http.expectOne('/api/ideas').flush([])
-      await submitting
-
-      expect(list.adding()).toBe(false)
+      addProblem(added)
       expect(list.streets()).toBeNull()
-      expect(list.loadFailed()).toBe(true)
-
-      const loading = list.loadStreets()
       await answerLoad([TEA, added], [])
-      await loading
 
       expect(list.shownStreet()?.problem).toEqual(added)
     })
@@ -379,24 +369,13 @@ describe('ProblemListComponent', () => {
       await answerLoad()
     })
 
-    it('shows the added Problem and closes the form', async () => {
+    it('shows the added Problem at once', async () => {
       const added = buildProblem({id: 'new', title: 'Zips get stuck'})
-      list.startAdding()
-      list.createForm.title().value.set(` ${added.title} `)
-      list.createForm.statement().value.set(added.statement)
-      const submitting = submit(list.createForm)
-      const request = http.expectOne({method: 'POST', url: '/api/problems'})
-      expect(request.request.body).toEqual({
-        title: added.title,
-        statement: added.statement
-      })
-      flushResponse(request, added, 201)
-      await settle()
-      await answerLoad([TEA, ATTIC, LAMP, added])
-      await submitting
+      addProblem(added)
 
-      expect(list.adding()).toBe(false)
       expect(list.shownStreet()?.problem).toEqual(added)
+      expect(list.justAddedId()).toBe(added.id)
+      await answerLoad([TEA, ATTIC, LAMP, added])
       expect(listTitles(list.listedStreets()).at(-1)).toBe('Zips get stuck')
     })
 
@@ -405,18 +384,8 @@ describe('ProblemListComponent', () => {
       void list.loadStreets()
       const olderProblems = http.expectOne('/api/problems')
       const olderIdeas = http.expectOne('/api/ideas')
-      list.startAdding()
-      list.createForm.title().value.set(added.title)
-      list.createForm.statement().value.set(added.statement)
-      const submitting = submit(list.createForm)
-      flushResponse(
-        http.expectOne({method: 'POST', url: '/api/problems'}),
-        added,
-        201
-      )
-      await settle()
+      addProblem(added)
       await answerLoad([TEA, ATTIC, LAMP, added])
-      await submitting
       flushResponse(olderProblems, [TEA, ATTIC, LAMP])
       flushResponse(olderIdeas, [KETTLE, MERGED_DIMMER])
       await settle()
@@ -424,41 +393,33 @@ describe('ProblemListComponent', () => {
       expect(listTitles(list.listedStreets())).toContain('Zips get stuck')
     })
 
-    it('keeps the form open with the reason when the Title is taken', async () => {
-      list.startAdding()
-      list.createForm.title().value.set('COLD TEA')
-      list.createForm.statement().value.set('Tea is cold')
-      const submitting = submit(list.createForm)
-      flushResponse(
-        http.expectOne({method: 'POST', url: '/api/problems'}),
-        {...PROBLEM_TITLE_TAKEN, problemId: TEA.id},
-        409
-      )
-      await submitting
+    it('clears a search that would hide the added Problem, and keeps one that finds it', () => {
+      searchFor('zips')
+      addProblem(buildProblem({id: 'zips', title: 'Zips get stuck'}))
+      expect(list.search().value()).toBe('zips')
 
-      expect(list.adding()).toBe(true)
-      expect(
-        list.createForm
-          .title()
-          .errors()
-          .map(({message}) => message)
-      ).toEqual(['Another Problem already has this Title.'])
+      const door = buildProblem({id: 'door', title: 'Squeaky door'})
+      addProblem(door)
+
+      expect(list.search().value()).toBe('')
+      expect(list.shownStreet()?.problem).toEqual(door)
     })
 
-    it('starts with the Title that was searched for, and keeps a draft when asked again', () => {
+    it('hands the Title that was searched for to the form', async () => {
       list.startAdding('Squeaky door')
-      expect(list.createForm().value()).toEqual({
-        title: 'Squeaky door',
-        statement: ''
-      })
+      await settle()
 
-      list.createForm.statement().value.set('It wakes the baby')
-      list.startAdding()
+      expect(router.url).toBe('/(sheet:add-problem)')
+      expect(TestBed.inject(SuggestedProblemTitleService).take()).toBe(
+        'Squeaky door'
+      )
+    })
 
-      expect(list.createForm().value()).toEqual({
-        title: 'Squeaky door',
-        statement: 'It wakes the baby'
-      })
+    it('names the Problems similar to a search that finds nothing', () => {
+      searchFor('cold tea again')
+
+      expect(list.listedStreets()).toEqual([])
+      expect(list.similarProblems()).toEqual([TEA])
     })
   })
 

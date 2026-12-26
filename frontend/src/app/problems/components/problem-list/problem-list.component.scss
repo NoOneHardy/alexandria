@@ -32,16 +32,8 @@
   white-space: nowrap;
 }
 
-.add .alx-failure {
-  margin: 0;
-}
-
 .alx-actions {
   gap: 8px;
-}
-
-.alx-notice .add {
-  align-self: stretch;
 }
 
 .alx-groups {
@@ -127,6 +119,13 @@
   .alx-button {
     text-align: start;
   }
+}
+
+.similar {
+  display: grid;
+  gap: 6px;
+  margin-block-start: -6px;
+  font: var(--alx-label);
 }
 
 // On the desktop the opened Problem is the one raised surface, and follows

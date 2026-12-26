@@ -15,14 +15,13 @@ import {
   viewChild
 } from '@angular/core'
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop'
-import {form, FormField, FormRoot} from '@angular/forms/signals'
+import {form, FormField} from '@angular/forms/signals'
 import {Router, RouterLink} from '@angular/router'
 import type {Idea} from '@alexandria/common/idea-schema'
 import type {Problem} from '@alexandria/common/problem-schema'
 import {firstValueFrom} from 'rxjs'
 import {BuildingComponent} from '../../../shared/components/building/building.component'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
-import {TitleFieldComponent} from '../../../shared/components/title-field/title-field.component'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
 import type {IdeaRow} from '../../../shared/models/idea-row'
 import type {SaveRefusal} from '../../../shared/models/save-refusal'
@@ -38,7 +37,11 @@ import {VersionedWriteService} from '../../../shared/services/versioned-write.se
 import {IdeasService} from '../../../shared/services/ideas.service'
 import {MessageService} from '../../../shared/services/message.service'
 import {ProblemsService} from '../../../shared/services/problems.service'
+import {createSimilarProblemsFinder} from '../../../shared/services/create-similar-problems-finder'
 import {ScreenSizeService} from '../../../shared/services/screen-size.service'
+import {SheetService} from '../../../shared/services/sheet.service'
+import {SuggestedProblemTitleService} from '../../../shared/services/suggested-problem-title.service'
+import {watchAddedProblems} from '../../../shared/services/watch-added-problems'
 import type {ProblemGroup} from '../../models/problem-group'
 import type {GroupOfProblems} from '../../models/group-of-problems'
 import type {DeletionOutcome} from '../../models/deletion-outcome'
@@ -49,15 +52,10 @@ import {SearchProblemStreetsPipe} from '../../pipes/search-problem-streets.pipe'
 import {describeProblemChange} from '../../services/describe-problem-change'
 import {ProblemStreetsService} from '../../../shared/services/problem-streets.service'
 import {IdeaCountPipe} from '../../../shared/pipes/idea-count.pipe'
-import {buildProblemTitleTakenError} from '../../validation/build-problem-title-taken-error'
-import {validateProblemStatement} from '../../../shared/validation/validate-problem-statement'
-import {validateProblemTitle} from '../../../shared/validation/validate-problem-title'
 import {DELETE_PROBLEM_TITLE_ID} from '../delete-problem/delete-problem-title-id'
 import {DeleteProblemComponent} from '../delete-problem/delete-problem.component'
 import {ProblemDetailComponent} from '../problem-detail/problem-detail.component'
-import {ProblemStatementFieldComponent} from '../problem-statement-field/problem-statement-field.component'
 
-const EMPTY_DRAFT = {title: '', statement: ''}
 const BUILDINGS_IN_A_ROW = 3
 
 /**
@@ -70,16 +68,13 @@ const BUILDINGS_IN_A_ROW = 3
   imports: [
     BuildingComponent,
     FormField,
-    FormRoot,
     IconComponent,
     IdeaBuildingPipe,
     IdeaCountPipe,
     NgTemplateOutlet,
     PageFocusDirective,
     ProblemDetailComponent,
-    ProblemStatementFieldComponent,
-    RouterLink,
-    TitleFieldComponent
+    RouterLink
   ],
   providers: [FormsService, SearchProblemStreetsPipe],
   templateUrl: './problem-list.component.html',
@@ -97,6 +92,8 @@ export class ProblemListComponent {
   private readonly forms = inject(FormsService)
   private readonly drafts = inject(DraftService)
   private readonly session = inject(SessionService)
+  private readonly sheets = inject(SheetService)
+  private readonly suggestedTitle = inject(SuggestedProblemTitleService)
   private readonly router = inject(Router)
   private readonly document = inject(DOCUMENT)
   private readonly injector = inject(Injector)
@@ -132,6 +129,12 @@ export class ProblemListComponent {
       ? this.matchingStreets().length
       : 0
   )
+  /** What to look at when the search finds nothing. */
+  protected readonly similarProblems = computed(() =>
+    createSimilarProblemsFinder(
+      (this.streets() ?? []).map(({problem}) => problem)
+    )({title: this.searchText(), statement: ''}).map(({entry}) => entry)
+  )
   // A Problem someone opened or acted on stays shown when it leaves the list
   // or is no longer its first.
   private readonly pinnedProblemId = signal<string | null>(null)
@@ -160,50 +163,19 @@ export class ProblemListComponent {
       .map(({problem}) => problem)
       .filter(({id}) => id !== this.shownProblemId())
   )
+  protected readonly justAddedId = signal<string | null>(null)
   protected readonly justLinkedId = signal<string | null>(null)
   private offeredUndo: {problemId: string; message: Message} | null = null
-  protected readonly adding = signal(false)
-  protected readonly createFailed = signal(false)
   protected readonly buildingsInARow = BUILDINGS_IN_A_ROW
   private readonly detail = viewChild(ProblemDetailComponent)
-  private readonly addButton =
-    viewChild<ElementRef<HTMLButtonElement>>('addButton')
   private readonly searchField =
     viewChild<ElementRef<HTMLInputElement>>('searchField')
   private titleFocusPending = false
-  protected readonly createForm = form(
-    signal(EMPTY_DRAFT),
-    (draft) => {
-      validateProblemTitle(draft.title)
-      validateProblemStatement(draft.statement)
-    },
-    {
-      submission: {
-        action: async (draft) => {
-          this.createFailed.set(false)
-          const {title, statement} = draft().value()
-          try {
-            const outcome = await this.problemsService.create({
-              title: title.trim(),
-              statement: statement.trim()
-            })
-            if (outcome.status === 'title-taken') {
-              return buildProblemTitleTakenError(draft.title)
-            }
-            this.showAddedProblem(outcome.value)
-          } catch {
-            this.createFailed.set(true)
-            return undefined
-          }
-          await this.loadStreets()
-          return undefined
-        }
-      }
-    }
-  )
-
   constructor() {
     void this.loadStreets()
+    watchAddedProblems((added) => {
+      this.showAddedProblem(added)
+    })
     effect(() => {
       this.search().value()
       this.group()
@@ -223,11 +195,16 @@ export class ProblemListComponent {
     effect(() => {
       const problemId = this.problemId()
       if (problemId !== undefined) this.pinnedProblemId.set(problemId)
-      if (!this.titleFocusPending) return
+      const focusFollows = this.titleFocusPending
       this.titleFocusPending = false
-      afterNextRender(() => this.detail()?.focusTitle(), {
-        injector: this.injector
-      })
+      afterNextRender(
+        () => {
+          if (focusFollows || this.isFocusLostOnProblem()) {
+            this.detail()?.focusTitle()
+          }
+        },
+        {injector: this.injector}
+      )
     })
   }
 
@@ -255,15 +232,10 @@ export class ProblemListComponent {
     this.group.set('all')
   }
 
+  /** Opens the form for a new Problem, with the Title someone searched for. */
   protected startAdding(title = ''): void {
-    if (!this.adding()) this.createForm().reset({title, statement: ''})
-    this.createFailed.set(false)
-    this.adding.set(true)
-  }
-
-  protected stopAdding(): void {
-    this.adding.set(false)
-    this.focusAddButton()
+    this.suggestedTitle.suggest(title)
+    void this.sheets.open('add-problem')
   }
 
   // Acting on the shown Problem opens it, so it stays even when it leaves the
@@ -276,6 +248,18 @@ export class ProblemListComponent {
   protected focusTitleOnceOpened(problemId: string): void {
     if (problemId === this.problemId()) this.detail()?.focusTitle()
     else this.titleFocusPending = true
+  }
+
+  // What led to the Problem is gone, such as a message or the form over this
+  // page. The page that a first load or the browser's Back shows keeps it.
+  private isFocusLostOnProblem(): boolean {
+    const navigation = this.router.lastSuccessfulNavigation()
+    return (
+      this.problemId() !== undefined &&
+      navigation?.previousNavigation != null &&
+      navigation.trigger === 'imperative' &&
+      this.document.activeElement === this.document.body
+    )
   }
 
   // A search may have left the opened Problem out of the list.
@@ -648,6 +632,7 @@ export class ProblemListComponent {
     )
   }
 
+  // It was added over this page, and is then the one shown.
   private showAddedProblem(added: Problem): void {
     // While the Problems are not loaded, the reload that follows brings it.
     this.streets.update(
@@ -658,15 +643,11 @@ export class ProblemListComponent {
         ]
     )
     this.pinnedProblemId.set(added.id)
-    this.adding.set(false)
-    this.messages.show({text: `“${added.title}” was added`})
-    this.focusAddButton()
-  }
-
-  private focusAddButton(): void {
-    afterNextRender(() => this.addButton()?.nativeElement.focus(), {
-      injector: this.injector
-    })
+    this.justAddedId.set(added.id)
+    if (!this.listedStreets().some(({problem}) => problem.id === added.id)) {
+      this.search().value.set('')
+    }
+    void this.loadStreets()
   }
 
   // A Problem the search or the group no longer lists gives way to the first
