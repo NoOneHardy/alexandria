@@ -12,10 +12,12 @@ import {provideRouter, Router} from '@angular/router'
 import type {CaptureIdeaDraft} from '@alexandria/common/capture-idea-draft-schema'
 import type {ChosenLink} from '@alexandria/common/chosen-link-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
+import type {ChosenProblem} from '@alexandria/common/chosen-problem-schema'
 import type {CreateProblem} from '@alexandria/common/create-problem-schema'
 import {IDEA_TITLE_TAKEN_TYPE} from '@alexandria/common/idea-title-taken-type'
 import type {Problem} from '@alexandria/common/problem-schema'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
+import {CaptureForProblemService} from '../../../shared/services/capture-for-problem.service'
 import {MessageService} from '../../../shared/services/message.service'
 import {SessionService} from '../../../shared/services/session.service'
 import {SheetService} from '../../../shared/services/sheet.service'
@@ -29,6 +31,7 @@ import {logIn} from '../../../shared/testing/log-in'
 import type {CaptureRefusal} from '../../models/capture-refusal'
 import type {TitleHolder} from '../../models/title-holder'
 import {CaptureDraftService} from '../../services/capture-draft.service'
+import {ExistingProblemsService} from '../../services/existing-problems.service'
 import {NewProblemService} from '../../services/new-problem.service'
 import {RelatedIdeasService} from '../../services/related-ideas.service'
 import {CaptureIdeaComponent} from './capture-idea.component'
@@ -40,6 +43,7 @@ const READY_DRAFT: CaptureIdeaDraft = {
   ideaType: 'software',
   scale: null,
   problems: [],
+  forProblemId: null,
   links: [],
   questions: [],
   assumptions: []
@@ -72,7 +76,10 @@ interface CaptureForm {
   laidParts: Signal<boolean[]>
   moreSummary: Signal<string>
   refusal: Signal<CaptureRefusal | null>
+  forProblem: Signal<ChosenProblem | null>
+  moreOpened: WritableSignal<boolean>
   settleTitle: () => void
+  unlinkForProblem: (problemId: string) => void
 }
 
 describe('CaptureIdeaComponent', () => {
@@ -657,6 +664,75 @@ describe('CaptureIdeaComponent', () => {
     )
   })
 
+  describe('for a Problem', () => {
+    const CAPTURED = buildIdea({id: 'teapot', title: READY_DRAFT.title})
+
+    beforeEach(async () => {
+      // What the app does at its start: following Back.
+      TestBed.inject(Router).setUpLocationChangeListener()
+      await logIn()
+      fixture.destroy()
+      await openFor(SAVED_TEA)
+    })
+
+    async function openFor(problem: Problem): Promise<void> {
+      void TestBed.inject(CaptureForProblemService).open(problem)
+      await openForm([])
+    }
+
+    async function captureIdea(): Promise<string[]> {
+      type({title: READY_DRAFT.title, coreStatement: 'x', ideaType: 'other'})
+      const submitted = submit(capture.form)
+      await vi.advanceTimersByTimeAsync(0)
+      const request = http.expectOne({method: 'POST', url: '/api/ideas'})
+      const {problemIds} = request.request.body as {problemIds: string[]}
+      flushResponse(request, CAPTURED, 201)
+      await vi.advanceTimersByTimeAsync(0)
+      await submitted
+      return problemIds
+    }
+
+    function listActions(): string[] {
+      const {actions = []} = TestBed.inject(MessageService).message() ?? {}
+      return actions.map(({label}) => label)
+    }
+
+    it('links the Idea to it without naming it among what "Add more" holds, once', async () => {
+      expect(capture.moreSummary()).toBe('')
+      expect(await captureIdea()).toEqual([SAVED_TEA.id])
+
+      http.match('/api/ideas')
+      fixture.destroy()
+      await openForm([])
+      expect(capture.draft().problems).toEqual([])
+    })
+
+    it('offers another one for the same Problem', async () => {
+      await captureIdea()
+      await TestBed.inject(SheetService).close()
+      await vi.advanceTimersByTimeAsync(0)
+      expect(listActions()).toEqual([
+        'Open the Idea',
+        'Capture another for this Problem'
+      ])
+
+      TestBed.inject(MessageService).message()?.actions?.at(1)?.run()
+      http.match('/api/ideas')
+      fixture.destroy()
+      await openForm([])
+      expect(capture.draft().problems).toEqual([
+        expect.objectContaining({id: SAVED_TEA.id})
+      ])
+    })
+
+    it('links nothing and offers nothing for it once it is taken off', async () => {
+      capture.unlinkForProblem(SAVED_TEA.id)
+
+      expect(await captureIdea()).toEqual([])
+      expect(capture.forProblem()).toBeNull()
+    })
+  })
+
   describe('with new Problems', () => {
     const CAPTURED = buildIdea({id: 'teapot', title: READY_DRAFT.title})
     let newProblem: NewProblemService
@@ -683,6 +759,15 @@ describe('CaptureIdeaComponent', () => {
     function linkNew(problem: CreateProblem): void {
       write(problem)
       expect(newProblem.keep()).toBe(true)
+    }
+
+    function changeNew(text: CreateProblem, {keeps} = {keeps: true}): void {
+      const [problem] = fixture.componentRef.injector
+        .get(CaptureDraftService)
+        .newProblems()
+      if (problem === undefined) throw new Error('No new Problem')
+      newProblem.change({...problem, ...text})
+      if (keeps) expect(newProblem.keep()).toBe(true)
     }
 
     function listLinked(): {title: string; status: string}[] {
@@ -789,7 +874,11 @@ describe('CaptureIdeaComponent', () => {
       await answerProblem(DARK_HALL, {}, 400)
       await submitted
       http.expectNone({method: 'POST', url: '/api/ideas'})
-      expect(capture.refusal()).toEqual({kind: 'failed'})
+      expect(capture.refusal()).toEqual({
+        kind: 'problem-failed',
+        title: 'Dark hall',
+        added: ', but “Cold tea” is added'
+      })
 
       await pressCapture()
       await answerProblem(DARK_HALL, SAVED_HALL)
@@ -818,13 +907,8 @@ describe('CaptureIdeaComponent', () => {
       linkNew(COLD_TEA)
       await pressCapture()
       await loseProblemAnswer()
-      const [tea] = fixture.componentRef.injector
-        .get(CaptureDraftService)
-        .problems()
-      if (tea === undefined) throw new Error('No new Problem')
       const lukewarm = {...COLD_TEA, title: 'Lukewarm tea'}
-      newProblem.change({...tea, ...lukewarm})
-      expect(newProblem.keep()).toBe(true)
+      changeNew(lukewarm)
 
       await pressCapture()
       flushResponse(http.expectOne('/api/problems'), [SAVED_TEA])
@@ -833,13 +917,50 @@ describe('CaptureIdeaComponent', () => {
       expect(capture.refusal()).toEqual({
         kind: 'problem-added-before-change',
         problemId: 'tea',
-        title: 'Cold tea'
+        title: 'Cold tea',
+        titleStays: false
       })
+      await answerProblemLists([SAVED_TEA])
 
       await pressCapture()
       await answerProblem(lukewarm, buildProblem({id: 'lukewarm', ...lukewarm}))
       await answerIdea(['lukewarm'], CAPTURED)
       await submitted
+    })
+
+    it('opens a Problem again that a lost try added before its statement changed', async () => {
+      linkNew(COLD_TEA)
+      await pressCapture()
+      await loseProblemAnswer()
+      changeNew({...COLD_TEA, statement: 'Nobody drinks it cold'})
+
+      await pressCapture()
+      await answerProblemLists([SAVED_TEA])
+      await submitted
+      await answerProblemLists([SAVED_TEA])
+      expect(capture.refusal()).toMatchObject({titleStays: true})
+      expect(newProblem.titleHolder()).toEqual(SAVED_TEA)
+
+      newProblem.linkInstead(SAVED_TEA)
+      await pressCapture()
+      await answerIdea(['tea'], CAPTURED)
+      await submitted
+    })
+
+    it('doesn’t count what its own lost try saved as another Problem', async () => {
+      linkNew(COLD_TEA)
+      await pressCapture()
+      await loseProblemAnswer()
+      capture.moreOpened.set(true)
+      TestBed.tick()
+      await answerProblemLists([SAVED_TEA, SAVED_HALL])
+      expect(
+        fixture.componentRef.injector.get(ExistingProblemsService).linkable()
+      ).toEqual([SAVED_HALL])
+      changeNew(COLD_TEA, {keeps: false})
+      newProblem.settleTitle()
+
+      expect(newProblem.titleTaken()).toBe(false)
     })
 
     it('opens a Problem again whose Title was taken meanwhile, and captures nothing', async () => {
@@ -851,7 +972,7 @@ describe('CaptureIdeaComponent', () => {
       await answerProblemLists([other])
 
       http.expectNone({method: 'POST', url: '/api/ideas'})
-      expect(newProblem.step()).toBe('open')
+      expect(newProblem.opened()).toBe(true)
       expect(newProblem.titleTaken()).toBe(true)
       expect(newProblem.titleHolder()).toEqual(other)
       expect(newProblem.keep()).toBe(false)
@@ -867,7 +988,7 @@ describe('CaptureIdeaComponent', () => {
       http.expectNone({method: 'POST', url: '/api/ideas'})
       expect(newProblem.decisionMissing()).toBe(true)
 
-      newProblem.discard()
+      newProblem.discardUnfinished()
       await pressCapture()
       await answerIdea([], CAPTURED)
       await submitted
@@ -889,7 +1010,7 @@ describe('CaptureIdeaComponent', () => {
 
       newProblem.write('')
       await pressCapture()
-      expect(newProblem.step()).toBe('closed')
+      expect(newProblem.opened()).toBe(false)
       await answerIdea(['tea'], CAPTURED)
       await submitted
     })
@@ -904,6 +1025,47 @@ describe('CaptureIdeaComponent', () => {
       expect(await readMessage()).toBe(
         '“Self-warming teapot” was not captured, but “Cold tea” is added'
       )
+    })
+
+    it('says after the form is closed that nobody knows whether a Problem is added', async () => {
+      linkNew(COLD_TEA)
+      linkNew(DARK_HALL)
+      await pressCapture()
+      fixture.destroy()
+      await answerProblem(COLD_TEA, SAVED_TEA)
+      await loseProblemAnswer()
+
+      expect(await readMessage()).toBe(
+        'Alexandria didn’t answer, so “Dark hall” may not be added, and “Self-warming teapot” was not captured, but “Cold tea” is added'
+      )
+    })
+
+    it('links what a lost try added before a change once the form is closed', async () => {
+      linkNew(COLD_TEA)
+      await pressCapture()
+      await loseProblemAnswer()
+      changeNew({...COLD_TEA, title: 'Lukewarm tea'})
+      await pressCapture()
+      fixture.destroy()
+      await answerProblemLists([SAVED_TEA])
+      await answerIdea(['tea'], CAPTURED)
+
+      expect(await readMessage()).toBe(
+        '“Self-warming teapot” is captured as a Spark, and “Cold tea” is added'
+      )
+    })
+
+    it('still changes the same Problem after the session ended', async () => {
+      linkNew(COLD_TEA)
+      changeNew({...COLD_TEA, title: 'Lukewarm tea'}, {keeps: false})
+      TestBed.inject(SessionService).end()
+      fixture.destroy()
+      await openForm([])
+      takeServices()
+
+      expect(newProblem.text().title).toBe('Lukewarm tea')
+      expect(newProblem.keep()).toBe(true)
+      expect(listLinked()).toEqual([{title: 'Lukewarm tea', status: 'new'}])
     })
 
     it('says after the form is closed that another Problem took the Title', async () => {
@@ -929,10 +1091,9 @@ describe('CaptureIdeaComponent', () => {
       takeServices()
 
       expect(listLinked()).toEqual([{title: 'Cold tea', status: 'new'}])
-      expect(newProblem.step()).toBe('set-aside')
-      expect(newProblem.text()).toEqual(DARK_HALL)
+      expect(newProblem.unfinished()).toEqual(DARK_HALL)
 
-      newProblem.discard()
+      newProblem.discardUnfinished()
       await pressCapture()
       http.expectNone({method: 'POST', url: '/api/problems'})
       await answerProblemLists([SAVED_TEA])

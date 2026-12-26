@@ -9,7 +9,7 @@ import {
   viewChild
 } from '@angular/core'
 import type {ChosenProblem} from '@alexandria/common/chosen-problem-schema'
-import type {Problem} from '@alexandria/common/problem-schema'
+import type {LinkableProblem} from '../../../shared/models/linkable-problem'
 import {ProblemSearchComponent} from '../../../shared/components/problem-search/problem-search.component'
 import {CaptureDraftService} from '../../services/capture-draft.service'
 import {ExistingProblemsService} from '../../services/existing-problems.service'
@@ -45,16 +45,16 @@ export class CaptureProblemsComponent {
     viewChild<ElementRef<HTMLButtonElement>>('continueButton')
   protected readonly linked = this.drafts.problems
   protected readonly state = this.existing.state
-  protected readonly step = this.newProblem.step
+  protected readonly newOpened = this.newProblem.opened
+  protected readonly unfinished = this.newProblem.unfinished
   protected readonly decisionMissing = this.newProblem.decisionMissing
   protected readonly searching = signal(false)
   protected readonly listed = computed(() =>
-    this.linked().filter(({id}) => id !== this.newProblem.changedId())
+    this.drafts
+      .otherProblems()
+      .filter(({id}) => id !== this.newProblem.changedId())
   )
-  protected readonly unlinkedProblems = computed(() => {
-    const linkedIds = new Set(this.linked().map(({id}) => id))
-    return this.existing.problems().filter(({id}) => !linkedIds.has(id))
-  })
+  protected readonly linkableProblems = this.existing.linkable
   protected readonly anyExisting = computed(
     () => this.existing.problems().length > 0
   )
@@ -64,10 +64,10 @@ export class CaptureProblemsComponent {
     )
   )
   protected readonly unfinishedTitle = computed(() =>
-    this.newProblem.text().title.trim()
+    (this.unfinished()?.title ?? '').trim()
   )
   protected readonly unfinishedText = computed(
-    () => this.unfinishedTitle() || this.newProblem.text().statement.trim()
+    () => this.unfinishedTitle() || this.unfinished()?.statement.trim()
   )
 
   constructor() {
@@ -76,13 +76,18 @@ export class CaptureProblemsComponent {
 
   /** On what keeps the Idea from being captured. */
   focusUnfinished(): void {
-    if (this.step() === 'open') this.newFields()?.focus()
+    if (this.newOpened()) this.newFields()?.focus()
     else this.continueButton()?.nativeElement.focus()
   }
 
-  protected link(problem: Omit<Problem, 'version'>): void {
+  protected link(problem: LinkableProblem): void {
     this.drafts.linkProblem(problem)
-    this.newProblem.discard()
+    this.newProblem.discardUnfinished()
+    this.closeSearch()
+  }
+
+  protected linkInstead(problem: LinkableProblem): void {
+    this.newProblem.linkInstead(problem)
     this.closeSearch()
   }
 
@@ -104,7 +109,7 @@ export class CaptureProblemsComponent {
   }
 
   protected discard(): void {
-    this.newProblem.discard()
+    this.newProblem.discardUnfinished()
     this.focusWayOn()
   }
 
@@ -122,7 +127,7 @@ export class CaptureProblemsComponent {
   private focusWayOn(): void {
     afterNextRender(
       () => {
-        if (this.step() === 'open') this.newFields()?.focus()
+        if (this.newOpened()) this.newFields()?.focus()
         else if (this.searching()) this.search()?.focusSearch()
         else this.picker()?.focusOpener()
       },

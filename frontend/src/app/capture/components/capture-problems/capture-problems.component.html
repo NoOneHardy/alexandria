@@ -15,7 +15,7 @@
     }
   </ul>
 }
-@if (step() === 'set-aside') {
+@if (unfinished() && !newOpened()) {
   <div class="unfinished">
     <p>
       <span class="alx-option-hint">Unfinished Problem</span>
@@ -40,11 +40,11 @@
     }
   </div>
 }
-@if (step() === 'open') {
+@if (newOpened()) {
   <alx-new-problem
     (backToSearch)="returnToSearch()"
     (closed)="closeSearch()"
-    (chosen)="link($event)"
+    (chosen)="linkInstead($event)"
   />
 } @else if (state() === 'not-loaded') {
   <p role="status" class="alx-muted">
@@ -64,7 +64,7 @@
         <p role="status" class="alx-muted">Loading the Problems</p>
       } @else {
         <alx-problem-search
-          [problems]="unlinkedProblems()"
+          [problems]="linkableProblems()"
           [anyLinked]="anyExisting()"
           [initialSearch]="unfinishedTitle()"
           [takenTitles]="takenTitles()"

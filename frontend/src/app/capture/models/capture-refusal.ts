@@ -10,6 +10,14 @@ export type CaptureRefusal =
     }
   /** Nobody knows whether a new Problem is added, by its Title. */
   | {kind: 'problem-unanswered'; title: string}
-  /** So many new Problems are added now, but the Idea isn't captured. */
+  /** One of several new Problems isn't added, and `added` names those that are. */
+  | {kind: 'problem-failed'; title: string; added: string}
+  /** So many new Problems are added, but the Idea isn't captured. */
   | {kind: 'problems-added'; count: number}
-  | {kind: 'problem-added-before-change'; problemId: string; title: string}
+  | {
+      kind: 'problem-added-before-change'
+      problemId: string
+      title: string
+      /** The change kept the Title, so it can't be added as a second one. */
+      titleStays: boolean
+    }

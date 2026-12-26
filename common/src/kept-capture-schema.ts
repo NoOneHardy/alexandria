@@ -8,6 +8,8 @@ import {writtenProblemSchema} from './written-problem-schema.ts'
 export const keptCaptureSchema = z.object({
   draft: captureIdeaDraftSchema,
   writtenProblem: writtenProblemSchema.nullable(),
+  /** A new Problem the person went back from before it was finished. */
+  unfinishedProblem: writtenProblemSchema.omit({changedId: true}).nullable(),
   /** Whether the end of the session kept the Idea from being captured. */
   interrupted: z.boolean(),
   /** A try whose answer was lost, so that nobody knows whether it was saved. */

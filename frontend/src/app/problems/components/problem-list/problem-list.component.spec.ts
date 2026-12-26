@@ -15,6 +15,7 @@ import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {DraftService} from '../../../shared/services/draft.service'
 import type {FormsService} from '../../../shared/services/forms.service'
 import {IdeaListViewService} from '../../../shared/services/idea-list-view.service'
+import {IdeasService} from '../../../shared/services/ideas.service'
 import {MessageService} from '../../../shared/services/message.service'
 import {ProblemsService} from '../../../shared/services/problems.service'
 import {SuggestedProblemTitleService} from '../../../shared/services/suggested-problem-title.service'
@@ -369,6 +370,16 @@ describe('ProblemListComponent', () => {
         (reloading.componentInstance as unknown as ProblemList).problemGone()
       ).toBe(false)
     })
+  })
+
+  it('lays an Idea captured over the page on the street of its Problem', async () => {
+    await answerLoad()
+    open(LAMP.id)
+    TestBed.inject(IdeasService).acknowledgeCapture('dimmer')
+    TestBed.tick()
+
+    expect(list.justLinkedId()).toBe('dimmer')
+    http.expectOne('/api/problems')
   })
 
   describe('adding', () => {

@@ -3,6 +3,7 @@ import {form} from '@angular/forms/signals'
 import type {ChosenProblem} from '@alexandria/common/chosen-problem-schema'
 import type {CreateProblem} from '@alexandria/common/create-problem-schema'
 import type {WrittenProblem} from '@alexandria/common/written-problem-schema'
+import type {LinkableProblem} from '../../shared/models/linkable-problem'
 import {createTakenTitles} from '../../shared/services/create-taken-titles'
 import {watchTitle} from '../../shared/services/watch-title'
 import {PROBLEM_TITLE_TAKEN_MESSAGE} from '../../shared/validation/problem-title-taken-message'
@@ -24,11 +25,12 @@ export class NewProblemService {
   private readonly existing = inject(ExistingProblemsService)
   private readonly additions = inject(NewProblemsAddingService)
   private readonly written = signal<CreateProblem>({title: '', statement: ''})
-  private readonly writableStep = signal<'closed' | 'open' | 'set-aside'>(
-    'closed'
-  )
-  /** Someone who goes back from an unfinished Problem has set it aside. */
-  readonly step = this.writableStep.asReadonly()
+  private readonly writableOpened = signal(false)
+  /** Whether its two fields take the place of the search. */
+  readonly opened = this.writableOpened.asReadonly()
+  private readonly writableUnfinished = signal<CreateProblem | null>(null)
+  /** The one someone went back from, which stays while another is changed. */
+  readonly unfinished = this.writableUnfinished.asReadonly()
   private readonly writableChangedId = signal<string | null>(null)
   /** The place in the form of the new Problem being changed. */
   readonly changedId = this.writableChangedId.asReadonly()
@@ -64,25 +66,24 @@ export class NewProblemService {
     return title.trim() === '' && statement.trim() === ''
   })
   /** Whether it has to be finished before the Idea can be captured. */
-  readonly unfinished = computed(
+  readonly needsFinishing = computed(
     () =>
-      this.step() === 'set-aside' ||
-      (this.step() === 'open' && !this.blank() && this.form().invalid())
+      this.unfinished() !== null ||
+      (this.opened() && !this.blank() && this.form().invalid())
   )
 
   constructor() {
     watchTitle(this.form.title, {
       settle: this.takenTitles.settle,
-      isTaken: () => this.step() === 'open' && this.titleTaken(),
+      isTaken: () => this.opened() && this.titleTaken(),
       takenMessage: PROBLEM_TITLE_TAKEN_MESSAGE
     })
   }
 
-  /** Starts with a Title searched for in vain, and with the statement of the one set aside. */
+  /** Starts with a Title searched for in vain, and with the statement of the unfinished one. */
   write(title: string): void {
-    const statement =
-      this.step() === 'set-aside' ? this.written().statement : ''
-    this.open({title, statement}, null)
+    this.open({title, statement: this.unfinished()?.statement ?? ''}, null)
+    this.discardUnfinished()
   }
 
   change({id, title, statement}: ChosenProblem): void {
@@ -90,19 +91,31 @@ export class NewProblemService {
   }
 
   continue(): void {
-    this.writableStep.set('open')
+    const unfinished = this.unfinished()
+    if (unfinished === null) return
+    this.open(unfinished, null)
+    this.discardUnfinished()
+  }
+
+  /** Goes back from it. What was written of a new one stays unfinished. */
+  leave(): void {
+    if (this.changedId() === null && !this.blank()) {
+      this.writableUnfinished.set(this.written())
+    }
+    this.close()
+  }
+
+  discardUnfinished(): void {
+    this.writableUnfinished.set(null)
     this.writableDecisionMissing.set(false)
   }
 
-  /** Goes back from it. What was written of a new one is set aside. */
-  leave(): void {
-    if (this.changedId() !== null || this.blank()) this.discard()
-    else this.writableStep.set('set-aside')
-  }
-
-  discard(): void {
-    this.open({title: '', statement: ''}, null)
-    this.writableStep.set('closed')
+  /** Links an existing Problem in the place of the one being written. */
+  linkInstead(problem: LinkableProblem): void {
+    const changedId = this.changedId()
+    if (changedId === null) this.drafts.linkProblem(problem)
+    else this.drafts.replaceProblem(changedId, {...problem, status: 'existing'})
+    this.close()
   }
 
   settleTitle(): void {
@@ -119,20 +132,19 @@ export class NewProblemService {
       {title: title.trim(), statement: statement.trim()},
       this.changedId()
     )
-    this.discard()
+    this.close()
     return true
   }
 
   /** The same before the Idea is captured, which waits when this returns false. */
   finish(): boolean {
-    if (this.step() === 'closed') return true
-    if (this.step() === 'set-aside') {
-      this.writableDecisionMissing.set(true)
-      return false
+    if (this.opened()) {
+      if (this.blank()) this.close()
+      else if (!this.keep()) return false
     }
-    if (!this.blank()) return this.keep()
-    this.discard()
-    return true
+    const finished = this.unfinished() === null
+    this.writableDecisionMissing.set(!finished)
+    return finished
   }
 
   /** Opens it again because the server knows another Problem with its Title. */
@@ -146,23 +158,29 @@ export class NewProblemService {
 
   /** For the way back after logging in. */
   read(): WrittenProblem | null {
-    if (this.step() === 'closed') return null
-    return {
-      ...this.written(),
-      changedId: this.changedId(),
-      setAside: this.step() === 'set-aside'
-    }
+    if (!this.opened()) return null
+    return {...this.written(), changedId: this.changedId()}
   }
 
-  takeUp({title, statement, changedId, setAside}: WrittenProblem): void {
-    this.open({title, statement}, changedId)
-    if (setAside) this.writableStep.set('set-aside')
+  takeUp(
+    written: WrittenProblem | null,
+    unfinished: CreateProblem | null
+  ): void {
+    if (written !== null) {
+      const {title, statement, changedId} = written
+      this.open({title, statement}, changedId)
+    }
+    this.writableUnfinished.set(unfinished)
+  }
+
+  private close(): void {
+    this.open({title: '', statement: ''}, null)
+    this.writableOpened.set(false)
   }
 
   private open(text: CreateProblem, changedId: string | null): void {
     this.form().reset(text)
     this.writableChangedId.set(changedId)
-    this.writableStep.set('open')
-    this.writableDecisionMissing.set(false)
+    this.writableOpened.set(true)
   }
 }

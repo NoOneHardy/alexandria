@@ -11,7 +11,7 @@ import {IconComponent} from '../../../shared/components/icon/icon.component'
 export class LinkedRowComponent {
   readonly title = input.required<string>()
   /** The kind of a Link, or that a Problem is new. */
-  readonly note = input('')
+  readonly note = input.required<string>()
   /** Without it, the row offers no change. */
   readonly changeLabel = input('')
   readonly removeLabel = input.required<string>()

@@ -5,7 +5,6 @@ import {
   type ElementRef,
   inject,
   Injector,
-  linkedSignal,
   output,
   signal,
   viewChild
@@ -17,12 +16,9 @@ import {PROBLEM_STATEMENT_MAX_LENGTH} from '@alexandria/common/problem-statement
 import {FieldComponent} from '../../../shared/components/field/field.component'
 import {TitleFieldComponent} from '../../../shared/components/title-field/title-field.component'
 import {FieldControlDirective} from '../../../shared/directives/field-control.directive'
-import type {CloseMatch} from '../../../shared/models/close-match'
 import {countNoun} from '../../../shared/services/count-noun'
-import {createSimilarProblemsFinder} from '../../../shared/services/create-similar-problems-finder'
-import {keepOrderOfCloseCalls} from '../../../shared/services/keep-order-of-close-calls'
+import {followSimilarProblems} from '../../../shared/services/follow-similar-problems'
 import {PROBLEM_TITLE_TAKEN_MESSAGE} from '../../../shared/validation/problem-title-taken-message'
-import {CaptureDraftService} from '../../services/capture-draft.service'
 import {ExistingProblemsService} from '../../services/existing-problems.service'
 import {NewProblemService} from '../../services/new-problem.service'
 
@@ -43,7 +39,6 @@ import {NewProblemService} from '../../services/new-problem.service'
 })
 export class NewProblemComponent {
   private readonly newProblem = inject(NewProblemService)
-  private readonly drafts = inject(CaptureDraftService)
   private readonly existing = inject(ExistingProblemsService)
   private readonly injector = inject(Injector)
   readonly backToSearch = output()
@@ -60,29 +55,17 @@ export class NewProblemComponent {
   protected readonly changing = computed(
     () => this.newProblem.changedId() !== null
   )
-  private readonly findSimilar = computed(() => {
-    const linkedIds = new Set(this.drafts.problems().map(({id}) => id))
-    return createSimilarProblemsFinder(
-      this.existing.problems().filter(({id}) => !linkedIds.has(id))
-    )
-  })
-  private readonly matches = linkedSignal<
-    CloseMatch<Problem>[],
-    CloseMatch<Problem>[]
-  >({
-    source: () => this.findSimilar()(this.newProblem.text()),
-    computation: (matches, previous) =>
-      keepOrderOfCloseCalls(matches, previous?.value)
-  })
+  private readonly matches = followSimilarProblems(
+    this.newProblem.text,
+    this.existing.linkable
+  )
   // The one with the same Title is named at the Title.
   protected readonly similarProblems = computed(() =>
     this.changing()
       ? []
-      : this.matches()
-          .map(({entry}) => entry)
-          .filter(
-            ({title}) => !isSameTitle(title, this.newProblem.text().title)
-          )
+      : this.matches().filter(
+          ({title}) => !isSameTitle(title, this.newProblem.text().title)
+        )
   )
   protected readonly countText = computed(
     () => countNoun(this.similarProblems().length, 'similar Problem') ?? ''

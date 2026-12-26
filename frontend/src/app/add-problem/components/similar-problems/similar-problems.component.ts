@@ -4,18 +4,14 @@ import {
   type ElementRef,
   inject,
   input,
-  linkedSignal,
   output,
   viewChild,
   viewChildren
 } from '@angular/core'
 import type {CreateProblem} from '@alexandria/common/create-problem-schema'
-import type {Problem} from '@alexandria/common/problem-schema'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
-import type {CloseMatch} from '../../../shared/models/close-match'
 import {countNoun} from '../../../shared/services/count-noun'
-import {keepOrderOfCloseCalls} from '../../../shared/services/keep-order-of-close-calls'
-import {createSimilarProblemsFinder} from '../../../shared/services/create-similar-problems-finder'
+import {followSimilarProblems} from '../../../shared/services/follow-similar-problems'
 import {watchBelowSight} from '../../../shared/services/watch-below-sight'
 import {OtherProblemsService} from '../../services/other-problems.service'
 
@@ -40,19 +36,9 @@ export class SimilarProblemsComponent {
       ? 'nothing-typed'
       : this.others.state()
   })
-  private readonly findSimilar = computed(() =>
-    createSimilarProblemsFinder(this.others.problems())
-  )
-  private readonly matches = linkedSignal<
-    CloseMatch<Problem>[],
-    CloseMatch<Problem>[]
-  >({
-    source: () => this.findSimilar()(this.written()),
-    computation: (matches, previous) =>
-      keepOrderOfCloseCalls(matches, previous?.value)
-  })
-  protected readonly similarProblems = computed(() =>
-    this.matches().map(({entry}) => entry)
+  protected readonly similarProblems = followSimilarProblems(
+    this.written,
+    this.others.problems
   )
   protected readonly countText = computed(
     () => countNoun(this.similarProblems().length, 'similar Problem') ?? ''

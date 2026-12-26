@@ -21,6 +21,7 @@ import {KETTLE_TITLE} from './kettle-title.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {logInThroughFake} from './log-in.ts'
 import {LONG_KETTLE_QUESTION} from './long-kettle-question.ts'
+import {refusePosts} from './refuse-posts.ts'
 import {openCapture} from './open-capture.ts'
 import {openRow} from './open-row.ts'
 import {randomSuffix} from './random-suffix.ts'
@@ -187,7 +188,7 @@ test('a person writes a new Problem while capturing, and both are saved together
 }) => {
   const run = randomSuffix()
   const title = `${KETTLE_TITLE} ${run}`
-  const problem = `Forgotten ${run}tea`
+  const problem = `${run}forgotten ${run}tea`
   const similar = `Lukewarm ${run}tea`
   await logInAndOpenIdeas(page)
   await addProblem(page, similar, `Nobody drinks ${run}tea by then`)
@@ -211,7 +212,10 @@ test('a person writes a new Problem while capturing, and both are saved together
   await expect(fields.getByLabel('Title', {exact: true})).toHaveValue(problem)
   await expect(form).toHaveAccessibleDescription('Finish the new Problem')
   await expect(
-    fields.getByRole('button', {name: `Link ${similar} instead`, exact: true})
+    fields.getByRole('button', {
+      name: `Link ${similar} instead`,
+      exact: true
+    })
   ).toBeVisible()
   await page.keyboard.press('Enter')
   const statement = fields.getByLabel('Statement', {exact: true})
@@ -320,11 +324,7 @@ test('a new Problem that is added without its Idea is linked by the next try', a
   const form = await openCapture(page)
   await fillCaptureForm(form, {title, coreStatement: KETTLE_STATEMENT})
   await writeNewProblem(form, problem)
-  await page.route(IDEAS_ROUTE, (route) =>
-    route.request().method() === 'POST'
-      ? route.fulfill({status: 429, json: {}})
-      : route.fallback()
-  )
+  await refusePosts(page, IDEAS_ROUTE)
   await form.getByRole('button', {name: 'Capture', exact: true}).click()
   await expect(form.getByRole('alert')).toHaveText(
     'The new Problem is added, but the Idea was not captured. Everything you typed is still here, and the Problem stays linked.'

@@ -5,6 +5,7 @@ import type {CreateProblem} from '@alexandria/common/create-problem-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import type {LinkType} from '@alexandria/common/link-type-schema'
 import type {Problem} from '@alexandria/common/problem-schema'
+import type {LinkableProblem} from '../../shared/models/linkable-problem'
 
 const EMPTY_DRAFT: CaptureIdeaDraft = {
   title: '',
@@ -12,6 +13,7 @@ const EMPTY_DRAFT: CaptureIdeaDraft = {
   ideaType: null,
   scale: null,
   problems: [],
+  forProblemId: null,
   links: [],
   questions: [],
   assumptions: []
@@ -26,9 +28,25 @@ export class CaptureDraftService {
   readonly draft = signal(EMPTY_DRAFT)
   readonly links = computed(() => this.draft().links)
   readonly problems = computed(() => this.draft().problems)
+  /** The Problem the form was opened for, until it is unlinked. */
+  readonly forProblem = computed(
+    () =>
+      this.problems().find(({id}) => id === this.draft().forProblemId) ?? null
+  )
+  /** Those that were linked in the form itself. */
+  readonly otherProblems = computed(() =>
+    this.problems().filter(({id}) => id !== this.draft().forProblemId)
+  )
   /** Those that are saved together with the Idea. */
   readonly newProblems = computed(() =>
     this.problems().filter(({status}) => status === 'new')
+  )
+
+  /** The Titles of the new Problems that are saved. */
+  readonly addedTitles = computed(() =>
+    this.problems()
+      .filter(({status}) => status === 'added')
+      .map(({title}) => title)
   )
 
   findLinkType(ideaId: string): LinkType | null {
@@ -52,7 +70,7 @@ export class CaptureDraftService {
     }))
   }
 
-  linkProblem({id, title, statement}: Omit<Problem, 'version'>): void {
+  linkProblem({id, title, statement}: LinkableProblem): void {
     if (this.problems().some((problem) => problem.id === id)) return
     this.setProblems([
       ...this.problems(),
@@ -60,8 +78,17 @@ export class CaptureDraftService {
     ])
   }
 
+  startFor(problem: LinkableProblem): void {
+    this.linkProblem(problem)
+    this.draft.update((draft) => ({...draft, forProblemId: problem.id}))
+  }
+
   unlinkProblem(problemId: string): void {
     this.setProblems(this.problems().filter(({id}) => id !== problemId))
+    // Linked again, it is a Problem like any other.
+    if (problemId === this.draft().forProblemId) {
+      this.draft.update((draft) => ({...draft, forProblemId: null}))
+    }
   }
 
   /** Lists a new Problem, in the place of the one it was before, if any. */
@@ -86,15 +113,20 @@ export class CaptureDraftService {
 
   /** From now on the Idea is linked to what a new Problem was saved as. */
   replaceWithAdded(placeId: string, {id, title, statement}: Problem): void {
+    this.replaceProblem(placeId, {id, title, statement, status: 'added'})
+  }
+
+  /** Links another Problem in the place of a new one. */
+  replaceProblem(
+    placeId: string,
+    {id, title, statement, status}: ChosenProblem
+  ): void {
+    const replacement = {id, title, statement, status}
     this.setProblems(
       this.problems()
-        // After a lost answer it may have been found and chosen as well.
-        .filter((problem) => problem.id !== id)
-        .map((problem) =>
-          problem.id === placeId
-            ? {id, title, statement, status: 'added'}
-            : problem
-        )
+        // It may be linked already, such as when it was found after a lost answer.
+        .filter((problem) => problem.id !== replacement.id)
+        .map((problem) => (problem.id === placeId ? replacement : problem))
     )
   }
 

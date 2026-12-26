@@ -12,6 +12,8 @@ export const captureIdeaDraftSchema = z.object({
   ideaType: ideaTypeSchema.nullable(),
   scale: scaleSchema.nullable(),
   problems: z.array(chosenProblemSchema),
+  /** The Problem the form was opened for, which is linked from the start. */
+  forProblemId: z.string().nullable(),
   links: z.array(chosenLinkSchema),
   questions: z.array(entryDraftSchema),
   assumptions: z.array(entryDraftSchema)

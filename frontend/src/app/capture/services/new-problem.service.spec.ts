@@ -66,7 +66,7 @@ describe('NewProblemService', () => {
     type({title: ' Cold tea ', statement: ` ${COLD_TEA.statement} `})
     expect(newProblem.keep()).toBe(true)
 
-    expect(newProblem.step()).toBe('closed')
+    expect(newProblem.opened()).toBe(false)
     expect(drafts.problems()).toEqual([
       expect.objectContaining({...COLD_TEA, status: 'new'})
     ])
@@ -77,7 +77,7 @@ describe('NewProblemService', () => {
 
     expect(newProblem.keep()).toBe(false)
 
-    expect(newProblem.step()).toBe('open')
+    expect(newProblem.opened()).toBe(true)
     expect(newProblem.form.statement().touched()).toBe(true)
     expect(drafts.problems()).toEqual([])
   })
@@ -86,11 +86,12 @@ describe('NewProblemService', () => {
     newProblem.write('Cold tea')
     type(COLD_TEA)
     newProblem.leave()
-    expect(newProblem.step()).toBe('set-aside')
-    expect(newProblem.unfinished()).toBe(true)
+    expect(newProblem.opened()).toBe(false)
+    expect(newProblem.unfinished()).toEqual(COLD_TEA)
+    expect(newProblem.needsFinishing()).toBe(true)
 
     newProblem.continue()
-    expect(newProblem.step()).toBe('open')
+    expect(newProblem.opened()).toBe(true)
     expect(newProblem.text()).toEqual(COLD_TEA)
 
     newProblem.leave()
@@ -102,7 +103,7 @@ describe('NewProblemService', () => {
     newProblem.write('  ')
     newProblem.leave()
 
-    expect(newProblem.step()).toBe('closed')
+    expect(newProblem.opened()).toBe(false)
   })
 
   it('changes a new Problem in its place, and leaves it as it was on the way back', () => {
@@ -112,7 +113,7 @@ describe('NewProblemService', () => {
     newProblem.change(tea)
     type({...COLD_TEA, title: 'Lukewarm tea'})
     newProblem.leave()
-    expect(newProblem.step()).toBe('closed')
+    expect(newProblem.opened()).toBe(false)
     expect(drafts.problems().map(({title}) => title)).toEqual([
       'Cold tea',
       'Dark hall'
@@ -123,6 +124,34 @@ describe('NewProblemService', () => {
     expect(newProblem.keep()).toBe(true)
     expect(drafts.problems().map(({title}) => title)).toEqual([
       'Lukewarm tea',
+      'Dark hall'
+    ])
+  })
+
+  it('keeps the unfinished Problem while another one is changed, and waits for it', () => {
+    const tea = keepNew(COLD_TEA)
+    newProblem.write('Dark hall')
+    newProblem.leave()
+
+    newProblem.change(tea)
+    type({...COLD_TEA, title: 'Lukewarm tea'})
+    expect(newProblem.finish()).toBe(false)
+
+    expect(drafts.problems().map(({title}) => title)).toEqual(['Lukewarm tea'])
+    expect(newProblem.unfinished()).toEqual({title: 'Dark hall', statement: ''})
+    expect(newProblem.decisionMissing()).toBe(true)
+  })
+
+  it('puts an existing Problem in the place of the new one that is changed', () => {
+    const tea = keepNew(COLD_TEA)
+    keepNew({title: 'Dark hall', statement: 'Nobody finds the switch'})
+
+    newProblem.change(tea)
+    newProblem.linkInstead(LOUD_KITCHEN)
+
+    expect(newProblem.opened()).toBe(false)
+    expect(drafts.problems().map(({title}) => title)).toEqual([
+      'Loud kitchen',
       'Dark hall'
     ])
   })

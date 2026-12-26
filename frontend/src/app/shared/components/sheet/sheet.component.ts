@@ -56,6 +56,8 @@ export class SheetComponent {
       {
         ariaLabelledBy: this.labelledBy(),
         ariaDescribedBy: this.describedBy(),
+        // Its first field, also when a button stands above it.
+        autoFocus: 'input',
         panelClass: 'alx-sheet'
       }
     )

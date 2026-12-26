@@ -23,6 +23,7 @@ import {SaveRefusalComponent} from '../../../shared/components/save-refusal/save
 import {FormOpenerDirective} from '../../../shared/directives/form-opener.directive'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
 import {MenuTriggerDirective} from '../../../shared/directives/menu-trigger.directive'
+import {CaptureForProblemService} from '../../../shared/services/capture-for-problem.service'
 import {FormsService} from '../../../shared/services/forms.service'
 import {IdeaBuildingPipe} from '../../../shared/pipes/idea-building.pipe'
 import type {TakenTitle} from '../../models/taken-title'
@@ -62,6 +63,7 @@ import {validateProblemTitle} from '../../../shared/validation/validate-problem-
 })
 export class ProblemDetailComponent {
   protected readonly forms = inject(FormsService)
+  private readonly captureForProblem = inject(CaptureForProblemService)
   readonly street = input.required<ProblemStreet>()
   /** The Problem the address names has the page's heading, one only shown beside the list a lower one. */
   readonly opened = input.required<boolean>()
@@ -134,6 +136,10 @@ export class ProblemDetailComponent {
   // back.
   protected openForm(formKey: string): void {
     this.forms.open(formKey, MORE_BUTTON_ID)
+  }
+
+  protected captureFor(problem: Problem): void {
+    void this.captureForProblem.open(problem)
   }
 
   protected requestDelete(): void {

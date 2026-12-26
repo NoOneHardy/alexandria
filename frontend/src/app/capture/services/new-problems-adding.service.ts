@@ -47,9 +47,9 @@ export class NewProblemsAddingService {
 
   /** Whether a lost try of this form saved the Problem, so that no one else did. */
   isFromLostTry(problem: Problem): boolean {
-    return [...this.additionsByPlace.values()].some((adding) =>
-      adding.isFromLostTry(problem)
-    )
+    return this.drafts
+      .newProblems()
+      .some(({id}) => this.additionsByPlace.get(id)?.isFromLostTry(problem))
   }
 
   /** The new Problems of the form of which nobody knows whether they are saved. */

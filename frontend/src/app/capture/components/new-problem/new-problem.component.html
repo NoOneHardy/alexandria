@@ -67,10 +67,9 @@
             <button
               type="button"
               class="alx-link"
-              [attr.aria-label]="'Link ' + problem.title + ' instead'"
               (click)="chosen.emit(problem)"
             >
-              Link it instead
+              Link {{ problem.title }} instead
             </button>
           </li>
         }
@@ -78,7 +77,7 @@
     </div>
   }
 
-  <div class="alx-actions">
+  <div class="alx-dialog-actions">
     <button
       type="button"
       class="alx-button"

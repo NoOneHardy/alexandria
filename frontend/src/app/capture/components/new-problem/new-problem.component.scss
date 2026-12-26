@@ -24,7 +24,6 @@
   font: var(--alx-supporting);
 
   .alx-link {
-    flex: none;
     font: var(--alx-link-small);
   }
 
@@ -40,6 +39,14 @@
       overflow-wrap: anywhere;
     }
   }
+}
+
+// It names the Problem, so with a long Title it wraps beside the text.
+li .alx-link {
+  flex: 0 1 auto;
+  max-inline-size: 50%;
+  overflow-wrap: anywhere;
+  text-align: end;
 }
 
 .similar-heading {

@@ -173,6 +173,7 @@ export class ProblemListComponent {
   private titleFocusPending = false
   constructor() {
     void this.loadStreets()
+    this.showCapturedIdeas()
     watchAddedProblems(({problem, withIdea}) => {
       if (withIdea) void this.loadStreets()
       else this.showAddedProblem(problem)
@@ -631,6 +632,20 @@ export class ProblemListComponent {
           street.problem.id === saved.id ? {...street, problem: saved} : street
         ) ?? null
     )
+  }
+
+  // One captured over this page may stand on the shown street.
+  private showCapturedIdeas(): void {
+    let knownId = this.ideas.lastCapturedId()
+    effect(() => {
+      const capturedId = this.ideas.lastCapturedId()
+      if (capturedId === null || capturedId === knownId) return
+      knownId = capturedId
+      untracked(() => {
+        this.justLinkedId.set(capturedId)
+        void this.loadStreets()
+      })
+    })
   }
 
   // It was added over this page, and is then the one shown.

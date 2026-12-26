@@ -1,3 +1,4 @@
+import {refusePosts} from './refuse-posts.ts'
 import {showIdeaGroup} from './show-idea-group.ts'
 import {openScreen} from './open-screen.ts'
 import {linkProblem} from './link-problem.ts'
@@ -87,6 +88,11 @@ import {serveLongHistory} from './serve-long-history.ts'
 import {LONG_KETTLE_NOTE} from './long-kettle-note.ts'
 import {writeNote} from './write-note.ts'
 import {randomSuffix} from './random-suffix.ts'
+import {getAddAsNew} from './get-add-as-new.ts'
+import {getNewProblem} from './get-new-problem.ts'
+import {getProblemSearch} from './get-problem-search.ts'
+import {KETTLE_PROBLEM} from './kettle-problem.ts'
+import {writeNewProblem} from './write-new-problem.ts'
 import {serveVillage} from './serve-village.ts'
 import {REWRITTEN_KETTLE_HAND_OFF_BRIEF} from './rewritten-kettle-hand-off-brief.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
@@ -747,6 +753,203 @@ for (const scheme of ['dark', 'light'] as const) {
         form.getByRole('link', {name: 'Look at it in a new tab', exact: true})
       ).toBeVisible()
       await expectNoAxeViolations(page)
+    })
+
+    test('a new Problem in the capture form passes the accessibility scan in the search, while it is written, similar to others, with errors, unfinished, linked, added without its Idea and for a Problem', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      const existing = `Cold ${run}tea`
+      const problem = `${run}forgotten ${run}tea`
+      await logInAndOpenIdeas(page)
+      await page.goto('/problems')
+      await addProblem(page, `Lukewarm ${run}tea`)
+      await addProblem(page, existing)
+      await getShownProblem(page, existing)
+        .getByRole('button', {name: 'Capture an Idea for this', exact: true})
+        .click()
+      const form = page.getByRole('dialog', {
+        name: 'Capture an Idea',
+        exact: true
+      })
+      await fillCaptureForm(form, {
+        title: `${KETTLE_TITLE} ${run}`,
+        coreStatement: KETTLE_STATEMENT
+      })
+      await expectNoAxeViolations(page)
+
+      await getAddMore(form).click()
+      await form
+        .getByRole('button', {name: 'Link another Problem', exact: true})
+        .click()
+      await getProblemSearch(form).fill(`${problem} zzz`)
+      await expect(getAddAsNew(form, `${problem} zzz`)).toBeVisible()
+      await expectNoAxeViolations(page)
+      await getAddAsNew(form, `${problem} zzz`).click()
+      const fields = getNewProblem(form)
+      await expect(
+        fields.getByRole('button', {
+          name: `Link Lukewarm ${run}tea instead`,
+          exact: true
+        })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      const title = fields.getByLabel('Title', {exact: true})
+      await title.fill(existing)
+      await fields
+        .getByRole('button', {name: 'Add and link', exact: true})
+        .click()
+      await expect(fields.getByRole('alert')).toHaveCount(2)
+      await expectNoAxeViolations(page)
+
+      await title.fill(problem)
+      await fields
+        .getByRole('button', {name: 'Back to the search', exact: true})
+        .click()
+      const capture = form.getByRole('button', {name: 'Capture', exact: true})
+      await capture.click()
+      await expect(form.getByRole('alert')).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.setViewportSize({width: 390, height: 780})
+      await expectNoAxeViolations(page)
+      await form.getByRole('button', {name: 'Continue', exact: true}).click()
+      await fields.getByLabel('Statement', {exact: true}).fill(KETTLE_PROBLEM)
+      await expectNoAxeViolations(page)
+      await fields
+        .getByRole('button', {name: 'Add and link', exact: true})
+        .click()
+      const change = form.getByRole('button', {
+        name: `Change ${problem}`,
+        exact: true
+      })
+      await expect(change).toBeVisible()
+      await expectNoAxeViolations(page)
+      await change.click()
+      await expect(getNewProblem(form, 'Change the new Problem')).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await refusePosts(page, '**/api/problems')
+      await capture.click()
+      await expect(form.getByRole('alert')).toContainText(
+        'The Idea was not captured'
+      )
+      await expectNoAxeViolations(page)
+      await page.unroute('**/api/problems')
+      await refusePosts(page, '**/api/ideas')
+      await form.getByRole('button', {name: 'Try again', exact: true}).click()
+      await expect(form.getByRole('alert')).toContainText(
+        'The new Problem is added'
+      )
+      await expectNoAxeViolations(page)
+      await page.unroute('**/api/ideas')
+      await form.getByRole('button', {name: 'Try again', exact: true}).click()
+      await expect(
+        page.getByRole('button', {
+          name: 'Capture another for this Problem',
+          exact: true
+        })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('a new Problem whose answer was lost, and that was added before a change, pass the accessibility scan', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      const problem = `${run}forgotten ${run}tea`
+      await logInAndOpenIdeas(page)
+      const form = await openCapture(page)
+      await fillCaptureForm(form, {
+        title: `${KETTLE_TITLE} ${run}`,
+        coreStatement: KETTLE_STATEMENT
+      })
+      await writeNewProblem(form, problem)
+      await page.route('**/api/problems', async (route) => {
+        if (route.request().method() === 'POST') await route.fetch()
+        await route.abort()
+      })
+      await form.getByRole('button', {name: 'Capture', exact: true}).click()
+      await expect(form.getByRole('alert')).toContainText(
+        `Alexandria didn’t answer, so “${problem}” may not be added`
+      )
+      await expectNoAxeViolations(page)
+      await page.unroute('**/api/problems')
+      await form
+        .getByRole('button', {name: `Change ${problem}`, exact: true})
+        .click()
+      await getNewProblem(form, 'Change the new Problem')
+        .getByLabel('Title', {exact: true})
+        .fill(`${problem} again`)
+      await form.getByRole('button', {name: 'Try again', exact: true}).click()
+      await expect(
+        form.getByRole('link', {name: 'Look at it in a new tab', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('a new Problem that fails after another one was added, and one whose statement changed after it was added, pass the accessibility scan', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      const added = `${run}forgotten ${run}tea`
+      const failing = `Dark ${run}hall`
+      await logInAndOpenIdeas(page)
+      const form = await openCapture(page)
+      await fillCaptureForm(form, {
+        title: `${KETTLE_TITLE} ${run}`,
+        coreStatement: KETTLE_STATEMENT
+      })
+      await writeNewProblem(form, added)
+      await form
+        .getByRole('button', {name: 'Link another Problem', exact: true})
+        .click()
+      await getProblemSearch(form).fill(failing)
+      await getAddAsNew(form, failing).click()
+      const fields = getNewProblem(form)
+      await fields.getByLabel('Statement', {exact: true}).fill(KETTLE_PROBLEM)
+      await fields
+        .getByRole('button', {name: 'Add and link', exact: true})
+        .click()
+      await page.route('**/api/problems', (route) =>
+        route.request().postData()?.includes(failing)
+          ? route.fulfill({status: 429, json: {}})
+          : route.fallback()
+      )
+      await form.getByRole('button', {name: 'Capture', exact: true}).click()
+      await expect(form.getByRole('alert')).toHaveText(
+        `“${failing}” was not added, because Alexandria can’t be reached, and the Idea was not captured, but “${added}” is added. Everything you typed is still here.`
+      )
+      await expectNoAxeViolations(page)
+
+      await page.unroute('**/api/problems')
+      await page.route('**/api/problems', async (route) => {
+        if (route.request().method() === 'POST') await route.fetch()
+        await route.abort()
+      })
+      const tryAgain = form.getByRole('button', {
+        name: 'Try again',
+        exact: true
+      })
+      await tryAgain.click()
+      await expect(form.getByRole('alert')).toContainText('may not be added')
+      await page.unroute('**/api/problems')
+      await form
+        .getByRole('button', {name: `Change ${failing}`, exact: true})
+        .click()
+      await getNewProblem(form, 'Change the new Problem')
+        .getByLabel('Statement', {exact: true})
+        .fill('Nobody finds the switch')
+      await tryAgain.click()
+      const linkThatOne = form.getByRole('button', {
+        name: 'Link that one',
+        exact: true
+      })
+      await expect(linkThatOne).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await linkThatOne.click()
+      await form.getByRole('button', {name: 'Capture', exact: true}).click()
+      await expect(form).toBeHidden()
     })
 
     test('related Ideas and Links pass the accessibility scan in the form, opened over it, on the phone and in the search', async ({
