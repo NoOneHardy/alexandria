@@ -36,6 +36,7 @@ import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {SheetComponent} from '../../../shared/components/sheet/sheet.component'
 import {TitleFieldComponent} from '../../../shared/components/title-field/title-field.component'
 import {RadioChoiceDirective} from '../../../shared/directives/radio-choice.directive'
+import {countNoun} from '../../../shared/services/count-noun'
 import {MessageService} from '../../../shared/services/message.service'
 import {SessionService} from '../../../shared/services/session.service'
 import {SheetService} from '../../../shared/services/sheet.service'
@@ -424,11 +425,6 @@ export class CaptureIdeaComponent {
 function describeMissing(part: string, errorKinds: string[]): string {
   if (errorKinds.includes('taken')) return `another ${part}`
   return errorKinds.includes('tooLong') ? `a shorter ${part}` : part
-}
-
-function countNoun(count: number, noun: string): string | null {
-  if (count === 0) return null
-  return `${String(count)} ${noun}${count === 1 ? '' : 's'}`
 }
 
 function dropBlankEntries(entries: EntryDraft[]): string[] {
