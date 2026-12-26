@@ -34,13 +34,13 @@ export const captureRelatedIdeasBelowScreen: ComparedScreen = {
     sheetHeadPart,
     {
       name: 'Related Ideas out of sight',
-      app: '.jump',
+      app: '.alx-sheet-jump',
       prototype: '.jump',
       alongside: 'Head of the sheet'
     },
     {
       name: 'Icon of the related Ideas out of sight',
-      app: '.jump svg',
+      app: '.alx-sheet-jump svg',
       prototype: '.jump svg',
       alongside: 'Related Ideas out of sight'
     }

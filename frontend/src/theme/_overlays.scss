@@ -218,6 +218,146 @@
     }
   }
 
+  // In the head, beside its drawing: alx-sheet-title with the heading and an
+  // alx-sheet-jump, which leads to what lies out of sight, and below it the line
+  // alx-sheet-missing. That says what the form still needs, or in an
+  // alx-sheet-ready that nothing is missing.
+  .alx-sheet-intro {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+
+    > div {
+      flex: 1;
+      min-inline-size: 0;
+    }
+
+    h2 {
+      white-space: nowrap;
+    }
+  }
+
+  .alx-sheet-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  // Its height must not push the form down when it appears.
+  .alx-sheet-jump {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    min-block-size: 36px;
+    margin: -7px -6px -7px 0;
+    padding: 0 6px;
+    border: 0;
+    border-radius: var(--alx-shape-line);
+    background: none;
+    color: var(--alx-primary);
+    font: var(--alx-label-small);
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+  }
+
+  .alx-sheet-missing {
+    color: var(--alx-text-muted);
+    font: var(--alx-sheet-missing);
+
+    .alx-sheet-ready {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--alx-on-primary-tint);
+      font: var(--alx-sheet-ready);
+    }
+
+    alx-icon {
+      color: var(--alx-primary);
+    }
+  }
+
+  // What the form of a sheet has in common with others, such as related Ideas:
+  // a section with a heading of level 3 and a list of alx-sheet-match, buttons
+  // that open one. A button holds a drawing, an alx-sheet-match-text with an
+  // alx-sheet-match-title and an alx-sheet-match-about, and an arrow.
+  .alx-sheet-matches {
+    scroll-margin-block-start: 10px;
+
+    &:has(h3) {
+      margin-block-start: 8px;
+    }
+
+    h3 {
+      margin-block-end: 2px;
+      font: var(--alx-title-related);
+    }
+  }
+
+  .alx-sheet-match {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    inline-size: calc(100% + 16px);
+    min-block-size: 52px;
+    margin-inline: -8px;
+    padding: 7px 8px;
+    border: 0;
+    border-radius: var(--alx-shape-control);
+    background: none;
+    color: inherit;
+    font: var(--alx-body);
+    text-align: start;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--alx-hover);
+    }
+
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+
+    &[aria-disabled='true'] {
+      cursor: default;
+    }
+
+    > alx-icon {
+      color: var(--alx-text-muted);
+    }
+  }
+
+  .alx-sheet-match-text {
+    display: grid;
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  .alx-sheet-match-title {
+    font: var(--alx-title-row);
+    overflow-wrap: anywhere;
+  }
+
+  .alx-sheet-match-about {
+    overflow: hidden;
+    color: var(--alx-text-muted);
+    font: var(--alx-supporting);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .alx-sheet-body {
     display: flex;
     flex: 1 1 auto;

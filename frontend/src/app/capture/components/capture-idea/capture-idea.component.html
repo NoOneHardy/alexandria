@@ -11,31 +11,33 @@
     (keydown.control.enter)="submitFromKeyboard($event)"
     (keydown.meta.enter)="submitFromKeyboard($event)"
   >
-    <header class="alx-sheet-header">
+    <header class="alx-sheet-header alx-sheet-intro">
       <alx-spark-bricks
         [laid]="laidParts()"
         [ideaType]="form.ideaType().value()"
       />
       <div>
-        <div class="heading">
+        <div class="alx-sheet-title">
           <h2 id="capture-heading">Capture an Idea</h2>
           @if (relatedList()?.countBelow(); as count) {
             <button
               type="button"
-              class="jump"
+              class="alx-sheet-jump"
               (click)="relatedList()?.reveal()"
             >
               {{ count }} related
-              <span class="noun">{{ count === 1 ? 'Idea' : 'Ideas' }}</span>
+              <span class="jump-noun">{{
+                count === 1 ? 'Idea' : 'Ideas'
+              }}</span>
               <alx-icon name="chevron-down" [size]="16" />
             </button>
           }
         </div>
-        <p id="capture-missing">
+        <p id="capture-missing" class="alx-sheet-missing">
           @if (missingParts(); as missing) {
             Needs {{ missing }}
           } @else {
-            <span class="ready">
+            <span class="alx-sheet-ready">
               <alx-icon name="check" [size]="16" />
               Ready to capture
             </span>
