@@ -9,6 +9,7 @@ $-regular: 400;
 $-semibold: 600;
 $-bold: 700;
 $-title-page-weight: 720;
+$-refused-weight: 500;
 $-button-weight: 550;
 $-heading-weight: 650;
 $-message-action-weight: 650;
@@ -312,6 +313,18 @@ $-type-roles: (
   --alx-graduation-link: #{$-regular} 18px/1.35 var(--alx-font);
   --alx-graduation-host: #{$-heading-weight} 18px/1.35 var(--alx-font);
 
+  // In the view of a Merge: its title, smaller on the phone, the Title of an
+  // Idea there, and what goes along and what stays behind, with its name and
+  // what opens to show more. Then an Idea that can't be chosen, and the buttons
+  // docked at the bottom edge on the phone.
+  --alx-title-merge: #{$-bold} 28px/1.2 var(--alx-font);
+  --alx-title-original: #{$-heading-weight} 18px/1.3 var(--alx-font);
+  --alx-inherited: #{$-regular} 15px/1.5 var(--alx-font);
+  --alx-inherited-name: #{$-semibold} 15px/1.5 var(--alx-font);
+  --alx-inherited-more: #{$-button-weight} 15px/1.5 var(--alx-font);
+  --alx-title-refused: #{$-refused-weight} 1rem/1.3 var(--alx-font);
+  --alx-docked-button: #{$-button-weight} 15px/1.5 var(--alx-font);
+
   // On the plate below a Building.
   --alx-building-address: #{$-semibold} 0.8125rem/1.4 var(--alx-font);
 
@@ -425,6 +438,7 @@ $-type-roles: (
     --alx-answer-warning: #{$-button-weight} 0.875rem/1.5 var(--alx-font);
     --alx-answer-note: var(--alx-supporting);
     --alx-shape-lead-card: 22px;
+    --alx-title-merge: #{$-bold} 23px/1.2 var(--alx-font);
     --alx-title-problem: #{$-title-page-weight} 27px/1.15 var(--alx-font);
     --alx-group: #{$-button-weight} 0.9375rem/1.5 var(--alx-font);
     --alx-group-count: #{$-regular} 0.9375rem/1.5 var(--alx-font);

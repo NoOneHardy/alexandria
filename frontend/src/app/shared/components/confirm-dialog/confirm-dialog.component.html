@@ -1,10 +1,20 @@
-<h2 [id]="titleId">{{ confirmation.title }}</h2>
+@let details = confirmation.details;
+<h2
+  [id]="titleId"
+  [attr.tabindex]="details ? -1 : null"
+  [attr.cdkFocusInitial]="details ? '' : null"
+>
+  {{ confirmation.title }}
+</h2>
 <p>{{ confirmation.message }}</p>
+@if (details) {
+  <ng-container [ngTemplateOutlet]="details" />
+}
 <div class="alx-dialog-actions">
   <button
     type="button"
     class="alx-button"
-    cdkFocusInitial
+    [attr.cdkFocusInitial]="details ? null : ''"
     (click)="dialogRef.close(false)"
   >
     {{ confirmation.cancelLabel }}
