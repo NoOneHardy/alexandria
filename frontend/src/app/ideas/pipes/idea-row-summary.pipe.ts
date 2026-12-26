@@ -3,7 +3,7 @@ import {ASSUMPTION_STATE_LABELS} from '@alexandria/common/assumption-state-label
 import {assumptionStateSchema} from '@alexandria/common/assumption-state-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {SCALE_LABELS} from '@alexandria/common/scale-labels'
-import type {IdeaRow} from '../models/idea-row'
+import type {IdeaRow} from '../../shared/models/idea-row'
 import {listNotes} from '../services/list-notes'
 import {listOwnLinks} from '../services/list-own-links'
 import {DayLabelPipe} from './day-label.pipe'

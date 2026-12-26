@@ -3,6 +3,7 @@ import {type ComponentFixture, TestBed} from '@angular/core/testing'
 import {provideRouter} from '@angular/router'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {beforeEach, describe, expect, it} from 'vitest'
+import {ideaFormsProviders} from '../../services/idea-forms-providers'
 import {IdeaFormsService} from '../../services/idea-forms.service'
 import {buildIdeaProblem} from '../../../shared/testing/build-idea-problem'
 import {IdeaProblemsComponent} from './idea-problems.component'
@@ -35,7 +36,7 @@ describe('IdeaProblemsComponent', () => {
     linkedProblemIds = []
     saveSucceeds = true
     TestBed.configureTestingModule({
-      providers: [IdeaFormsService, provideRouter([])]
+      providers: [ideaFormsProviders, provideRouter([])]
     })
     forms = TestBed.inject(IdeaFormsService)
     forms.startOverFor('kettle')

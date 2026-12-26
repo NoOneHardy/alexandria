@@ -11,13 +11,13 @@ import type {Contribution} from '@alexandria/common/contribution-schema'
 import {NOTE_TEXT_MAX_LENGTH} from '@alexandria/common/note-text-max-length'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {LongTextComponent} from '../../../shared/components/long-text/long-text.component'
-import {FormOpenerDirective} from '../../directives/form-opener.directive'
+import {FormOpenerDirective} from '../../../shared/directives/form-opener.directive'
 import {IdeaFormsService} from '../../services/idea-forms.service'
 import {listNotes} from '../../services/list-notes'
 import {pageEntries} from '../../services/page-entries'
 import {validateNoteText} from '../../validation/validate-note-text'
 import {ContributionOriginComponent} from '../contribution-origin/contribution-origin.component'
-import {IdeaDraftFormComponent} from '../idea-draft-form/idea-draft-form.component'
+import {DraftFormComponent} from '../../../shared/components/draft-form/draft-form.component'
 
 const FIRST_SHOWN_COUNT = 3
 const PAGE_SIZE = 10
@@ -28,7 +28,7 @@ const PAGE_SIZE = 10
     ContributionOriginComponent,
     FormOpenerDirective,
     IconComponent,
-    IdeaDraftFormComponent,
+    DraftFormComponent,
     LongTextComponent
   ],
   templateUrl: './idea-notes.component.html',

@@ -5,10 +5,10 @@ import type {Idea} from '@alexandria/common/idea-schema'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {ProblemSearchComponent} from '../../../shared/components/problem-search/problem-search.component'
 import {MenuTriggerDirective} from '../../../shared/directives/menu-trigger.directive'
-import {FormOpenerDirective} from '../../directives/form-opener.directive'
-import {OpenFormDirective} from '../../directives/open-form.directive'
+import {FormOpenerDirective} from '../../../shared/directives/form-opener.directive'
+import {OpenFormDirective} from '../../../shared/directives/open-form.directive'
 import {IdeaFormsService} from '../../services/idea-forms.service'
-import {IdeaSaveRefusalComponent} from '../idea-save-refusal/idea-save-refusal.component'
+import {SaveRefusalComponent} from '../../../shared/components/save-refusal/save-refusal.component'
 
 /**
  * The Problems an Idea addresses. Existing Problems are linked and unlinked
@@ -21,7 +21,7 @@ import {IdeaSaveRefusalComponent} from '../idea-save-refusal/idea-save-refusal.c
     CdkMenuItem,
     FormOpenerDirective,
     IconComponent,
-    IdeaSaveRefusalComponent,
+    SaveRefusalComponent,
     MenuTriggerDirective,
     OpenFormDirective,
     ProblemSearchComponent,

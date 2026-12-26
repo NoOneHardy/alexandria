@@ -4,10 +4,10 @@ import type {AssumptionState} from '@alexandria/common/assumption-state-schema'
 import {ASSUMPTION_TEXT_MAX_LENGTH} from '@alexandria/common/assumption-text-max-length'
 import type {SetAssumptionState} from '@alexandria/common/set-assumption-state-schema'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
-import {FormOpenerDirective} from '../../directives/form-opener.directive'
+import {FormOpenerDirective} from '../../../shared/directives/form-opener.directive'
 import {IdeaFormsService} from '../../services/idea-forms.service'
 import {validateAssumptionText} from '../../validation/validate-assumption-text'
-import {IdeaDraftFormComponent} from '../idea-draft-form/idea-draft-form.component'
+import {DraftFormComponent} from '../../../shared/components/draft-form/draft-form.component'
 import {IdeaAssumptionComponent} from '../idea-assumption/idea-assumption.component'
 
 // What needs a second look comes first.
@@ -21,7 +21,7 @@ const STATE_ORDER: Record<AssumptionState, number> = {
   selector: 'alx-idea-assumptions',
   imports: [
     FormOpenerDirective,
-    IdeaDraftFormComponent,
+    DraftFormComponent,
     IconComponent,
     IdeaAssumptionComponent
   ],

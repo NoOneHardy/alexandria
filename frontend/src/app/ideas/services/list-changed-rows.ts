@@ -1,6 +1,6 @@
 import type {ContributionKind} from '@alexandria/common/contribution-kind-schema'
 import type {Contribution} from '@alexandria/common/contribution-schema'
-import type {IdeaRow} from '../models/idea-row'
+import type {IdeaRow} from '../../shared/models/idea-row'
 
 // Names every kind, so that a new one can't be left out.
 const ROW_BY_KIND: Record<ContributionKind, IdeaRow | null> = {

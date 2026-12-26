@@ -8,16 +8,21 @@ import type {Signal} from '@angular/core'
 import {type ComponentFixture, TestBed} from '@angular/core/testing'
 import {type FieldTree, submit} from '@angular/forms/signals'
 import {provideRouter, Router} from '@angular/router'
+import type {Idea} from '@alexandria/common/idea-schema'
 import type {Problem} from '@alexandria/common/problem-schema'
 import type {StreetIdea} from '@alexandria/common/street-idea-schema'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
-import type {SaveResult} from '../../../shared/models/save-result'
-import {ConfirmDialogComponent} from '../../../shared/components/confirm-dialog/confirm-dialog.component'
+import {DraftService} from '../../../shared/services/draft.service'
+import type {FormsService} from '../../../shared/services/forms.service'
+import {IdeaListViewService} from '../../../shared/services/idea-list-view.service'
+import {MessageService} from '../../../shared/services/message.service'
+import {buildIdea} from '../../../shared/testing/build-idea'
 import {flushResponse} from '../../../shared/testing/flush-response'
 import {settle} from '../../../shared/testing/settle'
 import type {ProblemGroup} from '../../models/problem-group'
 import type {GroupOfProblems} from '../../models/group-of-problems'
-import type {ProblemNotice} from '../../models/problem-notice'
+import type {DeletionOutcome} from '../../models/deletion-outcome'
+import type {TakenTitle} from '../../models/taken-title'
 import type {ProblemStreet} from '../../models/problem-street'
 import {buildProblem} from '../../testing/build-problem'
 import {buildStreetIdea} from '../../testing/build-street-idea'
@@ -39,6 +44,11 @@ const TEA = buildProblem({
   statement: 'Tea goes cold before anyone drinks it'
 })
 const LINKED_TEA = {id: TEA.id, title: TEA.title, statement: TEA.statement}
+const LINKED_ATTIC = {
+  id: ATTIC.id,
+  title: ATTIC.title,
+  statement: ATTIC.statement
+}
 const LINKED_LAMP = {id: LAMP.id, title: LAMP.title, statement: LAMP.statement}
 const KETTLE = buildStreetIdea({id: 'kettle', problems: [LINKED_TEA]})
 const MERGED_DIMMER = buildStreetIdea({
@@ -51,8 +61,14 @@ const VERSION_CONFLICT = {
   title: 'Version conflict',
   status: 409
 }
+const PROBLEM_TITLE_TAKEN = {
+  type: '/problems/problem-title-taken',
+  title: 'Problem Title taken',
+  status: 409
+}
 
 interface ProblemList {
+  forms: FormsService
   streets: Signal<ProblemStreet[] | null>
   loadFailed: Signal<boolean>
   search: FieldTree<string>
@@ -62,7 +78,6 @@ interface ProblemList {
   matchCountOutsideGroup: Signal<number>
   shownStreet: Signal<ProblemStreet | undefined>
   problemGone: Signal<boolean>
-  notice: Signal<ProblemNotice | null>
   adding: Signal<boolean>
   createForm: FieldTree<{title: string; statement: string}>
   loadStreets: () => Promise<void>
@@ -70,9 +85,24 @@ interface ProblemList {
   clearSearch: () => void
   startAdding: (title?: string) => void
   pinShownProblem: () => void
-  rename: (title: string) => Promise<SaveResult>
+  takenTitle: Signal<TakenTitle | null>
+  otherProblems: Signal<Problem[]>
+  rename: (title: string) => Promise<boolean>
+  linkIdea: (idea: Idea) => Promise<boolean>
+  justLinkedId: Signal<string | null>
   rewrite: (statement: string) => Promise<boolean>
   delete: (returnFocusTo: HTMLElement) => Promise<void>
+}
+
+interface DeleteProblem {
+  linkedIdeas: Signal<StreetIdea[]>
+  mergedCount: Signal<number>
+  linkedMeanwhile: Signal<boolean>
+  linkedNotLoaded: Signal<boolean>
+  lastOutcome: Signal<DeletionOutcome | null>
+  deleting: Signal<boolean>
+  delete: () => Promise<void>
+  loadLinkedIdeas: () => Promise<void>
 }
 
 describe('ProblemListComponent', () => {
@@ -401,12 +431,7 @@ describe('ProblemListComponent', () => {
       const submitting = submit(list.createForm)
       flushResponse(
         http.expectOne({method: 'POST', url: '/api/problems'}),
-        {
-          type: '/problems/problem-title-taken',
-          title: 'Problem Title taken',
-          status: 409,
-          problemId: TEA.id
-        },
+        {...PROBLEM_TITLE_TAKEN, problemId: TEA.id},
         409
       )
       await submitting
@@ -438,18 +463,35 @@ describe('ProblemListComponent', () => {
   })
 
   describe('changing the shown Problem', () => {
+    const TITLE_KEY = 'attic:title'
+    const STATEMENT_KEY = 'attic:statement'
+    let forms: FormsService
+    let messages: MessageService
+
+    const renameTo = (title: string): Promise<boolean> =>
+      forms.sendFrom(TITLE_KEY, () => list.rename(title))
+
+    const rewriteTo = (statement: string): Promise<boolean> =>
+      forms.sendFrom(STATEMENT_KEY, () => list.rewrite(statement))
+
+    const saveRename = async (renamed: Problem): Promise<void> => {
+      const renaming = renameTo(renamed.title)
+      flushResponse(http.expectOne('/api/problems/attic/title'), renamed)
+      expect(await renaming).toBe(true)
+      await answerLoad([renamed, LAMP, TEA])
+    }
+
     beforeEach(async () => {
+      sessionStorage.clear()
+      forms = list.forms
+      messages = TestBed.inject(MessageService)
       await answerLoad()
     })
 
     it('shows the new Title at once and keeps the renamed Problem shown', async () => {
       const renamed = {...ATTIC, title: 'Wet attic', version: 2}
-      const renaming = list.rename(renamed.title)
-      flushResponse(http.expectOne('/api/problems/attic/title'), renamed)
+      await saveRename(renamed)
 
-      expect(await renaming).toBe('saved')
-      expect(list.shownStreet()?.problem).toEqual(renamed)
-      await answerLoad([renamed, LAMP, TEA])
       expect(listTitles(list.listedStreets())).toEqual([
         'Bright lamp',
         'Cold tea',
@@ -458,28 +500,244 @@ describe('ProblemListComponent', () => {
       expect(list.shownStreet()?.problem).toEqual(renamed)
     })
 
-    it('says that the Problem changed elsewhere when a save is refused for its version', async () => {
-      const rewriting = list.rewrite('Boxes go mouldy')
+    it('sends nothing when the text is the saved one', async () => {
+      expect(await renameTo(ATTIC.title)).toBe(true)
+      expect(await rewriteTo(ATTIC.statement)).toBe(true)
+
+      expect(messages.message()).toBeNull()
+    })
+
+    it('takes a new Title back on Undo, from the version the rename led to', async () => {
+      await saveRename({...ATTIC, title: 'Wet attic', version: 2})
+      expect(messages.message()?.text).toBe('Title changed')
+
+      const undoing = messages.undo()
+      const request = http.expectOne('/api/problems/attic/title')
+      expect(request.request.body).toEqual({title: ATTIC.title, version: 2})
+      flushResponse(request, {...ATTIC, version: 3})
+      await undoing
+
+      expect(list.shownStreet()?.problem.title).toBe(ATTIC.title)
+      expect(messages.message()?.text).toBe('Undone')
+    })
+
+    it('takes a rewritten statement back on Undo', async () => {
+      const rewritten = {...ATTIC, statement: 'Boxes go mouldy', version: 2}
+      const rewriting = rewriteTo(rewritten.statement)
+      flushResponse(http.expectOne('/api/problems/attic'), rewritten)
+      await rewriting
+      expect(messages.message()?.text).toBe('Statement rewritten')
+
+      const undoing = messages.undo()
+      const request = http.expectOne('/api/problems/attic')
+      expect(request.request.body).toEqual({
+        statement: ATTIC.statement,
+        version: 2
+      })
+      flushResponse(request, {...ATTIC, version: 3})
+      await undoing
+
+      expect(list.shownStreet()?.problem.statement).toBe(ATTIC.statement)
+    })
+
+    it('says at the top of the Problem that an Undo failed, and tries it again', async () => {
+      await saveRename({...ATTIC, title: 'Wet attic', version: 2})
+      const undoing = messages.undo()
+      flushResponse(http.expectOne('/api/problems/attic/title'), null, 500)
+      await undoing
+
+      const refusal = forms.findRefusal(null)
+      expect(refusal?.kind).toBe('failed')
+      if (refusal?.kind === 'failed') refusal.retry?.()
+      flushResponse(http.expectOne('/api/problems/attic/title'), {
+        ...ATTIC,
+        version: 3
+      })
+      await settle()
+
+      expect(forms.refusal()).toBeNull()
+      expect(messages.message()?.text).toBe('Undone')
+    })
+
+    it('says that an Undo came too late when another Problem took the old Title', async () => {
+      await saveRename({...ATTIC, title: 'Wet attic', version: 2})
+      const undoing = messages.undo()
+      flushResponse(
+        http.expectOne('/api/problems/attic/title'),
+        {...PROBLEM_TITLE_TAKEN, problemId: 'newer'},
+        409
+      )
+      await undoing
+
+      expect(forms.findRefusal(null)).toMatchObject({
+        kind: 'conflict',
+        cause: 'Another Problem has this Title by now'
+      })
+    })
+
+    it('withdraws the Undo once another Problem is shown', async () => {
+      await saveRename({...ATTIC, title: 'Wet attic', version: 2})
+
+      searchFor('lamp')
+
+      expect(list.shownStreet()?.problem).toEqual(LAMP)
+      expect(messages.message()).toBeNull()
+    })
+
+    it('keeps the Title the backend refused, with the Problem that has it', async () => {
+      const renaming = renameTo('Squeaky door')
+      flushResponse(
+        http.expectOne('/api/problems/attic/title'),
+        {...PROBLEM_TITLE_TAKEN, problemId: 'door'},
+        409
+      )
+      const door = buildProblem({id: 'door', title: 'Squeaky door'})
+      await settle()
+      await answerLoad([ATTIC, LAMP, TEA, door])
+
+      expect(await renaming).toBe(false)
+      expect(listTitles(list.listedStreets())).toContain('Squeaky door')
+      expect(forms.refusal()).toBeNull()
+      expect(list.takenTitle()).toEqual({
+        title: 'Squeaky door',
+        holderId: 'door'
+      })
+    })
+
+    it('says in the form what changed when a save is refused for its version', async () => {
+      const rewriting = rewriteTo('Boxes go mouldy')
       flushResponse(
         http.expectOne('/api/problems/attic'),
         VERSION_CONFLICT,
         409
       )
-
       expect(await rewriting).toBe(false)
-      expect(list.notice()).toBe('changed-elsewhere')
+      expect(forms.findRefusal(STATEMENT_KEY)).toMatchObject({
+        cause: 'This Problem changed while you had it open'
+      })
+
+      flushResponse(http.expectOne('/api/problems'), [
+        {...ATTIC, title: 'Wet attic', version: 2}
+      ])
+      await settle()
+
+      expect(forms.findRefusal(STATEMENT_KEY)).toMatchObject({
+        cause: 'This Problem was renamed to “Wet attic” while you had it open'
+      })
     })
 
-    it('says that a change was not saved when the save fails', async () => {
-      const rewriting = list.rewrite('Boxes go mouldy')
+    it('loads the new version and leaves the form with its text open', async () => {
+      const changed = {...ATTIC, title: 'Wet attic', version: 2}
+      forms.open(STATEMENT_KEY)
+      const rewriting = rewriteTo('Boxes go mouldy')
+      flushResponse(
+        http.expectOne('/api/problems/attic'),
+        VERSION_CONFLICT,
+        409
+      )
+      await rewriting
+      flushResponse(http.expectOne('/api/problems'), [changed])
+
+      forms.requestNewVersion()
+      await answerLoad([changed, LAMP, TEA])
+
+      expect(list.shownStreet()?.problem).toEqual(changed)
+      expect(forms.refusal()).toBeNull()
+      expect(forms.isOpen(STATEMENT_KEY)).toBe(true)
+      expect(messages.message()?.text).toBe('The Problem is up to date')
+    })
+
+    it('says in the form that a change was not saved when the save fails', async () => {
+      const rewriting = rewriteTo('Boxes go mouldy')
       flushResponse(http.expectOne('/api/problems/attic'), null, 500)
 
       expect(await rewriting).toBe(false)
-      expect(list.notice()).toBe('not-saved')
+      expect(forms.findRefusal(STATEMENT_KEY)?.kind).toBe('failed')
+    })
+
+    it('keeps the form whose save the end of the session interrupted', async () => {
+      const rewriting = rewriteTo('Boxes go mouldy')
+      flushResponse(http.expectOne('/api/problems/attic'), null, 401)
+      await rewriting
+
+      expect(TestBed.inject(DraftService).readInterruptedForm()).toBe(
+        STATEMENT_KEY
+      )
+    })
+
+    it('does not count its own Title among those of the other Problems', () => {
+      expect(list.otherProblems().map(({id}) => id)).toEqual(['lamp', 'tea'])
+    })
+
+    it('leads back from a Problem that was deleted meanwhile', async () => {
+      open(ATTIC.id)
+      const rewriting = rewriteTo('Boxes go mouldy')
+      flushResponse(http.expectOne('/api/problems/attic'), null, 404)
+      await settle()
+      await answerLoad([LAMP, TEA])
+      await rewriting
+
+      expect(list.problemGone()).toBe(true)
+      expect(messages.message()).toBeNull()
+    })
+
+    it('says that a Problem beside the list was deleted meanwhile', async () => {
+      const rewriting = rewriteTo('Boxes go mouldy')
+      flushResponse(http.expectOne('/api/problems/attic'), null, 404)
+      await settle()
+      await answerLoad([LAMP, TEA])
+      await rewriting
+
+      expect(list.shownStreet()?.problem).toEqual(LAMP)
+      expect(messages.message()?.text).toBe('“Attic is damp” is gone')
+    })
+
+    it('does not call the Problem up to date when loading it again fails', async () => {
+      forms.requestNewVersion()
+      flushResponse(http.expectOne('/api/problems'), null, 500)
+      http.expectOne('/api/ideas').flush([])
+      await settle()
+
+      expect(messages.message()).toBeNull()
+      expect(list.loadFailed()).toBe(true)
+    })
+
+    it('drops the failure of a save once another Problem is shown', async () => {
+      const rewriting = rewriteTo('Boxes go mouldy')
+      open(TEA.id)
+      flushResponse(http.expectOne('/api/problems/attic'), null, 500)
+      await rewriting
+
+      expect(forms.refusal()).toBeNull()
+    })
+
+    it('opens the form again whose save the end of the session interrupted', async () => {
+      TestBed.inject(DraftService).keepInterruptedForm('tea:title')
+      const reloaded = TestBed.createComponent(ProblemListComponent)
+      TestBed.tick()
+      await answerLoad()
+
+      const reloadedList = reloaded.componentInstance as unknown as ProblemList
+      expect(reloadedList.shownStreet()?.problem).toEqual(TEA)
+      expect(reloadedList.forms.isOpen('tea:title')).toBe(true)
+      expect(TestBed.inject(DraftService).readInterruptedForm()).toBeNull()
+    })
+
+    it('offers no Undo once the page is left', async () => {
+      const renaming = renameTo('Wet attic')
+      fixture.destroy()
+      flushResponse(http.expectOne('/api/problems/attic/title'), {
+        ...ATTIC,
+        title: 'Wet attic',
+        version: 2
+      })
+      await renaming
+
+      expect(messages.message()).toBeNull()
     })
 
     it('drops the answer to a save once another Problem is shown', async () => {
-      const rewriting = list.rewrite('Boxes go mouldy')
+      const rewriting = rewriteTo('Boxes go mouldy')
       open(TEA.id)
       flushResponse(
         http.expectOne('/api/problems/attic'),
@@ -488,122 +746,219 @@ describe('ProblemListComponent', () => {
       )
 
       expect(await rewriting).toBe(false)
-      expect(list.notice()).toBeNull()
+      expect(forms.refusal()).toBeNull()
     })
 
-    it('leaves the notice of one Problem behind when another is shown', async () => {
-      const rewriting = list.rewrite('Boxes go mouldy')
+    it('leaves the forms and the refusal of one Problem behind when another is shown', async () => {
+      forms.open(STATEMENT_KEY)
+      const rewriting = rewriteTo('Boxes go mouldy')
       flushResponse(http.expectOne('/api/problems/attic'), null, 500)
       await rewriting
 
       open(TEA.id)
 
-      expect(list.notice()).toBeNull()
+      expect(forms.refusal()).toBeNull()
+      expect(forms.isOpen(STATEMENT_KEY)).toBe(false)
+    })
+  })
+
+  describe('linking an Idea to the shown Problem', () => {
+    const LINK_KEY = 'attic:link'
+    const FAN = buildIdea({id: 'fan', title: 'Attic fan', version: 4})
+    const LINKED_FAN = {...FAN, problems: [LINKED_ATTIC], version: 5}
+    let messages: MessageService
+
+    const linkFan = async (): Promise<boolean> => {
+      const linking = list.forms.sendFrom(LINK_KEY, () => list.linkIdea(FAN))
+      flushResponse(
+        http.expectOne({method: 'PUT', url: '/api/ideas/fan/problems/attic'}),
+        LINKED_FAN
+      )
+      await settle()
+      await answerLoad([TEA, ATTIC, LAMP], [KETTLE, LINKED_FAN])
+      return linking
+    }
+
+    beforeEach(async () => {
+      messages = TestBed.inject(MessageService)
+      await answerLoad()
+    })
+
+    it('has the Idea on the street once it is linked', async () => {
+      expect(await linkFan()).toBe(true)
+
+      expect(list.shownStreet()?.ideas.map(({id}) => id)).toEqual(['fan'])
+      expect(list.justLinkedId()).toBe('fan')
+      expect(messages.message()?.text).toBe('“Attic fan” is linked')
+    })
+
+    it('keeps the Problem shown that has left the group with its first Idea', async () => {
+      list.showGroup('no-ideas')
+      TestBed.tick()
+
+      await linkFan()
+
+      expect(listTitles(list.listedStreets())).toEqual(['Bright lamp'])
+      expect(list.shownStreet()?.problem).toEqual(ATTIC)
+    })
+
+    it('unlinks the Idea on Undo, from the version the Link led to', async () => {
+      await linkFan()
+
+      const undoing = messages.undo()
+      const request = http.expectOne(
+        ({method, url}) =>
+          method === 'DELETE' && url === '/api/ideas/fan/problems/attic'
+      )
+      expect(request.request.params.get('version')).toBe('5')
+      flushResponse(request, {...FAN, version: 6})
+      await settle()
+      await answerLoad([TEA, ATTIC, LAMP], [KETTLE, FAN])
+      await undoing
+
+      expect(list.shownStreet()?.ideas).toEqual([])
+      expect(messages.message()?.text).toBe('Undone')
+    })
+
+    it('says so of an Idea that was deleted meanwhile, so that the Ideas are loaded again', async () => {
+      const linking = list.forms.sendFrom(LINK_KEY, () => list.linkIdea(FAN))
+      flushResponse(
+        http.expectOne({method: 'PUT', url: '/api/ideas/fan/problems/attic'}),
+        null,
+        404
+      )
+      await settle()
+      await answerLoad()
+
+      expect(await linking).toBe(false)
+      expect(list.forms.findRefusal(LINK_KEY)?.kind).toBe('conflict')
+    })
+
+    it('says in the form that the Idea changed meanwhile', async () => {
+      const linking = list.forms.sendFrom(LINK_KEY, () => list.linkIdea(FAN))
+      flushResponse(
+        http.expectOne({method: 'PUT', url: '/api/ideas/fan/problems/attic'}),
+        VERSION_CONFLICT,
+        409
+      )
+
+      expect(await linking).toBe(false)
+      expect(list.forms.findRefusal(LINK_KEY)).toMatchObject({
+        kind: 'conflict',
+        cause: '“Attic fan” was changed just now'
+      })
     })
   })
 
   describe('deleting the shown Problem', () => {
     const button = document.createElement('button')
+    let messages: MessageService
 
     const startDeleting = (): {
       deleting: Promise<void>
-      confirmation: DialogRef<boolean, ConfirmDialogComponent> | undefined
+      dialog: DialogRef<'review', DeleteProblem>
     } => {
       const deleting = list.delete(button)
-      const [confirmation] = TestBed.inject(Dialog).openDialogs as DialogRef<
-        boolean,
-        ConfirmDialogComponent
+      const [dialog] = TestBed.inject(Dialog).openDialogs as DialogRef<
+        'review',
+        DeleteProblem
       >[]
-      return {deleting, confirmation}
+      if (dialog === undefined) throw new Error('No dialog is open')
+      return {deleting, dialog}
     }
 
-    const confirmAndAnswer = async (
-      confirmation: DialogRef<boolean, ConfirmDialogComponent> | undefined,
-      body: object | null,
-      status: number
-    ): Promise<void> => {
-      confirmation?.close(true)
+    const answerDelete = (body: object | null, status: number): void => {
       flushResponse(
-        await vi.waitFor(() =>
-          http.expectOne({method: 'DELETE', url: '/api/problems/attic'})
-        ),
+        http.expectOne({method: 'DELETE', url: '/api/problems/attic'}),
         body,
         status
       )
     }
 
+    const readDialog = ({
+      componentInstance
+    }: DialogRef<'review', DeleteProblem>): DeleteProblem => {
+      if (componentInstance === null) throw new Error('The dialog is closed')
+      return componentInstance
+    }
+
     beforeEach(async () => {
+      messages = TestBed.inject(MessageService)
       await answerLoad()
     })
 
-    it('asks nothing and deletes nothing while an Idea is linked', async () => {
-      open(TEA.id)
+    it('names the linked Ideas in the dialog, merged originals last', async () => {
+      open(LAMP.id)
+      void list.loadStreets()
+      const lampIdea = buildStreetIdea({id: 'shade', problems: [LINKED_LAMP]})
+      await answerLoad([TEA, ATTIC, LAMP], [MERGED_DIMMER, lampIdea])
 
-      const {deleting, confirmation} = startDeleting()
-      await deleting
+      const {dialog} = startDeleting()
 
-      expect(confirmation).toBeUndefined()
-      expect(list.notice()).toBe('ideas-linked')
+      expect(
+        readDialog(dialog)
+          .linkedIdeas()
+          .map(({id}) => id)
+      ).toEqual(['shade', 'dimmer'])
+      expect(readDialog(dialog).mergedCount()).toBe(1)
+      dialog.close()
     })
 
-    it('deletes nothing while only a merged original is linked', async () => {
+    it('leads to all linked Ideas in the list of Ideas', async () => {
+      const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true)
+      const mug = buildStreetIdea({id: 'mug', problems: [LINKED_TEA]})
+      open(TEA.id)
+      void list.loadStreets()
+      await answerLoad([TEA, ATTIC, LAMP], [KETTLE, mug])
+
+      const {deleting, dialog} = startDeleting()
+      dialog.close('review')
+      await deleting
+
+      const view = TestBed.inject(IdeaListViewService)
+      expect(view.filter().problemId).toBe(TEA.id)
+      expect(view.shownGroup()).toBe('all')
+      expect(navigate).toHaveBeenCalledWith('/ideas')
+    })
+
+    it('leads to a single linked Idea itself, a merged original included', async () => {
+      const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true)
       open(LAMP.id)
 
-      const {deleting, confirmation} = startDeleting()
+      const {deleting, dialog} = startDeleting()
+      dialog.close('review')
       await deleting
 
-      expect(confirmation).toBeUndefined()
-      expect(list.notice()).toBe('ideas-linked')
-    })
-
-    it('asks before deleting, says that it is final, and hands the focus back to where deleting was asked for', () => {
-      const {confirmation} = startDeleting()
-
-      expect(confirmation?.componentInstance).toMatchObject({
-        confirmation: {
-          title: 'Delete “Attic is damp”?',
-          message: 'No Idea is linked to it. This can’t be undone.',
-          confirmLabel: 'Delete for good',
-          cancelLabel: 'Cancel',
-          deletes: true,
-          returnFocusTo: button
-        }
+      expect(navigate).toHaveBeenCalledWith(['/ideas', 'dimmer'], {
+        queryParams: {problem: LAMP.id},
+        fragment: 'problems'
       })
-      confirmation?.close()
     })
 
     it('deletes nothing when the person keeps the Problem', async () => {
-      const {deleting, confirmation} = startDeleting()
-      confirmation?.close()
+      const {deleting, dialog} = startDeleting()
+      expect(readDialog(dialog).linkedIdeas()).toEqual([])
+      dialog.close()
       await deleting
 
       http.expectNone({method: 'DELETE', url: '/api/problems/attic'})
       expect(listTitles(list.listedStreets())).toContain('Attic is damp')
     })
 
-    it('takes the deleted Problem off the list and shows the next first one', async () => {
+    it('takes the deleted Problem off the list, shows the next first one and says so', async () => {
       const navigate = vi.spyOn(router, 'navigateByUrl')
 
-      const {deleting, confirmation} = startDeleting()
-      await confirmAndAnswer(confirmation, null, 204)
+      const {deleting, dialog} = startDeleting()
+      void readDialog(dialog).delete()
+      answerDelete(null, 204)
       await deleting
 
       expect(list.shownStreet()?.problem).toEqual(LAMP)
       expect(navigate).not.toHaveBeenCalled()
-    })
-
-    it('takes a Problem off the list that was deleted while another came to be shown', async () => {
-      const {deleting, confirmation} = startDeleting()
-      confirmation?.close(true)
-      const request = await vi.waitFor(() =>
-        http.expectOne({method: 'DELETE', url: '/api/problems/attic'})
-      )
-      open(TEA.id)
-      flushResponse(request, null, 204)
-      await deleting
-
-      expect(listTitles(list.listedStreets())).not.toContain('Attic is damp')
-      expect(list.shownStreet()?.problem).toEqual(TEA)
+      expect(messages.message()).toEqual({
+        text: '“Attic is damp” is deleted',
+        stays: true
+      })
     })
 
     it('keeps the deleted Problem off the list when a load from before answers afterwards', async () => {
@@ -611,8 +966,9 @@ describe('ProblemListComponent', () => {
       const olderProblems = http.expectOne('/api/problems')
       const olderIdeas = http.expectOne('/api/ideas')
 
-      const {deleting, confirmation} = startDeleting()
-      await confirmAndAnswer(confirmation, null, 204)
+      const {deleting, dialog} = startDeleting()
+      void readDialog(dialog).delete()
+      answerDelete(null, 204)
       await deleting
       flushResponse(olderProblems, [TEA, ATTIC, LAMP])
       flushResponse(olderIdeas, [KETTLE, MERGED_DIMMER])
@@ -625,20 +981,90 @@ describe('ProblemListComponent', () => {
       const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true)
       open(ATTIC.id)
 
-      const {deleting, confirmation} = startDeleting()
-      await confirmAndAnswer(confirmation, null, 204)
+      const {deleting, dialog} = startDeleting()
+      void readDialog(dialog).delete()
+      answerDelete(null, 204)
       await deleting
 
       expect(navigate).toHaveBeenCalledWith('/problems')
     })
 
-    it('says that an Idea was linked meanwhile when the backend refuses', async () => {
-      const {deleting, confirmation} = startDeleting()
-      await confirmAndAnswer(confirmation, VERSION_CONFLICT, 409)
+    it('stays on the page someone went to while the Problem was being deleted', async () => {
+      const navigate = vi.spyOn(router, 'navigateByUrl')
+      open(ATTIC.id)
+      const {deleting, dialog} = startDeleting()
+      const trying = readDialog(dialog).delete()
+      dialog.close()
       await deleting
+      fixture.destroy()
+      answerDelete(null, 204)
+      await trying
 
-      expect(list.notice()).toBe('linked-meanwhile')
-      expect(list.shownStreet()?.problem).toEqual(ATTIC)
+      expect(navigate).not.toHaveBeenCalled()
+      expect(messages.message()?.text).toBe('“Attic is damp” is deleted')
+    })
+
+    it('stays open with the Idea that was linked meanwhile, and deletes nothing', async () => {
+      const {dialog} = startDeleting()
+      const trying = readDialog(dialog).delete()
+      answerDelete(VERSION_CONFLICT, 409)
+      await settle()
+      const fan = buildStreetIdea({id: 'fan', problems: [LINKED_ATTIC]})
+      await answerLoad([TEA, ATTIC, LAMP], [KETTLE, fan])
+      await trying
+
+      expect(readDialog(dialog).linkedMeanwhile()).toBe(true)
+      expect(
+        readDialog(dialog)
+          .linkedIdeas()
+          .map(({id}) => id)
+      ).toEqual(['fan'])
+      dialog.close()
+    })
+
+    it('says that the Idea linked meanwhile could not be loaded', async () => {
+      const {dialog} = startDeleting()
+      const trying = readDialog(dialog).delete()
+      answerDelete(VERSION_CONFLICT, 409)
+      await settle()
+      flushResponse(http.expectOne('/api/problems'), null, 500)
+      http.expectOne('/api/ideas').flush([])
+      await trying
+
+      expect(readDialog(dialog).linkedNotLoaded()).toBe(true)
+
+      const loading = readDialog(dialog).loadLinkedIdeas()
+      const fan = buildStreetIdea({id: 'fan', problems: [LINKED_ATTIC]})
+      await answerLoad([TEA, ATTIC, LAMP], [KETTLE, fan])
+      await loading
+
+      expect(readDialog(dialog).linkedNotLoaded()).toBe(false)
+      expect(readDialog(dialog).linkedIdeas()).toHaveLength(1)
+      dialog.close()
+    })
+
+    it('stays open when deleting fails, and sends one request at a time', async () => {
+      const {dialog} = startDeleting()
+      const trying = readDialog(dialog).delete()
+      await readDialog(dialog).delete()
+      answerDelete(null, 500)
+      await trying
+
+      expect(readDialog(dialog).lastOutcome()).toBe('failed')
+      expect(readDialog(dialog).deleting()).toBe(false)
+      expect(messages.message()).toBeNull()
+      dialog.close()
+    })
+
+    it('says in a message that deleting failed once the dialog is closed', async () => {
+      const {deleting, dialog} = startDeleting()
+      const trying = readDialog(dialog).delete()
+      dialog.close()
+      await deleting
+      answerDelete(null, 500)
+      await trying
+
+      expect(messages.message()?.text).toBe('“Attic is damp” was not deleted')
     })
   })
 })

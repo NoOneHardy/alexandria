@@ -113,6 +113,16 @@ import {villageHoveredBuildingScreen} from './screens/village-hovered-building.t
 import {villageLowWindowScreen} from './screens/village-low-window.ts'
 import {villageNarrowWindowScreen} from './screens/village-narrow-window.ts'
 import {villageScreen} from './screens/village.ts'
+import {problemTitleFormScreen} from './screens/problem-title-form.ts'
+import {problemStatementFormScreen} from './screens/problem-statement-form.ts'
+import {problemTitleTakenScreen} from './screens/problem-title-taken.ts'
+import {problemChangedScreen} from './screens/problem-changed.ts'
+import {problemLinkFormScreen} from './screens/problem-link-form.ts'
+import {deleteLinkedProblemScreen} from './screens/delete-linked-problem.ts'
+import {deleteProblemLinkedMeanwhileScreen} from './screens/delete-problem-linked-meanwhile.ts'
+import {deleteProblemFailedScreen} from './screens/delete-problem-failed.ts'
+import {ideasOfProblemEmptiedScreen} from './screens/ideas-of-problem-emptied.ts'
+import {ideasOfProblemScreen} from './screens/ideas-of-problem.ts'
 
 export const COMPARED_SCREENS: readonly ComparedScreen[] = [
   headerScreen,
@@ -179,6 +189,16 @@ export const COMPARED_SCREENS: readonly ComparedScreen[] = [
   problemsScreen,
   problemScreen,
   problemMenuScreen,
+  problemTitleFormScreen,
+  problemStatementFormScreen,
+  problemTitleTakenScreen,
+  problemChangedScreen,
+  problemLinkFormScreen,
+  deleteLinkedProblemScreen,
+  deleteProblemLinkedMeanwhileScreen,
+  deleteProblemFailedScreen,
+  ideasOfProblemScreen,
+  ideasOfProblemEmptiedScreen,
   problemWithoutIdeasScreen,
   problemWithMergedIdeaScreen,
   problemWayToListScreen,

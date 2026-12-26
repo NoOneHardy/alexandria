@@ -3,7 +3,7 @@ import {type ComponentFixture, TestBed} from '@angular/core/testing'
 import {provideRouter} from '@angular/router'
 import type {Contribution} from '@alexandria/common/contribution-schema'
 import {beforeEach, describe, expect, it} from 'vitest'
-import {IdeaFormsService} from '../../services/idea-forms.service'
+import {ideaFormsProviders} from '../../services/idea-forms-providers'
 import {buildContribution} from '../../../shared/testing/build-contribution'
 import {IdeaNotesComponent} from './idea-notes.component'
 
@@ -25,7 +25,7 @@ describe('IdeaNotesComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [IdeaFormsService, provideRouter([])]
+      providers: [ideaFormsProviders, provideRouter([])]
     })
     fixture = TestBed.createComponent(IdeaNotesComponent)
     fixture.componentRef.setInput('readOnly', false)

@@ -82,7 +82,21 @@
         </button>
       </div>
     }
-    <h1 #heading alxPageFocus class="alx-visually-hidden">Ideas</h1>
+    @let problem = filteredProblem();
+    <div class="about" [class.about-problem]="problem !== null">
+      <h1 #heading alxPageFocus [class.alx-visually-hidden]="problem === null">
+        {{ problem === null ? 'Ideas' : 'Ideas for ' + problemName() }}
+      </h1>
+      @if (problem !== null) {
+        <a
+          class="alx-button alx-button-back"
+          [routerLink]="['/problems', problem.id]"
+        >
+          <alx-icon name="arrow-back" />
+          Back to the Problem
+        </a>
+      }
+    </div>
     <section
       aria-label="All Ideas"
       class="all"
@@ -235,6 +249,17 @@
             </li>
           }
         </ul>
+      } @else if (
+        problem !== null &&
+        onlyFilteredByProblem() &&
+        shownGroup().key === 'all'
+      ) {
+        <div class="no-result">
+          <p>No Idea is linked to {{ problemName() }} any more.</p>
+          <a class="alx-button" [routerLink]="['/problems', problem.id]"
+            >Back to the Problem</a
+          >
+        </div>
       } @else {
         <div class="no-result">
           <p>{{ noResultMessage() }}</p>

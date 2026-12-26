@@ -1,6 +1,6 @@
 @let shown = assumption();
 @if (!readOnly() && forms.isOpen(textKey())) {
-  <alx-idea-draft-form
+  <alx-draft-form
     label="Reword the Assumption"
     saveLabel="Save Assumption"
     [formKey]="textKey()"
@@ -64,7 +64,7 @@
     }
   </div>
   @if (!readOnly() && forms.isOpen(stateKey())) {
-    <alx-idea-draft-form
+    <alx-draft-form
       label="Note"
       saveLabel="Save state"
       hint="Optional. What showed it?"
@@ -86,6 +86,6 @@
           </label>
         }
       </fieldset>
-    </alx-idea-draft-form>
+    </alx-draft-form>
   }
 }

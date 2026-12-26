@@ -33,7 +33,7 @@ import {IdeaBuildingPipe} from '../../../shared/pipes/idea-building.pipe'
 import {StageLabelPipe} from '../../pipes/stage-label.pipe'
 import {validateGraduationLink} from '../../validation/validate-graduation-link'
 import {IdeaFormsService} from '../../services/idea-forms.service'
-import {IdeaSaveRefusalComponent} from '../idea-save-refusal/idea-save-refusal.component'
+import {SaveRefusalComponent} from '../../../shared/components/save-refusal/save-refusal.component'
 import {BUILDING_FORM_LABELS} from './building-form-labels'
 
 const stages = lifecycleStageSchema.options
@@ -69,7 +69,7 @@ interface Gate {
     FormRoot,
     IconComponent,
     IdeaBuildingPipe,
-    IdeaSaveRefusalComponent,
+    SaveRefusalComponent,
     MenuTriggerDirective,
     StageLabelPipe
   ],

@@ -35,9 +35,9 @@
     @if (graduated()) {
       <p class="unchanged">The Hand-off Brief stays as it was.</p>
     }
-    <alx-idea-save-refusal [formKey]="approvalKey()" />
+    <alx-save-refusal [formKey]="approvalKey()" />
     @if (forms.isOpen(editKey())) {
-      <alx-idea-draft-form
+      <alx-draft-form
         label="Core Statement"
         saveLabel="Approve this version"
         [formKey]="editKey()"
@@ -47,7 +47,7 @@
         [save]="approveEdited"
       />
     } @else if (forms.isOpen(rejectKey())) {
-      <alx-idea-draft-form
+      <alx-draft-form
         label="Reason"
         saveLabel="Reject Proposal"
         hint="Optional. Agents can read it and do better next time. Rejecting can’t be undone."

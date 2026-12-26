@@ -3,7 +3,7 @@ import {TestBed} from '@angular/core/testing'
 import type {Assumption} from '@alexandria/common/assumption-schema'
 import type {AssumptionState} from '@alexandria/common/assumption-state-schema'
 import {describe, expect, it} from 'vitest'
-import {IdeaFormsService} from '../../services/idea-forms.service'
+import {ideaFormsProviders} from '../../services/idea-forms-providers'
 import {IdeaAssumptionsComponent} from './idea-assumptions.component'
 
 interface IdeaAssumptions {
@@ -16,7 +16,7 @@ function buildAssumption(id: string, state: AssumptionState): Assumption {
 
 describe('IdeaAssumptionsComponent', () => {
   it('lists the Refuted first, then the Untested, and else keeps the order', () => {
-    TestBed.configureTestingModule({providers: [IdeaFormsService]})
+    TestBed.configureTestingModule({providers: [ideaFormsProviders]})
     const fixture = TestBed.createComponent(IdeaAssumptionsComponent)
     fixture.componentRef.setInput('assumptions', [
       buildAssumption('1', 'confirmed'),

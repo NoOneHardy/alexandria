@@ -1,0 +1,36 @@
+<div role="group" aria-label="Link an existing Idea" [alxOpenForm]="formKey()">
+  @switch (others.state()) {
+    @case ('loading') {
+      <p role="status" class="alx-muted">Loading the Ideas</p>
+    }
+    @case ('not-loaded') {
+      <div role="alert" class="alx-failure">
+        <alx-icon name="warning" />
+        <p>The Ideas could not be loaded, so none can be linked now.</p>
+        <button type="button" class="alx-button" (click)="others.load()">
+          Try again
+        </button>
+      </div>
+    }
+    @case ('loaded') {
+      <alx-idea-search
+        label="Which Idea addresses it?"
+        noIdeaText="There are no Ideas yet."
+        [ideas]="others.ideas()"
+        [likely]="likely()"
+        [refusals]="refusals()"
+        [showsBuildings]="true"
+        (chosen)="link($event)"
+      />
+    }
+  }
+  <alx-save-refusal [formKey]="formKey()" />
+  <div class="alx-actions">
+    <button type="button" class="alx-button" (click)="forms.close(formKey())">
+      Cancel
+    </button>
+    @if (linking()) {
+      <span role="status" class="alx-muted">Linking …</span>
+    }
+  </div>
+</div>

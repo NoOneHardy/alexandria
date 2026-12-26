@@ -330,7 +330,7 @@ Icons are drawn as lines on a 24 px grid: 1.9 wide, with round ends and corners,
 
 ### Rows, panels and tags
 
-- A row to choose from in a search inside a form has 9 px 10 px inside, 12 px corners and the hover color under the pointer. With a Building drawing it is at least 48 px tall with 6 px 10 px 6 px 8 px inside, and 12 px between the drawing and the text. One that can't be chosen is muted, its drawing grey at 60%.
+- A row to choose from in a search inside a form has 9 px 10 px inside, 12 px corners and the hover color under the pointer. With a Building drawing it is at least 48 px tall with 6 px 10 px 6 px 8 px inside, and 12 px between the drawing and the text; in the search on a Problem it keeps the 9 px 10 px. One that can't be chosen is muted, its drawing grey at 60%.
 - An Idea in the list has 6 px 12 px inside (5 px 4 px on the phone), 14 px corners, 14 px between its drawing and the text, and the surface color under the pointer. Its second line is 14 px and muted; the mark "new" behind its Title is 13 px in weight 600 and primary, 7 px after it. A Problem in the list is at least 58 px tall, with 8 px 12 px inside, 14 px corners and the hover color.
 - A related Idea is at least 52 px tall with 7 px 8 px inside, 12 px corners and the hover color.
 - While something loads, shapes of the hover color with 12 px corners stand in its place and fade to 45% and back every 1.4 s.

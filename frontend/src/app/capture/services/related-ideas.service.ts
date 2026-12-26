@@ -2,10 +2,10 @@ import {computed, inject, Injectable, linkedSignal, signal} from '@angular/core'
 import {isMergedOriginal} from '@alexandria/common/is-merged-original'
 import {SheetService} from '../../shared/services/sheet.service'
 import type {RelatedIdea} from '../models/related-idea'
-import type {RelatedMatch} from '../models/related-match'
+import type {RelatedMatch} from '../../shared/models/related-match'
 import {CaptureDraftService} from './capture-draft.service'
-import {createRelatedIdeasFinder} from './create-related-ideas-finder'
-import {OtherIdeasService} from './other-ideas.service'
+import {createRelatedIdeasFinder} from '../../shared/services/create-related-ideas-finder'
+import {OtherIdeasService} from '../../shared/services/other-ideas.service'
 
 /**
  * The Ideas listed in one capture form while someone writes: those that

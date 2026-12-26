@@ -8,7 +8,7 @@ import type {LifecycleStage} from '@alexandria/common/lifecycle-stage-schema'
 import type {StageRequirement} from '@alexandria/common/stage-requirement-schema'
 import {beforeEach, describe, expect, it} from 'vitest'
 import {buildIdea} from '../../../shared/testing/build-idea'
-import {IdeaFormsService} from '../../services/idea-forms.service'
+import {ideaFormsProviders} from '../../services/idea-forms-providers'
 import {IdeaStageComponent} from './idea-stage.component'
 
 const GRADUATION_LINK = 'https://example.com/kettle'
@@ -37,7 +37,7 @@ describe('IdeaStageComponent', () => {
   beforeEach(() => {
     graduationLinks = []
     saveSucceeds = true
-    TestBed.configureTestingModule({providers: [IdeaFormsService]})
+    TestBed.configureTestingModule({providers: [ideaFormsProviders]})
     fixture = TestBed.createComponent(IdeaStageComponent)
     fixture.componentRef.setInput('readOnly', false)
     fixture.componentRef.setInput('grown', false)

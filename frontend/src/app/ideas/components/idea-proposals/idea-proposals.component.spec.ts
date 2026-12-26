@@ -4,7 +4,7 @@ import type {Proposal} from '@alexandria/common/proposal-schema'
 import {beforeEach, describe, expect, it} from 'vitest'
 import {buildMergeProposal} from '../../../shared/testing/build-merge-proposal'
 import {buildProposal} from '../../../shared/testing/build-proposal'
-import {IdeaFormsService} from '../../services/idea-forms.service'
+import {ideaFormsProviders} from '../../services/idea-forms-providers'
 import {IdeaProposalsComponent} from './idea-proposals.component'
 
 const REWRITE = buildProposal({id: 'proposal-1'})
@@ -13,7 +13,7 @@ const MERGE = buildMergeProposal({id: 'proposal-2'})
 describe('IdeaProposalsComponent', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [IdeaFormsService, provideRouter([])]
+      providers: [ideaFormsProviders, provideRouter([])]
     })
   })
 

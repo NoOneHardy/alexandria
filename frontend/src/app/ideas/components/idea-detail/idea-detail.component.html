@@ -18,13 +18,16 @@
   </section>
 } @else {
   @if (problemLedHere(); as problem) {
-    <a class="alx-button back" [routerLink]="['/problems', problem.id]">
+    <a
+      class="alx-button alx-button-back back"
+      [routerLink]="['/problems', problem.id]"
+    >
       <alx-icon name="arrow-back" />
       <span class="alx-visually-hidden">Back to the Problem: </span>
       <span class="back-to">{{ problem.title }}</span>
     </a>
   } @else {
-    <a class="alx-button back" routerLink="/ideas">
+    <a class="alx-button alx-button-back back" routerLink="/ideas">
       <alx-icon name="arrow-back" />
       Ideas
     </a>
@@ -93,7 +96,7 @@
           </div>
         </ng-template>
       </div>
-      <alx-idea-save-refusal [formKey]="null" />
+      <alx-save-refusal [formKey]="null" />
       @if (refreshFailed()) {
         <div role="alert" class="alx-failure">
           <alx-icon name="warning" />
@@ -108,7 +111,7 @@
       }
       @let editable = !isMergedOriginal();
       @if (editable && forms.isOpen(titleKey())) {
-        <alx-idea-draft-form
+        <alx-draft-form
           label="Title"
           saveLabel="Rename"
           [multiline]="false"
@@ -122,7 +125,7 @@
         <h1 #heading alxPageFocus>{{ idea.title }}</h1>
       }
       @if (editable && forms.isOpen(coreStatementKey())) {
-        <alx-idea-draft-form
+        <alx-draft-form
           label="Core Statement"
           saveLabel="Rewrite"
           [formKey]="coreStatementKey()"
@@ -169,7 +172,7 @@
               </p>
             }
           </div>
-          <alx-idea-save-refusal [formKey]="ideaTypeKey()" />
+          <alx-save-refusal [formKey]="ideaTypeKey()" />
           <div class="alx-actions">
             <button
               type="submit"

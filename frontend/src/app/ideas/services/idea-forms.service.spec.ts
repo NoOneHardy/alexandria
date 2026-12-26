@@ -1,6 +1,7 @@
 import {TestBed} from '@angular/core/testing'
 import {beforeEach, describe, expect, it} from 'vitest'
-import type {SaveRefusal} from '../models/save-refusal'
+import type {SaveRefusal} from '../../shared/models/save-refusal'
+import {ideaFormsProviders} from './idea-forms-providers'
 import {IdeaFormsService} from './idea-forms.service'
 
 const ANSWER_KEY = 'kettle:questions:q1:answer'
@@ -14,7 +15,7 @@ describe('IdeaFormsService', () => {
   let forms: IdeaFormsService
 
   beforeEach(() => {
-    TestBed.configureTestingModule({providers: [IdeaFormsService]})
+    TestBed.configureTestingModule({providers: [ideaFormsProviders]})
     forms = TestBed.inject(IdeaFormsService)
   })
 

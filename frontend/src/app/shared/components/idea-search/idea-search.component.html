@@ -19,12 +19,23 @@
         <button
           type="button"
           class="alx-match"
+          [class.with-building]="showsBuildings()"
           [attr.aria-disabled]="row.refused ? 'true' : null"
           [attr.aria-expanded]="details() && !row.refused ? expanded : null"
           (click)="choose(row)"
         >
-          <span class="alx-match-title">{{ row.idea.title }}</span>
-          <span class="alx-match-note">{{ row.note }}</span>
+          @if (showsBuildings()) {
+            @let building = row.idea | ideaBuilding;
+            <alx-building
+              [form]="building.form"
+              [ideaType]="building.ideaType"
+              [state]="building.state"
+            />
+          }
+          <span class="text">
+            <span class="alx-match-title">{{ row.idea.title }}</span>
+            <span class="alx-match-note">{{ row.note }}</span>
+          </span>
         </button>
         @if (expanded && details(); as template) {
           <div class="details">
@@ -35,7 +46,7 @@
     }
   </ul>
 } @else if (search() === '') {
-  <p role="status" class="alx-no-match">There is no other Idea yet.</p>
+  <p role="status" class="alx-no-match">{{ noIdeaText() }}</p>
 } @else {
   <p role="status" class="alx-no-match">No Idea matches “{{ search() }}”.</p>
 }

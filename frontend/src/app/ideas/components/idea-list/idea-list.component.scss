@@ -65,6 +65,22 @@ figcaption {
   }
 }
 
+// The Problem whose Ideas are shown, and the way back to it.
+.about-problem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 20px;
+  padding-block-start: 6px;
+
+  h1 {
+    font: var(--alx-title-lead-card);
+    letter-spacing: -0.015em;
+    overflow-wrap: anywhere;
+  }
+}
+
 .alx-failure {
   margin-block: 4px 10px;
 }

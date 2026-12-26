@@ -3,10 +3,10 @@ import {Component, computed, inject, input, output} from '@angular/core'
 import {FIRST_STEP_MAX_LENGTH} from '@alexandria/common/first-step-max-length'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {MenuTriggerDirective} from '../../../shared/directives/menu-trigger.directive'
-import {FormOpenerDirective} from '../../directives/form-opener.directive'
+import {FormOpenerDirective} from '../../../shared/directives/form-opener.directive'
 import {IdeaFormsService} from '../../services/idea-forms.service'
 import {validateFirstStep} from '../../validation/validate-first-step'
-import {IdeaDraftFormComponent} from '../idea-draft-form/idea-draft-form.component'
+import {DraftFormComponent} from '../../../shared/components/draft-form/draft-form.component'
 
 @Component({
   selector: 'alx-idea-first-step',
@@ -15,7 +15,7 @@ import {IdeaDraftFormComponent} from '../idea-draft-form/idea-draft-form.compone
     CdkMenuItem,
     FormOpenerDirective,
     IconComponent,
-    IdeaDraftFormComponent,
+    DraftFormComponent,
     MenuTriggerDirective
   ],
   templateUrl: './idea-first-step.component.html'

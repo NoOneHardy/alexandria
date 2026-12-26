@@ -1,0 +1,39 @@
+@if (refusal(); as refusal) {
+  <div role="alert" class="alx-failure">
+    <alx-icon name="warning" />
+    @if (refusal.kind === 'conflict') {
+      <p>
+        {{ refusal.cause }}, so your change was not saved.
+        @if (keepsText()) {
+          What you wrote is still here.
+        }
+      </p>
+      @if (refusal.changes.length > 0) {
+        <ul aria-label="What changed">
+          @for (change of refusal.changes; track $index) {
+            <li>{{ change }}</li>
+          }
+        </ul>
+      }
+      <button
+        type="button"
+        class="alx-button"
+        (click)="forms.requestNewVersion()"
+      >
+        Load the new version
+      </button>
+    } @else {
+      <p>
+        The change was not saved.
+        @if (keepsText()) {
+          What you wrote is still here.
+        }
+      </p>
+      @if (refusal.retry; as retry) {
+        <button type="button" class="alx-button" (click)="retry()">
+          Try again
+        </button>
+      }
+    }
+  </div>
+}

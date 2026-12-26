@@ -1,3 +1,28 @@
+// Beside a drawing, the text keeps to two lines.
+.with-building {
+  --alx-building-size: 30px;
+
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  .text {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  .alx-match-note {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &[aria-disabled='true'] alx-building {
+    filter: grayscale(1);
+    opacity: 0.6;
+  }
+}
+
 .details {
   padding: 4px 10px 10px;
 }

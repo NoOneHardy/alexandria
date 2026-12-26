@@ -3,6 +3,7 @@ import {type ComponentFixture, TestBed} from '@angular/core/testing'
 import type {Question} from '@alexandria/common/question-schema'
 import {provideRouter} from '@angular/router'
 import {beforeEach, describe, expect, it} from 'vitest'
+import {ideaFormsProviders} from '../../services/idea-forms-providers'
 import {IdeaFormsService} from '../../services/idea-forms.service'
 import {IdeaQuestionsComponent} from './idea-questions.component'
 
@@ -35,7 +36,7 @@ describe('IdeaQuestionsComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [IdeaFormsService, provideRouter([])]
+      providers: [ideaFormsProviders, provideRouter([])]
     })
     forms = TestBed.inject(IdeaFormsService)
     forms.startOverFor('kettle')

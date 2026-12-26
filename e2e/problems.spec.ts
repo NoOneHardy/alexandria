@@ -51,14 +51,37 @@ test('a person links an Idea to a Problem, goes from its street to the Idea and 
   )
 
   await chooseFromProblemMenu(page, 'Delete …')
-  await expect(page.getByRole('alert')).toHaveText(
-    'Unlink every Idea before deleting this Problem. Merged Ideas can only be deleted.'
-  )
-  await expect(page.getByRole('dialog')).toBeHidden()
+  const refusal = page.getByRole('dialog', {
+    name: `“${problemTitle}” can’t be deleted yet`,
+    exact: true
+  })
+  await expect(
+    refusal.getByText(
+      'An Idea is still linked to it. Unlink it on its page first.',
+      {exact: true}
+    )
+  ).toBeVisible()
+  await expect(
+    refusal.getByRole('list', {name: 'Linked Ideas', exact: true})
+  ).toContainText(title)
+  await expect(refusal.getByRole('button')).toHaveText([
+    'Close',
+    'Review this Idea'
+  ])
+  await refusal.getByRole('button', {name: 'Close', exact: true}).click()
+  await expect(
+    page.getByRole('button', {name: 'More for this Problem', exact: true})
+  ).toBeFocused()
 
-  await street.getByRole('link', {name: title, exact: true}).click()
+  await chooseFromProblemMenu(page, 'Delete …')
+  await refusal
+    .getByRole('button', {name: 'Review this Idea', exact: true})
+    .click()
   await expect(
     page.getByRole('heading', {level: 1, name: title, exact: true})
+  ).toBeVisible()
+  await expect(
+    page.getByRole('button', {name: 'Link a Problem', exact: true})
   ).toBeVisible()
   await page
     .getByRole('link', {
@@ -85,6 +108,7 @@ test('a person links an Idea to a Problem, goes from its street to the Idea and 
     .getByRole('button', {name: 'Delete for good', exact: true})
     .click()
   await expect(page).toHaveURL('/problems')
+  await expect(getMessage(page, `“${problemTitle}” is deleted`)).toBeVisible()
   await expect(
     page.getByRole('link', {name: problemTitle, exact: true})
   ).toHaveCount(0)
@@ -125,36 +149,51 @@ test('a person adds a Problem, sees it beside the list, opens it, renames it and
     .press('Enter')
   await expect(row).toBeFocused()
 
-  await chooseFromProblemMenu(page, 'Rewrite the statement')
-  await page.getByLabel('Problem statement', {exact: true}).press('Escape')
-  await expect(
-    page.getByRole('form', {name: 'Rewrite the statement', exact: true})
-  ).toBeHidden()
-  await expect(
-    page.getByRole('button', {name: 'More for this Problem', exact: true})
-  ).toBeFocused()
-
+  const more = page.getByRole('button', {
+    name: 'More for this Problem',
+    exact: true
+  })
   await chooseFromProblemMenu(page, 'Rename')
   const titleField = page.getByRole('textbox', {name: 'Title', exact: true})
   await expect(titleField).toBeFocused()
   await titleField.fill(renamed)
-  await page.getByRole('button', {name: 'Rename', exact: true}).click()
-  await expect(
-    page.getByRole('heading', {level: 1, name: renamed, exact: true})
-  ).toBeVisible()
+  await titleField.press('Escape')
   await expect(titleField).toBeHidden()
+  await expect(more).toBeFocused()
+  await chooseFromProblemMenu(page, 'Rename')
+  await expect(titleField).toHaveValue(renamed)
+  await expect(
+    page.getByText('This is what you wrote earlier.', {exact: true})
+  ).toBeVisible()
+  await page.getByRole('button', {name: 'Rename', exact: true}).click()
+  const heading = page.getByRole('heading', {level: 1})
+  await expect(heading).toHaveText(renamed)
+  await expect(getMessage(page, 'Title changed')).toBeVisible()
+  await expect(more).toBeFocused()
+  await page.keyboard.press('Control+z')
+  await expect(getMessage(page, 'Undone')).toBeVisible()
+  await expect(heading).toHaveText(title)
+  await chooseFromProblemMenu(page, 'Rename')
+  await titleField.fill(renamed)
+  await titleField.press('Enter')
+  await expect(heading).toHaveText(renamed)
   await page.getByLabel('Search Problems', {exact: true}).fill(run)
   await expectListedProblems(page, [renamed])
 
   await chooseFromProblemMenu(page, 'Rewrite the statement')
-  await page.getByLabel('Problem statement', {exact: true}).fill(rewritten)
-  await page.getByRole('button', {name: 'Save statement', exact: true}).click()
+  const statementField = page.getByLabel('Statement', {exact: true})
+  await expect(statementField).toHaveValue(statement)
+  await statementField.fill(rewritten)
+  await page.getByRole('button', {name: 'Rewrite', exact: true}).click()
   await expect(
     getShownProblem(page, renamed).getByText(rewritten, {exact: true})
   ).toBeVisible()
+  await expect(statementField).toBeHidden()
+  await page.getByRole('button', {name: 'Undo', exact: true}).click()
   await expect(
-    page.getByRole('button', {name: 'Save statement', exact: true})
-  ).toBeHidden()
+    getShownProblem(page, renamed).getByText(statement, {exact: true})
+  ).toBeVisible()
+  await expect(heading).toBeFocused()
 
   const search = page.getByLabel('Search Problems', {exact: true})
   await search.fill(`nothing like this ${run}`)
@@ -417,9 +456,62 @@ test('a person is told when another Problem already has the Title', async ({
     page.getByText('Another Problem already has this Title.', {exact: true})
   ).toBeVisible()
   await expect(
-    page.getByRole('heading', {level: 1, name: other, exact: true})
-  ).toBeVisible()
+    page.getByRole('textbox', {name: 'Title', exact: true})
+  ).toHaveValue(title)
   await expectNoAxeViolations(page)
+
+  await expect(
+    page.getByRole('textbox', {name: 'Title', exact: true})
+  ).toBeFocused()
+  await page.getByRole('link', {name: 'Open it', exact: true}).click()
+  await expect(
+    page.getByRole('heading', {level: 1, name: title, exact: true})
+  ).toBeVisible()
+})
+
+test('a person is told that an Agent changed the Problem meanwhile, and saves their own text on the new version', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const title = `${KETTLE_PROBLEM_TITLE} ${run}`
+  const renamed = `Lukewarm tea ${run}`
+  const rewritten = `Tea is lukewarm at best ${run}`
+  await logInAndOpenIdeas(page)
+  await page.goto('/problems')
+  await addProblem(page, title)
+  await page
+    .getByRole('list', {name: 'Problems', exact: true})
+    .getByRole('link', {name: title, exact: true})
+    .click()
+  await expect(page).toHaveURL(/\/problems\/[^/]+$/)
+  await chooseFromProblemMenu(page, 'Rewrite the statement')
+  const statement = page.getByLabel('Statement', {exact: true})
+  await statement.fill(rewritten)
+
+  const renaming = await page.request.put(
+    `/api${new URL(page.url()).pathname}/title`,
+    {data: {title: renamed, version: 1}}
+  )
+  expect(renaming.ok()).toBe(true)
+  const rewrite = page.getByRole('button', {name: 'Rewrite', exact: true})
+  await rewrite.click()
+  await expect(page.getByRole('alert')).toContainText(
+    `This Problem was renamed to “${renamed}” while you had it open, so your change was not saved. What you wrote is still here.`
+  )
+  await page
+    .getByRole('button', {name: 'Load the new version', exact: true})
+    .click()
+
+  await expect(
+    page.getByRole('heading', {level: 1, name: renamed, exact: true})
+  ).toBeVisible()
+  await expect(getMessage(page, 'The Problem is up to date')).toBeVisible()
+  await expect(statement).toHaveValue(rewritten)
+  await expect(statement).toBeFocused()
+  await rewrite.click()
+  await expect(
+    getShownProblem(page, renamed).getByText(rewritten, {exact: true})
+  ).toBeVisible()
 })
 
 test('a person sees how much of the Problem Title they used and is told when it is blank or too long', async ({
@@ -523,4 +615,143 @@ test('a person without Problems reads what a Problem is and adds the first one',
   await addProblem(page, title)
 
   await expect(getShownProblem(page, title)).toBeVisible()
+})
+
+test('a person links an existing Idea from the Problem, takes it back and links it again', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const problem = `${KETTLE_PROBLEM_TITLE} ${run}`
+  const kettle = `${KETTLE_TITLE} ${run}`
+  const teapot = `Self-warming teapot ${run}`
+  const merged = `Warm tea set ${run}`
+  await logInAndOpenIdeas(page)
+  await captureIdea(page, kettle, `${KETTLE_STATEMENT} ${run}`)
+  await captureIdea(page, teapot, `${SECOND_KETTLE_STATEMENT} ${run}`)
+  await mergeIdeas(page, {
+    titles: [kettle, teapot],
+    merged,
+    coreStatement: `Tea things that stay warm ${run}`
+  })
+  await page.goto('/problems')
+  await addProblem(page, problem, `${KETTLE_PROBLEM} ${run}`)
+  await page
+    .getByRole('list', {name: 'Problems', exact: true})
+    .getByRole('link', {name: problem, exact: true})
+    .click()
+  const shown = getShownProblem(page, problem)
+  const opener = shown.getByRole('button', {
+    name: 'Link an existing Idea',
+    exact: true
+  })
+  await opener.click()
+  const search = shown.getByRole('searchbox', {
+    name: 'Which Idea addresses it?',
+    exact: true
+  })
+  await expect(search).toBeFocused()
+  const ideas = shown
+    .getByRole('list', {name: 'Which Idea addresses it?', exact: true})
+    .getByRole('button')
+  await expect(ideas.first()).toContainText('Similar words')
+  await search.press('Escape')
+  await expect(search).toBeHidden()
+  await expect(opener).toBeFocused()
+
+  await opener.click()
+  await search.fill(run)
+  await expect(ideas.filter({hasText: kettle})).toHaveAttribute(
+    'aria-disabled',
+    'true'
+  )
+  await expect(ideas.filter({hasText: kettle})).toContainText(
+    `Merged into “${merged}”`
+  )
+  await ideas.filter({hasText: 'Similar words'}).click()
+  await expect(getMessage(page, `“${merged}” is linked`)).toBeVisible()
+  const street = shown.getByRole('list', {name: '1 Idea', exact: true})
+  await expect(street.getByRole('link')).toHaveAccessibleName(merged)
+  await expect(opener).toBeFocused()
+
+  await page.getByRole('button', {name: 'Undo', exact: true}).click()
+  await expect(shown.getByText(EMPTY_STREET, {exact: true})).toBeVisible()
+
+  await opener.click()
+  await search.fill(merged)
+  await ideas.first().press('Enter')
+  await expect(street).toBeVisible()
+  await opener.click()
+  await search.fill(merged)
+  await expect(ideas.first()).toContainText('Already linked')
+})
+
+test('a person can’t delete a Problem whose Ideas were linked meanwhile, and reviews them in every group', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const problem = `${KETTLE_PROBLEM_TITLE} ${run}`
+  const kettle = `${KETTLE_TITLE} ${run}`
+  const garden = `Tea garden ${run}`
+  await logInAndOpenIdeas(page)
+  await captureIdea(page, kettle, `${KETTLE_STATEMENT} ${run}`)
+  await captureIdea(page, garden, `Tea grows at home ${run}`)
+  await page.goto('/problems')
+  await addProblem(page, problem)
+  await page
+    .getByRole('list', {name: 'Problems', exact: true})
+    .getByRole('link', {name: problem, exact: true})
+    .click()
+  await expect(page).toHaveURL(/\/problems\/[^/]+$/)
+  await chooseFromProblemMenu(page, 'Delete …')
+  const deleteForGood = page.getByRole('button', {
+    name: 'Delete for good',
+    exact: true
+  })
+  await expect(deleteForGood).toBeVisible()
+
+  const problemId = new URL(page.url()).pathname.split('/').at(-1) ?? ''
+  const ideas = (await (await page.request.get('/api/ideas')).json()) as {
+    id: string
+    title: string
+    version: number
+  }[]
+  for (const {id, version} of ideas.filter(({title}) => title.endsWith(run))) {
+    const linking = await page.request.put(
+      `/api/ideas/${id}/problems/${problemId}`,
+      {data: {version}}
+    )
+    expect(linking.ok()).toBe(true)
+  }
+  await deleteForGood.click()
+
+  const dialog = page.getByRole('dialog', {
+    name: `“${problem}” can’t be deleted yet`,
+    exact: true
+  })
+  await expect(dialog.getByRole('alert')).toHaveText(
+    'An Idea was linked just now. Nothing was deleted.'
+  )
+  await expect(dialog.getByRole('listitem')).toHaveCount(2)
+  await expect(dialog.getByRole('heading')).toBeFocused()
+  await expect(deleteForGood).toBeHidden()
+  await dialog
+    .getByRole('button', {name: 'Review these Ideas', exact: true})
+    .click()
+
+  await expect(
+    page.getByRole('heading', {
+      level: 1,
+      name: `Ideas for “${problem}”`,
+      exact: true
+    })
+  ).toBeFocused()
+  await expect(
+    page.getByRole('list', {name: 'All groups', exact: true}).getByRole('link')
+  ).toHaveCount(2)
+  await page
+    .getByRole('link', {name: 'Back to the Problem', exact: true})
+    .click()
+  await expect(
+    page.getByRole('heading', {level: 1, name: problem, exact: true})
+  ).toBeVisible()
 })

@@ -17,6 +17,11 @@ export class VersionedWriteService {
       throw error
     }
   }
+
+  /** Whether a write threw because what it was for was deleted meanwhile. */
+  failedForGoneRecord(error: unknown): boolean {
+    return error instanceof HttpErrorResponse && error.status === 404
+  }
 }
 
 // A 409 with a problem type of its own, like a taken Title, is a refusal the

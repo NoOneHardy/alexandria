@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest'
 import {buildIdea} from '../../shared/testing/build-idea'
 import {buildIdeaProblem} from '../../shared/testing/build-idea-problem'
-import type {IdeaListFilter} from '../models/idea-list-filter'
+import type {IdeaListFilter} from '../../shared/models/idea-list-filter'
 import {FilterIdeasPipe} from './filter-ideas.pipe'
 
 const NO_FILTER: IdeaListFilter = {search: '', ideaType: '', problemId: ''}

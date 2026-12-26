@@ -5,6 +5,7 @@ import {
   computed,
   DestroyRef,
   DOCUMENT,
+  effect,
   ElementRef,
   inject,
   Injector,
@@ -14,7 +15,7 @@ import {
 } from '@angular/core'
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop'
 import {form, FormField} from '@angular/forms/signals'
-import {NavigationStart, Router} from '@angular/router'
+import {NavigationStart, Router, RouterLink} from '@angular/router'
 import {buildingFormSchema} from '@alexandria/common/building-form-schema'
 import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
 import type {Idea} from '@alexandria/common/idea-schema'
@@ -31,16 +32,16 @@ import {MenuTriggerDirective} from '../../../shared/directives/menu-trigger.dire
 import {ProposalsService} from '../../../shared/services/proposals.service'
 import {ScreenSizeService} from '../../../shared/services/screen-size.service'
 import {SheetService} from '../../../shared/services/sheet.service'
-import {ALL_GROUPS} from '../../services/all-groups'
-import type {IdeaGroup} from '../../models/idea-group'
-import type {IdeaGroupChoice} from '../../models/idea-group-choice'
+import {ALL_GROUPS} from '../../../shared/services/all-groups'
+import type {IdeaGroup} from '../../../shared/models/idea-group'
+import type {IdeaGroupChoice} from '../../../shared/models/idea-group-choice'
 import type {IdeaGroupOption} from '../../models/idea-group-option'
 import type {IdeaListState} from '../../models/idea-list-state'
 import {FilterIdeasPipe} from '../../pipes/filter-ideas.pipe'
 import {GroupIdeasByStagePipe} from '../../pipes/group-ideas-by-stage.pipe'
 import {ProblemFilterOptionsPipe} from '../../pipes/problem-filter-options.pipe'
 import {ProposalNotesPipe} from '../../pipes/proposal-notes.pipe'
-import {IdeaListViewService} from '../../services/idea-list-view.service'
+import {IdeaListViewService} from '../../../shared/services/idea-list-view.service'
 import {IdeaVisitsService} from '../../services/idea-visits.service'
 import {IdeasService} from '../../../shared/services/ideas.service'
 import {BUILDING_FORM_LABELS} from '../idea-stage/building-form-labels'
@@ -61,7 +62,8 @@ const ALL_GROUPS_LABEL = 'All groups'
     MenuTriggerDirective,
     MergeIdeasComponent,
     PageFocusDirective,
-    ProblemFilterOptionsPipe
+    ProblemFilterOptionsPipe,
+    RouterLink
   ],
   providers: [FilterIdeasPipe, GroupIdeasByStagePipe, ProposalNotesPipe],
   templateUrl: './idea-list.component.html',
@@ -105,6 +107,23 @@ export class IdeaListComponent {
     const {ideaType, problemId} = this.filter()
     return [ideaType, problemId].filter((chosen) => chosen !== '').length
   })
+  /** The Problem whose Ideas are shown. */
+  protected readonly filteredProblem = computed(() => {
+    const {problemId} = this.filter()
+    if (problemId === '') return null
+    const linked = this.findLinkedProblem(problemId)
+    if (linked !== undefined) return linked
+    const named = this.view.namedProblem()
+    return named?.id === problemId ? named : {id: problemId, title: null}
+  })
+  protected readonly problemName = computed(() => {
+    const title = this.filteredProblem()?.title ?? null
+    return title === null ? 'this Problem' : `“${title}”`
+  })
+  protected readonly onlyFilteredByProblem = computed(() => {
+    const {search, ideaType, problemId} = this.filter()
+    return problemId !== '' && ideaType === '' && search.trim() === ''
+  })
   private readonly filtersOpened = signal(false)
   // On the phone they stay in sight while one narrows the list.
   protected readonly filtersShown = computed(
@@ -124,7 +143,7 @@ export class IdeaListComponent {
   )
   protected readonly groupOptions = computed((): IdeaGroupOption[] => {
     const groups = this.matchingGroups()
-    if (!this.isSearching()) return groups
+    if (!this.view.offersAllGroups()) return groups
     const everyGroup: IdeaGroupOption = {
       key: ALL_GROUPS,
       label: ALL_GROUPS_LABEL,
@@ -201,6 +220,10 @@ export class IdeaListComponent {
   )
 
   constructor() {
+    effect(() => {
+      const linked = this.findLinkedProblem(this.filter().problemId)
+      if (linked !== undefined) this.view.namedProblem.set(linked)
+    })
     void this.loadIdeas()
     void this.loadOpenProposals()
     this.restoreScrollPosition()
@@ -265,6 +288,15 @@ export class IdeaListComponent {
     afterNextRender(() => this.mergeButton()?.nativeElement.focus(), {
       injector: this.injector
     })
+  }
+
+  private findLinkedProblem(
+    problemId: string
+  ): {id: string; title: string} | undefined {
+    const problem = this.ideaList()
+      .flatMap(({problems}) => problems)
+      .find(({id}) => id === problemId)
+    return problem && {id: problem.id, title: problem.title}
   }
 
   private async loadIdeas(): Promise<void> {

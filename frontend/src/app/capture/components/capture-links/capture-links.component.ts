@@ -4,7 +4,7 @@ import {LINK_RELATIONSHIP_LABELS} from '@alexandria/common/link-relationship-lab
 import type {LinkType} from '@alexandria/common/link-type-schema'
 import {IdeaSearchComponent} from '../../../shared/components/idea-search/idea-search.component'
 import {CaptureDraftService} from '../../services/capture-draft.service'
-import {OtherIdeasService} from '../../services/other-ideas.service'
+import {OtherIdeasService} from '../../../shared/services/other-ideas.service'
 import {RelatedIdeasService} from '../../services/related-ideas.service'
 import {LinkPickerComponent} from '../link-picker/link-picker.component'
 import {LinkTypeChoiceComponent} from '../link-type-choice/link-type-choice.component'
