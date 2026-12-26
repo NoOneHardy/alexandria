@@ -40,6 +40,8 @@ const NO_FILTER: IdeaListFilter = {search: '', ideaType: '', problemId: ''}
 const FIRST_VISIT = '2026-12-10T08:00:00.000Z'
 
 interface IdeaList {
+  filteredProblem: Signal<{id: string; title: string | null} | null>
+  onlyFilteredByProblem: Signal<boolean>
   mergeSelectionForm: FieldTree<Record<string, boolean>>
   originals: Signal<Idea[]>
   cancelMerge: () => void
@@ -278,6 +280,26 @@ describe('IdeaListComponent', () => {
 
       expect(list.shownGroup().ideas).toEqual([TEA_GARDEN])
       expect(list.resultSummary()).toBe('1 found in Other')
+    })
+
+    it('names the Problem whose Ideas it shows, from every group', async () => {
+      const tea = {id: 'tea', title: 'Cold tea', statement: 'Tea goes cold'}
+      await reload([KETTLE, {...KETTLE_SHOP, problems: [tea]}])
+      filter.set({...NO_FILTER, problemId: 'tea'})
+
+      expect(list.filteredProblem()).toEqual({id: 'tea', title: 'Cold tea'})
+      expect(list.shownGroup().key).toBe('all')
+      expect(list.onlyFilteredByProblem()).toBe(true)
+
+      filter.set({...NO_FILTER, problemId: 'tea', search: 'samovar'})
+      expect(list.onlyFilteredByProblem()).toBe(false)
+    })
+
+    it('has no Title for a Problem that no Idea is linked to any more', () => {
+      filter.set({...NO_FILTER, problemId: 'gone'})
+
+      expect(list.filteredProblem()).toEqual({id: 'gone', title: null})
+      expect(list.shownGroup().ideas).toEqual([])
     })
 
     it('says why a group shows no Idea', () => {

@@ -9,7 +9,7 @@ import {KEEPS_LIST_SCROLL_POSITION} from './keeps-list-scroll-position'
 
 interface GroupChoice {
   shown: IdeaGroupChoice | null
-  beforeSearch: IdeaGroup['key'] | null
+  beforeAll: IdeaGroup['key'] | null
 }
 
 /**
@@ -24,23 +24,26 @@ export class IdeaListViewService {
     const {ideaType, problemId} = this.filter()
     return this.isSearching() || ideaType !== '' || problemId !== ''
   })
-  // A search covers every group, so its start shows all of them, and its end
-  // the group from before unless another one was chosen meanwhile.
+  /** Whether all groups at once are offered: a search and the Ideas of one Problem reach over every group. */
+  readonly offersAllGroups = computed(
+    () => this.isSearching() || this.filter().problemId !== ''
+  )
+  // Its start shows all of them, and its end the group from before unless
+  // another one was chosen meanwhile.
   private readonly groupChoice = linkedSignal<boolean, GroupChoice>({
-    source: this.isSearching,
-    computation: (searching, previous) => {
-      const {shown, beforeSearch} = previous?.value ?? {
+    source: this.offersAllGroups,
+    computation: (offersAllGroups, previous) => {
+      const {shown, beforeAll} = previous?.value ?? {
         shown: null,
-        beforeSearch: null
+        beforeAll: null
       }
-      if (searching) {
+      if (offersAllGroups) {
         return {
           shown: ALL_GROUPS,
-          beforeSearch:
-            shown === ALL_GROUPS || shown === null ? beforeSearch : shown
+          beforeAll: shown === ALL_GROUPS || shown === null ? beforeAll : shown
         }
       }
-      return {shown: shown === ALL_GROUPS ? beforeSearch : shown, beforeSearch}
+      return {shown: shown === ALL_GROUPS ? beforeAll : shown, beforeAll}
     }
   })
   /** Null until a group is chosen: the list then decides which one it shows. */
@@ -58,6 +61,12 @@ export class IdeaListViewService {
 
   chooseGroup(group: IdeaGroupChoice): void {
     this.groupChoice.update((choice) => ({...choice, shown: group}))
+  }
+
+  /** For someone who comes to the list to see what addresses the Problem. */
+  showIdeasOfProblem(problemId: string): void {
+    this.filter.set({...buildEmptyFilter(), problemId})
+    this.chooseGroup(ALL_GROUPS)
   }
 
   clearSearchAndFilters(): void {

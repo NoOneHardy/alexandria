@@ -14,7 +14,7 @@ import {
 } from '@angular/core'
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop'
 import {form, FormField} from '@angular/forms/signals'
-import {NavigationStart, Router} from '@angular/router'
+import {NavigationStart, Router, RouterLink} from '@angular/router'
 import {buildingFormSchema} from '@alexandria/common/building-form-schema'
 import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
 import type {Idea} from '@alexandria/common/idea-schema'
@@ -61,7 +61,8 @@ const ALL_GROUPS_LABEL = 'All groups'
     MenuTriggerDirective,
     MergeIdeasComponent,
     PageFocusDirective,
-    ProblemFilterOptionsPipe
+    ProblemFilterOptionsPipe,
+    RouterLink
   ],
   providers: [FilterIdeasPipe, GroupIdeasByStagePipe, ProposalNotesPipe],
   templateUrl: './idea-list.component.html',
@@ -105,6 +106,19 @@ export class IdeaListComponent {
     const {ideaType, problemId} = this.filter()
     return [ideaType, problemId].filter((chosen) => chosen !== '').length
   })
+  /** The Problem whose Ideas are shown, without a Title once no Idea is linked to it. */
+  protected readonly filteredProblem = computed(() => {
+    const {problemId} = this.filter()
+    if (problemId === '') return null
+    const problem = this.ideaList()
+      .flatMap(({problems}) => problems)
+      .find(({id}) => id === problemId)
+    return {id: problemId, title: problem?.title ?? null}
+  })
+  protected readonly onlyFilteredByProblem = computed(() => {
+    const {search, ideaType, problemId} = this.filter()
+    return problemId !== '' && ideaType === '' && search.trim() === ''
+  })
   private readonly filtersOpened = signal(false)
   // On the phone they stay in sight while one narrows the list.
   protected readonly filtersShown = computed(
@@ -124,7 +138,7 @@ export class IdeaListComponent {
   )
   protected readonly groupOptions = computed((): IdeaGroupOption[] => {
     const groups = this.matchingGroups()
-    if (!this.isSearching()) return groups
+    if (!this.view.offersAllGroups()) return groups
     const everyGroup: IdeaGroupOption = {
       key: ALL_GROUPS,
       label: ALL_GROUPS_LABEL,

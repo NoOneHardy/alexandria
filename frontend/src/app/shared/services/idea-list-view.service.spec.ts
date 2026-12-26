@@ -75,6 +75,27 @@ describe('IdeaListViewService', () => {
     expect(view.shownGroup()).toBe('shaped')
   })
 
+  it('shows all groups for the Ideas of a Problem, and the earlier group afterwards', () => {
+    view.chooseGroup('shaped')
+
+    view.showIdeasOfProblem('tea')
+    expect(view.filter()).toEqual({search: '', ideaType: '', problemId: 'tea'})
+    expect(view.shownGroup()).toBe('all')
+
+    view.clearSearchAndFilters()
+    expect(view.shownGroup()).toBe('shaped')
+  })
+
+  it('shows all groups for the Ideas of a Problem also when a search had one group chosen', () => {
+    view.filter.set({search: 'kettle', ideaType: 'business', problemId: ''})
+    view.chooseGroup('other')
+
+    view.showIdeasOfProblem('tea')
+
+    expect(view.filter()).toEqual({search: '', ideaType: '', problemId: 'tea'})
+    expect(view.shownGroup()).toBe('all')
+  })
+
   it('says whether a search or a filter is set', () => {
     expect(view.isFiltered()).toBe(false)
 
