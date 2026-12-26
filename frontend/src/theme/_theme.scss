@@ -245,6 +245,13 @@ $-type-roles: (
   --alx-next-stage: #{$-next-stage-weight} 1rem/1.3 var(--alx-font);
   --alx-building-form: #{$-regular} 0.8125rem/1.3 var(--alx-font);
 
+  // The Title of an opened Problem.
+  --alx-title-problem: #{$-title-page-weight} 28px/1.15 var(--alx-font);
+
+  // A group above a list and its count, both smaller on the phone.
+  --alx-group: #{$-button-weight} 1rem/1.5 var(--alx-font);
+  --alx-group-count: #{$-regular} 1rem/1.5 var(--alx-font);
+
   // Main text, labels and Titles in a list, what is pressed, supporting text,
   // and the hint below a field or a menu entry.
   --alx-body: #{$-regular} 1rem/1.5 var(--alx-font);
@@ -253,8 +260,8 @@ $-type-roles: (
   --alx-supporting: #{$-regular} 0.875rem/1.5 var(--alx-font);
   --alx-hint: #{$-regular} 0.8125rem/1.5 var(--alx-font);
 
-  // An Idea in a list or among the related ones: its Title, which may wrap, and
-  // the mark "new" behind it.
+  // An Idea or a Problem in a list, or an Idea on a street: its Title, which may
+  // wrap, and the mark "new" behind it.
   --alx-title-row: #{$-semibold} 1rem/1.3 var(--alx-font);
   --alx-mark: #{$-semibold} 0.8125rem/1.3 var(--alx-font);
 
@@ -316,8 +323,9 @@ $-type-roles: (
   --alx-title-part: #{$-semibold} 0.9375rem/1.5 var(--alx-font);
   --alx-title-related: #{$-semibold} 0.9375rem/1.25 var(--alx-font);
 
-  // In a dialog that shows an Idea: its Core Statement, the heading above a few
-  // choices and the name of each.
+  // The Core Statement in a dialog that shows an Idea, and the statement of an
+  // opened Problem. Then, in that dialog, the heading above a few choices and
+  // the name of each.
   --alx-statement-small: #{$-regular} 17px/1.5 var(--alx-font);
   --alx-title-choice: #{$-bold} 0.9375rem/1.5 var(--alx-font);
   --alx-pick-label: #{$-bold} 1rem/1.5 var(--alx-font);
@@ -367,6 +375,9 @@ $-type-roles: (
     --alx-stage: #{$-bold} 14px/1.3 var(--alx-font);
     --alx-next-stage: #{$-next-stage-weight} 14px/1.3 var(--alx-font);
     --alx-shape-lead-card: 22px;
+    --alx-title-problem: #{$-title-page-weight} 27px/1.15 var(--alx-font);
+    --alx-group: #{$-button-weight} 0.9375rem/1.5 var(--alx-font);
+    --alx-group-count: #{$-regular} 0.9375rem/1.5 var(--alx-font);
     --alx-title-sheet: #{$-bold} 18px/1.25 var(--alx-font);
     --alx-sheet-missing: #{$-regular} 13.5px/21px var(--alx-font);
     --alx-sheet-ready: #{$-semibold} 13.5px/21px var(--alx-font);

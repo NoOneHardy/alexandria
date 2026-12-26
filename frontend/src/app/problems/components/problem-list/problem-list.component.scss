@@ -1,5 +1,3 @@
-@use '@angular/material' as mat;
-
 :host {
   display: block;
 }
@@ -11,94 +9,73 @@
   align-items: start;
 }
 
+// The way back from a Problem on a page of its own.
+.back {
+  border: 0;
+  padding-inline-start: 0;
+  background: none;
+  color: var(--alx-primary);
+}
+
 .list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
   min-inline-size: 0;
+}
+
+.alx-failure {
+  margin-block: 4px 10px;
 }
 
 .find {
   display: flex;
   align-items: center;
   gap: 12px;
-
-  mat-form-field {
-    flex: 1;
-    min-inline-size: 0;
-  }
-
-  button {
-    flex: none;
-  }
 }
 
-.add {
-  display: flex;
-  flex-direction: column;
+.search {
+  flex: 1;
+}
+
+.add-button {
+  flex: none;
+  white-space: nowrap;
+}
+
+.add .alx-failure {
+  margin: 0;
+}
+
+.alx-actions {
   gap: 8px;
-  padding: 16px;
-  border-radius: var(--alx-shape-section);
-  background: var(--mat-sys-surface-container);
 }
 
 .alx-notice .add {
   align-self: stretch;
-  padding: 0;
 }
 
-.groups {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-
-  button {
-    @include mat.button-overrides(
-      (
-        text-label-text-color: var(--mat-sys-on-surface-variant),
-        text-state-layer-color: var(--mat-sys-on-surface),
-        text-horizontal-padding: 13px
-      )
-    );
-
-    &[aria-pressed='true'] {
-      @include mat.button-overrides(
-        (
-          text-label-text-color: var(--mat-sys-inverse-on-surface),
-          text-state-layer-color: var(--mat-sys-inverse-on-surface)
-        )
-      );
-
-      background: var(--mat-sys-inverse-surface);
-    }
-  }
-
-  .count {
-    margin-inline-start: 7px;
-    font: var(--mat-sys-body-large);
-    font-variant-numeric: tabular-nums;
-  }
+.alx-groups {
+  margin-block: 10px 4px;
 }
 
 // The Title is the link, and reaches over the whole row.
 .row {
   position: relative;
   display: flex;
+  box-sizing: border-box;
   align-items: center;
   gap: 12px;
   min-block-size: 58px;
   margin-inline: -12px;
   padding: 8px 12px;
-  border-radius: var(--alx-shape-control);
+  border-radius: var(--alx-shape-row);
 
   &:hover {
-    background: var(--mat-sys-surface-container-high);
+    background: var(--alx-hover);
   }
 
   // The opened row of a list with the opened item beside it is outlined.
   &.shown {
-    background: var(--mat-sys-surface-container);
-    box-shadow: inset 0 0 0 1.5px var(--mat-sys-on-surface);
+    background: var(--alx-surface);
+    box-shadow: inset 0 0 0 1.5px var(--alx-text);
   }
 }
 
@@ -109,13 +86,17 @@
 
 .row-title {
   display: block;
+
+  &::after {
+    border-radius: var(--alx-shape-row);
+  }
 }
 
 .row-statement {
   display: block;
   overflow: hidden;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-medium);
+  color: var(--alx-text-muted);
+  font: var(--alx-supporting);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -131,13 +112,13 @@
 
 .idea-count {
   min-inline-size: 18px;
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--alx-text-muted);
   font-variant-numeric: tabular-nums;
   text-align: end;
 }
 
 .no-ideas {
-  font: var(--mat-sys-label-medium);
+  font: var(--alx-label-small);
   white-space: nowrap;
 }
 
@@ -147,19 +128,11 @@
   align-items: flex-start;
   gap: 12px;
   padding: 28px 16px;
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--alx-text-muted);
 
   // A long way on, such as the one to the matches in the other group, wraps
-  // on a narrow phone and its button grows with it.
-  button {
-    @include mat.button-overrides(
-      (
-        outlined-container-height: auto
-      )
-    );
-
-    min-block-size: var(--alx-target);
-    padding-block: 8px;
+  // on a narrow phone.
+  .alx-button {
     text-align: start;
   }
 }
@@ -168,12 +141,13 @@
 // down a long list.
 .beside {
   position: sticky;
+  box-sizing: border-box;
   inset-block-start: 16px;
   max-block-size: calc(100dvh - 32px);
   min-block-size: 420px;
   overflow: auto;
   border-radius: var(--alx-shape-lead);
-  background: var(--mat-sys-surface-container);
+  background: var(--alx-surface);
   box-shadow: var(--alx-shadow);
 }
 
@@ -196,11 +170,25 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 0 24px;
   }
+
+  // The button keeps its whole name for screen readers.
+  .add-words {
+    display: none;
+  }
 }
 
 @media (width <= 760px) {
   .columns {
     display: block;
+  }
+
+  .find {
+    gap: 8px;
+  }
+
+  .add-button {
+    min-block-size: 44px;
+    padding-inline: 10px 14px;
   }
 
   .placeholder-detail {

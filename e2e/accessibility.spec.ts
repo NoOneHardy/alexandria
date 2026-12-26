@@ -2377,7 +2377,7 @@ for (const scheme of ['dark', 'light'] as const) {
       await expectNoAxeViolations(page)
     })
 
-    test('a Problem on a page of its own on the phone, and the list there, pass the accessibility scan', async ({
+    test('a Problem on a page of its own on the phone, also when the Problems could not be loaded again, and the list there, pass the accessibility scan', async ({
       page
     }) => {
       const run = randomSuffix()
@@ -2398,6 +2398,19 @@ for (const scheme of ['dark', 'light'] as const) {
       await row.click()
       await expect(
         page.getByRole('heading', {level: 1, name: problem, exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page.route('**/api/problems', (route) => route.abort())
+      await chooseFromProblemMenu(page, 'Rewrite the statement')
+      await page
+        .getByLabel('Problem statement', {exact: true})
+        .fill('Tea is lukewarm at best')
+      await page
+        .getByRole('button', {name: 'Save statement', exact: true})
+        .click()
+      await expect(
+        page.getByText('The Problems could not be loaded again.', {exact: true})
       ).toBeVisible()
       await expectNoAxeViolations(page)
     })

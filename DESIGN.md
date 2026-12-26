@@ -249,7 +249,7 @@ These are the values of the prototypes. "Line" and "field line" are the colors o
 | Small switch       | at least 36 px tall, 6 px 14 px                   | Muted, weight 550, 12 px corners. The chosen one has the hover color behind it and the text color                                                    |
 
 - Buttons beside each other stand 8 px apart and wrap.
-- On the phone, groups that stay buttons have 6 px 10 px inside and 15 px text.
+- On the phone, groups that stay buttons stand 2 px apart and have 6 px 10 px inside and 15 px text.
 - Groups stand 4 px apart, 10 px below what is above them and 4 px above the list. Groups of another kind stand 22 px apart.
 - "Capture" and the arrow beside it are one button in two parts: 12 px corners only at the outside and one line between them. The arrow's part is at least 40 px wide, 36 px on the phone.
 - On the phone, the final action of a long view is docked at the bottom edge: a button at least 48 px tall and as wide as the window, on the surface color with 10 px 16 px around it and a 1 px line above.

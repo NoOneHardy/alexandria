@@ -4,6 +4,7 @@ import {
   Component,
   computed,
   effect,
+  type ElementRef,
   inject,
   Injector,
   input,
@@ -12,12 +13,10 @@ import {
   viewChild
 } from '@angular/core'
 import {form, FormField, FormRoot} from '@angular/forms/signals'
-import {MatButton} from '@angular/material/button'
-import {MatFormField, MatLabel} from '@angular/material/form-field'
-import {MatInput} from '@angular/material/input'
 import {Router, RouterLink} from '@angular/router'
 import type {Problem} from '@alexandria/common/problem-schema'
 import {BuildingComponent} from '../../../shared/components/building/building.component'
+import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {TitleFieldComponent} from '../../../shared/components/title-field/title-field.component'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
 import type {SaveResult} from '../../../shared/models/save-result'
@@ -55,12 +54,9 @@ const BUILDINGS_IN_A_ROW = 3
     BuildingComponent,
     FormField,
     FormRoot,
+    IconComponent,
     IdeaBuildingPipe,
     IdeaCountPipe,
-    MatButton,
-    MatFormField,
-    MatInput,
-    MatLabel,
     NgTemplateOutlet,
     PageFocusDirective,
     ProblemDetailComponent,
@@ -138,7 +134,10 @@ export class ProblemListComponent {
   protected readonly createFailed = signal(false)
   protected readonly buildingsInARow = BUILDINGS_IN_A_ROW
   private readonly detail = viewChild(ProblemDetailComponent)
-  private readonly addButton = viewChild('addButton', {read: MatButton})
+  private readonly addButton =
+    viewChild<ElementRef<HTMLButtonElement>>('addButton')
+  private readonly searchField =
+    viewChild<ElementRef<HTMLInputElement>>('searchField')
   private titleFocusPending = false
   protected readonly createForm = form(
     signal(EMPTY_DRAFT),
@@ -239,8 +238,11 @@ export class ProblemListComponent {
     else this.titleFocusPending = true
   }
 
+  // A search may have left the opened Problem out of the list.
   protected focusListRow(problemId: string): void {
-    this.document.getElementById(buildRowId(problemId))?.focus()
+    const row = this.document.getElementById(buildRowId(problemId))
+    const target = row ?? this.searchField()?.nativeElement
+    target?.focus()
   }
 
   protected readonly buildRowId = buildRowId
@@ -357,7 +359,9 @@ export class ProblemListComponent {
   }
 
   private focusAddButton(): void {
-    afterNextRender(() => this.addButton()?.focus(), {injector: this.injector})
+    afterNextRender(() => this.addButton()?.nativeElement.focus(), {
+      injector: this.injector
+    })
   }
 
   // A Problem the search or the group no longer lists gives way to the first

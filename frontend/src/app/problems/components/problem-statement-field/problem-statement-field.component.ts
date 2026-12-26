@@ -1,17 +1,12 @@
 import {Component, input} from '@angular/core'
 import {type FieldTree, FormField} from '@angular/forms/signals'
-import {
-  MatError,
-  MatFormField,
-  MatHint,
-  MatLabel
-} from '@angular/material/form-field'
-import {MatInput} from '@angular/material/input'
 import {PROBLEM_STATEMENT_MAX_LENGTH} from '@alexandria/common/problem-statement-max-length'
+import {FieldComponent} from '../../../shared/components/field/field.component'
+import {FieldControlDirective} from '../../../shared/directives/field-control.directive'
 
 @Component({
   selector: 'alx-problem-statement-field',
-  imports: [FormField, MatError, MatFormField, MatHint, MatInput, MatLabel],
+  imports: [FieldComponent, FieldControlDirective, FormField],
   templateUrl: './problem-statement-field.component.html',
   styleUrl: './problem-statement-field.component.scss'
 })

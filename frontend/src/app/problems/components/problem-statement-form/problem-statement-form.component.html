@@ -1,11 +1,20 @@
-<form [formRoot]="form" class="inline">
+<form
+  class="alx-open-form"
+  aria-label="Rewrite the statement"
+  [formRoot]="form"
+  (keydown.escape)="cancelled.emit()"
+>
   <alx-problem-statement-field [field]="form.statement" />
-  <button
-    matButton="filled"
-    type="submit"
-    disabledInteractive
-    [disabled]="form().submitting()"
-  >
-    Save statement
-  </button>
+  <div class="alx-actions">
+    <button
+      type="submit"
+      class="alx-button alx-button-filled"
+      [attr.aria-disabled]="form().submitting() || null"
+    >
+      Save statement
+    </button>
+    <button type="button" class="alx-button" (click)="cancelled.emit()">
+      Cancel
+    </button>
+  </div>
 </form>

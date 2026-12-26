@@ -1,9 +1,10 @@
+import {CdkMenu, CdkMenuItem} from '@angular/cdk/menu'
 import {
   afterNextRender,
   Component,
   computed,
   effect,
-  ElementRef,
+  type ElementRef,
   inject,
   Injector,
   input,
@@ -12,8 +13,6 @@ import {
   viewChild
 } from '@angular/core'
 import {form, FormRoot} from '@angular/forms/signals'
-import {MatButton, MatIconButton} from '@angular/material/button'
-import {MatMenu, MatMenuItem, MatMenuTrigger} from '@angular/material/menu'
 import {RouterLink} from '@angular/router'
 import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
 import {STAGE_LABELS} from '@alexandria/common/stage-labels'
@@ -21,7 +20,7 @@ import {BuildingComponent} from '../../../shared/components/building/building.co
 import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {TitleFieldComponent} from '../../../shared/components/title-field/title-field.component'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
-import {MenuFocusDirective} from '../../../shared/directives/menu-focus.directive'
+import {MenuTriggerDirective} from '../../../shared/directives/menu-trigger.directive'
 import type {SaveResult} from '../../../shared/models/save-result'
 import {IdeaBuildingPipe} from '../../../shared/pipes/idea-building.pipe'
 import type {ProblemNotice} from '../../models/problem-notice'
@@ -38,16 +37,13 @@ type ProblemPart = 'title' | 'statement'
   selector: 'alx-problem-detail',
   imports: [
     BuildingComponent,
+    CdkMenu,
+    CdkMenuItem,
     FormRoot,
     IconComponent,
     IdeaBuildingPipe,
     IdeaCountPipe,
-    MatButton,
-    MatIconButton,
-    MatMenu,
-    MatMenuItem,
-    MatMenuTrigger,
-    MenuFocusDirective,
+    MenuTriggerDirective,
     PageFocusDirective,
     ProblemStatementFormComponent,
     RouterLink,
@@ -77,10 +73,7 @@ export class ProblemDetailComponent {
   protected readonly stageLabels = STAGE_LABELS
   protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
   private readonly title = viewChild<ElementRef<HTMLHeadingElement>>('title')
-  private readonly moreButton = viewChild<
-    unknown,
-    ElementRef<HTMLButtonElement>
-  >('more', {read: ElementRef})
+  private readonly moreButton = viewChild<ElementRef<HTMLButtonElement>>('more')
 
   protected readonly titleForm = form(
     signal({title: ''}),
