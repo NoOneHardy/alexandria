@@ -11,6 +11,7 @@ import {KETTLE_QUESTION} from '../../e2e/kettle-question.ts'
 import {KETTLE_STATEMENT} from '../../e2e/kettle-statement.ts'
 import {KETTLE_TITLE} from '../../e2e/kettle-title.ts'
 import {logInAndCaptureExploredIdea} from '../../e2e/log-in-and-capture-explored-idea.ts'
+import {logInAndCaptureGraduatedIdea} from '../../e2e/log-in-and-capture-graduated-idea.ts'
 import {logInAndCaptureReadyIdea} from '../../e2e/log-in-and-capture-ready-idea.ts'
 import type {ComparedContent} from './compared-content.ts'
 
@@ -18,6 +19,13 @@ import type {ComparedContent} from './compared-content.ts'
 export async function captureComparedContent(
   page: Page
 ): Promise<ComparedContent> {
+  await logInAndCaptureGraduatedIdea(page, {
+    title: `${KETTLE_TITLE} graduated`,
+    idea: `${KETTLE_STATEMENT} graduated`,
+    problem: `${KETTLE_PROBLEM_TITLE} graduated`
+  })
+  const graduatedIdea = page.url()
+
   await logInAndCaptureReadyIdea(page, {
     title: `${KETTLE_TITLE} ready`,
     idea: `${KETTLE_STATEMENT} ready`,
@@ -45,5 +53,18 @@ export async function captureComparedContent(
     .getByRole('link', {name: KETTLE_PROBLEM_TITLE, exact: true})
     .click()
   await page.waitForURL('**/problems/*')
-  return {exploredIdea, readyIdea, problem: page.url()}
+  const problem = page.url()
+  await page.goto('/problems')
+  await page
+    .getByRole('list', {name: 'Problems', exact: true})
+    .getByRole('link', {name: 'Bored on the train', exact: true})
+    .click()
+  await page.waitForURL('**/problems/*')
+  return {
+    exploredIdea,
+    readyIdea,
+    graduatedIdea,
+    problem,
+    unusedProblem: page.url()
+  }
 }

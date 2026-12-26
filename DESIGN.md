@@ -288,7 +288,7 @@ Icons are drawn as lines on a 24 px grid: 1.9 wide, with round ends and corners,
 
 ### Dialogs
 
-- A dialog is 460 px wide, one that lists consequences 520 px and one that shows an Idea 560 px, always with 16 px to the window's sides. It has the surface color, a 1 px line, 18 px corners (20 px when it shows an Idea or deletes a Problem), 24 px inside and the floating shadow. The page behind it is dimmed with black at 47%.
+- A dialog is 460 px wide, one that lists consequences 520 px and one that shows an Idea 560 px, always with 19 px to the window's sides. It has the surface color, a 1 px line, 18 px corners (20 px when it shows an Idea or deletes a Problem), 24 px inside and the floating shadow. The page behind it is dimmed with black at 47%.
 - Its title is 20 px in weight 700, line height 1.25, 8 px above the text. Its buttons stand at the right, 20 px below the text.
 - A dialog that shows an Idea or a Problem has a title of 22 px right beside its drawing, and 18 px inside on the phone.
 - The dialog that graduates an Idea has its buttons 16 px below the text. On the phone it has 18 px 18 px 0 inside, and its buttons share the width and stay at the bottom edge, with 12 px 18 px 16 px around them.
@@ -314,7 +314,7 @@ Icons are drawn as lines on a 24 px grid: 1.9 wide, with round ends and corners,
 
 - A message lies at the bottom in the middle, 24 px from the edge (80 px on the phone), at most 560 px wide, 640 px with two actions. It has the text color with the page's color on it, 14 px corners, 6 px 8 px 6 px 18 px inside, 6 px between its parts and the floating shadow. It rises 8 px within 0.2 s.
 - Its actions are underlined in weight 650, at least 40 px tall with 10 px at each side. Their focus outline has the message's own text color.
-- On the phone, the message on an Idea's page or after a Merge has 14 px at the left, 2 px between its parts and 8 px at each side of an action.
+- On the phone, it has 14 px at the left, 2 px between its parts and 8 px at each side of an action.
 - With two actions it has 8 px 8 px 8 px 18 px inside. On the phone it has 8 px 48 px 8 px 18 px, the button that closes it stands in the top right corner, and the actions stand below the text, 14 px apart.
 - It keeps clear of what is docked below it: on the phone it stands 12 px from the edge in the dialog that graduates, and on the Village 50 px, or above the timeline with 158 px on the desktop and 166 px on the phone.
 - What failed stands where it was started: on the surface color with a 1.5 px outline in the error color, 12 px corners and 10 px 14 px inside, with its icon in the error color. A warning looks the same in rust.

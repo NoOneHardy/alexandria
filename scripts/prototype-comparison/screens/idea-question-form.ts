@@ -34,9 +34,7 @@ export const ideaQuestionFormScreen: ComparedScreen = {
       below: 'window',
       ...findOnBothSides((page) =>
         page.getByRole('button', {name: 'Questions'}).first()
-      ),
-      // The line above the row reaches further in the app, see the state "idea".
-      leaveOut: ['width', 'distance from the left', 'space inside left']
+      )
     },
     {
       name: 'Question',

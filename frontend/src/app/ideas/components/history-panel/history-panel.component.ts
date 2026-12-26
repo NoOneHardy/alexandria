@@ -1,3 +1,4 @@
+import {DIALOG_DATA, DialogRef} from '@angular/cdk/dialog'
 import {
   Component,
   computed,
@@ -9,16 +10,11 @@ import {
   viewChildren
 } from '@angular/core'
 import {form, FormField} from '@angular/forms/signals'
-import {MatButton, MatIconButton} from '@angular/material/button'
+import {MatButton} from '@angular/material/button'
 import {
   MatButtonToggle,
   MatButtonToggleGroup
 } from '@angular/material/button-toggle'
-import {
-  MAT_DIALOG_DATA,
-  MatDialogClose,
-  MatDialogTitle
-} from '@angular/material/dialog'
 import type {Contribution} from '@alexandria/common/contribution-schema'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {LongTextComponent} from '../../../shared/components/long-text/long-text.component'
@@ -29,6 +25,7 @@ import {DayLabelPipe} from '../../pipes/day-label.pipe'
 import {listHistory} from '../../services/list-history'
 import {pageEntries} from '../../services/page-entries'
 import {ContributionOriginComponent} from '../contribution-origin/contribution-origin.component'
+import {HISTORY_TITLE_ID} from './history-title-id'
 
 const PAGE_SIZE = 25
 
@@ -49,10 +46,7 @@ interface HistoryEntry {
     LongTextComponent,
     MatButton,
     MatButtonToggle,
-    MatButtonToggleGroup,
-    MatDialogClose,
-    MatDialogTitle,
-    MatIconButton
+    MatButtonToggleGroup
   ],
   templateUrl: './history-panel.component.html',
   styleUrl: './history-panel.component.scss'
@@ -60,10 +54,11 @@ interface HistoryEntry {
 export class HistoryPanelComponent {
   // A signal, so that a change still being saved when the panel opens shows
   // up in it.
-  private readonly contributions =
-    inject<Signal<Contribution[]>>(MAT_DIALOG_DATA)
+  private readonly contributions = inject<Signal<Contribution[]>>(DIALOG_DATA)
   private readonly dayLabel = new DayLabelPipe()
   private readonly entries = viewChildren<ElementRef<HTMLElement>>('entry')
+  protected readonly panel = inject(DialogRef)
+  protected readonly titleId = HISTORY_TITLE_ID
   protected readonly filterForm = form(
     signal<{contributor: ContributorChoice}>({contributor: 'everyone'})
   )

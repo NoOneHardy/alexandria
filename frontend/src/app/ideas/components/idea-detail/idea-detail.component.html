@@ -297,10 +297,11 @@
         <h2 class="as-it-is-now">The Idea as it is now</h2>
       }
       @let readOnly = isMergedOriginal();
-      <div class="rows">
+      <div class="alx-summary-rows">
         @if (idea.handOffBrief !== null && !hasGraduated()) {
           <alx-summary-row
             title="Hand-off Brief"
+            [longTitle]="true"
             [summary]="idea | ideaRowSummary: 'hand-off-brief'"
             [open]="openRows().has('hand-off-brief')"
             (openChange)="setRowOpen('hand-off-brief', $event)"

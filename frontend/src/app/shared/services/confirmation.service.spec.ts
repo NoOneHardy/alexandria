@@ -1,5 +1,5 @@
+import {Dialog} from '@angular/cdk/dialog'
 import {TestBed} from '@angular/core/testing'
-import {MatDialog} from '@angular/material/dialog'
 import {beforeEach, describe, expect, it} from 'vitest'
 import {ConfirmationService} from './confirmation.service'
 
@@ -13,11 +13,11 @@ const DELETE_KETTLE = {
 
 describe('ConfirmationService', () => {
   let confirmations: ConfirmationService
-  let dialog: MatDialog
+  let dialog: Dialog
 
   beforeEach(() => {
     confirmations = TestBed.inject(ConfirmationService)
-    dialog = TestBed.inject(MatDialog)
+    dialog = TestBed.inject(Dialog)
   })
 
   it('asks with what the final action says about itself', () => {

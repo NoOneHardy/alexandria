@@ -92,6 +92,12 @@ These changes after the last review were only tested by their author: the messag
 
 **Unverified:** a real phone with its keyboard, a real screen reader, text-only enlargement, and how smooth the motion is.
 
+## Departures from the prototype
+
+| Screen                          | Part    | Measure | Prototype                                                      | App               | Where | Why                                                |
+| ------------------------------- | ------- | ------- | -------------------------------------------------------------- | ----------------- | ----- | -------------------------------------------------- |
+| message with one action or none | Message | spacing | 18px at the left, 6px between its parts, 10px beside an action | 14px, 2px and 8px | phone | Every message looks the same, as on an Idea's page |
+
 ## For the implementer
 
 This Prototype shows look and behavior; its code is throwaway.

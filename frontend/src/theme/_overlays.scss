@@ -1,0 +1,284 @@
+// What opens over the page. alx-dialog, alx-side-panel and alx-sheet are the
+// panelClass that the CDK's Dialog opens with; the element with the role dialog
+// draws the surface.
+@mixin rules {
+  .cdk-overlay-dark-backdrop {
+    background: var(--alx-backdrop);
+    transition: none;
+  }
+
+  .alx-dialog,
+  .alx-sheet,
+  .alx-side-panel {
+    > .cdk-dialog-container {
+      box-sizing: border-box;
+      min-inline-size: 0;
+      border: 1px solid var(--alx-line);
+      background: var(--alx-surface);
+      box-shadow: var(--alx-shadow-floating);
+
+      // It takes the focus only when nothing in it can.
+      &:focus {
+        outline: none;
+      }
+    }
+
+    h2 {
+      letter-spacing: normal;
+
+      // It takes the focus to be read out, and is no target itself.
+      &:focus {
+        outline: none;
+      }
+    }
+  }
+
+  // A dialog in the middle of the window, such as a confirmation: a heading, the
+  // text and the buttons in alx-dialog-actions.
+  .alx-dialog.cdk-overlay-pane {
+    inline-size: min(460px, 100vw - 38px);
+    max-block-size: calc(100% - 38px);
+
+    > .cdk-dialog-container {
+      block-size: auto;
+      padding: 24px;
+      border-radius: var(--alx-shape-dialog);
+      overflow: auto;
+    }
+
+    h2 {
+      margin-block-end: 8px;
+    }
+  }
+
+  .alx-dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-block-start: 20px;
+  }
+
+  // On top of alx-dialog: the one that deletes a Problem.
+  .alx-dialog-problem.cdk-overlay-pane > .cdk-dialog-container {
+    border-radius: var(--alx-shape-section);
+  }
+
+  // On top of alx-dialog: one that shows an Idea, with its title beside its
+  // Building.
+  .alx-dialog-idea.cdk-overlay-pane {
+    inline-size: min(560px, 100vw - 38px);
+    max-block-size: calc(100% - 32px);
+
+    > .cdk-dialog-container {
+      border-radius: var(--alx-shape-section);
+
+      @media (width <= 760px) {
+        padding: 18px;
+      }
+    }
+
+    h2 {
+      margin: 0;
+      font: var(--alx-title-shown-idea);
+    }
+  }
+
+  // A panel along the right edge, as high as the window, such as the History of
+  // an Idea: alx-side-panel-header, with what scrolls below it.
+  .alx-side-panel.cdk-overlay-pane {
+    inline-size: min(560px, 100vw);
+    block-size: 100%;
+
+    > .cdk-dialog-container {
+      display: flex;
+      flex-direction: column;
+      border-radius: var(--alx-shape-dialog) 0 0 var(--alx-shape-dialog);
+      overflow: hidden;
+    }
+  }
+
+  .alx-side-panel-header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 16px 12px 24px;
+    border-block-end: 1px solid var(--alx-line);
+  }
+
+  // The panel of an alx-sheet, as large as the part of the window that can be
+  // seen: the sheet in it keeps clear of the on-screen keyboard.
+  .alx-sheet.cdk-overlay-pane {
+    flex-direction: column;
+    align-items: center;
+    align-self: flex-start;
+    inline-size: 100%;
+    block-size: var(--alx-visible-height, 100%);
+    translate: 0 var(--alx-visible-top, 0);
+    container: alx-sheet / size;
+    pointer-events: none;
+
+    > .cdk-dialog-container {
+      display: flex;
+      flex-direction: column;
+      inline-size: min(620px, 100% - 32px);
+      block-size: auto;
+      max-block-size: min(860px, 100cqb - 68px);
+      margin-block-start: 44px;
+      border-radius: var(--alx-shape-lead);
+      overflow: hidden;
+      pointer-events: auto;
+    }
+
+    @media (width <= 760px) {
+      > .cdk-dialog-container {
+        inline-size: 100%;
+        block-size: calc(100cqb - 28px);
+        max-block-size: none;
+        margin-block-start: 28px;
+        border-width: 1px 0 0;
+        border-radius: var(--alx-shape-lead) var(--alx-shape-lead) 0 0;
+        animation: alx-sheet-rise 0.22s ease-out;
+      }
+    }
+
+    // A phone held sideways, or strong zoom: the sheet takes all there is.
+    @container alx-sheet (block-size <= 460px) {
+      > .cdk-dialog-container {
+        block-size: 100cqb;
+        max-block-size: none;
+        margin-block-start: 0;
+        border-radius: 0;
+      }
+    }
+  }
+
+  @keyframes alx-sheet-rise {
+    from {
+      translate: 0 40px;
+      opacity: 0;
+    }
+  }
+
+  // The form in an alx-sheet: alx-sheet-header, alx-sheet-body, which scrolls,
+  // and alx-sheet-actions, which stay in sight.
+  .alx-sheet-form {
+    --alx-field-label: var(--alx-label);
+    --alx-field-gap: 6px;
+
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-block-size: 0;
+
+    // Too low for anything to stay in sight: all of it scrolls.
+    @container alx-sheet (block-size <= 340px) {
+      display: block;
+      overflow-y: auto;
+    }
+  }
+
+  .alx-sheet-header {
+    flex: none;
+    padding: 14px 24px;
+    background: var(--alx-building-panel);
+
+    h2 {
+      font: var(--alx-title-sheet);
+    }
+
+    @media (width <= 760px) {
+      padding: 12px 18px 8px;
+    }
+
+    @container alx-sheet (block-size <= 460px) {
+      padding-block: 4px;
+    }
+  }
+
+  .alx-sheet-body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 14px;
+    min-block-size: 0;
+    padding: 18px 24px 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+
+    > * {
+      flex: none;
+    }
+
+    @media (width <= 760px) {
+      gap: 10px;
+      padding: 12px 18px 6px;
+    }
+
+    @container alx-sheet (block-size <= 340px) {
+      overflow: visible;
+    }
+  }
+
+  // What failed, and below it the buttons, the main action last. The second row
+  // is there without a failure too, and its gap is part of the space below.
+  .alx-sheet-actions {
+    display: grid;
+    flex: none;
+    grid-template-rows: minmax(0, auto) auto;
+    gap: 8px;
+    max-block-size: 62%;
+    padding: 10px 24px 18px;
+    border-block-start: 1px solid var(--alx-line);
+
+    // A long reason must not push the form out of sight.
+    > [role='alert'] {
+      overflow-y: auto;
+    }
+
+    @container alx-sheet (block-size <= 340px) {
+      max-block-size: none;
+    }
+
+    .alx-actions {
+      flex-wrap: nowrap;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    // Within reach of the thumb.
+    @media (width <= 760px) {
+      padding: 6px 18px 12px;
+
+      .alx-button-main {
+        flex: 1;
+      }
+
+      .alx-button:not(.alx-button-main) {
+        border: 0;
+        background: none;
+      }
+    }
+  }
+
+  // Closer to the edge on the Village, which has nothing docked there.
+  @media (width <= 760px) {
+    body:has(.alx-fills-screen) alx-message {
+      inset-block-end: 50px;
+    }
+  }
+
+  // Room to scroll what stands at the end of the page above a message. The
+  // Village has nothing to scroll.
+  @media (width <= 760px) {
+    body:has(.alx-message-shown):not(:has(.alx-fills-screen)) {
+      padding-block-end: 120px;
+    }
+
+    body:has(.alx-message-with-actions):not(:has(.alx-fills-screen)) {
+      padding-block-end: 190px;
+    }
+  }
+}

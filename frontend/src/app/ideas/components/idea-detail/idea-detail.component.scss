@@ -74,20 +74,17 @@
     grid-column: 1;
     margin-block-start: 20px;
   }
+
+  // Beside the raised card, the rows have no surface of their own.
+  .alx-summary-rows {
+    padding: 0;
+    background: none;
+  }
 }
 
 .as-it-is-now {
   margin-block-end: -10px;
   font: var(--mat-sys-title-medium);
-}
-
-.rows {
-  border-radius: var(--alx-shape-section);
-  background: var(--mat-sys-surface-container);
-
-  > * + * {
-    border-block-start: 1px solid var(--mat-sys-outline-variant);
-  }
 }
 
 .building-set {

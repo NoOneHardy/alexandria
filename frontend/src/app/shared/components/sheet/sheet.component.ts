@@ -1,3 +1,4 @@
+import type {DialogRef} from '@angular/cdk/dialog'
 import {OverlayContainer} from '@angular/cdk/overlay'
 import {
   afterNextRender,
@@ -5,17 +6,14 @@ import {
   DestroyRef,
   DOCUMENT,
   inject,
+  Injector,
   input,
   output,
   TemplateRef,
   viewChild
 } from '@angular/core'
-import {
-  MatDialog,
-  MatDialogConfig,
-  type MatDialogRef
-} from '@angular/material/dialog'
-import {filter, fromEvent, merge} from 'rxjs'
+import {fromEvent, merge} from 'rxjs'
+import {RoutedDialogService} from '../../services/routed-dialog.service'
 import {SheetService} from '../../services/sheet.service'
 
 /**
@@ -28,11 +26,12 @@ import {SheetService} from '../../services/sheet.service'
   templateUrl: './sheet.component.html'
 })
 export class SheetComponent {
-  private readonly dialog = inject(MatDialog)
+  private readonly dialogs = inject(RoutedDialogService)
   private readonly sheets = inject(SheetService)
   private readonly document = inject(DOCUMENT)
   private readonly overlays = inject(OverlayContainer)
   private readonly destroyRef = inject(DestroyRef)
+  private readonly injector = inject(Injector)
   /** The ID of its heading. */
   readonly labelledBy = input.required<string>()
   /** The ID of the line that says what it still needs. */
@@ -49,34 +48,33 @@ export class SheetComponent {
   }
 
   private show(): void {
-    const config = new MatDialogConfig()
-    config.ariaLabelledBy = this.labelledBy()
-    config.ariaDescribedBy = this.describedBy()
-    config.panelClass = 'alx-sheet'
-    // The sheet follows its address, so nothing but a navigation closes it.
-    config.disableClose = true
-    config.closeOnNavigation = false
-    config.exitAnimationDuration = 0
-    const opened = this.dialog.open(this.content(), config)
-    const escapes = opened
-      .keydownEvents()
-      .pipe(filter(({key, isComposing}) => key === 'Escape' && !isComposing))
-      .subscribe(() => {
+    const opened = this.dialogs.open(
+      this.content(),
+      () => {
         this.escaped.emit()
-      })
-    opened.afterOpened().subscribe(() => {
-      this.opened.emit()
-    })
+      },
+      {
+        ariaLabelledBy: this.labelledBy(),
+        ariaDescribedBy: this.describedBy(),
+        panelClass: 'alx-sheet'
+      }
+    )
+    // Registered after the dialog's own move of the focus, so it runs after it.
+    afterNextRender(
+      () => {
+        this.opened.emit()
+      },
+      {injector: this.injector}
+    )
     const stopFollowing = this.followVisibleArea()
     this.destroyRef.onDestroy(() => {
-      escapes.unsubscribe()
       stopFollowing()
       this.closeAndReturnFocus(opened)
     })
   }
 
-  private closeAndReturnFocus(opened: MatDialogRef<unknown>): void {
-    opened.afterClosed().subscribe(() => {
+  private closeAndReturnFocus(opened: DialogRef): void {
+    opened.closed.subscribe(() => {
       if (this.document.activeElement === this.document.body) {
         this.sheets.focusReturnTarget()
       }

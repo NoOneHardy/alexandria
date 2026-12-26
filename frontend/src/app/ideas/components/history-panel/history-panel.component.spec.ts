@@ -1,7 +1,7 @@
+import {DIALOG_DATA, DialogRef} from '@angular/cdk/dialog'
 import {type Signal, signal, type WritableSignal} from '@angular/core'
 import {TestBed} from '@angular/core/testing'
 import type {FieldTree} from '@angular/forms/signals'
-import {MAT_DIALOG_DATA} from '@angular/material/dialog'
 import type {Contribution} from '@alexandria/common/contribution-schema'
 import {beforeEach, describe, expect, it} from 'vitest'
 import type {ContributorChoice} from '../../models/contributor-choice'
@@ -43,7 +43,10 @@ describe('HistoryPanelComponent', () => {
   beforeEach(() => {
     contributions = signal([])
     TestBed.configureTestingModule({
-      providers: [{provide: MAT_DIALOG_DATA, useValue: contributions}]
+      providers: [
+        {provide: DIALOG_DATA, useValue: contributions},
+        {provide: DialogRef, useValue: null}
+      ]
     })
     panel = TestBed.createComponent(HistoryPanelComponent)
       .componentInstance as unknown as HistoryPanel

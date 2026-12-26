@@ -1,12 +1,12 @@
-<header>
-  <h2 mat-dialog-title>History</h2>
+<header class="alx-side-panel-header">
+  <h2 [id]="titleId">History</h2>
   <button
-    matIconButton
     type="button"
+    class="alx-icon-button"
     aria-label="Close History"
-    [mat-dialog-close]="null"
+    (click)="panel.close()"
   >
-    <alx-icon name="close" [size]="20" />
+    <alx-icon name="close" />
   </button>
 </header>
 <div class="log" role="region" aria-label="Changes, newest first" tabindex="0">

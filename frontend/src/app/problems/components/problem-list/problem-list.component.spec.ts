@@ -1,3 +1,4 @@
+import {Dialog, type DialogRef} from '@angular/cdk/dialog'
 import {provideHttpClient} from '@angular/common/http'
 import {
   HttpTestingController,
@@ -6,7 +7,6 @@ import {
 import type {Signal} from '@angular/core'
 import {type ComponentFixture, TestBed} from '@angular/core/testing'
 import {type FieldTree, submit} from '@angular/forms/signals'
-import {MatDialog, type MatDialogRef} from '@angular/material/dialog'
 import {provideRouter, Router} from '@angular/router'
 import type {Problem} from '@alexandria/common/problem-schema'
 import type {StreetIdea} from '@alexandria/common/street-idea-schema'
@@ -507,16 +507,18 @@ describe('ProblemListComponent', () => {
 
     const startDeleting = (): {
       deleting: Promise<void>
-      confirmation: MatDialogRef<ConfirmDialogComponent> | undefined
+      confirmation: DialogRef<boolean, ConfirmDialogComponent> | undefined
     } => {
       const deleting = list.delete(button)
-      const [confirmation] = TestBed.inject(MatDialog)
-        .openDialogs as MatDialogRef<ConfirmDialogComponent>[]
+      const [confirmation] = TestBed.inject(Dialog).openDialogs as DialogRef<
+        boolean,
+        ConfirmDialogComponent
+      >[]
       return {deleting, confirmation}
     }
 
     const confirmAndAnswer = async (
-      confirmation: MatDialogRef<ConfirmDialogComponent> | undefined,
+      confirmation: DialogRef<boolean, ConfirmDialogComponent> | undefined,
       body: object | null,
       status: number
     ): Promise<void> => {
@@ -560,10 +562,9 @@ describe('ProblemListComponent', () => {
       expect(confirmation?.componentInstance).toMatchObject({
         confirmation: {
           title: 'Delete “Attic is damp”?',
-          message:
-            'It is removed from the collection for good. This can’t be undone.',
+          message: 'No Idea is linked to it. This can’t be undone.',
           confirmLabel: 'Delete for good',
-          cancelLabel: 'Keep it',
+          cancelLabel: 'Cancel',
           deletes: true,
           returnFocusTo: button
         }

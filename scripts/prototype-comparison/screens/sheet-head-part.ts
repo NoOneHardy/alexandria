@@ -5,6 +5,5 @@ export const sheetHeadPart: ComparedPart = {
   name: 'Head of the sheet',
   app: '.alx-sheet-header',
   prototype: '.sheet header',
-  below: 'window',
-  leftToIssue: 555
+  below: 'window'
 }

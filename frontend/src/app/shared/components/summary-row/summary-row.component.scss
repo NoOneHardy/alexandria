@@ -1,54 +1,97 @@
-@use '@angular/material' as mat;
-
-// Material's header has 24px at each side, and its arrow stands in the last
-// 32px before that.
-$-header-padding: 24px;
-$-arrow-space: 32px;
-$-height: 56px;
 $-title-width: 116px;
 $-title-width-phone: 100px;
 $-gap: 16px;
+$-gap-phone: 10px;
+$-arrow-width: 18px;
 
 :host {
   display: block;
-  position: relative;
   min-inline-size: 0;
-
-  @include mat.expansion-overrides(
-    (
-      container-shape: 0,
-      container-background-color: transparent,
-      container-elevation-shadow: none,
-      header-collapsed-state-height: $-height,
-      header-expanded-state-height: $-height
-    )
-  );
 }
 
-// Clipped rather than hidden: what is hidden can't have its buttons stay at the
-// bottom edge of the window.
-mat-expansion-panel {
-  overflow: clip;
+.head {
+  position: relative;
 }
 
-// The summary lies on the header, which takes every press.
-.summary {
-  display: block;
+button {
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: space-between;
+  inline-size: 100%;
+  min-block-size: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--alx-shape-small);
+  background: none;
+  color: var(--alx-text);
+  font: var(--alx-label);
+  text-align: start;
+  cursor: pointer;
+}
+
+.title,
+.beside::before {
+  box-sizing: border-box;
+  flex: none;
+  inline-size: $-title-width;
+}
+
+// It lies on the button, which takes every press, and starts with the title
+// again, unseen, so that the summary stands where the title ends.
+.beside {
   position: absolute;
-  inset-block-start: $-height * 0.5;
-  inset-inline: ($-header-padding + $-title-width + $-gap)
-    ($-header-padding + $-arrow-space);
+  inset: 0 ($-arrow-width + $-gap) 0 0;
+  display: flex;
+  align-items: center;
+  gap: $-gap;
+  font: var(--alx-label);
+  pointer-events: none;
+
+  &::before {
+    content: attr(data-title);
+    visibility: hidden;
+  }
+}
+
+.summary {
+  flex: 1;
+  min-inline-size: 0;
   overflow: hidden;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-large);
+  color: var(--alx-text-muted);
+  font: var(--alx-body);
   text-overflow: ellipsis;
   white-space: nowrap;
-  pointer-events: none;
-  translate: 0 -50%;
+}
+
+alx-icon {
+  color: var(--alx-text-muted);
+  transition: rotate 0.15s;
+
+  [aria-expanded='true'] > & {
+    rotate: 180deg;
+  }
+}
+
+.content {
+  padding-block-end: 18px;
 }
 
 @media (width <= 760px) {
-  .summary {
-    inset-inline-start: $-header-padding + $-title-width-phone + $-gap;
+  .title,
+  .beside::before {
+    inline-size: $-title-width-phone;
+  }
+
+  :host(.long-title) .title,
+  :host(.long-title) .beside::before {
+    inline-size: auto;
+    padding-inline-end: 8px;
+    white-space: nowrap;
+  }
+
+  .beside {
+    inset-inline-end: $-arrow-width + $-gap-phone;
+    gap: $-gap-phone;
   }
 }

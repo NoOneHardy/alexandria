@@ -82,6 +82,16 @@ Three detailed reviews by independent reviewers found nothing Blocking. Their Ma
 
 **Unverified:** a real screen reader, a real phone with its keyboard, and whether a typed link survives a page reload, because the Prototype keeps nothing.
 
+## Departures from the prototype
+
+| Screen      | Part               | Measure                | Prototype   | App             | Where      | Why                                                 |
+| ----------- | ------------------ | ---------------------- | ----------- | --------------- | ---------- | --------------------------------------------------- |
+| delete-idea | Delete             | wording                | Delete Idea | Delete for good | everywhere | "for good" says that it is final, as in Merge Ideas |
+| delete-idea | Text of the dialog | wording                | history     | History         | everywhere | The glossary's term, like Notes beside it           |
+| delete-idea | Delete             | width                  | 116px       | 147px           | everywhere | The longer wording                                  |
+| delete-idea | Change nothing     | distance from the left | 635px       | 604px           | desktop    | The longer wording beside it                        |
+| delete-idea | Change nothing     | distance from the left | 136px       | 105px           | phone      | The longer wording beside it                        |
+
 ## For the implementer
 
 This Prototype shows look and behavior; its code is throwaway.

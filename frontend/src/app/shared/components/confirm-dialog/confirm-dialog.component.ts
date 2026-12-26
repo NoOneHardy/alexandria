@@ -1,25 +1,14 @@
+import {DIALOG_DATA, DialogRef} from '@angular/cdk/dialog'
 import {Component, inject} from '@angular/core'
-import {MatButton} from '@angular/material/button'
-import {
-  MAT_DIALOG_DATA,
-  MatDialogActions,
-  MatDialogClose,
-  MatDialogContent,
-  MatDialogTitle
-} from '@angular/material/dialog'
 import type {Confirmation} from '../../models/confirmation'
+import {CONFIRMATION_TITLE_ID} from './confirmation-title-id'
 
 @Component({
   selector: 'alx-confirm-dialog',
-  imports: [
-    MatButton,
-    MatDialogActions,
-    MatDialogClose,
-    MatDialogContent,
-    MatDialogTitle
-  ],
   templateUrl: './confirm-dialog.component.html'
 })
 export class ConfirmDialogComponent {
-  protected readonly confirmation = inject<Confirmation>(MAT_DIALOG_DATA)
+  protected readonly confirmation = inject<Confirmation>(DIALOG_DATA)
+  protected readonly dialogRef = inject<DialogRef<boolean>>(DialogRef)
+  protected readonly titleId = CONFIRMATION_TITLE_ID
 }

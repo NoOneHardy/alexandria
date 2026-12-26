@@ -1,17 +1,21 @@
-<h2 mat-dialog-title>{{ confirmation.title }}</h2>
-<mat-dialog-content>
-  <p>{{ confirmation.message }}</p>
-</mat-dialog-content>
-<mat-dialog-actions>
-  <button matButton type="button" [mat-dialog-close]="false" cdkFocusInitial>
+<h2 [id]="titleId">{{ confirmation.title }}</h2>
+<p>{{ confirmation.message }}</p>
+<div class="alx-dialog-actions">
+  <button
+    type="button"
+    class="alx-button"
+    cdkFocusInitial
+    (click)="dialogRef.close(false)"
+  >
     {{ confirmation.cancelLabel }}
   </button>
   <button
-    matButton="filled"
     type="button"
-    [class.alx-danger]="confirmation.deletes"
-    [mat-dialog-close]="true"
+    class="alx-button"
+    [class.alx-button-filled]="!confirmation.deletes"
+    [class.alx-button-delete]="confirmation.deletes"
+    (click)="dialogRef.close(true)"
   >
     {{ confirmation.confirmLabel }}
   </button>
-</mat-dialog-actions>
+</div>

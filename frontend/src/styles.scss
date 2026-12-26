@@ -1,6 +1,7 @@
 @use 'theme/theme';
 @use 'theme/controls';
 @use 'theme/base';
+@use 'theme/overlays';
 
 html {
   @include theme.root;
@@ -9,3 +10,4 @@ html {
 
 @include base.rules;
 @include controls.rules;
+@include overlays.rules;

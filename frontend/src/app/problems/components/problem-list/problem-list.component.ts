@@ -265,11 +265,11 @@ export class ProblemListComponent {
     this.notice.set(null)
     const confirmed = await this.confirmations.confirm({
       title: `Delete “${problem.title}”?`,
-      message:
-        'It is removed from the collection for good. This can’t be undone.',
+      message: 'No Idea is linked to it. This can’t be undone.',
       confirmLabel: 'Delete for good',
-      cancelLabel: 'Keep it',
+      cancelLabel: 'Cancel',
       deletes: true,
+      panelClass: 'alx-dialog-problem',
       returnFocusTo
     })
     if (!confirmed) return
