@@ -1,5 +1,5 @@
 import {CdkMenuTrigger} from '@angular/cdk/menu'
-import {Directive, inject} from '@angular/core'
+import {Directive, DOCUMENT, ElementRef, inject} from '@angular/core'
 
 const GAP_TO_BUTTON = 4
 
@@ -18,8 +18,12 @@ const GAP_TO_BUTTON = 4
   ]
 })
 export class MenuTriggerDirective {
+  private readonly trigger = inject(CdkMenuTrigger)
+  private readonly button = inject<ElementRef<HTMLElement>>(ElementRef)
+  private readonly document = inject(DOCUMENT)
+
   constructor() {
-    inject(CdkMenuTrigger).menuPosition = [
+    this.trigger.menuPosition = [
       {
         originX: 'end',
         originY: 'bottom',
@@ -35,5 +39,12 @@ export class MenuTriggerDirective {
         offsetY: -GAP_TO_BUTTON
       }
     ]
+    // A press on the button closes the menu without giving the focus back.
+    this.trigger.closed.subscribe(() => {
+      const menu = this.trigger.getMenu()?.nativeElement
+      if (menu?.contains(this.document.activeElement)) {
+        this.button.nativeElement.focus()
+      }
+    })
   }
 }

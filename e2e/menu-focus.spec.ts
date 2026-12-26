@@ -1,5 +1,6 @@
 import {expect, type Locator, test} from '@playwright/test'
 import {captureIdea} from './capture-idea.ts'
+import {getAccountButton} from './get-account-button.ts'
 import {getIdeaGroupMenu} from './get-idea-group-menu.ts'
 import {KETTLE_ASSUMPTION} from './kettle-assumption.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
@@ -96,6 +97,7 @@ test('every menu keeps the focus on its button when it closes before it has rend
   await page.setViewportSize(PHONE)
   await page.goto('/ideas')
   await expectFocusKeptByDoublePress(getIdeaGroupMenu(page))
+  await expectFocusKeptByDoublePress(getAccountButton(page))
 })
 
 test('Tab in an open menu closes it and moves on to the next control', async ({
