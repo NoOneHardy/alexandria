@@ -89,6 +89,13 @@ export class IdeasService {
     this.load().catch(() => undefined)
   }
 
+  /** Shows an Idea in the list the way a save answered it. */
+  showSaved(saved: Idea): void {
+    this.writableIdeas.update((ideas) =>
+      ideas.map((idea) => (idea.id === saved.id ? saved : idea))
+    )
+  }
+
   /** All Ideas as they are now, without changing the list the pages show. */
   async list(): Promise<Idea[]> {
     return ideaSchema
@@ -102,7 +109,7 @@ export class IdeasService {
     try {
       const ideas = await this.list()
       if (loadNumber === this.latestLoadNumber) {
-        this.writableIdeas.set(ideas)
+        this.writableIdeas.update((shown) => keepNewerVersions(shown, ideas))
         return
       }
     } catch (error) {
@@ -425,4 +432,13 @@ export class IdeasService {
       (saved) => ideaSchema.parse(saved)
     )
   }
+}
+
+// A load may have been answered from before a save that is already shown.
+function keepNewerVersions(shown: Idea[], loaded: Idea[]): Idea[] {
+  const shownById = new Map(shown.map((idea) => [idea.id, idea]))
+  return loaded.map((idea) => {
+    const known = shownById.get(idea.id)
+    return known !== undefined && known.version > idea.version ? known : idea
+  })
 }

@@ -307,6 +307,59 @@ describe('IdeaDetailComponent', () => {
     expect(isRefused('conflict')).toBe(false)
   })
 
+  it('drops a change that still waited its turn when the person went to another Idea', async () => {
+    await answerLoad(KETTLE)
+    const first = detail.addNote('A kettle that sings')
+    const second = detail.addNote('A kettle that hums')
+    const request = http.expectOne('/api/ideas/kettle/notes')
+
+    goTo(TEAPOT)
+    await answerLoad(TEAPOT)
+    flushResponse(request, {...KETTLE, version: 2})
+
+    expect(await Promise.all([first, second])).toEqual([false, false])
+    http.expectNone('/api/ideas/kettle/notes')
+    http.expectNone('/api/ideas/teapot/notes')
+  })
+
+  it('says nothing about an earlier conflict that is explained too late', async () => {
+    await answerLoad(KETTLE)
+    const saving = detail.addNote('A kettle that sings')
+    flushResponse(
+      http.expectOne('/api/ideas/kettle/notes'),
+      {type: 'about:blank', title: 'Version conflict', status: 409},
+      409
+    )
+    await saving
+    const explaining = http.expectOne('/api/ideas/kettle')
+
+    forms.clearRefusal()
+    flushResponse(explaining, {...KETTLE, version: 2})
+    await settle()
+
+    expect(forms.refusal()).toBeNull()
+  })
+
+  it('saves nothing when a text is saved as it already is', async () => {
+    const question = {
+      id: 'question-1',
+      text: 'Who shares a kettle?',
+      blocking: false,
+      answer: 'Everyone'
+    }
+    const firstStep = 'Ask five tea drinkers'
+    await answerLoad({...KETTLE, firstStep, questions: [question]})
+
+    expect(await detail.rewriteCoreStatement(KETTLE.coreStatement)).toBe(true)
+    expect(await detail.saveFirstStep(firstStep)).toBe(true)
+    expect(
+      await detail.answerQuestion({id: question.id, answer: 'Everyone'})
+    ).toBe(true)
+
+    http.verify()
+    expect(messages.message()).toBeNull()
+  })
+
   it('leaves the Custom Building Set of one Idea behind when going to another', async () => {
     await answerLoad(KETTLE, [], [], {agentName: 'Claude'})
     expect(detail.customBuildingSet()).toEqual({agentName: 'Claude'})
