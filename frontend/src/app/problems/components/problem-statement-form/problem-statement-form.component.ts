@@ -1,17 +1,18 @@
-import {Component, effect, input, signal} from '@angular/core'
+import {Component, effect, input, output, signal} from '@angular/core'
 import {form, FormRoot} from '@angular/forms/signals'
-import {MatButton} from '@angular/material/button'
 import {validateProblemStatement} from '../../validation/validate-problem-statement'
 import {ProblemStatementFieldComponent} from '../problem-statement-field/problem-statement-field.component'
 
 @Component({
   selector: 'alx-problem-statement-form',
-  imports: [FormRoot, MatButton, ProblemStatementFieldComponent],
-  templateUrl: './problem-statement-form.component.html'
+  imports: [FormRoot, ProblemStatementFieldComponent],
+  templateUrl: './problem-statement-form.component.html',
+  styleUrl: './problem-statement-form.component.scss'
 })
 export class ProblemStatementFormComponent {
   readonly statement = input.required<string>()
   readonly save = input.required<(statement: string) => Promise<boolean>>()
+  readonly cancelled = output()
   protected readonly form = form(
     signal({statement: ''}),
     (rewrite) => {

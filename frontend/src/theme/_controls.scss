@@ -483,6 +483,10 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 4px;
+
+    @media (width <= 760px) {
+      gap: 2px;
+    }
   }
 
   .alx-group {
@@ -495,7 +499,7 @@
     border-radius: var(--alx-shape-control);
     background: none;
     color: var(--alx-text-muted);
-    font: var(--alx-button);
+    font: var(--alx-group);
     cursor: pointer;
 
     &:hover {
@@ -505,6 +509,15 @@
     &[aria-pressed='true'] {
       background: var(--alx-text);
       color: var(--alx-background);
+    }
+
+    .alx-group-count {
+      font: var(--alx-group-count);
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (width <= 760px) {
+      padding-inline: 10px;
     }
   }
 

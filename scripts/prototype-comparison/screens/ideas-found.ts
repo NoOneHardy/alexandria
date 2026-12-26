@@ -5,15 +5,10 @@ import {getIdeaGroup} from '../../../e2e/get-idea-group.ts'
 import {findOnBothSides} from '../find-on-both-sides.ts'
 import {FOLLOWS_THE_COUNTS} from './follows-the-counts.ts'
 import {ideasParts} from './ideas-parts.ts'
+import {searchList} from './search-list.ts'
 
 const searchForSomething = async (page: Page): Promise<void> => {
-  const search = page.getByRole('searchbox', {
-    name: 'Search Ideas',
-    exact: true
-  })
-  await search.fill('a')
-  // What is focused has another border.
-  await search.blur()
+  await searchList(page, 'Ideas', 'a')
 }
 
 /** A search that finds Ideas in several groups. */
@@ -35,6 +30,13 @@ export const ideasFoundScreen: ComparedScreen = {
       below: 'Search',
       leaveOut: FOLLOWS_THE_COUNTS,
       onlyOn: 'desktop'
+    },
+    {
+      name: 'Group "Needs you"',
+      ...findOnBothSides((page) => getIdeaGroup(page, 'Needs you')),
+      below: 'Search',
+      onlyOn: 'desktop',
+      leftToIssue: 503
     },
     {
       name: 'Number of Ideas found',

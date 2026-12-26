@@ -16,17 +16,15 @@
   &:focus {
     position: static;
     align-self: flex-start;
+    gap: 6px;
+    min-block-size: 36px;
     margin-block: -10px 8px;
+    padding-block: 0;
   }
 }
 
-:host(:not(.beside)) .to-list,
-:host(.beside) .back {
+:host(:not(.beside)) .to-list {
   display: none;
-}
-
-.back {
-  margin-block-end: 8px;
 }
 
 .heading {
@@ -41,7 +39,8 @@
 }
 
 .title {
-  font: var(--alx-title-lead);
+  font: var(--alx-title-problem);
+  letter-spacing: -0.02em;
 
   &:focus {
     outline: none;
@@ -51,43 +50,13 @@
 .statement {
   max-inline-size: 62ch;
   margin-block-start: 8px;
-  font: var(--alx-statement);
+  font: var(--alx-statement-small);
   text-wrap: pretty;
 }
 
-.more {
-  flex: none;
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.delete {
-  color: var(--mat-sys-error);
-}
-
-.notice,
-.alx-error {
-  margin-block-start: 16px;
-}
-
-.notice {
-  flex-wrap: wrap;
-  justify-content: space-between;
-}
-
-.change {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  margin-block-start: 16px;
-  padding: 14px;
-  border-radius: var(--alx-shape-control);
-  background: var(--alx-surface-inset);
-
-  alx-title-field,
-  alx-problem-statement-form {
-    align-self: stretch;
-  }
+.alx-failure,
+.alx-open-form {
+  margin-block: 16px 0;
 }
 
 .street,
@@ -138,6 +107,7 @@
 
     &:hover .idea-title {
       text-decoration: underline;
+      text-underline-offset: 3px;
     }
   }
 
@@ -152,8 +122,8 @@
 }
 
 .stage {
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-medium);
+  color: var(--alx-text-muted);
+  font: var(--alx-hint);
 }
 
 .empty-street {
@@ -161,17 +131,21 @@
   align-items: center;
   justify-content: center;
   gap: 20px;
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--alx-text-muted);
 }
 
 .merged-originals {
   padding: 0 28px 20px;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-medium);
+  color: var(--alx-text-muted);
+  font: var(--alx-supporting);
 }
 
 // On a page of its own the street reaches the edges of the page.
 :host(:not(.beside)) {
+  .heading {
+    margin-block-start: 2px;
+  }
+
   .street,
   .empty-street,
   .merged-originals {

@@ -1,10 +1,5 @@
-import type {Page} from '@playwright/test'
 import type {ComparedScreen} from '../compared-screen.ts'
-import {findOnBothSides} from '../find-on-both-sides.ts'
-import {FOLLOWS_THE_COUNTS} from './follows-the-counts.ts'
-
-const getGroups = (page: Page) =>
-  page.getByRole('group', {name: 'Groups of Problems', exact: true})
+import {buildProblemsParts} from './build-problems-parts.ts'
 
 /** The list of Problems. On the desktop the first one is opened beside it. */
 export const problemsScreen: ComparedScreen = {
@@ -21,65 +16,7 @@ export const problemsScreen: ComparedScreen = {
       below: 'window',
       leftToIssue: 508
     },
-    {
-      name: 'Search',
-      app: '.find > :first-child',
-      prototype: '.search input',
-      below: 'window'
-    },
-    {
-      name: 'Icon of the search',
-      alongside: 'Search',
-      app: '.find svg',
-      prototype: '.search svg'
-    },
-    {
-      name: 'Add a Problem',
-      app: (page) =>
-        page.getByRole('button', {name: 'Add a Problem', exact: true}),
-      prototype: '.addp',
-      after: 'Search',
-      below: 'window'
-    },
-    {
-      name: 'Icon of Add a Problem',
-      alongside: 'Add a Problem',
-      app: (page) =>
-        page
-          .getByRole('button', {name: 'Add a Problem', exact: true})
-          .locator('svg'),
-      prototype: '.addp svg'
-    },
-    {
-      name: 'Chosen group',
-      ...findOnBothSides((page) =>
-        getGroups(page).getByRole('button', {name: 'All Problems'})
-      ),
-      below: 'Search',
-      leaveOut: ['width']
-    },
-    {
-      name: 'Other group',
-      ...findOnBothSides((page) =>
-        getGroups(page).getByRole('button', {name: 'No Ideas yet'})
-      ),
-      below: 'Search',
-      after: 'Chosen group',
-      leaveOut: ['width']
-    },
-    {
-      name: 'Count of a group',
-      alongside: 'Other group',
-      app: (page) =>
-        getGroups(page)
-          .getByRole('button', {name: 'No Ideas yet'})
-          .locator('.count'),
-      prototype: (page) =>
-        getGroups(page)
-          .getByRole('button', {name: 'No Ideas yet'})
-          .locator('.n'),
-      leaveOut: FOLLOWS_THE_COUNTS
-    },
+    ...buildProblemsParts('first'),
     {
       name: 'Opened Problem in the list',
       app: '.rows > li:first-child',
@@ -115,6 +52,26 @@ export const problemsScreen: ComparedScreen = {
       app: '.rows > li:nth-child(2) .idea-count',
       prototype: '.plist > li:nth-child(2) .num',
       leaveOut: ['width']
+    },
+    {
+      name: 'Building at the end of a Problem',
+      alongside: 'Other Problem in the list',
+      app: '.rows > li:nth-child(2) .buildings svg',
+      prototype: '.plist > li:nth-child(2) .minis svg',
+      // It depends on how many Ideas there are, and the icons' measures say
+      // nothing about a drawing.
+      leaveOut: [
+        'distance from the left',
+        'icon color',
+        'icon line width',
+        'icon line ends'
+      ]
+    },
+    {
+      name: 'No Ideas yet',
+      alongside: 'Opened Problem in the list',
+      app: '.rows > li:first-child .no-ideas',
+      prototype: '.plist > li:first-child .zero'
     }
   ]
 }

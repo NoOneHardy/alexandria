@@ -1,14 +1,13 @@
 @let street = this.street();
 @let problem = street.problem;
 <button
-  matButton
   type="button"
-  class="to-list"
+  class="alx-add to-list"
   (click)="backToListRequested.emit()"
 >
+  <alx-icon name="arrow-back" [size]="16" />
   Back to the list
 </button>
-<p class="back"><a routerLink="/problems">Problems</a></p>
 <div class="heading">
   <div class="text">
     @if (opened()) {
@@ -20,76 +19,90 @@
   </div>
   <button
     #more
-    matIconButton
     type="button"
-    class="more"
+    class="alx-icon-button"
     aria-label="More for this Problem"
-    [matMenuTriggerFor]="moreMenu"
-    [alxMenuFocus]="moreMenu"
+    [alxMenuTrigger]="moreMenu"
   >
-    <alx-icon name="more" [size]="20" />
+    <alx-icon name="more" />
   </button>
-  <mat-menu #moreMenu="matMenu" xPosition="before">
-    <button mat-menu-item type="button" (click)="partInChange.set('title')">
-      Rename
-    </button>
-    <button mat-menu-item type="button" (click)="partInChange.set('statement')">
-      Rewrite the statement
-    </button>
-    <button
-      mat-menu-item
-      type="button"
-      class="delete"
-      (click)="requestDelete()"
-    >
-      Delete …
-    </button>
-  </mat-menu>
+  <ng-template #moreMenu>
+    <div cdkMenu class="alx-menu">
+      <button
+        cdkMenuItem
+        type="button"
+        class="alx-menu-entry"
+        (cdkMenuItemTriggered)="partInChange.set('title')"
+      >
+        <alx-icon name="pen" />
+        Rename
+      </button>
+      <button
+        cdkMenuItem
+        type="button"
+        class="alx-menu-entry"
+        (cdkMenuItemTriggered)="partInChange.set('statement')"
+      >
+        <alx-icon name="text" />
+        Rewrite the statement
+      </button>
+      <hr />
+      <button
+        cdkMenuItem
+        type="button"
+        class="alx-menu-entry alx-menu-entry-delete"
+        (cdkMenuItemTriggered)="requestDelete()"
+      >
+        <alx-icon name="trash" />
+        Delete …
+      </button>
+    </div>
+  </ng-template>
 </div>
 
 @switch (notice()) {
   @case ('changed-elsewhere') {
-    <div role="alert" class="alx-warning notice">
+    <div role="alert" class="alx-failure">
+      <alx-icon name="warning" />
       <p>This Problem changed since you opened it. Nothing was saved.</p>
-      <button
-        matButton="outlined"
-        type="button"
-        (click)="reloadRequested.emit()"
-      >
+      <button type="button" class="alx-button" (click)="reloadRequested.emit()">
         Reload the Problem
       </button>
     </div>
   }
   @case ('linked-meanwhile') {
-    <div role="alert" class="alx-warning notice">
+    <div role="alert" class="alx-failure alx-failure-warning">
+      <alx-icon name="warning" />
       <p>
         An Idea was linked to this Problem since you opened it, so it was not
         deleted.
       </p>
-      <button
-        matButton="outlined"
-        type="button"
-        (click)="reloadRequested.emit()"
-      >
+      <button type="button" class="alx-button" (click)="reloadRequested.emit()">
         Reload the Problem
       </button>
     </div>
   }
   @case ('ideas-linked') {
-    <p role="alert" class="alx-warning notice">
-      Unlink every Idea before deleting this Problem. Merged Ideas can only be
-      deleted.
-    </p>
+    <div role="alert" class="alx-failure alx-failure-warning">
+      <alx-icon name="warning" />
+      <p>
+        Unlink every Idea before deleting this Problem. Merged Ideas can only be
+        deleted.
+      </p>
+    </div>
   }
   @case ('not-saved') {
-    <p role="alert" class="alx-error">The change was not saved. Try again.</p>
+    <div role="alert" class="alx-failure">
+      <alx-icon name="warning" />
+      <p>The change was not saved. Try again.</p>
+    </div>
   }
 }
 
 @switch (partInChange()) {
   @case ('title') {
     <form
-      class="change"
+      class="alx-open-form"
       aria-label="Rename the Problem"
       [formRoot]="titleForm"
       (keydown.escape)="cancelChange()"
@@ -97,30 +110,24 @@
       <alx-title-field [autofocused]="true" [field]="titleForm.title" />
       <div class="alx-actions">
         <button
-          matButton="filled"
           type="submit"
-          disabledInteractive
-          [disabled]="titleForm().submitting()"
+          class="alx-button alx-button-filled"
+          [attr.aria-disabled]="titleForm().submitting() || null"
         >
           Rename
         </button>
-        <button matButton="outlined" type="button" (click)="cancelChange()">
+        <button type="button" class="alx-button" (click)="cancelChange()">
           Cancel
         </button>
       </div>
     </form>
   }
   @case ('statement') {
-    <div class="change">
-      <alx-problem-statement-form
-        [statement]="problem.statement"
-        [save]="rewriteAndClose"
-        (keydown.escape)="cancelChange()"
-      />
-      <button matButton="outlined" type="button" (click)="cancelChange()">
-        Cancel
-      </button>
-    </div>
+    <alx-problem-statement-form
+      [statement]="problem.statement"
+      [save]="rewriteAndClose"
+      (cancelled)="cancelChange()"
+    />
   }
 }
 
@@ -144,6 +151,7 @@
           [routerLink]="['/ideas', idea.id]"
           [queryParams]="{problem: problem.id}"
           [attr.aria-describedby]="buildingId"
+          [title]="building.label"
           >{{ idea.title }}</a
         >
         <span class="stage" aria-hidden="true">{{

@@ -3,7 +3,7 @@
 @let opened = problemId() !== undefined;
 <ng-template #addForm>
   <form
-    class="add"
+    class="alx-open-form add"
     aria-labelledby="add-problem-heading"
     [formRoot]="createForm"
   >
@@ -14,25 +14,35 @@
       [field]="createForm.title"
     />
     <alx-problem-statement-field [field]="createForm.statement" />
+    @if (createFailed()) {
+      <div role="alert" class="alx-failure">
+        <alx-icon name="warning" />
+        <p>The Problem was not added. Try again.</p>
+      </div>
+    }
     <div class="alx-actions">
       <button
-        matButton="filled"
         type="submit"
-        disabledInteractive
-        [disabled]="createForm().submitting()"
+        class="alx-button alx-button-filled"
+        [attr.aria-disabled]="createForm().submitting() || null"
       >
         Add Problem
       </button>
-      <button matButton="outlined" type="button" (click)="stopAdding()">
+      <button type="button" class="alx-button" (click)="stopAdding()">
         Cancel
       </button>
-      @if (createFailed()) {
-        <p role="alert" class="alx-error">
-          The Problem was not added. Try again.
-        </p>
-      }
     </div>
   </form>
+</ng-template>
+
+<ng-template #reloadFailure>
+  <div role="alert" class="alx-failure">
+    <alx-icon name="warning" />
+    <p>The Problems could not be loaded again.</p>
+    <button type="button" class="alx-button" (click)="loadStreets()">
+      Try again
+    </button>
+  </div>
 </ng-template>
 
 @if (loadFailed() && streets === null) {
@@ -46,14 +56,18 @@
     </h1>
     <p>Alexandria can’t be reached right now. Nothing is lost.</p>
     <div class="alx-actions">
-      <button matButton="filled" type="button" (click)="loadStreets()">
+      <button
+        type="button"
+        class="alx-button alx-button-filled"
+        (click)="loadStreets()"
+      >
         Try again
       </button>
       @if (!adding()) {
         <button
           #addButton
-          matButton="outlined"
           type="button"
+          class="alx-button"
           (click)="startAdding()"
         >
           Add a Problem
@@ -78,7 +92,7 @@
   <section class="alx-surface alx-notice">
     <h1 alxPageFocus>This Problem is gone</h1>
     <p>It may have been deleted.</p>
-    <a matButton="outlined" routerLink="/problems">Back to the Problems</a>
+    <a class="alx-button" routerLink="/problems">Back to the Problems</a>
   </section>
 } @else if (streets.length === 0) {
   <section class="alx-surface alx-notice">
@@ -92,15 +106,25 @@
     } @else {
       <button
         #addButton
-        matButton="filled"
         type="button"
+        class="alx-button alx-button-filled"
         (click)="startAdding()"
       >
+        <alx-icon name="plus" />
         Add a Problem
       </button>
     }
   </section>
 } @else {
+  @if (onPhone() && opened) {
+    <a class="alx-button back" routerLink="/problems">
+      <alx-icon name="arrow-back" />
+      Problems
+    </a>
+    @if (loadFailed()) {
+      <ng-container [ngTemplateOutlet]="reloadFailure" />
+    }
+  }
   <div class="columns">
     @if (!(onPhone() && opened)) {
       <div class="list">
@@ -108,40 +132,44 @@
           <h1 alxPageFocus class="alx-visually-hidden">Problems</h1>
         }
         @if (loadFailed()) {
-          <div role="alert" class="alx-warning alx-warning-error">
-            <p>The Problems could not be loaded again.</p>
-            <button matButton="outlined" type="button" (click)="loadStreets()">
-              Try again
-            </button>
-          </div>
+          <ng-container [ngTemplateOutlet]="reloadFailure" />
         }
         <div class="find">
-          <mat-form-field subscriptSizing="dynamic">
-            <mat-label>Search Problems</mat-label>
-            <input matInput type="search" [formField]="search" />
-          </mat-form-field>
+          <div class="alx-search search">
+            <alx-icon name="search" />
+            <input
+              #searchField
+              type="search"
+              class="alx-control"
+              aria-label="Search Problems"
+              placeholder="Search Problems"
+              [formField]="search"
+            />
+          </div>
           <button
             #addButton
-            matButton="outlined"
             type="button"
+            class="alx-button add-button"
+            aria-label="Add a Problem"
             (click)="startAdding()"
           >
-            Add a Problem
+            <alx-icon name="plus" />
+            <span><span class="add-words">Add a </span>Problem</span>
           </button>
         </div>
         @if (adding()) {
           <ng-container [ngTemplateOutlet]="addForm" />
         }
-        <div class="groups" role="group" aria-label="Groups of Problems">
+        <div class="alx-groups" role="group" aria-label="Groups of Problems">
           @for (listed of groups(); track listed.group) {
             <button
-              matButton
               type="button"
+              class="alx-group"
               [attr.aria-pressed]="group() === listed.group"
               (click)="showGroup(listed.group)"
             >
               {{ listed.label }}
-              <span class="count">{{ listed.streets.length }}</span>
+              <span class="alx-group-count">{{ listed.streets.length }}</span>
             </button>
           }
         </div>
@@ -206,8 +234,8 @@
             @if (matchCountOutsideGroup() > 0) {
               <p>No Problem without Ideas matches “{{ searchText() }}”.</p>
               <button
-                matButton="outlined"
                 type="button"
+                class="alx-button"
                 (click)="showGroup('all')"
               >
                 Show
@@ -227,15 +255,16 @@
               </p>
               <div class="alx-actions">
                 <button
-                  matButton="outlined"
                   type="button"
+                  class="alx-button"
                   (click)="startAdding(searchText())"
                 >
+                  <alx-icon name="plus" />
                   Add “{{ searchText() }}”
                 </button>
                 <button
-                  matButton="outlined"
                   type="button"
+                  class="alx-button"
                   (click)="clearSearch()"
                 >
                   Clear search
@@ -244,8 +273,8 @@
             } @else {
               <p>Every Problem has at least one Idea.</p>
               <button
-                matButton="outlined"
                 type="button"
+                class="alx-button"
                 (click)="showGroup('all')"
               >
                 Show all Problems

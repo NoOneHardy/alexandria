@@ -123,6 +123,19 @@ test('a person adds a Problem, sees it beside the list, opens it, renames it and
   await expect(
     page.getByRole('heading', {level: 1, name: title, exact: true})
   ).toBeFocused()
+  await page
+    .getByRole('button', {name: 'Back to the list', exact: true})
+    .press('Enter')
+  await expect(row).toBeFocused()
+
+  await chooseFromProblemMenu(page, 'Rewrite the statement')
+  await page.getByLabel('Problem statement', {exact: true}).press('Escape')
+  await expect(
+    page.getByRole('form', {name: 'Rewrite the statement', exact: true})
+  ).toBeHidden()
+  await expect(
+    page.getByRole('button', {name: 'More for this Problem', exact: true})
+  ).toBeFocused()
 
   await chooseFromProblemMenu(page, 'Rename')
   const titleField = page.getByRole('textbox', {name: 'Title', exact: true})
@@ -145,6 +158,16 @@ test('a person adds a Problem, sees it beside the list, opens it, renames it and
   await expect(
     page.getByRole('button', {name: 'Save statement', exact: true})
   ).toBeHidden()
+
+  const search = page.getByLabel('Search Problems', {exact: true})
+  await search.fill(`nothing like this ${run}`)
+  await expect(
+    page.getByRole('button', {name: 'Clear search', exact: true})
+  ).toBeVisible()
+  await page
+    .getByRole('button', {name: 'Back to the list', exact: true})
+    .press('Enter')
+  await expect(search).toBeFocused()
 })
 
 test('a person finds Problems by words in any order and without accents, in both groups, and is led to matches outside the group', async ({

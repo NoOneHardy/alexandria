@@ -335,6 +335,15 @@
     }
   }
 
+  // The same for what isn't a failure but stands in the way.
+  .alx-failure-warning {
+    box-shadow: inset 0 0 0 1.5px var(--alx-warning);
+
+    > alx-icon {
+      color: var(--alx-warning);
+    }
+  }
+
   // A grey shape where content is still loading. The component gives it its
   // size.
   .alx-placeholder {
@@ -355,7 +364,7 @@
   // list. What it reaches over is positioned, so that the link ends there.
   .alx-stretched-link {
     color: inherit;
-    font: var(--mat-sys-label-large);
+    font: var(--alx-title-row);
     text-decoration: none;
     overflow-wrap: anywhere;
 
@@ -370,7 +379,7 @@
       outline: none;
 
       &::after {
-        outline: 2px solid var(--mat-sys-primary);
+        outline: 2px solid var(--alx-primary);
         outline-offset: 2px;
       }
     }
