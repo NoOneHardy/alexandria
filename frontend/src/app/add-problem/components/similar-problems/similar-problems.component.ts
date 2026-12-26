@@ -14,11 +14,10 @@ import type {Problem} from '@alexandria/common/problem-schema'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
 import type {CloseMatch} from '../../../shared/models/close-match'
 import {countNoun} from '../../../shared/services/count-noun'
+import {keepOrderOfCloseCalls} from '../../../shared/services/keep-order-of-close-calls'
 import {createSimilarProblemsFinder} from '../../../shared/services/create-similar-problems-finder'
 import {watchBelowSight} from '../../../shared/services/watch-below-sight'
 import {OtherProblemsService} from '../../services/other-problems.service'
-
-const CLEARLY_CLOSER_FACTOR = 1.25
 
 /** The Problems that resemble the one being written, the closest first. */
 @Component({
@@ -78,26 +77,4 @@ export class SimilarProblemsComponent {
     this.section().nativeElement.scrollIntoView({block: 'start'})
     this.firstRow()?.focus({preventScroll: true})
   }
-}
-
-// While someone types, two rows that are about as close would change places
-// again and again, and a press could hit the wrong one.
-function keepOrderOfCloseCalls(
-  matches: CloseMatch<Problem>[],
-  shown: CloseMatch<Problem>[] = []
-): CloseMatch<Problem>[] {
-  const findPlace = ({entry}: CloseMatch<Problem>): number => {
-    const place = shown.findIndex((row) => row.entry.id === entry.id)
-    return place === -1 ? shown.length : place
-  }
-  const rows: CloseMatch<Problem>[] = []
-  for (const match of matches.toSorted(
-    (match, other) => findPlace(match) - findPlace(other)
-  )) {
-    const overtaken = rows.findIndex(
-      ({points}) => match.points > points * CLEARLY_CLOSER_FACTOR
-    )
-    rows.splice(overtaken === -1 ? rows.length : overtaken, 0, match)
-  }
-  return rows
 }
