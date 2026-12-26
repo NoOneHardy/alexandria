@@ -592,3 +592,71 @@ test('a person without Problems reads what a Problem is and adds the first one',
 
   await expect(getShownProblem(page, title)).toBeVisible()
 })
+
+test('a person links an existing Idea from the Problem, takes it back and links it again', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const problem = `${KETTLE_PROBLEM_TITLE} ${run}`
+  const kettle = `${KETTLE_TITLE} ${run}`
+  const teapot = `Self-warming teapot ${run}`
+  const merged = `Warm tea set ${run}`
+  await logInAndOpenIdeas(page)
+  await captureIdea(page, kettle, `${KETTLE_STATEMENT} ${run}`)
+  await captureIdea(page, teapot, `${SECOND_KETTLE_STATEMENT} ${run}`)
+  await mergeIdeas(page, {
+    titles: [kettle, teapot],
+    merged,
+    coreStatement: `Tea things that stay warm ${run}`
+  })
+  await page.goto('/problems')
+  await addProblem(page, problem, `${KETTLE_PROBLEM} ${run}`)
+  await page
+    .getByRole('list', {name: 'Problems', exact: true})
+    .getByRole('link', {name: problem, exact: true})
+    .click()
+  const shown = getShownProblem(page, problem)
+  const opener = shown.getByRole('button', {
+    name: 'Link an existing Idea',
+    exact: true
+  })
+  await opener.click()
+  const search = shown.getByRole('searchbox', {
+    name: 'Which Idea addresses it?',
+    exact: true
+  })
+  await expect(search).toBeFocused()
+  const ideas = shown
+    .getByRole('list', {name: 'Which Idea addresses it?', exact: true})
+    .getByRole('button')
+  await expect(ideas.first()).toContainText('Similar words')
+  await search.press('Escape')
+  await expect(search).toBeHidden()
+  await expect(opener).toBeFocused()
+
+  await opener.click()
+  await search.fill(run)
+  await expect(ideas.filter({hasText: kettle})).toHaveAttribute(
+    'aria-disabled',
+    'true'
+  )
+  await expect(ideas.filter({hasText: kettle})).toContainText(
+    `Merged into “${merged}”`
+  )
+  await ideas.filter({hasText: 'Similar words'}).click()
+  await expect(getMessage(page, `“${merged}” is linked`)).toBeVisible()
+  const street = shown.getByRole('list', {name: '1 Idea', exact: true})
+  await expect(street.getByRole('link')).toHaveAccessibleName(merged)
+  await expect(opener).toBeFocused()
+
+  await page.getByRole('button', {name: 'Undo', exact: true}).click()
+  await expect(shown.getByText(EMPTY_STREET, {exact: true})).toBeVisible()
+
+  await opener.click()
+  await search.fill(merged)
+  await ideas.first().press('Enter')
+  await expect(street).toBeVisible()
+  await opener.click()
+  await search.fill(merged)
+  await expect(ideas.first()).toContainText('Already linked')
+})

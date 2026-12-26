@@ -16,6 +16,8 @@ import type {Idea} from '@alexandria/common/idea-schema'
 import {ideaMatchesSearch} from '@alexandria/common/idea-matches-search'
 import {textMatchesSearch} from '@alexandria/common/text-matches-search'
 import {FieldControlDirective} from '../../directives/field-control.directive'
+import {IdeaBuildingPipe} from '../../pipes/idea-building.pipe'
+import {BuildingComponent} from '../building/building.component'
 import {FieldComponent} from '../field/field.component'
 
 interface IdeaSearchRow {
@@ -31,7 +33,14 @@ interface IdeaSearchRow {
  */
 @Component({
   selector: 'alx-idea-search',
-  imports: [FieldComponent, FieldControlDirective, FormField, NgTemplateOutlet],
+  imports: [
+    BuildingComponent,
+    FieldComponent,
+    FieldControlDirective,
+    FormField,
+    IdeaBuildingPipe,
+    NgTemplateOutlet
+  ],
   templateUrl: './idea-search.component.html',
   styleUrl: './idea-search.component.scss',
   host: {class: 'alx-form-search'}
@@ -45,7 +54,11 @@ export class IdeaSearchComponent {
     input.required<readonly {ideaId: string; reason: string}[]>()
   /** Why an Idea can't be chosen, by its ID. */
   readonly refusals = input.required<ReadonlyMap<string, string>>()
-  readonly expandedId = input.required<string | null>()
+  readonly expandedId = input<string | null>(null)
+  /** Whether each Idea is drawn as its Building beside its Title. */
+  readonly showsBuildings = input(false)
+  /** What is said when there is nothing to search. */
+  readonly noIdeaText = input('There is no other Idea yet.')
   readonly chosen = output<Idea>()
   protected readonly details = contentChild(TemplateRef)
   private readonly searchField =

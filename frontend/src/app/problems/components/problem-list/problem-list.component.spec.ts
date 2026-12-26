@@ -8,6 +8,7 @@ import type {Signal} from '@angular/core'
 import {type ComponentFixture, TestBed} from '@angular/core/testing'
 import {type FieldTree, submit} from '@angular/forms/signals'
 import {provideRouter, Router} from '@angular/router'
+import type {Idea} from '@alexandria/common/idea-schema'
 import type {Problem} from '@alexandria/common/problem-schema'
 import type {StreetIdea} from '@alexandria/common/street-idea-schema'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
@@ -15,6 +16,7 @@ import {ConfirmDialogComponent} from '../../../shared/components/confirm-dialog/
 import {DraftService} from '../../../shared/services/draft.service'
 import type {FormsService} from '../../../shared/services/forms.service'
 import {MessageService} from '../../../shared/services/message.service'
+import {buildIdea} from '../../../shared/testing/build-idea'
 import {flushResponse} from '../../../shared/testing/flush-response'
 import {settle} from '../../../shared/testing/settle'
 import type {ProblemGroup} from '../../models/problem-group'
@@ -80,6 +82,8 @@ interface ProblemList {
   pinShownProblem: () => void
   otherProblems: Signal<Problem[]>
   rename: (title: string) => Promise<boolean>
+  linkIdea: (idea: Idea) => Promise<boolean>
+  justLinkedId: Signal<string | null>
   rewrite: (statement: string) => Promise<boolean>
   delete: (returnFocusTo: HTMLElement) => Promise<void>
 }
@@ -664,6 +668,85 @@ describe('ProblemListComponent', () => {
 
       expect(forms.refusal()).toBeNull()
       expect(forms.isOpen(STATEMENT_KEY)).toBe(false)
+    })
+  })
+
+  describe('linking an Idea to the shown Problem', () => {
+    const LINK_KEY = 'attic:link'
+    const FAN = buildIdea({id: 'fan', title: 'Attic fan', version: 4})
+    const LINKED_ATTIC = {
+      id: ATTIC.id,
+      title: ATTIC.title,
+      statement: ATTIC.statement
+    }
+    const LINKED_FAN = {...FAN, problems: [LINKED_ATTIC], version: 5}
+    let messages: MessageService
+
+    const linkFan = async (): Promise<boolean> => {
+      const linking = list.forms.sendFrom(LINK_KEY, () => list.linkIdea(FAN))
+      flushResponse(
+        http.expectOne({method: 'PUT', url: '/api/ideas/fan/problems/attic'}),
+        LINKED_FAN
+      )
+      await settle()
+      await answerLoad([TEA, ATTIC, LAMP], [KETTLE, LINKED_FAN])
+      return linking
+    }
+
+    beforeEach(async () => {
+      messages = TestBed.inject(MessageService)
+      await answerLoad()
+    })
+
+    it('has the Idea on the street once it is linked', async () => {
+      expect(await linkFan()).toBe(true)
+
+      expect(list.shownStreet()?.ideas.map(({id}) => id)).toEqual(['fan'])
+      expect(list.justLinkedId()).toBe('fan')
+      expect(messages.message()?.text).toBe('“Attic fan” is linked')
+    })
+
+    it('keeps the Problem shown that has left the group with its first Idea', async () => {
+      list.showGroup('no-ideas')
+      TestBed.tick()
+
+      await linkFan()
+
+      expect(listTitles(list.listedStreets())).toEqual(['Bright lamp'])
+      expect(list.shownStreet()?.problem).toEqual(ATTIC)
+    })
+
+    it('unlinks the Idea on Undo, from the version the Link led to', async () => {
+      await linkFan()
+
+      const undoing = messages.undo()
+      const request = http.expectOne(
+        ({method, url}) =>
+          method === 'DELETE' && url === '/api/ideas/fan/problems/attic'
+      )
+      expect(request.request.params.get('version')).toBe('5')
+      flushResponse(request, {...FAN, version: 6})
+      await settle()
+      await answerLoad([TEA, ATTIC, LAMP], [KETTLE, FAN])
+      await undoing
+
+      expect(list.shownStreet()?.ideas).toEqual([])
+      expect(messages.message()?.text).toBe('Undone')
+    })
+
+    it('says in the form that the Idea changed meanwhile', async () => {
+      const linking = list.forms.sendFrom(LINK_KEY, () => list.linkIdea(FAN))
+      flushResponse(
+        http.expectOne({method: 'PUT', url: '/api/ideas/fan/problems/attic'}),
+        VERSION_CONFLICT,
+        409
+      )
+
+      expect(await linking).toBe(false)
+      expect(list.forms.findRefusal(LINK_KEY)).toMatchObject({
+        kind: 'conflict',
+        cause: '“Attic fan” was changed just now'
+      })
     })
   })
 

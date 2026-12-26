@@ -15,6 +15,7 @@ import {
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop'
 import {form, FormField, FormRoot} from '@angular/forms/signals'
 import {Router, RouterLink} from '@angular/router'
+import type {Idea} from '@alexandria/common/idea-schema'
 import type {Problem} from '@alexandria/common/problem-schema'
 import {BuildingComponent} from '../../../shared/components/building/building.component'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
@@ -29,6 +30,7 @@ import {DraftService} from '../../../shared/services/draft.service'
 import {FormsService} from '../../../shared/services/forms.service'
 import {SessionService} from '../../../shared/services/session.service'
 import type {Message} from '../../../shared/models/message'
+import {IdeasService} from '../../../shared/services/ideas.service'
 import {MORE_BUTTON_ID} from '../problem-detail/more-button-id'
 import {MessageService} from '../../../shared/services/message.service'
 import {ProblemsService} from '../../../shared/services/problems.service'
@@ -77,6 +79,7 @@ const BUILDINGS_IN_A_ROW = 3
 })
 export class ProblemListComponent {
   private readonly problemsService = inject(ProblemsService)
+  private readonly ideas = inject(IdeasService)
   private readonly problemStreets = inject(ProblemStreetsService)
   private readonly searchProblemStreets = inject(SearchProblemStreetsPipe)
   private readonly confirmations = inject(ConfirmationService)
@@ -148,6 +151,7 @@ export class ProblemListComponent {
       ...(unlisted === null ? [] : [unlisted])
     ].filter(({id}) => id !== this.shownProblemId())
   })
+  protected readonly justLinkedId = signal<string | null>(null)
   private offeredUndo: {problemId: string; message: Message} | null = null
   protected readonly notice = signal<ProblemNotice | null>(null)
   protected readonly adding = signal(false)
@@ -307,6 +311,23 @@ export class ProblemListComponent {
     return true
   }
 
+  protected readonly linkIdea = async (idea: Idea): Promise<boolean> => {
+    const problem = this.shownStreet()?.problem
+    if (problem === undefined) return false
+    const linked = await this.saveIdea(problem, idea, () =>
+      this.ideas.linkProblem(idea, problem.id)
+    )
+    if (linked === null) return false
+    this.justLinkedId.set(linked.id)
+    this.offerUndo(problem.id, `“${linked.title}” is linked`, async () => {
+      const unlinked = await this.saveIdea(problem, linked, () =>
+        this.ideas.unlinkProblem(linked, problem.id)
+      )
+      return unlinked !== null
+    })
+    return true
+  }
+
   protected async delete(returnFocusTo: HTMLElement): Promise<void> {
     const street = this.shownStreet()
     if (street === undefined) return
@@ -359,6 +380,7 @@ export class ProblemListComponent {
   private startOverFor(problemId: string | undefined): void {
     this.notice.set(null)
     this.unlistedTitleHolder.set(null)
+    this.justLinkedId.set(null)
     this.forms.startOverFor(problemId ?? '')
     const offered = this.offeredUndo
     if (offered === null || offered.problemId === problemId) return
@@ -461,12 +483,47 @@ export class ProblemListComponent {
     this.messages.show(message)
   }
 
-  // Null when nothing was saved, which is then said where the change was
-  // started, or when the answer came once another Problem was shown.
+  // The Idea stands on the street, or has left it, once this resolves.
+  private async saveIdea(
+    problem: Problem,
+    {title}: Idea,
+    write: () => Promise<WriteOutcome<Idea>>
+  ): Promise<Idea | null> {
+    const outcome = await this.send(problem, write, (formKey) => {
+      this.forms.showRefusal({
+        kind: 'conflict',
+        formKey,
+        cause: `“${title}” was changed just now`,
+        changes: []
+      })
+    })
+    if (outcome === null) return null
+    await this.loadStreets()
+    return this.isShown(problem) ? outcome.value : null
+  }
+
   private async save(
     problem: Problem,
     write: () => Promise<WriteOutcome<Problem> | TitleTakenOutcome>
   ): Promise<{status: 'saved'; value: Problem} | TitleTakenOutcome | null> {
+    const outcome = await this.send(problem, write, (formKey) => {
+      void this.showConflict(problem, formKey)
+    })
+    if (outcome?.status === 'saved') {
+      this.replaceProblem(outcome.value)
+      // The list is ordered by Title, which the reload brings up to date.
+      void this.loadStreets()
+    }
+    return this.isShown(problem) ? outcome : null
+  }
+
+  // Null when nothing was saved, which is then said where the change was
+  // started, as long as its Problem is still shown.
+  private async send<Answer extends {status: string}>(
+    problem: Problem,
+    write: () => Promise<Answer | {status: 'conflict'}>,
+    reportConflict: (formKey: string | null) => void
+  ): Promise<Answer | null> {
     const formKey = this.forms.readSendingForm()
     const retry = this.forms.readSendingRetry()
     this.pinShownProblem()
@@ -474,14 +531,8 @@ export class ProblemListComponent {
     this.forms.clearRefusal()
     try {
       const outcome = await write()
-      if (outcome.status === 'saved') {
-        this.replaceProblem(outcome.value)
-        // The list is ordered by Title, which the reload brings up to date.
-        void this.loadStreets()
-      }
-      if (!this.isShown(problem)) return null
-      if (outcome.status !== 'conflict') return outcome
-      void this.showConflict(problem, formKey)
+      if (!isConflict(outcome)) return outcome
+      if (this.isShown(problem)) reportConflict(formKey)
     } catch {
       this.keepFormIfLoggedOut(formKey)
       if (this.isShown(problem)) {
@@ -578,6 +629,12 @@ export class ProblemListComponent {
   ): ProblemStreet | undefined {
     return this.streets()?.find(({problem}) => problem.id === problemId)
   }
+}
+
+function isConflict(outcome: {
+  status: string
+}): outcome is {status: 'conflict'} {
+  return outcome.status === 'conflict'
 }
 
 function buildRowId(problemId: string): string {

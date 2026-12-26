@@ -138,6 +138,21 @@
   }
 }
 
+@if (forms.isOpen(linkKey())) {
+  <alx-link-idea
+    [problem]="problem"
+    [formKey]="linkKey()"
+    [linkIdea]="linkIdea()"
+  />
+} @else {
+  <div class="alx-actions ways-to-idea">
+    <button type="button" class="alx-button" [alxFormOpener]="linkKey()">
+      <alx-icon name="link" />
+      Link an existing Idea
+    </button>
+  </div>
+}
+
 @if (street.ideas.length > 0) {
   @let countId = 'ideas-of-' + problem.id;
   <h3 class="alx-visually-hidden" [id]="countId">
@@ -147,7 +162,7 @@
     @for (idea of street.ideas; track idea.id) {
       @let building = idea | ideaBuilding;
       @let buildingId = 'street-building-' + idea.id;
-      <li>
+      <li [class.just-linked]="idea.id === justLinkedId()">
         <alx-building
           [form]="building.form"
           [ideaType]="building.ideaType"

@@ -69,6 +69,28 @@ alx-draft-form {
   display: block;
 }
 
+.ways-to-idea {
+  margin-block-start: 16px;
+}
+
+.just-linked {
+  animation: lay 0.28s cubic-bezier(0.3, 0.9, 0.4, 1);
+}
+
+@keyframes lay {
+  from {
+    transform: translateY(-14px);
+    opacity: 0;
+  }
+}
+
+@media (width <= 760px) {
+  .ways-to-idea .alx-button {
+    flex: 1 1 200px;
+    min-block-size: 48px;
+  }
+}
+
 // The street reaches the edges of the surface it lies on.
 .street,
 .empty-street,

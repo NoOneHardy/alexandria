@@ -12,6 +12,7 @@ import {
 import {type SchemaPath, validate} from '@angular/forms/signals'
 import {RouterLink} from '@angular/router'
 import {isSameTitle} from '@alexandria/common/is-same-title'
+import type {Idea} from '@alexandria/common/idea-schema'
 import type {Problem} from '@alexandria/common/problem-schema'
 import {PROBLEM_STATEMENT_MAX_LENGTH} from '@alexandria/common/problem-statement-max-length'
 import {TITLE_MAX_LENGTH} from '@alexandria/common/title-max-length'
@@ -21,6 +22,7 @@ import {BuildingComponent} from '../../../shared/components/building/building.co
 import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {DraftFormComponent} from '../../../shared/components/draft-form/draft-form.component'
 import {SaveRefusalComponent} from '../../../shared/components/save-refusal/save-refusal.component'
+import {FormOpenerDirective} from '../../../shared/directives/form-opener.directive'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
 import {MenuTriggerDirective} from '../../../shared/directives/menu-trigger.directive'
 import {FormsService} from '../../../shared/services/forms.service'
@@ -28,6 +30,7 @@ import {IdeaBuildingPipe} from '../../../shared/pipes/idea-building.pipe'
 import type {ProblemNotice} from '../../models/problem-notice'
 import type {ProblemStreet} from '../../models/problem-street'
 import {IdeaCountPipe} from '../../pipes/idea-count.pipe'
+import {LinkIdeaComponent} from '../link-idea/link-idea.component'
 import {MORE_BUTTON_ID} from './more-button-id'
 import {PROBLEM_TITLE_TAKEN_MESSAGE} from '../../validation/problem-title-taken-message'
 import {validateProblemStatement} from '../../validation/validate-problem-statement'
@@ -41,9 +44,11 @@ import {validateProblemTitle} from '../../validation/validate-problem-title'
     CdkMenu,
     CdkMenuItem,
     DraftFormComponent,
+    FormOpenerDirective,
     IconComponent,
     IdeaBuildingPipe,
     IdeaCountPipe,
+    LinkIdeaComponent,
     MenuTriggerDirective,
     PageFocusDirective,
     RouterLink,
@@ -62,6 +67,9 @@ export class ProblemDetailComponent {
   /** What the Title is compared with, as only one Problem can have it. */
   readonly otherProblems = input.required<readonly Problem[]>()
   readonly rename = input.required<(title: string) => Promise<boolean>>()
+  readonly linkIdea = input.required<(idea: Idea) => Promise<boolean>>()
+  /** The Idea whose Building is laid down on the street. */
+  readonly justLinkedId = input.required<string | null>()
   readonly rewrite = input.required<(statement: string) => Promise<boolean>>()
   /** Hands over what takes the focus once the confirmation closes. */
   readonly deleteRequested = output<HTMLElement>()
@@ -72,6 +80,7 @@ export class ProblemDetailComponent {
   protected readonly statementKey = computed(() =>
     this.forms.buildKey('statement')
   )
+  protected readonly linkKey = computed(() => this.forms.buildKey('link'))
   protected readonly titleLimit = TITLE_MAX_LENGTH
   protected readonly statementLimit = PROBLEM_STATEMENT_MAX_LENGTH
   protected readonly moreButtonId = MORE_BUTTON_ID
