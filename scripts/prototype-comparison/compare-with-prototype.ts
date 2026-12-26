@@ -55,6 +55,9 @@ await startFreshStack()
 mkdirSync(output, {recursive: true})
 
 const browser = await chromium.launch()
+// Beside pages that draw in 3D, Chromium often fails to take a picture as large
+// as both sides together, so those are taken in a browser of their own.
+const pictureBrowser = await chromium.launch()
 const setup = await browser.newContext({
   baseURL: e2eOrigin,
   viewport: VIEWPORTS.desktop,
@@ -129,14 +132,18 @@ const compareVariant = async (
     }
   )
 
-  const canvas = await prototypeContext.newPage()
+  const canvas = await pictureBrowser.newPage()
   await saveSideBySide(canvas, {
     prototype: await prototype.screenshot({fullPage: true}),
     app: await app.screenshot({fullPage: true}),
     width: VIEWPORTS[size].width,
     path: join(output, `${screen.name}-${size}-${mode}.png`)
   })
-  await Promise.all([appContext.close(), prototypeContext.close()])
+  await Promise.all([
+    appContext.close(),
+    prototypeContext.close(),
+    canvas.close()
+  ])
   const missing = screen.parts.filter(
     ({name, onlyOn}) =>
       (onlyOn === undefined || onlyOn === size) &&
@@ -158,7 +165,7 @@ for (const screen of screens) {
   )
   found.push(...results.flat())
 }
-await browser.close()
+await Promise.all([browser.close(), pictureBrowser.close()])
 
 const {report, undecided, approved, leftToIssues} = writeReport(found)
 const reportFile = join(output, 'differences.md')
