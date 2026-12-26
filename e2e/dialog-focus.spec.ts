@@ -1,3 +1,4 @@
+import {getIdeaList} from './get-idea-list.ts'
 import {expect, type Locator, type Page, test} from '@playwright/test'
 import {fillCaptureForm} from './fill-capture-form.ts'
 import {getMessage} from './get-message.ts'
@@ -52,9 +53,7 @@ test('a confirmation starts on the button that changes nothing, keeps the focus 
   await expect(confirmation).toBeVisible()
   await page.goBack()
   await expect(confirmation).toBeHidden()
-  await expect(
-    page.getByRole('heading', {level: 1, name: 'Ideas', exact: true})
-  ).toBeVisible()
+  await expect(getIdeaList(page)).toBeVisible()
 })
 
 test('the History keeps the focus, and Back closes it with its page', async ({
@@ -78,9 +77,7 @@ test('the History keeps the focus, and Back closes it with its page', async ({
   await page.goBack()
 
   await expect(history).toBeHidden()
-  await expect(
-    page.getByRole('heading', {level: 1, name: 'Ideas', exact: true})
-  ).toBeVisible()
+  await expect(getIdeaList(page)).toBeVisible()
 })
 
 test('a sheet keeps the focus and gives it back to "Capture"', async ({

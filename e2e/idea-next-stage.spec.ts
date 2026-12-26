@@ -1,3 +1,4 @@
+import {getIdeaList} from './get-idea-list.ts'
 import {getWayBack} from './get-way-back.ts'
 import {expect, test, type Page} from '@playwright/test'
 import {buildKettle} from './build-kettle.ts'
@@ -143,9 +144,7 @@ test('the message with Undo closes when the Idea is left', async ({page}) => {
 
   await getWayBack(page).click()
 
-  await expect(
-    page.getByRole('heading', {level: 1, name: 'Ideas', exact: true})
-  ).toBeVisible()
+  await expect(getIdeaList(page)).toBeVisible()
   await expect(undo).toBeHidden()
 })
 
@@ -218,9 +217,7 @@ test('an Idea that is loading shows placeholders, one that is gone says so and l
     page.getByText('It may have been deleted.', {exact: true})
   ).toBeVisible()
   await page.getByRole('link', {name: 'Back to the Ideas', exact: true}).click()
-  await expect(
-    page.getByRole('heading', {level: 1, name: 'Ideas', exact: true})
-  ).toBeVisible()
+  await expect(getIdeaList(page)).toBeVisible()
 })
 
 test('an Idea that could not be loaded says so and loads on "Try again"', async ({

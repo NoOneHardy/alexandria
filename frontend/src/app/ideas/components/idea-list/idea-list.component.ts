@@ -1,4 +1,5 @@
 import {CdkMenu, CdkMenuItemRadio} from '@angular/cdk/menu'
+import {NgTemplateOutlet} from '@angular/common'
 import {
   afterNextRender,
   Component,
@@ -10,6 +11,7 @@ import {
   inject,
   Injector,
   signal,
+  untracked,
   viewChild
 } from '@angular/core'
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop'
@@ -17,50 +19,53 @@ import {form, FormField} from '@angular/forms/signals'
 import {NavigationStart, Router, RouterLink} from '@angular/router'
 import {buildingFormSchema} from '@alexandria/common/building-form-schema'
 import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
-import {ideaStageSchema} from '@alexandria/common/idea-stage-schema'
+import type {Idea} from '@alexandria/common/idea-schema'
 import {ideaTypeSchema} from '@alexandria/common/idea-type-schema'
-import {lifecycleStageSchema} from '@alexandria/common/lifecycle-stage-schema'
-import type {Proposal} from '@alexandria/common/proposal-schema'
 import {STAGE_LABELS} from '@alexandria/common/stage-labels'
-import {BuildingComponent} from '../../../shared/components/building/building.component'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
 import {MenuTriggerDirective} from '../../../shared/directives/menu-trigger.directive'
-import {ProposalsService} from '../../../shared/services/proposals.service'
 import {ScreenSizeService} from '../../../shared/services/screen-size.service'
 import {SheetService} from '../../../shared/services/sheet.service'
 import {ALL_GROUPS} from '../../../shared/services/all-groups'
-import type {IdeaGroup} from '../../../shared/models/idea-group'
+import type {GrowthStep} from '../../models/growth-step'
 import type {IdeaGroupChoice} from '../../../shared/models/idea-group-choice'
 import type {IdeaGroupOption} from '../../models/idea-group-option'
+import type {IdeaListEntry} from '../../models/idea-list-entry'
 import type {IdeaListState} from '../../models/idea-list-state'
 import {FilterIdeasPipe} from '../../pipes/filter-ideas.pipe'
 import {GroupIdeasByStagePipe} from '../../pipes/group-ideas-by-stage.pipe'
 import {ProblemFilterOptionsPipe} from '../../pipes/problem-filter-options.pipe'
-import {ProposalNotesPipe} from '../../pipes/proposal-notes.pipe'
 import {IdeaListViewService} from '../../../shared/services/idea-list-view.service'
 import {IdeaVisitsService} from '../../services/idea-visits.service'
+import {NEEDS_YOU_GROUP} from '../../../shared/services/needs-you-group'
+import {NeedsYouService} from '../../services/needs-you.service'
 import {IdeasService} from '../../../shared/services/ideas.service'
-import {BUILDING_FORM_LABELS} from '../idea-growth/building-form-labels'
+import {IdeaGrowthComponent} from '../idea-growth/idea-growth.component'
 import {IdeaRowComponent} from '../idea-row/idea-row.component'
+import {NeedsYouCardComponent} from '../needs-you-card/needs-you-card.component'
 
+const {brick, house} = buildingFormSchema.enum
 const ALL_GROUPS_LABEL = 'All groups'
+const NEEDS_YOU_LABEL = 'Needs you'
 
 @Component({
   selector: 'alx-idea-list',
   imports: [
-    BuildingComponent,
     CdkMenu,
     CdkMenuItemRadio,
     FormField,
     IconComponent,
+    IdeaGrowthComponent,
     IdeaRowComponent,
     MenuTriggerDirective,
+    NeedsYouCardComponent,
+    NgTemplateOutlet,
     PageFocusDirective,
     ProblemFilterOptionsPipe,
     RouterLink
   ],
-  providers: [FilterIdeasPipe, GroupIdeasByStagePipe, ProposalNotesPipe],
+  providers: [FilterIdeasPipe, GroupIdeasByStagePipe],
   templateUrl: './idea-list.component.html',
   styleUrl: './idea-list.component.scss'
 })
@@ -68,9 +73,8 @@ export class IdeaListComponent {
   private readonly ideas = inject(IdeasService)
   private readonly view = inject(IdeaListViewService)
   private readonly visits = inject(IdeaVisitsService)
-  private readonly proposals = inject(ProposalsService)
+  protected readonly needsYou = inject(NeedsYouService)
   private readonly sheets = inject(SheetService)
-  private readonly proposalNotesPipe = inject(ProposalNotesPipe)
   private readonly filterIdeas = inject(FilterIdeasPipe)
   private readonly groupIdeasByStage = inject(GroupIdeasByStagePipe)
   private readonly document = inject(DOCUMENT)
@@ -78,19 +82,11 @@ export class IdeaListComponent {
   protected readonly onPhone = inject(ScreenSizeService).onPhone
   protected readonly ideaList = this.ideas.ideas
   protected readonly ideasLoading = this.ideas.loading
-  protected readonly firstUseGrowth = [
-    {
-      stage: STAGE_LABELS.spark,
-      form: buildingFormSchema.enum.brick,
-      state: 'solid'
-    },
-    {
-      stage: STAGE_LABELS.ready,
-      form: buildingFormSchema.enum.house,
-      state: 'dashed'
-    }
-  ] as const
-  protected readonly buildingFormLabels = BUILDING_FORM_LABELS
+  protected readonly firstUseSteps: {now: GrowthStep; next: GrowthStep} = {
+    now: {stage: STAGE_LABELS.spark, forms: [brick], state: 'solid'},
+    next: {stage: STAGE_LABELS.ready, forms: [house], state: 'dashed'}
+  }
+  protected readonly needsYouGroup = NEEDS_YOU_GROUP
   protected readonly skeletonTiles = Array.from({length: 9}, (_, tile) => tile)
   protected readonly ideaTypes = ideaTypeSchema.options
   protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
@@ -128,33 +124,42 @@ export class IdeaListComponent {
   protected readonly loadFailed = signal(false)
   protected readonly state = computed((): IdeaListState => {
     if (this.loadFailed()) return 'not-loaded'
+    if (!this.needsYou.opened()) return 'loading'
     if (this.ideaList().length > 0) return 'loaded'
     return this.ideas.loading() ? 'loading' : 'first-use'
   })
-  private readonly matchingGroups = computed(() =>
-    this.groupIdeasByStage.transform(
-      this.filterIdeas.transform(this.ideaList(), this.filter())
-    )
+  private readonly matchingIdeas = computed(() =>
+    this.filterIdeas.transform(this.ideaList(), this.filter())
   )
   protected readonly groupOptions = computed((): IdeaGroupOption[] => {
-    const groups = this.matchingGroups()
-    if (!this.view.offersAllGroups()) return groups
+    const groups = this.groupIdeasByStage
+      .transform(this.matchingIdeas())
+      .map(({ideas, ...group}) => ({
+        ...group,
+        entries: ideas.map((idea) => this.buildEntry(idea))
+      }))
+    const needsYou: IdeaGroupOption = {
+      key: NEEDS_YOU_GROUP,
+      label: NEEDS_YOU_LABEL,
+      entries: this.listMatchingNeeds()
+    }
+    if (!this.view.offersAllGroups()) return [needsYou, ...groups]
     const everyGroup: IdeaGroupOption = {
       key: ALL_GROUPS,
       label: ALL_GROUPS_LABEL,
-      ideas: groups.flatMap(({ideas}) => ideas)
+      entries: groups.flatMap(({entries}) => entries)
     }
-    return [everyGroup, ...groups]
+    return [everyGroup, needsYou, ...groups]
   })
   protected readonly shownGroup = computed((): IdeaGroupOption => {
-    const key = this.view.shownGroup() ?? this.findFirstGroupWithIdeas()
+    const key = this.view.shownGroup()
     const shown = this.groupOptions().find((option) => option.key === key)
     if (!shown) throw new Error(`There is no group of Ideas named ${key}`)
     return shown
   })
   protected readonly resultSummary = computed(() => {
-    const {key, label, ideas} = this.shownGroup()
-    const count = String(ideas.length)
+    const {key, label, entries} = this.shownGroup()
+    const count = String(entries.length)
     return this.isSearching()
       ? `${count} found in ${key === ALL_GROUPS ? label.toLowerCase() : label}`
       : `${label}: ${count}`
@@ -175,36 +180,22 @@ export class IdeaListComponent {
       )
   )
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading')
+  // Its title is the heading of the page while it is shown.
+  private readonly card = viewChild(NeedsYouCardComponent)
   private readonly searchField =
     viewChild<ElementRef<HTMLElement>>('searchField')
   private readonly proposalsFailure =
     viewChild<ElementRef<HTMLElement>>('proposalsFailure')
   private readonly injector = inject(Injector)
   private readonly destroyRef = inject(DestroyRef)
-  private readonly openProposals = signal<Proposal[]>([])
-  protected readonly openProposalsLoadFailed = signal(false)
-  protected readonly openProposalsLoading = signal(false)
-  // A Shelved Idea waits for nothing, so its row shows its Core Statement.
-  protected readonly proposalNotes = computed(
-    (): ReadonlyMap<string, string> => {
-      const notes = new Map(
-        this.proposalNotesPipe.transform(this.openProposals())
-      )
-      for (const {id, stage} of this.ideaList()) {
-        if (stage === ideaStageSchema.enum.shelved) notes.delete(id)
-      }
-      return notes
-    }
-  )
 
   constructor() {
     effect(() => {
       const linked = this.findLinkedProblem(this.filter().problemId)
       if (linked !== undefined) this.view.namedProblem.set(linked)
     })
-    void this.loadIdeas()
-    void this.loadOpenProposals()
-    this.restoreScrollPosition()
+    this.showGroupOfFirstIdea()
+    void this.restoreScrollPosition(this.loadIdeas())
     inject(Router)
       .events.pipe(takeUntilDestroyed())
       .subscribe((event) => {
@@ -244,14 +235,14 @@ export class IdeaListComponent {
   }
 
   protected async retryLoadingOpenProposals(): Promise<void> {
-    if (this.openProposalsLoading()) return
-    await this.loadOpenProposals()
+    if (this.needsYou.proposalsLoading()) return
+    const loaded = await this.needsYou.loadProposals()
     // The button goes with the message it stands in. Whoever went on meanwhile
     // keeps the focus where it is.
     const focusGoes = this.proposalsFailure()?.nativeElement.contains(
       this.document.activeElement
     )
-    if (!this.openProposalsLoadFailed() && focusGoes) this.focusHeading()
+    if (loaded && focusGoes) this.focusHeading()
   }
 
   protected openCapture(): void {
@@ -270,23 +261,46 @@ export class IdeaListComponent {
   private async loadIdeas(): Promise<void> {
     this.loadFailed.set(false)
     try {
-      await this.ideas.load()
+      await this.needsYou.open()
       this.visits.forgetAllBut(this.ideaList().map(({id}) => id))
     } catch {
       this.loadFailed.set(true)
     }
   }
 
-  private async loadOpenProposals(): Promise<void> {
-    this.openProposalsLoading.set(true)
-    try {
-      this.openProposals.set(await this.proposals.listOpen())
-      this.openProposalsLoadFailed.set(false)
-    } catch {
-      this.openProposalsLoadFailed.set(true)
-    } finally {
-      this.openProposalsLoading.set(false)
+  // Whoever captures their first Idea finds it in the list, not an empty
+  // "Needs you".
+  private showGroupOfFirstIdea(): void {
+    let previousState = this.state()
+    effect(() => {
+      const state = this.state()
+      if (previousState === 'first-use' && state === 'loaded') {
+        const group = this.groupIdeasByStage
+          .transform(untracked(this.ideaList))
+          .find(({ideas}) => ideas.length > 0)
+        if (group !== undefined) this.view.chooseGroup(group.key)
+      }
+      previousState = state
+    })
+  }
+
+  private buildEntry(idea: Idea): IdeaListEntry {
+    return {
+      key: idea.id,
+      idea,
+      need: this.needsYou.needs().get(idea.id) ?? null
     }
+  }
+
+  // A Merge stays while one of its Ideas matches.
+  private listMatchingNeeds(): IdeaListEntry[] {
+    const matchingIdeas = new Map(
+      this.matchingIdeas().map((idea) => [idea.id, idea])
+    )
+    return this.needsYou.entries().flatMap(({key, ideaIds, need}) => {
+      const [idea] = ideaIds.flatMap((id) => matchingIdeas.get(id) ?? [])
+      return idea === undefined ? [] : [{key, idea, need}]
+    })
   }
 
   private focusSearch(): void {
@@ -298,23 +312,30 @@ export class IdeaListComponent {
   private focusHeading(): void {
     // The page may have been left while something loaded.
     if (this.destroyRef.destroyed) return
-    afterNextRender(() => this.heading()?.nativeElement.focus(), {
-      injector: this.injector
-    })
+    afterNextRender(
+      () => {
+        const heading = this.heading()
+        if (heading === undefined) this.card()?.focusTitle()
+        else heading.nativeElement.focus()
+      },
+      {injector: this.injector}
+    )
   }
 
-  private findFirstGroupWithIdeas(): IdeaGroup['key'] {
-    const firstGroupWithIdeas = this.groupIdeasByStage
-      .transform(this.ideaList())
-      .find(({ideas}) => ideas.length > 0)
-    return firstGroupWithIdeas?.key ?? lifecycleStageSchema.enum.spark
-  }
-
-  private restoreScrollPosition(): void {
+  private async restoreScrollPosition(opened: Promise<void>): Promise<void> {
     const scrollPosition = this.view.takeScrollPosition()
     if (scrollPosition === 0) return
     // In the read phase, which follows the one that moves the focus to the
     // heading: that focus scrolls back to the top.
-    afterNextRender({read: () => this.window?.scrollTo(0, scrollPosition)})
+    const scrollBack = (): void => {
+      afterNextRender(
+        {read: () => this.window?.scrollTo(0, scrollPosition)},
+        {injector: this.injector}
+      )
+    }
+    scrollBack()
+    await opened
+    // The card takes the place of its placeholder, which is less high.
+    if (!this.destroyRef.destroyed && !this.view.isFiltered()) scrollBack()
   }
 }

@@ -8,15 +8,20 @@
 />
 <div class="text">
   <p class="title">
-    <a [routerLink]="['/ideas', shown.id]">{{ shown.title }}</a>
+    <a [routerLink]="name().address">{{ name().title }}</a>
     @if (changedByAgents()) {
       <span class="new"
         >new<span class="alx-visually-hidden">, changed by an Agent</span></span
       >
     }
   </p>
-  @if (note(); as note) {
-    <p class="about">{{ note }}</p>
+  @if (need(); as need) {
+    <p class="about reason" [class.refuted]="need.kind === 'refuted'">
+      @if (need.kind === 'refuted') {
+        <alx-icon name="warning" [size]="15" />
+      }
+      {{ need | ideaNeedText: (amongNeeds() ? undefined : shown.id) }}
+    </p>
   } @else {
     <p class="about shortened">
       @if (namesGraduationLink() && shown.graduationLink !== null) {

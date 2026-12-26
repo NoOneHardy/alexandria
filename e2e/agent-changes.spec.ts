@@ -1,3 +1,4 @@
+import {showIdeaGroup} from './show-idea-group.ts'
 import {expect, test} from '@playwright/test'
 import {addQuestionOverMcp} from './add-question-over-mcp.ts'
 import {captureIdea} from './capture-idea.ts'
@@ -19,6 +20,7 @@ test('a row that an Agent changed since the last visit is marked as new until th
   await expect(questions).toBeVisible()
 
   await addQuestionOverMcp(page, `${KETTLE_QUESTION} ${run}`)
+  await showIdeaGroup(page, 'Spark')
   await page.getByRole('link', {name: title, exact: true}).click()
 
   await expect(

@@ -1,3 +1,4 @@
+import {getIdeaList} from './get-idea-list.ts'
 import {chooseForIdea} from './choose-for-idea.ts'
 import {expect, test} from '@playwright/test'
 import {captureIdea} from './capture-idea.ts'
@@ -43,9 +44,7 @@ test('a person cancels deleting an Idea, then deletes it and its Problem is left
   await confirmation
     .getByRole('button', {name: 'Delete for good', exact: true})
     .click()
-  await expect(
-    page.getByRole('heading', {name: 'Ideas', exact: true})
-  ).toBeVisible()
+  await expect(getIdeaList(page)).toBeVisible()
   const message = getMessage(page, `“${title}” deleted`)
   await expect(message).toBeVisible()
   await expect(

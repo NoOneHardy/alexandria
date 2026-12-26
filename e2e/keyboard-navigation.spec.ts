@@ -1,3 +1,4 @@
+import {getIdeaList} from './get-idea-list.ts'
 import {getWayBack} from './get-way-back.ts'
 import {expect, test} from '@playwright/test'
 import {addProblem} from './add-problem.ts'
@@ -194,9 +195,7 @@ test('a person takes an Idea from the list through every stage and back to the l
 
   await tabUntilFocused(page, getWayBack(page), {backwards: true})
   await page.keyboard.press('Enter')
-  await expect(
-    page.getByRole('heading', {level: 1, name: 'Ideas', exact: true})
-  ).toBeVisible()
+  await expect(getIdeaList(page)).toBeVisible()
   await tabUntilFocused(page, searchBox)
   await page.keyboard.type(title)
   await tabUntilFocused(

@@ -1,3 +1,4 @@
+import {showIdeaGroup} from './show-idea-group.ts'
 import {getWayBack} from './get-way-back.ts'
 import {expect, type Locator, type Page, test} from '@playwright/test'
 import {callMcpTool} from './call-mcp-tool.ts'
@@ -82,6 +83,7 @@ test('a person reaches every group from the top, and a search finds Ideas in all
       .getByRole('group', {name: 'Groups of Ideas', exact: true})
       .getByRole('button')
   ).toHaveText([
+    /^\s*Needs you\s+\d+\s*$/,
     /^\s*Spark\s+\d+\s*$/,
     /^\s*Explored\s+\d+\s*$/,
     /^\s*Shaped\s+\d+\s*$/,
@@ -347,6 +349,7 @@ test('on the phone the groups are a menu with the same counts, and nothing scrol
   await groupMenu.click()
   await expect(page.getByRole('menuitemradio')).toHaveText([
     /^\s*All groups\s+1\s*$/,
+    /^\s*Needs you\s+0\s*$/,
     /^\s*Spark\s+1\s*$/,
     /^\s*Explored\s+0\s*$/,
     /^\s*Shaped\s+0\s*$/,
@@ -427,8 +430,9 @@ test('the list shows placeholders while it loads, and says when it could not be 
   await page.unroute('**/api/ideas')
   await page.getByRole('button', {name: 'Try again', exact: true}).click()
 
-  const heading = page.getByRole('heading', {name: 'Ideas', exact: true})
+  const heading = page.getByRole('main').getByRole('heading', {level: 1})
   await expect(heading).toBeFocused()
+  await showIdeaGroup(page, 'Spark')
   await expect(getIdeaLink(page, title)).toBeVisible()
 })
 
@@ -446,6 +450,7 @@ test('a person is told when only the Proposals could not be loaded, and tries ag
   await expect(alert.getByRole('paragraph')).toHaveText(
     'The Proposals could not be loaded, so Ideas with one are not marked.'
   )
+  await showIdeaGroup(page, 'Spark')
   await expect(getIdeaLink(page, title)).toBeVisible()
 
   const tryAgain = alert.getByRole('button', {name: 'Try again', exact: true})
@@ -460,7 +465,7 @@ test('a person is told when only the Proposals could not be loaded, and tries ag
   await page.keyboard.press('Enter')
   await expect(alert).toBeHidden()
   await expect(
-    page.getByRole('heading', {level: 1, name: 'Ideas', exact: true})
+    page.getByRole('main').getByRole('heading', {level: 1})
   ).toBeFocused()
 })
 
@@ -516,7 +521,7 @@ test('without Ideas the page invites to capture the first one and leads to the f
   ).toBeVisible()
   await expect(page.getByRole('figure')).toHaveText([
     'SparkBrick',
-    'Readyhouse'
+    'Ready house'
   ])
   await expect(getSearch(page)).toBeHidden()
   await expectNoSidewaysScroll(page)

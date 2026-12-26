@@ -1,3 +1,4 @@
+import {showIdeaGroup} from './show-idea-group.ts'
 import {KETTLE_NOTE} from './kettle-note.ts'
 import {addNote} from './add-note.ts'
 import {getWayBack} from './get-way-back.ts'
@@ -80,6 +81,7 @@ test('Escape closes a form and keeps its draft, also over a reload and another p
   await answer.press('Escape')
 
   await getWayBack(page).click()
+  await showIdeaGroup(page, 'Spark')
   await page
     .getByRole('link', {name: `${KETTLE_TITLE} ${run}`, exact: true})
     .click()

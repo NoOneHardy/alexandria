@@ -1,9 +1,11 @@
 import {expect, type Page} from '@playwright/test'
+import {showIdeaGroup} from './show-idea-group.ts'
 
 export async function expectCapturedIdea(
   page: Page,
   title: string
 ): Promise<void> {
+  await showIdeaGroup(page, 'Spark')
   const spark = page.getByRole('list', {name: 'Spark', exact: true})
   await expect(
     spark.getByRole('link', {name: title, exact: true})

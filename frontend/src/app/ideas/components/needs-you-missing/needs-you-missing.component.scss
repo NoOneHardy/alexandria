@@ -1,0 +1,15 @@
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+h2 {
+  color: var(--alx-primary);
+  font: var(--alx-title-proposal);
+  letter-spacing: normal;
+}
+
+.alx-requirement {
+  max-inline-size: 420px;
+}

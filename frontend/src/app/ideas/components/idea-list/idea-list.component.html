@@ -17,24 +17,13 @@
       class="alx-lead-card first-use"
       aria-labelledby="first-use-heading"
     >
-      <div class="growth">
-        @for (step of firstUseGrowth; track step.form) {
-          @if (!$first) {
-            <alx-icon class="arrow" name="arrow" [size]="22" />
-          }
-          <figure [class.next]="!$first">
-            <alx-building
-              ideaType="software"
-              [form]="step.form"
-              [state]="step.state"
-            />
-            <figcaption>
-              <span class="stage">{{ step.stage }}</span>
-              <span class="form">{{ buildingFormLabels[step.form] }}</span>
-            </figcaption>
-          </figure>
-        }
-      </div>
+      <alx-idea-growth
+        ideaType="software"
+        [now]="firstUseSteps.now"
+        [next]="firstUseSteps.next"
+        [inCard]="true"
+        [isExample]="true"
+      />
       <div class="invitation">
         <h1 #heading id="first-use-heading" alxPageFocus>
           Capture your first Idea
@@ -58,6 +47,7 @@
     <h1 #heading alxPageFocus class="alx-visually-hidden">Ideas</h1>
     <div aria-busy="true">
       <p class="alx-visually-hidden" role="status">Loading the Ideas</p>
+      <ng-container [ngTemplateOutlet]="cardPlaceholder" />
       <div class="tiles placeholders">
         @for (tile of skeletonTiles; track tile) {
           <span class="alx-placeholder"></span>
@@ -66,7 +56,7 @@
     </div>
   }
   @case ('loaded') {
-    @if (openProposalsLoadFailed()) {
+    @if (needsYou.proposalsLoadFailed()) {
       <div #proposalsFailure role="alert" class="alx-failure">
         <alx-icon name="warning" />
         <p>
@@ -75,7 +65,7 @@
         <button
           type="button"
           class="alx-button"
-          [attr.aria-disabled]="openProposalsLoading() || null"
+          [attr.aria-disabled]="needsYou.proposalsLoading() || null"
           (click)="retryLoadingOpenProposals()"
         >
           Try again
@@ -83,20 +73,45 @@
       </div>
     }
     @let problem = filteredProblem();
-    <div class="about" [class.about-problem]="problem !== null">
-      <h1 #heading alxPageFocus [class.alx-visually-hidden]="problem === null">
-        {{ problem === null ? 'Ideas' : 'Ideas for ' + problemName() }}
-      </h1>
-      @if (problem !== null) {
-        <a
-          class="alx-button alx-button-back"
-          [routerLink]="['/problems', problem.id]"
+    @if (isFiltered() || needsYou.opening()) {
+      <div class="about" [class.about-problem]="problem !== null">
+        <h1
+          #heading
+          alxPageFocus
+          [class.alx-visually-hidden]="problem === null"
         >
-          <alx-icon name="arrow-back" />
-          Back to the Problem
-        </a>
+          {{ problem === null ? 'Ideas' : 'Ideas for ' + problemName() }}
+        </h1>
+        @if (problem !== null) {
+          <a
+            class="alx-button alx-button-back"
+            [routerLink]="['/problems', problem.id]"
+          >
+            <alx-icon name="arrow-back" />
+            Back to the Problem
+          </a>
+        }
+      </div>
+    }
+    @if (needsYou.opening()) {
+      @if (!isFiltered()) {
+        <ng-container [ngTemplateOutlet]="cardPlaceholder" />
       }
-    </div>
+    } @else if (needsYou.lead() === null) {
+      @if (!isFiltered()) {
+        <section class="alx-surface alx-notice">
+          <h1 #heading alxPageFocus>Nothing needs you right now</h1>
+          <p>
+            Every open Idea is waiting for its next thought. Choose a group
+            below to find one.
+          </p>
+        </section>
+      }
+    } @else {
+      <!-- Only hidden, so that a change on its way and the Undo of the last one
+           still find their Idea. -->
+      <alx-needs-you-card [hidden]="isFiltered()" />
+    }
     <section
       aria-label="All Ideas"
       class="all"
@@ -182,7 +197,7 @@
         >
           <span class="alx-visually-hidden">Group of Ideas: </span>
           {{ shownGroup().label }}
-          <span class="alx-group-count">{{ shownGroup().ideas.length }}</span>
+          <span class="alx-group-count">{{ shownGroup().entries.length }}</span>
           <alx-icon name="chevron-down" />
         </button>
         <ng-template #groupMenu>
@@ -197,7 +212,9 @@
               >
                 <span class="group-entry">
                   {{ group.label }}
-                  <span class="alx-group-count">{{ group.ideas.length }}</span>
+                  <span class="alx-group-count">{{
+                    group.entries.length
+                  }}</span>
                 </span>
                 @if (shownGroup().key === group.key) {
                   <alx-icon name="check" />
@@ -217,7 +234,7 @@
               (click)="chooseGroup(group.key)"
             >
               {{ group.label }}
-              <span class="alx-group-count">{{ group.ideas.length }}</span>
+              <span class="alx-group-count">{{ group.entries.length }}</span>
             </button>
           }
         </div>
@@ -229,17 +246,19 @@
       >
         {{ resultSummary() }}
       </p>
-      @if (shownGroup().ideas.length > 0) {
+      @if (shownGroup().entries.length > 0) {
         <ul
           class="tiles"
           [attr.aria-label]="shownGroup().label"
           [attr.aria-busy]="ideasLoading()"
         >
-          @for (idea of shownGroup().ideas; track idea.id) {
+          @for (entry of shownGroup().entries; track entry.key) {
+            @let idea = entry.idea;
             <li>
               <alx-idea-row
                 [idea]="idea"
-                [note]="proposalNotes().get(idea.id) ?? null"
+                [need]="entry.need"
+                [amongNeeds]="shownGroup().key === needsYouGroup"
                 [namesGraduationLink]="shownGroup().key === 'graduated'"
                 [changedByAgents]="ideaIdsChangedByAgents().has(idea.id)"
               />
@@ -274,3 +293,14 @@
     </section>
   }
 }
+
+<ng-template #cardPlaceholder>
+  <div class="alx-lead-card card-placeholder" aria-hidden="true">
+    <span class="alx-placeholder"></span>
+    <span class="lines">
+      <span class="alx-placeholder"></span>
+      <span class="alx-placeholder"></span>
+      <span class="alx-placeholder"></span>
+    </span>
+  </div>
+</ng-template>

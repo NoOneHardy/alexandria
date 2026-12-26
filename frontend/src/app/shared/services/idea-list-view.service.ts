@@ -2,14 +2,14 @@ import {computed, inject, Injectable, linkedSignal, signal} from '@angular/core'
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop'
 import {NavigationEnd, Router} from '@angular/router'
 import {ALL_GROUPS} from './all-groups'
-import type {IdeaGroup} from '../models/idea-group'
 import type {IdeaGroupChoice} from '../models/idea-group-choice'
 import type {IdeaListFilter} from '../models/idea-list-filter'
 import {KEEPS_LIST_SCROLL_POSITION} from './keeps-list-scroll-position'
+import {NEEDS_YOU_GROUP} from './needs-you-group'
 
 interface GroupChoice {
-  shown: IdeaGroupChoice | null
-  beforeAll: IdeaGroup['key'] | null
+  shown: IdeaGroupChoice
+  beforeAll: Exclude<IdeaGroupChoice, typeof ALL_GROUPS>
 }
 
 /**
@@ -34,19 +34,18 @@ export class IdeaListViewService {
     source: this.offersAllGroups,
     computation: (offersAllGroups, previous) => {
       const {shown, beforeAll} = previous?.value ?? {
-        shown: null,
-        beforeAll: null
+        shown: NEEDS_YOU_GROUP,
+        beforeAll: NEEDS_YOU_GROUP
       }
       if (offersAllGroups) {
         return {
           shown: ALL_GROUPS,
-          beforeAll: shown === ALL_GROUPS || shown === null ? beforeAll : shown
+          beforeAll: shown === ALL_GROUPS ? beforeAll : shown
         }
       }
       return {shown: shown === ALL_GROUPS ? beforeAll : shown, beforeAll}
     }
   })
-  /** Null until a group is chosen: the list then decides which one it shows. */
   readonly shownGroup = computed(() => this.groupChoice().shown)
   /** Keeps the Title of the Problem the list was filtered by, which no Idea names once it is linked to none. */
   readonly namedProblem = signal<{id: string; title: string} | null>(null)

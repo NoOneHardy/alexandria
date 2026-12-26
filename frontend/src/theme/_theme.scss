@@ -252,9 +252,11 @@ $-type-roles: (
   --alx-title-section: #{$-bold} 20px/1.25 var(--alx-font);
   --alx-statement: #{$-regular} 19px/1.5 var(--alx-font);
 
-  // In the card that leads a page: its title and the text below that.
+  // In the card that leads a page: its title, the text below that, and the
+  // Question or Assumption it is about.
   --alx-title-lead-card: #{$-bold} 28px/1.2 var(--alx-font);
   --alx-lead-card-text: #{$-regular} 1rem/1.5 var(--alx-font);
+  --alx-lead-card-question: #{$-button-weight} 20px/1.35 var(--alx-font);
 
   // Below a Building drawing: the stage, the stage it can become, and the form
   // of the Building.
@@ -445,6 +447,7 @@ $-type-roles: (
     --alx-statement: #{$-regular} 17px/1.5 var(--alx-font);
     --alx-title-lead-card: #{$-bold} 21px/1.2 var(--alx-font);
     --alx-lead-card-text: #{$-regular} 15px/1.5 var(--alx-font);
+    --alx-lead-card-question: #{$-button-weight} 18px/1.35 var(--alx-font);
     --alx-stage: #{$-bold} 14px/1.3 var(--alx-font);
     --alx-next-stage: #{$-next-stage-weight} 14px/1.3 var(--alx-font);
     --alx-title-outside: #{$-bold} 25px/1.2 var(--alx-font);

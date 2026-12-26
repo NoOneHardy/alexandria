@@ -1,3 +1,4 @@
+import {showIdeaGroup} from './show-idea-group.ts'
 import {expect, type Page, test} from '@playwright/test'
 import {addProblem} from './add-problem.ts'
 import {captureIdea} from './capture-idea.ts'
@@ -62,6 +63,7 @@ test('a person captures a Spark from the keyboard and is back where they were', 
   await expect(
     getMessage(page, `“${title}” is captured as a Spark`)
   ).toBeVisible()
+  await showIdeaGroup(page, 'Spark')
   const entry = page
     .getByRole('list', {name: 'Spark', exact: true})
     .getByRole('listitem')

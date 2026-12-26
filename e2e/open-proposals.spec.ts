@@ -1,3 +1,4 @@
+import {showIdeaGroup} from './show-idea-group.ts'
 import {expect, type Locator, type Page, test} from '@playwright/test'
 import {logInAndProposeOnTwoIdeas} from './log-in-and-propose-on-two-ideas.ts'
 import {randomSuffix} from './random-suffix.ts'
@@ -70,6 +71,7 @@ test('a person finds the open Proposals of two Ideas, marked in the list, and de
     .getByRole('navigation', {name: 'Main', exact: true})
     .getByRole('link', {name: 'Ideas', exact: true})
     .click()
+  await showIdeaGroup(page, 'Spark')
   await expect(
     locateIdeaRow(page, teapot.title).getByText(OPEN_PROPOSAL_MARKER, {
       exact: true
@@ -119,6 +121,7 @@ test('a person opens the Idea a Proposal concerns, edits and approves that Propo
   await expect(locateProposalCard(page, teapot.proposed)).toBeHidden()
 
   await page.goto('/ideas')
+  await showIdeaGroup(page, 'Spark')
   await page.getByRole('link', {name: kettle.title, exact: true}).click()
   await expect(page.getByText(edited, {exact: true})).toBeVisible()
 })

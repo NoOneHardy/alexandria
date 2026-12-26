@@ -1,3 +1,4 @@
+import {getIdeaList} from './get-idea-list.ts'
 import {getWayBack} from './get-way-back.ts'
 import {getIdeaGroup} from './get-idea-group.ts'
 import {openRow} from './open-row.ts'
@@ -15,6 +16,10 @@ import {getLogOutEntry} from './get-log-out-entry.ts'
 const getPageHeading = (page: Page, name: string) =>
   page.getByRole('main').getByRole('heading', {level: 1, name, exact: true})
 
+// The Title of the Idea the page leads with, or that nothing needs anyone.
+const getStartPageHeading = (page: Page) =>
+  page.getByRole('main').getByRole('heading', {level: 1})
+
 test('the focus moves to the heading of each page a person opens from inside a page', async ({
   page
 }) => {
@@ -28,7 +33,7 @@ test('the focus moves to the heading of each page a person opens from inside a p
   })
 
   await getWayBack(page).press('Enter')
-  await expect(getPageHeading(page, 'Ideas')).toBeFocused()
+  await expect(getStartPageHeading(page)).toBeFocused()
 
   await getIdeaGroup(page, 'Explored').press('Enter')
   await page.getByRole('link', {name: title, exact: true}).press('Enter')
@@ -66,7 +71,7 @@ test('the focus moves to the heading of each page a person opens from inside a p
   await confirmation
     .getByRole('button', {name: 'Delete for good', exact: true})
     .press('Enter')
-  await expect(getPageHeading(page, 'Ideas')).toBeFocused()
+  await expect(getStartPageHeading(page)).toBeFocused()
 })
 
 test('the focus moves to the error when the opened page cannot be loaded', async ({
@@ -143,7 +148,7 @@ test('the first page load and the main navigation leave the focus where it is', 
   page
 }) => {
   await logInAndOpenIdeas(page)
-  await expect(getPageHeading(page, 'Ideas')).toBeVisible()
+  await expect(getIdeaList(page)).toBeVisible()
   await expect(page.locator('body')).toBeFocused()
 
   const problemsLink = page

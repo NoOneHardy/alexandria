@@ -1,3 +1,4 @@
+import {showIdeaGroup} from './show-idea-group.ts'
 import {getWayBack} from './get-way-back.ts'
 import {expect, type Locator, type Page, test} from '@playwright/test'
 import {captureIdea} from './capture-idea.ts'
@@ -18,6 +19,7 @@ test('a person finds a proposed Merge on the Proposals page and approves it with
     page,
     randomSuffix()
   )
+  await showIdeaGroup(page, 'Spark')
   for (const [title, other] of [
     [kettle, teapot],
     [teapot, kettle]
@@ -70,6 +72,7 @@ test('a person finds a proposed Merge on the Proposals page and approves it with
   ).toBeFocused()
 
   await page.goto('/ideas')
+  await showIdeaGroup(page, 'Spark')
   await locateIdeaLink(page, merged).click()
   await expect(page.getByText(coreStatement, {exact: true})).toBeVisible()
   await expectInHistory(
@@ -89,6 +92,7 @@ test('a person approves a Merge whose Title was taken after giving it another, a
   )
   const editedTitle = `Tea set for everyone ${run}`
   await captureIdea(page, merged, `Another tea set ${run}`)
+  await showIdeaGroup(page, 'Spark')
   await locateIdeaLink(page, kettle).click()
 
   await page
@@ -137,6 +141,7 @@ test('a person rejects a proposed Merge with a reason with the keyboard alone', 
     randomSuffix()
   )
   const rejectionReason = 'One boils water, the other keeps tea'
+  await showIdeaGroup(page, 'Spark')
   await locateIdeaLink(page, kettle).click()
   await expect(
     page
