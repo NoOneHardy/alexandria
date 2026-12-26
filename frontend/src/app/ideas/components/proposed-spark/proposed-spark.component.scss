@@ -1,0 +1,60 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+form {
+  display: grid;
+  gap: 12px;
+}
+
+.alx-swatch {
+  margin-inline-end: 8px;
+}
+
+form .alx-swatch {
+  vertical-align: -2px;
+}
+
+.fixed {
+  display: block;
+  margin-block-start: 2px;
+  color: var(--alx-text-muted);
+  font: var(--alx-hint);
+}
+
+.title {
+  font: var(--alx-title-proposed);
+  letter-spacing: -0.01em;
+}
+
+.kind {
+  display: flex;
+  align-items: center;
+  margin-block-start: 4px;
+  color: var(--alx-text-muted);
+  font: var(--alx-inherited);
+}
+
+.core-statement {
+  max-inline-size: 62ch;
+  margin-block-start: 6px;
+  font: var(--alx-statement-small);
+  text-wrap: pretty;
+}
+
+:host(.in-card) {
+  .title {
+    font: var(--alx-title-section);
+  }
+
+  .kind {
+    display: inline-flex;
+  }
+
+  .core-statement {
+    margin-block-start: 4px;
+    font: var(--alx-body);
+  }
+}

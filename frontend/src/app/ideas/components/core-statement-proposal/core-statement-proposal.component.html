@@ -1,6 +1,6 @@
 @let headline = proposal().agentName + ' proposes a new Core Statement';
 @if (shown()) {
-  <article>
+  <article class="alx-proposal">
     <h2 #heading tabindex="-1">{{ headline }}</h2>
     <p class="changes">
       @for (
@@ -78,7 +78,7 @@
     }
   </article>
 } @else {
-  <article class="folded">
+  <article class="alx-proposal folded">
     <h2>
       <button type="button" aria-expanded="false" (click)="unfold()">
         {{ headline }}

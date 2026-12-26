@@ -19,15 +19,10 @@
     [rejectProposal]="rejectProposal()"
   />
 }
-@if (mergeProposals().length > 0) {
-  <section aria-labelledby="proposals-heading" class="alx-surface">
-    <h2 id="proposals-heading">Proposals</h2>
-    <alx-proposal-list
-      labelledBy="proposals-heading"
-      [leads]="coreStatementProposals().length === 0"
-      [proposals]="mergeProposals()"
-      [approveProposal]="approveProposal()"
-      [rejectProposal]="rejectProposal()"
-    />
-  </section>
+@for (proposal of mergeProposals(); track proposal.id) {
+  <alx-idea-merge-proposal
+    [ideaId]="ideaId()"
+    [proposal]="proposal"
+    [leads]="$first && coreStatementProposals().length === 0"
+  />
 }

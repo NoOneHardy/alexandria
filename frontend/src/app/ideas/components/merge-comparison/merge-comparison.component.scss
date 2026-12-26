@@ -1,0 +1,114 @@
+:host {
+  display: block;
+}
+
+h2 {
+  margin-block-end: 6px;
+  font: var(--alx-label);
+  letter-spacing: normal;
+}
+
+.spark {
+  border-radius: var(--alx-shape-lead);
+  background: var(--alx-surface);
+  box-shadow: var(--alx-shadow);
+}
+
+// It stays in sight beside the Ideas.
+@media (width > 760px) {
+  .spark {
+    position: sticky;
+    inset-block-start: 16px;
+  }
+}
+
+.ground {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 16px;
+  box-sizing: border-box;
+  block-size: 124px;
+  padding: 0 20px 18px;
+  border-radius: var(--alx-shape-lead) var(--alx-shape-lead) 0 0;
+  background: var(--alx-building-panel);
+
+  --alx-building-size: 120px;
+}
+
+.brick,
+.detail {
+  color: var(--alx-text-muted);
+  font: var(--alx-hint);
+}
+
+.brick {
+  display: block;
+}
+
+.content {
+  display: grid;
+  gap: 14px;
+  padding: 20px 24px 14px;
+}
+
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  font: var(--alx-inherited);
+
+  b {
+    font: var(--alx-title-warning);
+  }
+
+  .none {
+    color: var(--alx-text-muted);
+  }
+}
+
+.actions {
+  display: grid;
+  gap: 10px;
+  padding: 0 24px 22px;
+}
+
+@media (width <= 760px) {
+  // Its parts join the column, so that the buttons can stay at the bottom edge
+  // from the first Idea on.
+  .spark {
+    display: contents;
+  }
+
+  :host(.spark-first) :is(.ground, .content) {
+    order: -1;
+  }
+
+  .ground {
+    block-size: 74px;
+    border-radius: var(--alx-shape-section) var(--alx-shape-section) 0 0;
+
+    --alx-building-size: 72px;
+
+    alx-building {
+      margin-block-start: -6px;
+    }
+  }
+
+  .content {
+    margin-block-start: -20px;
+    padding: 16px 18px;
+    border-radius: 0 0 var(--alx-shape-section) var(--alx-shape-section);
+    background: var(--alx-surface);
+  }
+
+  .actions {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: 1;
+    margin-inline: -16px;
+    padding: 10px 16px;
+    background: var(--alx-surface);
+    box-shadow: 0 -1px 0 var(--alx-line);
+  }
+}

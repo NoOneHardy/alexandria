@@ -1,6 +1,8 @@
 @if (writes.idea(); as idea) {
   <section class="alx-lead-card" [attr.aria-labelledby]="titleId">
-    @if (currentStep(); as currentStep) {
+    @if (mergeProposal() !== null) {
+      <alx-merge-growth [originals]="originals()" />
+    } @else if (currentStep(); as currentStep) {
       <alx-idea-growth
         [ideaType]="idea.ideaType"
         [now]="currentStep"
@@ -9,11 +11,13 @@
         [inCard]="true"
       />
     }
-    <div class="text">
+    <div class="text" [class.merge]="mergeProposal() !== null">
       <h1 #heading alxPageFocus [id]="titleId">
         <a [routerLink]="name().address">{{ name().title }}</a>
       </h1>
-      @if (forms.isOpen(coreStatementKey())) {
+      @if (mergeProposal() !== null) {
+        <!-- What the Ideas say stands in the merge view. -->
+      } @else if (forms.isOpen(coreStatementKey())) {
         <alx-draft-form
           label="Core Statement"
           saveLabel="Rewrite"
@@ -71,21 +75,20 @@
                   proposal of need.proposals.slice(0, 1);
                   track proposal.id
                 ) {
-                  <h2>{{ proposal.agentName }} proposes a Merge</h2>
-                  @if (!onPhone()) {
-                    <p>
-                      {{ name().title }} would become one new Spark, “{{
-                        proposal.title
-                      }}”.
-                    </p>
+                  @if (onPhone()) {
+                    <h2>{{ proposal.agentName }} proposes a Merge</h2>
+                    <p>into “{{ proposal.title }}”</p>
+                    <a
+                      class="alx-button alx-button-filled"
+                      [routerLink]="name().address"
+                      >Read and decide</a
+                    >
+                  } @else {
+                    <alx-needs-you-merge
+                      [proposal]="proposal"
+                      (decisionEnded)="goOnAfterMerge(proposal, $event)"
+                    />
                   }
-                  <a
-                    class="alx-button alx-button-filled"
-                    routerLink="/proposals"
-                    >{{
-                      onPhone() ? 'Read and decide' : 'Open in Proposals'
-                    }}</a
-                  >
                 }
               }
               @case ('question') {
@@ -205,7 +208,7 @@
         type="button"
         class="alx-button next"
         [class.below]="nextStandsBelow()"
-        [attr.aria-disabled]="writes.saving() || null"
+        [attr.aria-disabled]="deciding() || null"
         (click)="showNext()"
       >
         @if (onPhone()) {

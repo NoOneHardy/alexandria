@@ -15,24 +15,30 @@
       </h3>
       <p class="stage">{{ shown | stageAndType }}</p>
     </div>
-    <button
-      type="button"
-      class="alx-icon-button"
-      [attr.aria-label]="'Leave “' + shown.title + '” out of the Merge'"
-      (click)="leftOut.emit()"
-    >
-      <alx-icon name="close" />
-    </button>
+    @if (removable()) {
+      <button
+        type="button"
+        class="alx-icon-button"
+        [attr.aria-label]="'Leave “' + shown.title + '” out of the Merge'"
+        (click)="leftOut.emit()"
+      >
+        <alx-icon name="close" />
+      </button>
+    }
   </div>
   <p>{{ shown.coreStatement }}</p>
-  <button
-    type="button"
-    class="alx-link"
-    [attr.aria-label]="'Use this text: Core Statement of “' + shown.title + '”'"
-    (click)="coreStatementUsed.emit()"
-  >
-    Use this text
-  </button>
+  @if (textUsable()) {
+    <button
+      type="button"
+      class="alx-link"
+      [attr.aria-label]="
+        'Use this text: Core Statement of “' + shown.title + '”'
+      "
+      (click)="coreStatementUsed.emit()"
+    >
+      Use this text
+    </button>
+  }
   <dl>
     <dt>Goes along</dt>
     <dd>

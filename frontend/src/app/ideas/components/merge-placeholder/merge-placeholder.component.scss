@@ -1,0 +1,13 @@
+.ideas {
+  display: grid;
+  gap: 14px;
+
+  .alx-placeholder {
+    block-size: 130px;
+  }
+}
+
+.spark {
+  block-size: 420px;
+  border-radius: var(--alx-shape-lead);
+}

@@ -4,6 +4,7 @@ import type {Contribution} from '@alexandria/common/contribution-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {countNoun} from '../../shared/services/count-noun'
 import {SessionService} from '../../shared/services/session.service'
+import type {ChangedIdea} from '../models/changed-idea'
 import type {IdeaChanges} from '../models/idea-changes'
 import {ContributionLinePipe} from '../pipes/contribution-line.pipe'
 import {ContributionSummaryPipe} from '../pipes/contribution-summary.pipe'
@@ -40,6 +41,19 @@ export class IdeaChangesService {
       onlyChange: `${this.nameContributor(newest)} ${line.charAt(0).toLowerCase()}${line.slice(1)}`,
       changes: []
     }
+  }
+
+  /** Those of the Ideas shown that have a new version, with what changed. */
+  listChangedIdeas(
+    shownIdeas: readonly Idea[],
+    currentIdeas: readonly Idea[]
+  ): ChangedIdea[] {
+    return shownIdeas.flatMap((shown) => {
+      const now = currentIdeas.find(({id}) => id === shown.id)
+      return now === undefined || now.version === shown.version
+        ? []
+        : [{title: now.title, ...this.describe(shown, now)}]
+    })
   }
 
   private nameContributor(contribution: Contribution): string {

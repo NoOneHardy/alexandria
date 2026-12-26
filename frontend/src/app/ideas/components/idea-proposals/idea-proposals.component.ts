@@ -5,29 +5,31 @@ import type {MergeProposal} from '@alexandria/common/merge-proposal-schema'
 import {proposalKindSchema} from '@alexandria/common/proposal-kind-schema'
 import type {Proposal} from '@alexandria/common/proposal-schema'
 import type {RejectProposal} from '@alexandria/common/reject-proposal-schema'
-import {ProposalListComponent} from '../../../shared/components/proposal-list/proposal-list.component'
 import type {SaveResult} from '../../../shared/models/save-result'
 import type {OvertakenProposal} from '../../models/overtaken-proposal'
 import {CoreStatementProposalComponent} from '../core-statement-proposal/core-statement-proposal.component'
+import {IdeaMergeProposalComponent} from '../idea-merge-proposal/idea-merge-proposal.component'
 import {OvertakenProposalComponent} from '../overtaken-proposal/overtaken-proposal.component'
 
 const {merge, 'core-statement-rewrite': rewrite} = proposalKindSchema.enum
 
 /**
- * The open Proposals of the Idea shown, each with its decision, and the ones
- * overtaken while the person was at them.
+ * The open Proposals of the Idea shown: new Core Statements with their decision,
+ * Merges with the way to theirs, and the ones overtaken while the person was at
+ * them.
  */
 @Component({
   selector: 'alx-idea-proposals',
   imports: [
     CoreStatementProposalComponent,
-    OvertakenProposalComponent,
-    ProposalListComponent
+    IdeaMergeProposalComponent,
+    OvertakenProposalComponent
   ],
   templateUrl: './idea-proposals.component.html',
   styleUrl: './idea-proposals.component.scss'
 })
 export class IdeaProposalsComponent {
+  readonly ideaId = input.required<string>()
   readonly readOnly = input.required<boolean>()
   readonly proposals = input.required<Proposal[]>()
   readonly overtakenProposals = input.required<OvertakenProposal[]>()

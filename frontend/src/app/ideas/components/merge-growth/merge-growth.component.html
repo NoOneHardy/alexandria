@@ -1,0 +1,32 @@
+<div class="growth">
+  <div class="drawings">
+    <figure>
+      <div class="originals" [class]="crowd()">
+        @for (original of originals(); track original.id) {
+          @let building = original | ideaBuilding;
+          <alx-building
+            [form]="building.form"
+            [ideaType]="building.ideaType"
+            [state]="building.state"
+          />
+        }
+      </div>
+      <figcaption>
+        <p class="stage">
+          <span class="stage-name">{{ originals().length }} Ideas</span>
+        </p>
+        <p class="note">frozen after the Merge</p>
+      </figcaption>
+    </figure>
+    <alx-icon class="arrow" [size]="22" name="arrow" />
+    <figure>
+      <div class="brick">
+        <alx-building form="brick" state="dashed" ideaType="software" />
+      </div>
+      <figcaption>
+        <p class="stage next">Spark</p>
+        <p class="note">Brick</p>
+      </figcaption>
+    </figure>
+  </div>
+</div>

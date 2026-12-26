@@ -16,6 +16,10 @@ export interface ComparedContent {
   mergedIdea: string
   /** One that went into `mergedIdea`. */
   mergedOriginal: string
+  /** A Merge that an Agent proposes. */
+  mergeProposal: string
+  /** One of the Ideas it would merge. */
+  proposedIdea: string
   problem: string
   /** One without Ideas. */
   unusedProblem: string

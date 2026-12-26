@@ -233,17 +233,16 @@
           </ul>
         </div>
       }
-      @for (merge of unfinishedMerges(); track merge.startIdeaId) {
+      @for (merge of unfinishedMerges(); track merge.address) {
         <p class="alx-info unfinished-merge">
           You have an unfinished Merge of {{ merge.titles }}.
-          <a
-            [routerLink]="['/ideas', merge.startIdeaId, 'merge']"
-            [queryParams]="{from: merge.from}"
+          <a [routerLink]="merge.address" [queryParams]="{from: merge.from}"
             >Continue<span class="alx-visually-hidden"> the Merge</span></a
           >
         </p>
       }
       <alx-idea-proposals
+        [ideaId]="idea.id"
         [readOnly]="!editable"
         [proposals]="proposals()"
         [overtakenProposals]="overtakenProposals()"

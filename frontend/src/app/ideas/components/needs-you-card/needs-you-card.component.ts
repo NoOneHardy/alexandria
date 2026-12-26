@@ -11,9 +11,10 @@ import {
   viewChild
 } from '@angular/core'
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop'
-import {RouterLink} from '@angular/router'
+import {Router, RouterLink} from '@angular/router'
 import {CORE_STATEMENT_MAX_LENGTH} from '@alexandria/common/core-statement-max-length'
 import {lifecycleStageSchema} from '@alexandria/common/lifecycle-stage-schema'
+import type {MergeProposal} from '@alexandria/common/merge-proposal-schema'
 import {proposalKindSchema} from '@alexandria/common/proposal-kind-schema'
 import type {Proposal} from '@alexandria/common/proposal-schema'
 import {QUESTION_ANSWER_MAX_LENGTH} from '@alexandria/common/question-answer-max-length'
@@ -23,6 +24,7 @@ import {ClearOfMessageDirective} from '../../../shared/directives/clear-of-messa
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
 import {IdeaNeedTextPipe} from '../../../shared/pipes/idea-need-text.pipe'
 import {findIdeaNeed} from '../../../shared/services/find-idea-need'
+import {findOriginals} from '../../../shared/services/find-originals'
 import {findLatestRefutation} from '../../../shared/services/find-latest-refutation'
 import {findNextStage} from '../../../shared/services/find-next-stage'
 import {IdeasService} from '../../../shared/services/ideas.service'
@@ -33,8 +35,11 @@ import {RETHINKING_DAYS} from '../../../shared/services/rethinking-days'
 import {ScreenSizeService} from '../../../shared/services/screen-size.service'
 import {validateCoreStatement} from '../../../shared/validation/validate-core-statement'
 import {FormOpenerDirective} from '../../../shared/directives/form-opener.directive'
+import {buildMergeProposalAddress} from '../../../shared/services/build-merge-proposal-address'
+import type {MergeDecision} from '../../models/merge-decision'
 import type {NeedsYouEntry} from '../../models/needs-you-entry'
-import {DayLabelPipe} from '../../pipes/day-label.pipe'
+import {DayLabelPipe} from '../../../shared/pipes/day-label.pipe'
+import {buildMergedMessage} from '../../services/build-merged-message'
 import {buildCurrentStep} from '../../services/build-current-step'
 import {buildNextStep} from '../../services/build-next-step'
 import {IdeaActionsService} from '../../services/idea-actions.service'
@@ -49,6 +54,8 @@ import {CoreStatementProposalComponent} from '../core-statement-proposal/core-st
 import {DraftFormComponent} from '../../../shared/components/draft-form/draft-form.component'
 import {LostFocusService} from '../../../shared/services/lost-focus.service'
 import {IdeaRefreshFailureComponent} from '../idea-refresh-failure/idea-refresh-failure.component'
+import {MergeGrowthComponent} from '../merge-growth/merge-growth.component'
+import {NeedsYouMergeComponent} from '../needs-you-merge/needs-you-merge.component'
 import {NeedsYouMissingComponent} from '../needs-you-missing/needs-you-missing.component'
 import {nameNeed} from '../../services/name-need'
 import {IdeaGrowthComponent} from '../idea-growth/idea-growth.component'
@@ -67,6 +74,8 @@ const TITLE_ID = 'needs-you-title'
   selector: 'alx-needs-you-card',
   imports: [
     IdeaRefreshFailureComponent,
+    MergeGrowthComponent,
+    NeedsYouMergeComponent,
     NeedsYouMissingComponent,
     ClearOfMessageDirective,
     CoreStatementProposalComponent,
@@ -99,6 +108,7 @@ export class NeedsYouCardComponent {
   protected readonly forms = inject(IdeaFormsService)
   private readonly ideas = inject(IdeasService)
   private readonly messages = inject(MessageService)
+  private readonly router = inject(Router)
   private readonly injector = inject(Injector)
   private readonly destroyRef = inject(DestroyRef)
   private readonly lostFocus = inject(LostFocusService)
@@ -186,6 +196,20 @@ export class NeedsYouCardComponent {
       this.decisions.overtakenProposals().length > 0
   )
 
+  private readonly mergeCard = viewChild(NeedsYouMergeComponent)
+  protected readonly deciding = computed(
+    () => this.writes.saving() || (this.mergeCard()?.deciding() ?? false)
+  )
+  /** The Merge Proposal the card leads with. */
+  protected readonly mergeProposal = computed(() => {
+    const need = this.need()
+    return need?.kind === 'merge' ? (need.proposals[0] ?? null) : null
+  })
+  protected readonly originals = computed(() => {
+    const proposal = this.mergeProposal()
+    return proposal === null ? [] : findOriginals(proposal, this.ideas.ideas())
+  })
+
   constructor() {
     this.writes.connect({
       coreStatementOpenerId: TITLE_ID,
@@ -224,9 +248,36 @@ export class NeedsYouCardComponent {
 
   protected showNext(): void {
     // The answer to a change must find its Idea still here.
-    if (this.writes.saving()) return
+    if (this.deciding()) return
     this.messages.dismiss()
     this.needsYou.showNext()
+    this.focusTitle()
+  }
+
+  protected async goOnAfterMerge(
+    {id}: MergeProposal,
+    decision: MergeDecision
+  ): Promise<void> {
+    if (decision.kind === 'overtaken') {
+      // There is room for why, and for what the person had written.
+      await this.router.navigate([...buildMergeProposalAddress(id)])
+      return
+    }
+    if (decision.kind === 'approved' && decision.newIdea !== null) {
+      this.needsYou.showNewIdea(decision.newIdea.id)
+    } else this.needsYou.showNext()
+    this.messages.show(
+      buildMergedMessage(
+        decision.text,
+        decision.kind === 'approved' ? decision.newIdea : null,
+        (ideaId) => {
+          void this.router.navigate(['/ideas', ideaId])
+        }
+      )
+    )
+    this.writes.reportRefresh(await this.reload())
+    // The decision gave the Ideas new versions, which is no change by others.
+    this.mergeCard()?.showCurrentIdeas()
     this.focusTitle()
   }
 

@@ -20,7 +20,10 @@ import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {logInAndProposeMerge} from './log-in-and-propose-merge.ts'
 import {logInAndProposeOnTwoIdeas} from './log-in-and-propose-on-two-ideas.ts'
 import {markAssumption} from './mark-assumption.ts'
+import {MERGE_PROPOSAL_REASON} from './merge-proposal-reason.ts'
 import {randomSuffix} from './random-suffix.ts'
+import {readIdeaId} from './read-idea-id.ts'
+import {showIdeaGroup} from './show-idea-group.ts'
 import {serveOnlyIdeasTitled} from './serve-only-ideas-titled.ts'
 
 async function captureExploredIdea(page: Page, run: string): Promise<string> {
@@ -230,21 +233,23 @@ test('a person approves a new Core Statement in the card and restores the old te
   await expect(card.getByText(kettle.proposed, {exact: true})).toBeHidden()
 })
 
-test('a proposed Merge is one entry that names its Ideas and leads to the Proposals', async ({
+test('a proposed Merge is one entry that names its Ideas, is approved in the card, and “Next” goes on from the new Idea', async ({
   page
 }) => {
-  const {kettle, teapot, merged} = await logInAndProposeMerge(
+  const run = randomSuffix()
+  const {kettle, teapot, merged, coreStatement} = await logInAndProposeMerge(
     page,
-    randomSuffix()
+    run
   )
-  await openStartPage(page, [kettle, teapot])
+  const cup = `Heated cup ${run}`
+  await captureIdea(page, cup, `A cup that stays warm ${run}`)
+  await openStartPage(page, [kettle, teapot, merged, cup])
   const both = `${kettle} and ${teapot}`
   const card = getNeedsYouCard(page, both)
-  await expect(
-    card.getByText(`${both} would become one new Spark, “${merged}”.`, {
-      exact: true
-    })
-  ).toBeVisible()
+  for (const text of [merged, coreStatement, MERGE_PROPOSAL_REASON]) {
+    await expect(card.getByText(text, {exact: true})).toBeVisible()
+  }
+  await expect(getNeedingIdeas(page)).toHaveCount(1)
   await expect(getNeedingIdeas(page)).toHaveText([
     new RegExp(`${both}\\s+Merge to decide`)
   ])
@@ -253,8 +258,115 @@ test('a proposed Merge is one entry that names its Ideas and leads to the Propos
     page.getByText(`Merge with ${teapot} to decide`, {exact: true})
   ).toBeVisible()
 
-  await card.getByRole('link', {name: 'Open in Proposals', exact: true}).click()
-  await expect(page).toHaveURL('/proposals')
+  await card.getByRole('button', {name: 'Approve Merge …', exact: true}).click()
+  await page
+    .getByRole('dialog')
+    .getByRole('button', {name: 'Approve for good', exact: true})
+    .press('Enter')
+
+  await expect(
+    getMessage(page, `2 Ideas merged into “${merged}”`)
+  ).toBeVisible()
+  await expect(
+    getNeedsYouCard(page, merged).getByRole('heading', {level: 1})
+  ).toBeFocused()
+  await getIdeaGroup(page, 'Merged').click()
+  await expect(
+    page.getByRole('link', {name: kettle, exact: true})
+  ).toBeVisible()
+})
+
+test('a proposed Merge is edited in the card, compared in the merge view with the edit, and rejected back in the card', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const {kettle, teapot, merged} = await logInAndProposeMerge(page, run)
+  await openStartPage(page, [kettle, teapot])
+  const card = getNeedsYouCard(page, `${kettle} and ${teapot}`)
+  await card
+    .getByRole('button', {name: 'Edit first', exact: true})
+    .press('Enter')
+  const title = page.getByRole('textbox', {name: 'Title', exact: true})
+  await expect(title).toBeFocused()
+  await title.fill(`Mine ${run}`)
+
+  await card
+    .getByRole('link', {name: 'Compare in the merge view', exact: true})
+    .click()
+  await expect(
+    page.getByRole('heading', {
+      name: 'E2E Agent proposes a Merge',
+      level: 1,
+      exact: true
+    })
+  ).toBeFocused()
+  await expect(title).toHaveValue(`Mine ${run}`)
+  await getWayBack(page).click()
+
+  await expect(title).toHaveValue(`Mine ${run}`)
+  await card.getByRole('button', {name: 'Cancel', exact: true}).press('Enter')
+  await expect(
+    card.getByRole('button', {name: 'Edit first', exact: true})
+  ).toBeFocused()
+  await expect(card.getByText(merged, {exact: true})).toBeVisible()
+  await card.getByRole('button', {name: 'Reject …', exact: true}).press('Enter')
+  await expect(
+    card.getByRole('textbox', {name: 'Reason', exact: true})
+  ).toBeFocused()
+  await card
+    .getByRole('button', {name: 'Reject for good', exact: true})
+    .press('Enter')
+
+  await expect(
+    getMessage(page, `Merge into “${merged}” rejected`)
+  ).toBeVisible()
+  await expect(getNeedingIdeas(page)).toHaveCount(0)
+  await expect(
+    page.getByRole('heading', {
+      name: 'Nothing needs you right now',
+      exact: true
+    })
+  ).toBeFocused()
+})
+
+test('a proposed Merge that was overtaken leads from the card to the merge view, which says why and keeps the text', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const {kettle, teapot} = await logInAndProposeMerge(page, run)
+  await showIdeaGroup(page, 'Spark')
+  const teapotId = await readIdeaId(page, teapot)
+  await openStartPage(page, [kettle, teapot])
+  const card = getNeedsYouCard(page, `${kettle} and ${teapot}`)
+  await card.getByRole('button', {name: 'Edit first', exact: true}).click()
+  await page
+    .getByRole('textbox', {name: 'Title', exact: true})
+    .fill(`Mine ${run}`)
+  const deleted = await page.request.delete(`/api/ideas/${teapotId}?version=1`)
+  expect(deleted.ok()).toBe(true)
+
+  await card
+    .getByRole('button', {name: 'Approve this version …', exact: true})
+    .click()
+
+  await expect(
+    page.getByRole('heading', {
+      name: 'This Proposal can no longer be decided',
+      exact: true
+    })
+  ).toBeFocused()
+  await expect(
+    page.getByText(`“${teapot}” was deleted.`, {exact: true})
+  ).toBeVisible()
+  await page
+    .getByRole('button', {name: 'Use it in a Merge of your own', exact: true})
+    .click()
+  await expect(
+    page.getByRole('heading', {name: '1 Idea to merge', exact: true})
+  ).toBeVisible()
+  await expect(
+    page.getByRole('textbox', {name: 'Title', exact: true})
+  ).toHaveValue(`Mine ${run}`)
 })
 
 test('a Ready Idea leads to its page to Graduate, and the start page goes on after an Idea that was dealt with there', async ({

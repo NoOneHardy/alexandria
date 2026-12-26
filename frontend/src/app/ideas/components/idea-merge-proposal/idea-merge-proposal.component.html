@@ -1,0 +1,14 @@
+@let shown = proposal();
+<article class="alx-proposal">
+  <h2>{{ shown.agentName }} proposes a Merge</h2>
+  <p>With {{ otherTitles() }} into one new Spark, “{{ shown.title }}”.</p>
+  <a
+    class="alx-button"
+    [class.alx-button-filled]="leads()"
+    [routerLink]="address()"
+    [queryParams]="{from: ideaId()}"
+    >Compare and decide<span class="alx-visually-hidden">
+      the Merge into “{{ shown.title }}”</span
+    ></a
+  >
+</article>

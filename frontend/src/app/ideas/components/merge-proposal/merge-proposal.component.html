@@ -1,0 +1,116 @@
+<div class="head">
+  <alx-merge-way-back [origin]="origin()" />
+  @if (state() === 'loading') {
+    <h1 #heading alxPageFocus>Merge Ideas</h1>
+  } @else if (decision.proposal(); as proposal) {
+    <h1 #heading alxPageFocus>{{ proposal.agentName }} proposes a Merge</h1>
+    <div class="reason">
+      <alx-long-text [text]="proposal.reason" [shortenedLength]="320" />
+      <p class="proposed">
+        Proposed {{ proposal.createdAt | dayLabel: 'in-sentence' }}. Not quite
+        right?
+        <button
+          type="button"
+          class="alx-link"
+          (click)="mergeByHand(proposal, decision.originals())"
+        >
+          Merge these yourself
+        </button>
+      </p>
+    </div>
+  }
+</div>
+@switch (state()) {
+  @case ('loading') {
+    <alx-merge-placeholder />
+  }
+  @case ('not-loaded') {
+    <section class="alx-surface alx-notice" role="alert">
+      <h1 #heading alxPageFocus>This Merge could not be loaded</h1>
+      <p>Alexandria can’t be reached right now. Nothing is lost.</p>
+      <button
+        type="button"
+        class="alx-button alx-button-filled"
+        (click)="loadAgain()"
+      >
+        Try again
+      </button>
+    </section>
+  }
+  @case ('proposals-not-loaded') {
+    <section class="alx-surface alx-notice" role="alert">
+      <h1 #heading alxPageFocus>This Proposal could not be loaded</h1>
+      <p>
+        The Ideas are there, only the Proposals are missing right now. Nothing
+        is lost.
+      </p>
+      <button
+        type="button"
+        class="alx-button alx-button-filled"
+        (click)="loadAgain()"
+      >
+        Try again
+      </button>
+    </section>
+  }
+  @case ('gone') {
+    <section class="alx-surface alx-notice">
+      <h1 #heading alxPageFocus>This Merge is gone</h1>
+      <p>One of its Ideas may have been deleted.</p>
+      <a class="alx-button" routerLink="/proposals">Open Proposals</a>
+    </section>
+  }
+  @case ('closed') {
+    @if (closed(); as closed) {
+      <section class="alx-surface alx-notice">
+        <h1 #heading alxPageFocus>This Proposal can no longer be decided</h1>
+        <p>{{ closed.reason }}</p>
+        @if (closed.writtenTexts !== null || closed.writtenRejection !== null) {
+          <p>This is what you wrote:</p>
+        }
+        @if (closed.writtenTexts; as texts) {
+          <blockquote>
+            <p>
+              <b>{{ texts.title }}</b>
+            </p>
+            <p>{{ texts.coreStatement }}</p>
+          </blockquote>
+        }
+        @if (closed.writtenRejection; as reason) {
+          <blockquote>
+            <p>{{ reason }}</p>
+          </blockquote>
+        }
+        <div class="alx-actions">
+          @if (closed.mergeableIdeas.length > 0) {
+            <button
+              type="button"
+              class="alx-button alx-button-filled"
+              (click)="mergeByHand(closed.proposal, closed.mergeableIdeas)"
+            >
+              {{
+                closed.writtenTexts === null
+                  ? 'Merge them yourself'
+                  : 'Use it in a Merge of your own'
+              }}
+            </button>
+          }
+          <a class="alx-button" routerLink="/proposals">Open Proposals</a>
+        </div>
+      </section>
+    }
+  }
+  @case ('loaded') {
+    <alx-merge-comparison
+      [originals]="decision.originals()"
+      [ideaType]="decision.proposal()?.ideaType ?? null"
+      [ideasRemovable]="false"
+      [textsUsable]="decision.editing()"
+      [sparkFirst]="true"
+      (coreStatementUsed)="decision.useCoreStatement($event)"
+    >
+      <alx-proposed-spark newSpark />
+      <alx-merge-decision actions />
+    </alx-merge-comparison>
+  }
+}

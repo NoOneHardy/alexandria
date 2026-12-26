@@ -5,13 +5,14 @@ import {
 } from '@angular/common/http/testing'
 import type {Signal} from '@angular/core'
 import {type ComponentFixture, TestBed} from '@angular/core/testing'
-import {provideRouter} from '@angular/router'
+import {provideRouter, Router} from '@angular/router'
 import type {ApproveProposal} from '@alexandria/common/approve-proposal-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import type {LifecycleStage} from '@alexandria/common/lifecycle-stage-schema'
+import type {MergeProposal} from '@alexandria/common/merge-proposal-schema'
 import type {Proposal} from '@alexandria/common/proposal-schema'
 import type {RejectProposal} from '@alexandria/common/reject-proposal-schema'
-import {beforeEach, describe, expect, it} from 'vitest'
+import {beforeEach, describe, expect, it, vi} from 'vitest'
 import type {IdeaNeed} from '../../../shared/models/idea-need'
 import type {SaveResult} from '../../../shared/models/save-result'
 import {DraftService} from '../../../shared/services/draft.service'
@@ -23,6 +24,7 @@ import {buildMergeProposal} from '../../../shared/testing/build-merge-proposal'
 import {buildProposal} from '../../../shared/testing/build-proposal'
 import {flushResponse} from '../../../shared/testing/flush-response'
 import {settle} from '../../../shared/testing/settle'
+import type {MergeDecision} from '../../models/merge-decision'
 import type {NamedNeed} from '../../models/named-need'
 import type {OvertakenProposal} from '../../models/overtaken-proposal'
 import {IdeaActionsService} from '../../services/idea-actions.service'
@@ -30,6 +32,7 @@ import {IdeaDecisionsService} from '../../services/idea-decisions.service'
 import {IdeaFormsService} from '../../services/idea-forms.service'
 import {IdeaWritesService} from '../../services/idea-writes.service'
 import {NeedsYouService} from '../../services/needs-you.service'
+import type {MergeDecisionService} from '../../services/merge-decision.service'
 import {NeedsYouCardComponent} from './needs-you-card.component'
 
 const QUESTION = {
@@ -69,7 +72,12 @@ interface NeedsYouCard {
   nextStageLacking: Signal<LifecycleStage | null>
   answerQuestion: (answer: string) => Promise<boolean>
   nextStandsBelow: Signal<boolean>
+  mergeCard: Signal<{decision: MergeDecisionService} | undefined>
   showNext: () => void
+  goOnAfterMerge: (
+    proposal: MergeProposal,
+    decision: MergeDecision
+  ) => Promise<void>
 }
 
 describe('NeedsYouCardComponent', () => {
@@ -126,6 +134,13 @@ describe('NeedsYouCardComponent', () => {
     actions = injector.get(IdeaActionsService)
     decisions = injector.get(IdeaDecisionsService)
     TestBed.tick()
+  }
+
+  // Of the Merge Proposal the card shows.
+  function getMergeDecision(): MergeDecisionService {
+    const shown = card.mergeCard()
+    if (shown === undefined) throw new Error('The card shows no Merge Proposal')
+    return shown.decision
   }
 
   async function answer(): Promise<void> {
@@ -450,7 +465,7 @@ describe('NeedsYouCardComponent', () => {
     })
   })
 
-  it('names all Ideas of a Merge and leads to the Proposals', async () => {
+  it('names all Ideas of a Merge and leads to the merge view', async () => {
     const merge = buildMergeProposal({
       id: 'merge',
       originals: [KETTLE, TEAPOT].map(({id, title}) => ({id, title}))
@@ -460,11 +475,114 @@ describe('NeedsYouCardComponent', () => {
     await show([KETTLE, TEAPOT], [merge, otherMerge])
 
     expect(card.name().title).toBe('Idea kettle and Idea teapot')
-    expect(card.name().address).toEqual(['/proposals'])
+    expect(card.name().address).toEqual(['/ideas/merge-proposals', 'merge'])
     expect(card.need()).toEqual({kind: 'merge', proposals: [merge]})
 
     card.showNext()
     TestBed.tick()
     expect(card.need()).toEqual({kind: 'merge', proposals: [otherMerge]})
+  })
+  describe('a Merge Proposal', () => {
+    const MERGE = buildMergeProposal({
+      id: 'merge',
+      originals: [KETTLE, TEAPOT].map(({id, title}) => ({id, title}))
+    })
+    const CUP = buildIdea({id: 'cup'})
+    const NEW_IDEA = buildIdea({id: 'tea-set', title: MERGE.title})
+    const MERGED = [KETTLE, TEAPOT].map((idea) => ({
+      ...idea,
+      mergedIntoTitle: MERGE.title
+    }))
+
+    it('makes room for the new Idea once it is approved, and “Next” goes on from there', async () => {
+      await show([KETTLE, TEAPOT, CUP], [MERGE])
+      expect(needsYou.leadPosition()).toBe(1)
+
+      const goingOn = card.goOnAfterMerge(MERGE, {
+        kind: 'approved',
+        newIdea: NEW_IDEA,
+        text: 'Merged'
+      })
+      flushResponse(http.expectOne('/api/proposals?state=open'), [])
+      await settle()
+      TestBed.tick()
+      expect(needsYou.lead()?.key).toBe(NEW_IDEA.id)
+      flushResponse(http.expectOne('/api/ideas'), [...MERGED, CUP, NEW_IDEA])
+      await goingOn
+      TestBed.tick()
+
+      expect(card.name().title).toBe(NEW_IDEA.title)
+      expect(card.need()?.kind).toBe('move')
+      expect(needsYou.leadPosition()).toBe(1)
+      expect(needsYou.next()?.key).toBe('cup')
+      expect(messages.message()?.text).toBe('Merged')
+    })
+
+    it.each<MergeDecision>([
+      {kind: 'rejected', text: 'Rejected'},
+      {kind: 'approved', newIdea: null, text: 'Merged'}
+    ])('goes on with the next entry after it was $kind', async (decision) => {
+      await show([KETTLE, TEAPOT, CUP], [MERGE])
+      const next = needsYou.next()?.key
+
+      const goingOn = card.goOnAfterMerge(MERGE, decision)
+      expect(needsYou.lead()?.key).toBe(next)
+      answerLists([KETTLE, TEAPOT, CUP], [])
+      await goingOn
+
+      expect(needsYou.lead()?.key).toBe(next)
+      expect(writes.refreshFailed()).toBe(false)
+    })
+
+    it('takes the versions that a rejection gave the Ideas for no change by others', async () => {
+      const nextMerge = buildMergeProposal({
+        id: 'next-merge',
+        originals: [TEAPOT, CUP].map(({id, title}) => ({id, title}))
+      })
+      await show([KETTLE, TEAPOT, CUP], [MERGE, nextMerge])
+      const rejected = {...TEAPOT, version: TEAPOT.version + 1}
+
+      const goingOn = card.goOnAfterMerge(MERGE, {
+        kind: 'rejected',
+        text: 'Rejected'
+      })
+      TestBed.tick()
+      answerLists([KETTLE, rejected, CUP], [nextMerge])
+      await goingOn
+      TestBed.tick()
+
+      expect(getMergeDecision().proposal()?.id).toBe('next-merge')
+      expect(getMergeDecision().originals()).toEqual([rejected, CUP])
+    })
+
+    it('keeps the Ideas as they were shown when the list is read again, and waits with “Next” while deciding', async () => {
+      await show([KETTLE, TEAPOT, CUP], [MERGE])
+      const refreshing = needsYou.refresh()
+      answerLists([{...KETTLE, version: 9}, TEAPOT, CUP], [MERGE])
+      await refreshing
+      TestBed.tick()
+      expect(getMergeDecision().originals()).toEqual([KETTLE, TEAPOT])
+
+      const approving = getMergeDecision().approve()
+      card.showNext()
+      expect(needsYou.lead()?.key).toBe(MERGE.id)
+      http.expectOne('/api/ideas').error(new ProgressEvent('error'))
+      flushResponse(http.expectOne('/api/proposals?state=open'), [MERGE])
+      await approving
+      card.showNext()
+      expect(needsYou.lead()?.key).not.toBe(MERGE.id)
+    })
+
+    it('leads to the merge view, which says why, when it was overtaken', async () => {
+      await show([KETTLE, TEAPOT], [MERGE])
+      const navigate = vi
+        .spyOn(TestBed.inject(Router), 'navigate')
+        .mockResolvedValue(true)
+
+      await card.goOnAfterMerge(MERGE, {kind: 'overtaken'})
+
+      expect(navigate).toHaveBeenCalledWith(['/ideas/merge-proposals', 'merge'])
+      expect(messages.message()).toBeNull()
+    })
   })
 })

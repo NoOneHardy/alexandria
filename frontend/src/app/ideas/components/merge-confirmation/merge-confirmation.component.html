@@ -1,0 +1,45 @@
+<ng-template #consequences>
+  <ul aria-label="Ideas that will be frozen" class="frozen">
+    @for (original of originals(); track original.id) {
+      @let building = original | ideaBuilding;
+      <li>
+        <alx-building
+          [form]="building.form"
+          [ideaType]="building.ideaType"
+          [state]="building.state"
+        />
+        <b>{{ original.title }}</b>
+        <span class="detail">{{ original.stage | stageLabel }}</span>
+      </li>
+    }
+  </ul>
+  @let stale = staleProposals();
+  @if (stale.length > 0) {
+    <div class="stale">
+      <p class="stale-heading">
+        <alx-icon name="warning" [size]="16" />
+        <b>{{
+          stale.length === 1
+            ? 'Another open Proposal turns stale'
+            : stale.length + ' other open Proposals turn stale'
+        }}</b>
+      </p>
+      <p>{{ stale.length === 1 ? 'It' : 'They' }} can no longer be decided:</p>
+      <ul aria-label="Proposals that turn stale">
+        @for (proposal of stale; track proposal.id) {
+          <li>
+            {{ proposal.text }}
+            <span class="detail">by {{ proposal.agentName }}</span>
+            @if (proposal.hasUnfinishedEdit) {
+              <span class="detail unfinished"
+                >You have an unfinished edit on it. The text stays, and you can
+                use it in a Merge of your own.</span
+              >
+            }
+          </li>
+        }
+      </ul>
+    </div>
+  }
+  <p><b class="final">A Merge can’t be undone.</b></p>
+</ng-template>

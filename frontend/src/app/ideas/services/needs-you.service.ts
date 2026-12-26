@@ -65,6 +65,8 @@ export class NeedsYouService {
   readonly needs = computed(() =>
     listIdeaNeeds(this.ideas.ideas(), this.openProposals(), this.openedAt())
   )
+  // The Idea a Merge just made, which may not be in the list yet.
+  private awaitedKey: string | null = null
   // An Idea that was dealt with stays until the person goes on.
   private readonly leadKey = linkedSignal<
     {entries: NeedsYouEntry[]; ideas: Idea[]},
@@ -74,6 +76,7 @@ export class NeedsYouService {
     computation: ({entries, ideas}, previous) => {
       const key = previous?.value ?? null
       const stays =
+        (key !== null && key === this.awaitedKey) ||
         entries.some((entry) => entry.key === key) ||
         ideas.some(({id}) => id === key)
       return stays ? key : (entries[0]?.key ?? null)
@@ -129,11 +132,15 @@ export class NeedsYouService {
 
   /** Reads everything again after a change. Rejects when any of it fails. */
   async refresh(): Promise<void> {
-    const [, proposalsLoaded] = await Promise.all([
-      this.ideas.load(),
-      this.loadProposals()
-    ])
-    if (!proposalsLoaded) throw new Error('The Proposals could not be loaded')
+    try {
+      const [, proposalsLoaded] = await Promise.all([
+        this.ideas.load(),
+        this.loadProposals()
+      ])
+      if (!proposalsLoaded) throw new Error('The Proposals could not be loaded')
+    } finally {
+      this.awaitedKey = null
+    }
   }
 
   /** Resolves to whether they could be loaded. */
@@ -164,8 +171,21 @@ export class NeedsYouService {
     if (next !== null) this.leadKey.set(next.key)
   }
 
+  /**
+   * Puts the Idea that a Merge made in the place of its Proposal, so that
+   * "Next" goes on from there. The next `refresh` brings it into the list.
+   */
+  showNewIdea(ideaId: string): void {
+    const proposalId = this.leadKey()
+    this.awaitedKey = ideaId
+    this.order.update((keys) =>
+      keys.map((key) => (key === proposalId ? ideaId : key))
+    )
+    this.leadKey.set(ideaId)
+  }
+
   private fixOrder(): void {
-    const lead = this.opened() ? this.leadKey() : this.findInterruptedIdea()
+    const lead = this.opened() ? this.leadKey() : this.findInterruptedKey()
     const previousOrder = this.order()
     this.writableOpenedAt.set(Date.now())
     this.order.set(this.sortedEntries().map(({key}) => key))
@@ -177,11 +197,15 @@ export class NeedsYouService {
     )
   }
 
-  // Back from logging in, the page leads with the Idea whose save the end of
-  // the session interrupted.
-  private findInterruptedIdea(): string | null {
-    const [ideaId] = this.drafts.readInterruptedForm()?.split(':') ?? []
-    return this.ideas.ideas().find(({id}) => id === ideaId)?.id ?? null
+  // Back from logging in, the page leads with the Idea or the Merge Proposal
+  // whose save the end of the session interrupted.
+  private findInterruptedKey(): string | null {
+    const [recordId] = this.drafts.readInterruptedForm()?.split(':') ?? []
+    const known = [
+      ...this.entries().map(({key}) => key),
+      ...this.ideas.ideas().map(({id}) => id)
+    ]
+    return known.find((key) => key === recordId) ?? null
   }
 
   private findEntryAfter(

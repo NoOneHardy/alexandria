@@ -1,0 +1,29 @@
+@if (decision.proposal(); as proposal) {
+  @if (decision.editing()) {
+    <form [formRoot]="decision.form">
+      <alx-merge-texts
+        [titleField]="decision.form.title"
+        [coreStatementField]="decision.form.coreStatement"
+      />
+      <p>
+        <span [class]="'alx-swatch alx-swatch-' + proposal.ideaType"></span>
+        {{ ideaTypeLabels[proposal.ideaType] }}
+        <span class="fixed"
+          >The Idea Type and the Ideas stay as proposed. To change them, merge
+          these yourself.</span
+        >
+      </p>
+    </form>
+  } @else {
+    @if (inCard()) {
+      <p class="title">{{ proposal.title }}</p>
+    } @else {
+      <h2 class="title">{{ proposal.title }}</h2>
+    }
+    <p class="kind">
+      <span [class]="'alx-swatch alx-swatch-' + proposal.ideaType"></span>
+      {{ ideaTypeLabels[proposal.ideaType] }}
+    </p>
+    <p class="core-statement">{{ proposal.coreStatement }}</p>
+  }
+}

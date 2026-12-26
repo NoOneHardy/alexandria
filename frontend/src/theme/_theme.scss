@@ -321,11 +321,12 @@ $-type-roles: (
   --alx-graduation-link: #{$-regular} 18px/1.35 var(--alx-font);
   --alx-graduation-host: #{$-heading-weight} 18px/1.35 var(--alx-font);
 
-  // In the view of a Merge: its title, smaller on the phone, the Title of an
-  // Idea there, and what goes along and what stays behind, with its name and
+  // In the view of a Merge: its title, smaller on the phone, the Title an Agent
+  // proposes for the new Spark, the Title of an Idea there, and what goes along and what stays behind, with its name and
   // what opens to show more. Then an Idea that can't be chosen, and the buttons
   // docked at the bottom edge on the phone.
   --alx-title-merge: #{$-bold} 28px/1.2 var(--alx-font);
+  --alx-title-proposed: #{$-bold} 24px/1.25 var(--alx-font);
   --alx-title-original: #{$-heading-weight} 18px/1.3 var(--alx-font);
   --alx-inherited: #{$-regular} 15px/1.5 var(--alx-font);
   --alx-inherited-name: #{$-semibold} 15px/1.5 var(--alx-font);

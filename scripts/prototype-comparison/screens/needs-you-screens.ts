@@ -200,33 +200,6 @@ export const needsYouScreens: readonly ComparedScreen[] = [
     ]
   ),
   buildCardScreen(
-    'needs-you-merge',
-    {
-      app: 'Bedtime lamp and Sunrise curtain',
-      prototype:
-        'Repair Evening and Spare Parts Library for kitchen devices older than ten years'
-    },
-    [
-      ...buildCardParts(),
-      {
-        name: 'What would become of the Ideas',
-        app: 'alx-needs-you-card .decision > p',
-        prototype: '.lead .proposal > p',
-        below: 'Heading of the decision',
-        leaveOut: ['width', 'height'],
-        onlyOn: 'desktop'
-      },
-      // How much stands above it depends on the texts.
-      ...changeParts(
-        buildCardActionParts({
-          action: 'Open in Proposals',
-          belowOnDesktop: 'Heading of the decision'
-        }),
-        {'Open in Proposals': {leaveOut: ['space above']}}
-      )
-    ]
-  ),
-  buildCardScreen(
     'needs-you-proposal',
     {app: `${KETTLE_TITLE} graduated`, prototype: 'Pencil Subscription'},
     [

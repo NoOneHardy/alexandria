@@ -1,0 +1,40 @@
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+h2 {
+  color: var(--alx-primary);
+  font: var(--alx-title-proposal);
+  letter-spacing: normal;
+}
+
+.reason {
+  color: var(--alx-text-muted);
+  font: var(--alx-reason);
+  overflow-wrap: anywhere;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 3px 14px;
+  margin: 0;
+  font: var(--alx-inherited);
+}
+
+dt {
+  font: var(--alx-inherited-name);
+}
+
+dd {
+  min-inline-size: 0;
+  margin: 0;
+  color: var(--alx-text-muted);
+  overflow-wrap: anywhere;
+}
+
+alx-merge-decision {
+  margin-block-start: 4px;
+}

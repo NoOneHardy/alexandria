@@ -28,6 +28,8 @@ export class MergeOriginalComponent {
   readonly idea = input.required<Idea>()
   /** How many Ideas of the Merge have a Problem, by its ID. */
   readonly ideaCountByProblem = input.required<ReadonlyMap<string, number>>()
+  readonly removable = input.required<boolean>()
+  readonly textUsable = input.required<boolean>()
   readonly leftOut = output()
   readonly coreStatementUsed = output()
   protected readonly stateLabels = ASSUMPTION_STATE_LABELS

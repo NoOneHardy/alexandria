@@ -1,0 +1,11 @@
+:host {
+  display: grid;
+  gap: 12px;
+
+  --alx-field-gap: 5px;
+  --alx-field-note-gap: 2px;
+  --alx-growing-min-height: 92px;
+  --alx-growing-max-height: 220px;
+  --alx-growing-space-below: 7px;
+  --alx-growing-resize: vertical;
+}
