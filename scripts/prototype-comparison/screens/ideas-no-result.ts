@@ -26,6 +26,13 @@ export const ideasNoResultScreen: ComparedScreen = {
   parts: [
     ...ideasParts,
     {
+      name: 'Number of Ideas found',
+      app: '.summary',
+      prototype: '.found',
+      below: 'Search',
+      leaveOut: ['width']
+    },
+    {
       name: 'Message',
       app: '.no-result p',
       prototype: '.empty p',
