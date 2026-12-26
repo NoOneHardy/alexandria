@@ -266,20 +266,68 @@
     color: var(--mat-sys-error);
   }
 
-  // What a page says in place of its content: that there is none yet, that it
-  // is gone or that it could not be loaded, with the one way on.
+  // The card that leads a page, such as the invitation to capture the first
+  // Idea. The component lays out what is in it.
+  .alx-lead-card,
   .alx-notice {
-    align-items: flex-start;
-    padding: 44px 32px;
-    border-radius: var(--alx-shape-lead);
+    box-sizing: border-box;
+    min-block-size: 270px;
+    border-radius: var(--alx-shape-lead-card);
+    background: var(--alx-surface);
     box-shadow: var(--alx-shadow);
 
     h1 {
-      font: var(--alx-title-lead);
+      font: var(--alx-title-lead-card);
+    }
+
+    @media (width <= 760px) {
+      min-block-size: 0;
+
+      h1 {
+        margin-block-end: 6px;
+      }
+    }
+  }
+
+  // What a page says in place of its content: that there is none yet, that it
+  // is gone or that it could not be loaded, with the one way on.
+  .alx-notice {
+    gap: 0;
+    align-items: flex-start;
+    padding: 44px 32px;
+
+    > :is(h1, p) {
+      align-self: stretch;
+    }
+
+    // The way on, below the text.
+    > :not(h1, p) {
+      margin-block-start: 16px;
     }
 
     @media (width <= 760px) {
       padding: 24px 20px;
+    }
+  }
+
+  // What failed, where it was started: an alx-icon, a p and the button that
+  // tries again.
+  .alx-failure {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 10px 14px;
+    border-radius: var(--alx-shape-control);
+    background: var(--alx-surface);
+    box-shadow: inset 0 0 0 1.5px var(--alx-error);
+
+    > alx-icon {
+      color: var(--alx-error);
+    }
+
+    > p {
+      flex: 1 1 150px;
     }
   }
 

@@ -1,7 +1,48 @@
 import {CdkMenuTrigger} from '@angular/cdk/menu'
-import {Directive, DOCUMENT, ElementRef, inject} from '@angular/core'
+import type {ConnectedPosition} from '@angular/cdk/overlay'
+import {
+  booleanAttribute,
+  Directive,
+  DOCUMENT,
+  ElementRef,
+  inject,
+  input,
+  type OnInit
+} from '@angular/core'
 
 const GAP_TO_BUTTON = 4
+const BELOW_BUTTON: ConnectedPosition[] = [
+  {
+    originX: 'end',
+    originY: 'bottom',
+    overlayX: 'end',
+    overlayY: 'top',
+    offsetY: GAP_TO_BUTTON
+  },
+  {
+    originX: 'end',
+    originY: 'top',
+    overlayX: 'end',
+    overlayY: 'bottom',
+    offsetY: -GAP_TO_BUTTON
+  }
+]
+const OVER_BUTTON: ConnectedPosition[] = [
+  {
+    originX: 'start',
+    originY: 'top',
+    overlayX: 'start',
+    overlayY: 'top',
+    offsetY: -GAP_TO_BUTTON
+  },
+  {
+    originX: 'start',
+    originY: 'bottom',
+    overlayX: 'start',
+    overlayY: 'bottom',
+    offsetY: GAP_TO_BUTTON
+  }
+]
 
 /**
  * Opens the menu in the given template below its button, aligned to the
@@ -17,28 +58,14 @@ const GAP_TO_BUTTON = 4
     }
   ]
 })
-export class MenuTriggerDirective {
+export class MenuTriggerDirective implements OnInit {
   private readonly trigger = inject(CdkMenuTrigger)
   private readonly button = inject<ElementRef<HTMLElement>>(ElementRef)
   private readonly document = inject(DOCUMENT)
+  /** The menu lies over its button instead, from the button's left edge. */
+  readonly menuOverButton = input(false, {transform: booleanAttribute})
 
   constructor() {
-    this.trigger.menuPosition = [
-      {
-        originX: 'end',
-        originY: 'bottom',
-        overlayX: 'end',
-        overlayY: 'top',
-        offsetY: GAP_TO_BUTTON
-      },
-      {
-        originX: 'end',
-        originY: 'top',
-        overlayX: 'end',
-        overlayY: 'bottom',
-        offsetY: -GAP_TO_BUTTON
-      }
-    ]
     // A press on the button closes the menu without giving the focus back.
     this.trigger.closed.subscribe(() => {
       const menu = this.trigger.getMenu()?.nativeElement
@@ -46,5 +73,11 @@ export class MenuTriggerDirective {
         this.button.nativeElement.focus()
       }
     })
+  }
+
+  ngOnInit(): void {
+    this.trigger.menuPosition = this.menuOverButton()
+      ? OVER_BUTTON
+      : BELOW_BUTTON
   }
 }

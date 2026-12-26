@@ -10,6 +10,8 @@ $-bold: 700;
 $-title-page-weight: 720;
 $-button-weight: 550;
 $-message-action-weight: 650;
+$-group-menu-weight: 650;
+$-next-stage-weight: 500;
 $-app-name-weight: 750;
 
 // The colours of DESIGN.md, each written once as light-dark(light, dark) so
@@ -228,6 +230,16 @@ $-type-roles: (
   --alx-title-section: #{$-bold} 20px/1.25 var(--alx-font);
   --alx-statement: #{$-regular} 19px/1.5 var(--alx-font);
 
+  // In the card that leads a page: its title and the text below that.
+  --alx-title-lead-card: #{$-bold} 28px/1.2 var(--alx-font);
+  --alx-lead-card-text: #{$-regular} 1rem/1.5 var(--alx-font);
+
+  // Below a Building drawing in that card: the stage, the stage it can become,
+  // and the form of the Building.
+  --alx-stage: #{$-bold} 1rem/1.3 var(--alx-font);
+  --alx-next-stage: #{$-next-stage-weight} 1rem/1.3 var(--alx-font);
+  --alx-building-form: #{$-regular} 0.8125rem/1.3 var(--alx-font);
+
   // Main text, labels and Titles in a list, what is pressed, supporting text,
   // and the hint below a field or a menu entry.
   --alx-body: #{$-regular} 1rem/1.5 var(--alx-font);
@@ -235,6 +247,13 @@ $-type-roles: (
   --alx-button: #{$-button-weight} 1rem/1.5 var(--alx-font);
   --alx-supporting: #{$-regular} 0.875rem/1.5 var(--alx-font);
   --alx-hint: #{$-regular} 0.8125rem/1.5 var(--alx-font);
+
+  // An Idea in a list: its Title, which may wrap, and the mark "new" behind it.
+  --alx-title-row: #{$-semibold} 1rem/1.3 var(--alx-font);
+  --alx-mark: #{$-semibold} 0.8125rem/1.3 var(--alx-font);
+
+  // The button of the menu that holds the groups on the phone.
+  --alx-group-menu: #{$-group-menu-weight} 1rem/1.5 var(--alx-font);
 
   // The error that takes the place of the hint, and beside it the count of a
   // text that is too long.
@@ -261,16 +280,19 @@ $-type-roles: (
 
   // Corners: of the swatch of an Idea Type, of small marks such as tags, of
   // controls, of messages, of choices with a drawing, of menus and open forms,
-  // of dialogs, of sections and of the most important surface.
+  // of rows in a list, of dialogs, of sections, of the most important surface and
+  // of the card that leads a page, which is smaller on the phone.
   --alx-shape-swatch: 4px;
   --alx-shape-small: 8px;
   --alx-shape-control: 12px;
   --alx-shape-message: 14px;
   --alx-shape-pick: 14px;
   --alx-shape-menu: 16px;
+  --alx-shape-row: 14px;
   --alx-shape-dialog: 18px;
   --alx-shape-section: 20px;
   --alx-shape-lead: 24px;
+  --alx-shape-lead-card: 24px;
 
   // The least height of what is pressed.
   --alx-target: 40px;
@@ -282,6 +304,11 @@ $-type-roles: (
     --alx-title-page: #{$-title-page-weight} 27px/1.15 var(--alx-font);
     --alx-title-lead: #{$-bold} 22px/1.2 var(--alx-font);
     --alx-statement: #{$-regular} 17px/1.5 var(--alx-font);
+    --alx-title-lead-card: #{$-bold} 21px/1.2 var(--alx-font);
+    --alx-lead-card-text: #{$-regular} 15px/1.5 var(--alx-font);
+    --alx-stage: #{$-bold} 14px/1.3 var(--alx-font);
+    --alx-next-stage: #{$-next-stage-weight} 14px/1.3 var(--alx-font);
+    --alx-shape-lead-card: 22px;
     --alx-title-sheet: #{$-bold} 18px/1.25 var(--alx-font);
     --alx-page-padding: 16px;
   }

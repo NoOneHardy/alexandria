@@ -457,6 +457,43 @@
     }
   }
 
+  // The groups above a list, side by side: each an alx-group, a button with
+  // aria-pressed and its number in an alx-group-count.
+  .alx-groups {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .alx-group {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-block-size: var(--alx-target);
+    padding: 6px 13px;
+    border: 0;
+    border-radius: var(--alx-shape-control);
+    background: none;
+    color: var(--alx-text-muted);
+    font: var(--alx-button);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--alx-hover);
+    }
+
+    &[aria-pressed='true'] {
+      background: var(--alx-text);
+      color: var(--alx-background);
+    }
+  }
+
+  .alx-group-count {
+    font: var(--alx-body);
+    font-variant-numeric: tabular-nums;
+  }
+
   // A radio button shown as a tile with a hint under its label, like the
   // choices for the Scale.
   .mat-mdc-radio-button.alx-tile {
