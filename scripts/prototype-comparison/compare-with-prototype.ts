@@ -69,8 +69,11 @@ await setup.close()
 
 // Lets the page draw its new state. What is under the pointer looks different,
 // so that goes to the corner.
-const settle = async (page: Page): Promise<void> => {
-  await page.mouse.move(0, 0)
+const settle = async (
+  page: Page,
+  {keepsPointer = false}: ComparedScreen
+): Promise<void> => {
+  if (!keepsPointer) await page.mouse.move(0, 0)
   await page.evaluate(async () => {
     await document.fonts.ready
     await new Promise((resolveFrame) => {
@@ -98,7 +101,7 @@ const compareVariant = async (
   await app.goto(screen.appAddress(content))
   await app.waitForLoadState('networkidle')
   await screen.prepareApp?.(app, size)
-  await settle(app)
+  await settle(app, screen)
 
   const prototypeContext = await browser.newContext(look)
   const prototype = await prototypeContext.newPage()
@@ -110,7 +113,7 @@ const compareVariant = async (
   // The bar that shows a state is no part of the design.
   await prototype.addStyleTag({content: '.proto { display: none }'})
   await screen.preparePrototype?.(prototype, size)
-  await settle(prototype)
+  await settle(prototype, screen)
 
   const inApp = await measureParts(app, 'app', screen.parts)
   const inPrototype = await measureParts(prototype, 'prototype', screen.parts)
