@@ -275,31 +275,6 @@
     }
   }
 
-  // A screen that is one message on a surface: outside the shell, such as a
-  // Connect Request, or in it, such as a Village that could not be loaded. Log
-  // in and its kind are built with alx-outside-app.
-  .alx-solo {
-    box-sizing: border-box;
-    align-items: flex-start;
-    max-width: 520px;
-    margin: 12vh auto 40px;
-    padding: 40px;
-    border-radius: var(--alx-shape-lead);
-    box-shadow: var(--alx-shadow);
-
-    .mark {
-      color: var(--mat-sys-primary);
-    }
-
-    h1 {
-      font: var(--alx-title-lead);
-    }
-
-    p {
-      color: var(--mat-sys-on-surface-variant);
-    }
-  }
-
   // An entry that stands on its own, such as a Contribution. Its outline
   // shows while it is under the pointer or holds the focus.
   .alx-card {

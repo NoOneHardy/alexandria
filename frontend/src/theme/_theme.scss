@@ -239,10 +239,9 @@ $-type-roles: (
   --alx-backdrop: rgb(0 0 0 / 46.7%);
   --alx-font: #{$-family};
 
-  // Smaller on the phone: the title of a page, the title in the most important
-  // surface, the heading of a section and a Core Statement or statement.
+  // Smaller on the phone: the title of a page, the heading of a section and a
+  // Core Statement or statement.
   --alx-title-page: #{$-title-page-weight} 34px/1.15 var(--alx-font);
-  --alx-title-lead: #{$-bold} 28px/1.2 var(--alx-font);
   --alx-title-section: #{$-bold} 20px/1.25 var(--alx-font);
   --alx-statement: #{$-regular} 19px/1.5 var(--alx-font);
 
@@ -255,6 +254,12 @@ $-type-roles: (
   --alx-stage: #{$-bold} 1rem/1.3 var(--alx-font);
   --alx-next-stage: #{$-next-stage-weight} 1rem/1.3 var(--alx-font);
   --alx-building-form: #{$-regular} 0.8125rem/1.3 var(--alx-font);
+
+  // On the Village: the title of a message in place of the scene, and beside the
+  // pointer the Title of a Building's Idea and what else it says.
+  --alx-title-village-message: #{$-bold} 28px/1.2 var(--alx-font);
+  --alx-village-hover: #{$-regular} 0.875rem/1.35 var(--alx-font);
+  --alx-village-hover-title: #{$-semibold} 0.875rem/1.35 var(--alx-font);
 
   // The Title of an opened Problem.
   --alx-title-problem: #{$-title-page-weight} 28px/1.15 var(--alx-font);
@@ -380,11 +385,11 @@ $-type-roles: (
   --alx-app-name: #{$-app-name-weight} 21px/1.5 var(--alx-font);
 
   // Corners: of a marked word, of the swatch of an Idea Type, of code in a text,
-  // of a change in the History,
-  // of small marks such as tags, of a line of text that is pressed, of controls,
-  // of messages, of choices with a drawing, of menus and open forms, of rows in a
-  // list, of dialogs, of sections, of the most important surface and of the card
-  // that leads a page, which is smaller on the phone.
+  // of a change in the History, of small marks such as tags, of a line of text
+  // that is pressed or lies beside the pointer, of controls, of messages, of
+  // choices with a drawing, of menus and open forms, of rows in a list, of
+  // dialogs, of sections, of the most important surface and of the card that
+  // leads a page, which is smaller on the phone.
   --alx-shape-mark: 3px;
   --alx-shape-swatch: 4px;
   --alx-shape-code: 5px;
@@ -409,7 +414,6 @@ $-type-roles: (
   // The phone, as wide as in the prototypes.
   @media (width <= 760px) {
     --alx-title-page: #{$-title-page-weight} 27px/1.15 var(--alx-font);
-    --alx-title-lead: #{$-bold} 22px/1.2 var(--alx-font);
     --alx-statement: #{$-regular} 17px/1.5 var(--alx-font);
     --alx-title-lead-card: #{$-bold} 21px/1.2 var(--alx-font);
     --alx-lead-card-text: #{$-regular} 15px/1.5 var(--alx-font);
