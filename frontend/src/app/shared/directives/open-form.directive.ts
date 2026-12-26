@@ -5,10 +5,10 @@ import {
   Injector,
   input
 } from '@angular/core'
-import {IdeaFormsService} from '../services/idea-forms.service'
+import {FormsService} from '../services/forms.service'
 
 /**
- * A form of the Idea shown while it stands open where its result will stand.
+ * A form of the record shown while it stands open where its result will stand.
  * Escape closes it, and what was typed in it stays.
  */
 @Directive({
@@ -16,7 +16,7 @@ import {IdeaFormsService} from '../services/idea-forms.service'
   host: {class: 'alx-open-form', '(keydown.escape)': 'close()'}
 })
 export class OpenFormDirective {
-  private readonly forms = inject(IdeaFormsService)
+  private readonly forms = inject(FormsService)
   private readonly injector = inject(Injector)
   readonly formKey = input.required<string>({alias: 'alxOpenForm'})
 

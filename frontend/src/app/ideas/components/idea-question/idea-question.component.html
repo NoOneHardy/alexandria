@@ -1,6 +1,6 @@
 @let shown = question();
 @if (!readOnly() && forms.isOpen(textKey())) {
-  <alx-idea-draft-form
+  <alx-draft-form
     label="Reword the Question"
     saveLabel="Save Question"
     [formKey]="textKey()"
@@ -104,7 +104,7 @@
     }
   </div>
   @if (answering) {
-    <alx-idea-draft-form
+    <alx-draft-form
       [label]="'Answer: ' + shown.text"
       saveLabel="Save answer"
       [formKey]="answerKey()"

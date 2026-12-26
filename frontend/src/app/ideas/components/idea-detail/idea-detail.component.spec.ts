@@ -32,7 +32,7 @@ import {MessageService} from '../../../shared/services/message.service'
 import {settle} from '../../../shared/testing/settle'
 import type {IdeaRow} from '../../models/idea-row'
 import type {OvertakenProposal} from '../../models/overtaken-proposal'
-import type {SaveRefusal} from '../../models/save-refusal'
+import type {SaveRefusal} from '../../../shared/models/save-refusal'
 import {IdeaFormsService} from '../../services/idea-forms.service'
 import {buildContribution} from '../../../shared/testing/build-contribution'
 import {buildIdea} from '../../../shared/testing/build-idea'
@@ -2412,7 +2412,7 @@ describe('IdeaDetailComponent', () => {
       expect(forms.refusal()).toEqual({
         kind: 'conflict',
         formKey: null,
-        onlyChange: null,
+        cause: 'This Idea changed while you had it open',
         changes: []
       })
       expect(detail.idea()).toEqual(SHOWN)
@@ -2461,8 +2461,8 @@ describe('IdeaDetailComponent', () => {
       await settle()
 
       const refusal = forms.refusal()
-      expect(refusal?.kind === 'conflict' && refusal.onlyChange).toBe(
-        'Research Agent asked a Question'
+      expect(refusal?.kind === 'conflict' && refusal.cause).toBe(
+        'Research Agent asked a Question here while you had the Idea open'
       )
       expect(listChanges()).toEqual([])
     })
@@ -2485,8 +2485,8 @@ describe('IdeaDetailComponent', () => {
       await settle()
 
       const refusal = forms.refusal()
-      expect(refusal?.kind === 'conflict' && refusal.onlyChange).toBe(
-        'You moved the Idea to Shaped'
+      expect(refusal?.kind === 'conflict' && refusal.cause).toBe(
+        'You moved the Idea to Shaped here while you had the Idea open'
       )
     })
 

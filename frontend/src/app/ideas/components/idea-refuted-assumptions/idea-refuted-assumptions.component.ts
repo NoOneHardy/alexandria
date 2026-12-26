@@ -1,7 +1,7 @@
 import {Component, computed, inject, input, output} from '@angular/core'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
-import {FormOpenerDirective} from '../../directives/form-opener.directive'
+import {FormOpenerDirective} from '../../../shared/directives/form-opener.directive'
 import {IdeaFormsService} from '../../services/idea-forms.service'
 import {listRefutedAssumptions} from '../../services/list-refuted-assumptions'
 import {needsRethinking} from '../../services/needs-rethinking'

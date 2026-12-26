@@ -25,10 +25,10 @@ import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {FieldComponent} from '../../../shared/components/field/field.component'
 import {FieldControlDirective} from '../../../shared/directives/field-control.directive'
 import type {LinkDraft} from '../../models/link-draft'
-import {FormOpenerDirective} from '../../directives/form-opener.directive'
-import {OpenFormDirective} from '../../directives/open-form.directive'
+import {FormOpenerDirective} from '../../../shared/directives/form-opener.directive'
+import {OpenFormDirective} from '../../../shared/directives/open-form.directive'
 import {IdeaFormsService} from '../../services/idea-forms.service'
-import {IdeaSaveRefusalComponent} from '../idea-save-refusal/idea-save-refusal.component'
+import {SaveRefusalComponent} from '../../../shared/components/save-refusal/save-refusal.component'
 import {validateLink} from '../../validation/validate-link'
 
 const MERGE_RELATIONSHIPS: ReadonlySet<LinkRelationship> = new Set([
@@ -50,7 +50,7 @@ const EMPTY_LINK_DRAFT: LinkDraft = {
     FormOpenerDirective,
     FormRoot,
     IconComponent,
-    IdeaSaveRefusalComponent,
+    SaveRefusalComponent,
     OpenFormDirective,
     RouterLink
   ],

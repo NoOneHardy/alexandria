@@ -6,6 +6,7 @@ import type {RejectProposal} from '@alexandria/common/reject-proposal-schema'
 import {beforeEach, describe, expect, it} from 'vitest'
 import type {SaveResult} from '../../../shared/models/save-result'
 import {buildProposal} from '../../../shared/testing/build-proposal'
+import {ideaFormsProviders} from '../../services/idea-forms-providers'
 import {IdeaFormsService} from '../../services/idea-forms.service'
 import {CoreStatementProposalComponent} from './core-statement-proposal.component'
 
@@ -30,7 +31,7 @@ describe('CoreStatementProposalComponent', () => {
     approvals = []
     rejections = []
     TestBed.configureTestingModule({
-      providers: [IdeaFormsService, provideRouter([])]
+      providers: [ideaFormsProviders, provideRouter([])]
     })
     forms = TestBed.inject(IdeaFormsService)
     fixture = TestBed.createComponent(CoreStatementProposalComponent)

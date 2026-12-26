@@ -12,10 +12,10 @@ import type {Question} from '@alexandria/common/question-schema'
 import {QUESTION_TEXT_MAX_LENGTH} from '@alexandria/common/question-text-max-length'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
 import type {QuestionAnswer} from '../../models/question-answer'
-import {FormOpenerDirective} from '../../directives/form-opener.directive'
+import {FormOpenerDirective} from '../../../shared/directives/form-opener.directive'
 import {IdeaFormsService} from '../../services/idea-forms.service'
 import {validateQuestionText} from '../../validation/validate-question-text'
-import {IdeaDraftFormComponent} from '../idea-draft-form/idea-draft-form.component'
+import {DraftFormComponent} from '../../../shared/components/draft-form/draft-form.component'
 import {IdeaQuestionComponent} from '../idea-question/idea-question.component'
 
 const BLOCKING_CHOICE = 'blocking'
@@ -24,7 +24,7 @@ const BLOCKING_CHOICE = 'blocking'
   selector: 'alx-idea-questions',
   imports: [
     FormOpenerDirective,
-    IdeaDraftFormComponent,
+    DraftFormComponent,
     FormField,
     IconComponent,
     IdeaQuestionComponent

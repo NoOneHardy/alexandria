@@ -1,8 +1,8 @@
 import {Directive, inject, input} from '@angular/core'
-import {IdeaFormsService} from '../services/idea-forms.service'
+import {FormsService} from '../services/forms.service'
 
 /**
- * A button that opens a form of the Idea shown. The form gives the focus back
+ * A button that opens a form of the record shown. The form gives the focus back
  * to it when it closes.
  */
 @Directive({
@@ -10,7 +10,7 @@ import {IdeaFormsService} from '../services/idea-forms.service'
   host: {'[id]': 'forms.buildOpenerId(formKey())', '(click)': 'open()'}
 })
 export class FormOpenerDirective {
-  protected readonly forms = inject(IdeaFormsService)
+  protected readonly forms = inject(FormsService)
   readonly formKey = input.required<string>({alias: 'alxFormOpener'})
 
   protected open(): void {

@@ -19,7 +19,7 @@
 
 @if (!readOnly()) {
   @if (forms.isOpen(newQuestionKey())) {
-    <alx-idea-draft-form
+    <alx-draft-form
       label="New Question"
       saveLabel="Add Question"
       [formKey]="newQuestionKey()"
@@ -45,7 +45,7 @@
           >
         </span>
       </label>
-    </alx-idea-draft-form>
+    </alx-draft-form>
   } @else {
     <button type="button" class="alx-add" [alxFormOpener]="newQuestionKey()">
       <alx-icon name="plus" />

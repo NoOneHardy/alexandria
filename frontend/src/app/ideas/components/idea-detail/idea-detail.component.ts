@@ -66,7 +66,7 @@ import {ConfirmationService} from '../../../shared/services/confirmation.service
 import {DraftService} from '../../../shared/services/draft.service'
 import {SessionService} from '../../../shared/services/session.service'
 import {IDEA_TITLE_TAKEN_MESSAGE} from '../../../shared/validation/idea-title-taken-message'
-import {OpenFormDirective} from '../../directives/open-form.directive'
+import {OpenFormDirective} from '../../../shared/directives/open-form.directive'
 import {MessageService} from '../../../shared/services/message.service'
 import type {SaveResult} from '../../../shared/models/save-result'
 import type {Message} from '../../../shared/models/message'
@@ -75,12 +75,13 @@ import {ProblemsService} from '../../../shared/services/problems.service'
 import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
 import {SCALE_LABELS} from '@alexandria/common/scale-labels'
 import type {IdeaRow} from '../../models/idea-row'
-import type {SaveRefusal} from '../../models/save-refusal'
+import type {SaveRefusal} from '../../../shared/models/save-refusal'
 import {ContributionLinePipe} from '../../pipes/contribution-line.pipe'
 import {ContributionSummaryPipe} from '../../pipes/contribution-summary.pipe'
 import {ContributorNamePipe} from '../../pipes/contributor-name.pipe'
 import {IdeaRowSummaryPipe} from '../../pipes/idea-row-summary.pipe'
 import type {OvertakenProposal} from '../../models/overtaken-proposal'
+import {ideaFormsProviders} from '../../services/idea-forms-providers'
 import {IdeaFormsService} from '../../services/idea-forms.service'
 import {listChangedRows} from '../../services/list-changed-rows'
 import {listOwnLinks} from '../../services/list-own-links'
@@ -94,7 +95,7 @@ import {IdeasService} from '../../../shared/services/ideas.service'
 import {ProposalsService} from '../../../shared/services/proposals.service'
 import {validateCoreStatement} from '../../../shared/validation/validate-core-statement'
 import {validateIdeaTitle} from '../../../shared/validation/validate-idea-title'
-import {IdeaDraftFormComponent} from '../idea-draft-form/idea-draft-form.component'
+import {DraftFormComponent} from '../../../shared/components/draft-form/draft-form.component'
 import {IdeaAssumptionsComponent} from '../idea-assumptions/idea-assumptions.component'
 import {IdeaFirstStepComponent} from '../idea-first-step/idea-first-step.component'
 import {IdeaGraduationComponent} from '../idea-graduation/idea-graduation.component'
@@ -108,7 +109,7 @@ import {IdeaQuestionsComponent} from '../idea-questions/idea-questions.component
 import {IdeaRefutedAssumptionsComponent} from '../idea-refuted-assumptions/idea-refuted-assumptions.component'
 import {IdeaScaleComponent} from '../idea-scale/idea-scale.component'
 import {IdeaStageComponent} from '../idea-stage/idea-stage.component'
-import {IdeaSaveRefusalComponent} from '../idea-save-refusal/idea-save-refusal.component'
+import {SaveRefusalComponent} from '../../../shared/components/save-refusal/save-refusal.component'
 
 const {ready, graduated} = lifecycleStageSchema.enum
 const stages = lifecycleStageSchema.options
@@ -127,6 +128,7 @@ const CHANGE_MAX_LENGTH = 140
 // How long a change without a form may take before the page says that it is
 // being saved.
 const SAVING_MESSAGE_DELAY = 400
+const UNKNOWN_CHANGE = 'This Idea changed while you had it open'
 const SAVING_TEXT = 'Saving …'
 
 @Component({
@@ -135,7 +137,7 @@ const SAVING_TEXT = 'Saving …'
     BuildingComponent,
     CdkMenu,
     CdkMenuItem,
-    IdeaDraftFormComponent,
+    DraftFormComponent,
     FormField,
     FormRoot,
     IconComponent,
@@ -154,7 +156,7 @@ const SAVING_TEXT = 'Saving …'
     IdeaScaleComponent,
     IdeaRowSummaryPipe,
     IdeaStageComponent,
-    IdeaSaveRefusalComponent,
+    SaveRefusalComponent,
     MenuTriggerDirective,
     OpenFormDirective,
     PageFocusDirective,
@@ -165,7 +167,7 @@ const SAVING_TEXT = 'Saving …'
   styleUrl: './idea-detail.component.scss',
   host: {'[class.graduated]': 'hasGraduated()'},
   providers: [
-    IdeaFormsService,
+    ideaFormsProviders,
     OvertakenProposalsService,
     ContributionSummaryPipe,
     ContributionLinePipe,
@@ -1344,7 +1346,7 @@ export class IdeaDetailComponent {
     const refusal: SaveRefusal = {
       kind: 'conflict',
       formKey,
-      onlyChange: null,
+      cause: UNKNOWN_CHANGE,
       changes: []
     }
     this.forms.showRefusal(refusal)
@@ -1365,13 +1367,13 @@ export class IdeaDetailComponent {
   private describeChanges(
     shown: Idea,
     changed: Idea
-  ): Pick<Extract<SaveRefusal, {kind: 'conflict'}>, 'onlyChange' | 'changes'> {
+  ): Pick<Extract<SaveRefusal, {kind: 'conflict'}>, 'cause' | 'changes'> {
     const added = changed.contributions
       .slice(shown.contributions.length)
       .reverse()
     const [newest] = added
     if (newest === undefined || added.length > 1) {
-      return {onlyChange: null, changes: this.listChanges(added)}
+      return {cause: UNKNOWN_CHANGE, changes: this.listChanges(added)}
     }
     // The line of a move is too short for a sentence.
     const line = (
@@ -1380,7 +1382,7 @@ export class IdeaDetailComponent {
         : this.contributionLine
     ).transform(newest)
     return {
-      onlyChange: `${this.nameContributor(newest)} ${line.charAt(0).toLowerCase()}${line.slice(1)}`,
+      cause: `${this.nameContributor(newest)} ${line.charAt(0).toLowerCase()}${line.slice(1)} here while you had the Idea open`,
       changes: []
     }
   }

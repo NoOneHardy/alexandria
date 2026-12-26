@@ -7,11 +7,11 @@ import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {LongTextComponent} from '../../../shared/components/long-text/long-text.component'
 import {MenuTriggerDirective} from '../../../shared/directives/menu-trigger.directive'
 import type {QuestionAnswer} from '../../models/question-answer'
-import {FormOpenerDirective} from '../../directives/form-opener.directive'
+import {FormOpenerDirective} from '../../../shared/directives/form-opener.directive'
 import {IdeaFormsService} from '../../services/idea-forms.service'
 import {validateQuestionAnswer} from '../../validation/validate-question-answer'
 import {validateQuestionText} from '../../validation/validate-question-text'
-import {IdeaDraftFormComponent} from '../idea-draft-form/idea-draft-form.component'
+import {DraftFormComponent} from '../../../shared/components/draft-form/draft-form.component'
 
 /** One Question of an Idea, with its answer and what can be changed on it. */
 @Component({
@@ -20,7 +20,7 @@ import {IdeaDraftFormComponent} from '../idea-draft-form/idea-draft-form.compone
     CdkMenu,
     CdkMenuItem,
     FormOpenerDirective,
-    IdeaDraftFormComponent,
+    DraftFormComponent,
     IconComponent,
     LongTextComponent,
     MenuTriggerDirective

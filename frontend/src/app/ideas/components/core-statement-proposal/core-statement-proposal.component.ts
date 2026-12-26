@@ -19,11 +19,11 @@ import {LongTextComponent} from '../../../shared/components/long-text/long-text.
 import type {SaveResult} from '../../../shared/models/save-result'
 import {validateCoreStatement} from '../../../shared/validation/validate-core-statement'
 import {validateRejectionReason} from '../../../shared/validation/validate-rejection-reason'
-import {FormOpenerDirective} from '../../directives/form-opener.directive'
+import {FormOpenerDirective} from '../../../shared/directives/form-opener.directive'
 import {WordChangesPipe} from '../../pipes/word-changes.pipe'
 import {IdeaFormsService} from '../../services/idea-forms.service'
-import {IdeaDraftFormComponent} from '../idea-draft-form/idea-draft-form.component'
-import {IdeaSaveRefusalComponent} from '../idea-save-refusal/idea-save-refusal.component'
+import {DraftFormComponent} from '../../../shared/components/draft-form/draft-form.component'
+import {SaveRefusalComponent} from '../../../shared/components/save-refusal/save-refusal.component'
 
 /**
  * A proposed Core Statement, compared with the one the Idea has, and its
@@ -35,8 +35,8 @@ import {IdeaSaveRefusalComponent} from '../idea-save-refusal/idea-save-refusal.c
   imports: [
     FormOpenerDirective,
     IconComponent,
-    IdeaDraftFormComponent,
-    IdeaSaveRefusalComponent,
+    DraftFormComponent,
+    SaveRefusalComponent,
     LongTextComponent,
     WordChangesPipe
   ],

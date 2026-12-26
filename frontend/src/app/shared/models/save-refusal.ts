@@ -3,7 +3,7 @@ interface RefusedAt {
   formKey: string | null
 }
 
-/** Why a change to the shown Idea was not saved, and where it was started. */
+/** Why a change to the shown record was not saved, and where it was started. */
 export type SaveRefusal =
   | (RefusedAt & {
       kind: 'failed'
@@ -12,8 +12,8 @@ export type SaveRefusal =
     })
   | (RefusedAt & {
       kind: 'conflict'
-      /** Who changed what, if that was a single change. */
-      onlyChange: string | null
-      /** What others changed meanwhile, newest first, if it was more. */
+      /** What happened meanwhile, as the start of the sentence that goes on with "so your change was not saved". */
+      cause: string
+      /** What others changed meanwhile, newest first, if it was more than one change. */
       changes: string[]
     })

@@ -17,7 +17,7 @@ import type {IconName} from '../../../shared/models/icon-name'
 import {IdeaFormsService} from '../../services/idea-forms.service'
 import {validateAssumptionNote} from '../../validation/validate-assumption-note'
 import {validateAssumptionText} from '../../validation/validate-assumption-text'
-import {IdeaDraftFormComponent} from '../idea-draft-form/idea-draft-form.component'
+import {DraftFormComponent} from '../../../shared/components/draft-form/draft-form.component'
 
 const STATE_ICONS: Record<AssumptionState, IconName> = {
   untested: 'circle-dashed',
@@ -33,7 +33,7 @@ const STATE_ICONS: Record<AssumptionState, IconName> = {
     CdkMenuItem,
     FormField,
     IconComponent,
-    IdeaDraftFormComponent,
+    DraftFormComponent,
     LongTextComponent,
     MenuTriggerDirective
   ],

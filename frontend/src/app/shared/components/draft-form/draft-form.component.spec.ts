@@ -3,11 +3,11 @@ import {type ComponentFixture, TestBed} from '@angular/core/testing'
 import {type FieldTree, submit} from '@angular/forms/signals'
 import {provideRouter} from '@angular/router'
 import {beforeEach, describe, expect, it} from 'vitest'
-import {DraftService} from '../../../shared/services/draft.service'
-import {MessageService} from '../../../shared/services/message.service'
-import {IdeaFormsService} from '../../services/idea-forms.service'
-import {validateFirstStep} from '../../validation/validate-first-step'
-import {IdeaDraftFormComponent} from './idea-draft-form.component'
+import {DraftService} from '../../services/draft.service'
+import {MessageService} from '../../services/message.service'
+import {FormsService} from '../../services/forms.service'
+import {validateCoreStatement} from '../../validation/validate-core-statement'
+import {DraftFormComponent} from './draft-form.component'
 
 interface DraftForm {
   choice: WritableSignal<string>
@@ -20,11 +20,11 @@ const FORM_KEY = 'kettle:first-step'
 const SAVED_FIRST_STEP = 'Buy a kettle'
 const TYPED_FIRST_STEP = 'Borrow a kettle'
 
-describe('IdeaDraftFormComponent', () => {
-  let fixture: ComponentFixture<IdeaDraftFormComponent>
+describe('DraftFormComponent', () => {
+  let fixture: ComponentFixture<DraftFormComponent>
   let draftForm: DraftForm
   let drafts: DraftService
-  let forms: IdeaFormsService
+  let forms: FormsService
   let messages: MessageService
   let savedTexts: string[]
   let saved: boolean
@@ -32,10 +32,10 @@ describe('IdeaDraftFormComponent', () => {
   beforeEach(() => {
     sessionStorage.clear()
     TestBed.configureTestingModule({
-      providers: [IdeaFormsService, provideRouter([])]
+      providers: [FormsService, provideRouter([])]
     })
     drafts = TestBed.inject(DraftService)
-    forms = TestBed.inject(IdeaFormsService)
+    forms = TestBed.inject(FormsService)
     messages = TestBed.inject(MessageService)
     savedTexts = []
     saved = true
@@ -43,13 +43,13 @@ describe('IdeaDraftFormComponent', () => {
 
   function openForm(savedText = SAVED_FIRST_STEP, savedChoice = ''): void {
     forms.open(FORM_KEY)
-    fixture = TestBed.createComponent(IdeaDraftFormComponent)
+    fixture = TestBed.createComponent(DraftFormComponent)
     draftForm = fixture.componentInstance as unknown as DraftForm
     fixture.componentRef.setInput('formKey', FORM_KEY)
     fixture.componentRef.setInput('label', 'First Step')
     fixture.componentRef.setInput('saveLabel', 'Save First Step')
     fixture.componentRef.setInput('limit', 300)
-    fixture.componentRef.setInput('validateText', validateFirstStep)
+    fixture.componentRef.setInput('validateText', validateCoreStatement)
     fixture.componentRef.setInput('savedText', savedText)
     fixture.componentRef.setInput('savedChoice', savedChoice)
     fixture.componentRef.setInput('save', (text: string) => {

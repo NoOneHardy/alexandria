@@ -19,43 +19,43 @@ import {
   FormRoot,
   type SchemaPath
 } from '@angular/forms/signals'
-import {FieldComponent} from '../../../shared/components/field/field.component'
-import {FieldControlDirective} from '../../../shared/directives/field-control.directive'
-import {DraftService} from '../../../shared/services/draft.service'
-import {MessageService} from '../../../shared/services/message.service'
+import {FieldComponent} from '../field/field.component'
+import {FieldControlDirective} from '../../directives/field-control.directive'
+import {DraftService} from '../../services/draft.service'
+import {MessageService} from '../../services/message.service'
 import {OpenFormDirective} from '../../directives/open-form.directive'
-import {IdeaFormsService} from '../../services/idea-forms.service'
-import {IdeaSaveRefusalComponent} from '../idea-save-refusal/idea-save-refusal.component'
+import {FormsService} from '../../services/forms.service'
+import {SaveRefusalComponent} from '../save-refusal/save-refusal.component'
 
 const CHOICE_KEY_SUFFIX = '#choice'
 
 /**
- * A form for one text of an Idea, which stands where its result will stand
- * while `IdeaFormsService` has its `formKey` open. What is typed is kept as a
+ * A form for one text of an Idea or a Problem, which stands where its result will stand
+ * while `FormsService` has its `formKey` open. What is typed is kept as a
  * draft until it is saved: Escape closes the form and keeps the draft, Cancel
  * discards it and offers Undo. What else the form asks, such as whether a
  * Question is Blocking, is put inside it and bound to `choice`, which is kept
  * and discarded with the text.
  */
 @Component({
-  selector: 'alx-idea-draft-form',
+  selector: 'alx-draft-form',
   imports: [
     FieldComponent,
     FieldControlDirective,
     FormField,
     FormRoot,
-    IdeaSaveRefusalComponent,
+    SaveRefusalComponent,
     OpenFormDirective
   ],
-  templateUrl: './idea-draft-form.component.html',
-  styleUrl: './idea-draft-form.component.scss'
+  templateUrl: './draft-form.component.html',
+  styleUrl: './draft-form.component.scss'
 })
-export class IdeaDraftFormComponent implements OnInit {
+export class DraftFormComponent implements OnInit {
   private readonly drafts = inject(DraftService)
-  private readonly forms = inject(IdeaFormsService)
+  private readonly forms = inject(FormsService)
   private readonly messages = inject(MessageService)
   private readonly injector = inject(Injector)
-  /** Names the form among all forms of all Ideas, starting with the Idea's ID. */
+  /** Names the form among all forms of all records, starting with the ID of its record. */
   readonly formKey = input.required<string>()
   readonly label = input.required<string>()
   readonly saveLabel = input.required<string>()

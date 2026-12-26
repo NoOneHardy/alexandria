@@ -3,6 +3,7 @@ import {beforeEach, describe, expect, it} from 'vitest'
 import {DraftService} from '../../shared/services/draft.service'
 import {buildIdea} from '../../shared/testing/build-idea'
 import {buildProposal} from '../../shared/testing/build-proposal'
+import {ideaFormsProviders} from './idea-forms-providers'
 import {IdeaFormsService} from './idea-forms.service'
 import {OvertakenProposalsService} from './overtaken-proposals.service'
 
@@ -19,7 +20,7 @@ describe('OvertakenProposalsService', () => {
   beforeEach(() => {
     sessionStorage.clear()
     TestBed.configureTestingModule({
-      providers: [IdeaFormsService, OvertakenProposalsService]
+      providers: [ideaFormsProviders, OvertakenProposalsService]
     })
     overtaken = TestBed.inject(OvertakenProposalsService)
     forms = TestBed.inject(IdeaFormsService)
