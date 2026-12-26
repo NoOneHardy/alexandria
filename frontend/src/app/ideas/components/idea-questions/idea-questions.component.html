@@ -1,8 +1,6 @@
-@if (questions().length === 0) {
-  <p class="alx-meta">No Question is asked yet.</p>
-} @else {
-  <ul aria-label="Questions">
-    @for (question of questions(); track question.id) {
+@if (questions().length > 0) {
+  <ul class="alx-items" aria-label="Questions">
+    @for (question of orderedQuestions(); track question.id) {
       <li>
         <alx-idea-question
           [question]="question"
@@ -33,21 +31,24 @@
         newQuestionForm.blocking().value.set($event === blockingChoice)
       "
     >
-      <mat-checkbox
-        aria-label="Blocking: it must be answered before the Idea can be Shaped"
-        [formField]="newQuestionForm.blocking"
-      >
-        <span class="two-line">
-          <span class="label">Blocking</span>
-          <span class="hint"
-            >It must be answered before the Idea can be Shaped</span
+      <label class="alx-option alx-option-single">
+        <input
+          type="checkbox"
+          aria-label="Blocking"
+          aria-describedby="new-question-blocking-hint"
+          [formField]="newQuestionForm.blocking"
+        />
+        <span>
+          Blocking
+          <span class="alx-option-hint" id="new-question-blocking-hint"
+            >Must be answered before the Idea can be Shaped</span
           >
         </span>
-      </mat-checkbox>
+      </label>
     </alx-idea-draft-form>
   } @else {
-    <button matButton type="button" [alxFormOpener]="newQuestionKey()">
-      <alx-icon matButtonIcon name="plus" />
+    <button type="button" class="alx-add" [alxFormOpener]="newQuestionKey()">
+      <alx-icon name="plus" />
       Ask a Question
     </button>
   }

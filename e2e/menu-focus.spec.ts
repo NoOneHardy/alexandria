@@ -1,4 +1,5 @@
 import {expect, type Locator, test} from '@playwright/test'
+import {openRow} from './open-row.ts'
 import {captureIdea} from './capture-idea.ts'
 import {getAccountButton} from './get-account-button.ts'
 import {getIdeaGroupMenu} from './get-idea-group-menu.ts'
@@ -80,9 +81,13 @@ test('every menu keeps the focus on its button when it closes before it has rend
   const title = `${KETTLE_TITLE} ${run}`
   const problem = `${KETTLE_PROBLEM_TITLE} ${run}`
   await logInAndCaptureRichIdea(page, {title, idea: KETTLE_STATEMENT, problem})
+  await openRow(page, 'Problems')
+  await openRow(page, 'First Step')
   for (const name of [
     `More for “${KETTLE_QUESTION}”`,
     `More for “${KETTLE_ASSUMPTION}”`,
+    `More for ${problem}`,
+    'More for the First Step',
     'Move back or shelve',
     'Account'
   ]) {

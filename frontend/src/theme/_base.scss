@@ -99,10 +99,18 @@
     }
   }
 
-  // Tag such as an Idea Type or a counter.
+  // A small mark such as Blocking or the state of an Assumption: its alx-icon
+  // and its word. alx-tag-strong is for one that stands out.
   .alx-tag {
-    color: var(--mat-sys-on-surface-variant);
-    font: var(--mat-sys-body-small);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--alx-text-muted);
+    font: var(--alx-hint);
+  }
+
+  .alx-tag-strong {
+    font: var(--alx-tag-strong);
   }
 
   // Supporting text, such as a hint under a field or the label over a value.
@@ -540,45 +548,44 @@
     }
   }
 
-  // A list entry with its action at the end, such as a linked Problem.
-  .alx-row {
+  // The entries of a part of an Idea, such as its Questions, with a line between
+  // them.
+  .alx-items > li {
+    padding-block: 12px;
+
+    + li {
+      border-block-start: 1px solid var(--alx-line);
+    }
+  }
+
+  // One of them: a div with what it says, then its icon button or menu.
+  .alx-item {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
-    min-height: 48px;
-    border-bottom: 1px solid var(--mat-sys-outline-variant);
-  }
-
-  // What a row says when it is more than a line, such as a Question with its
-  // answer. Its buttons then stand at its first line.
-  .alx-row:has(> .alx-row-text) {
-    align-items: flex-start;
-  }
-
-  .alx-row-text {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
-    min-inline-size: 0;
-    padding-block: 10px;
     overflow-wrap: anywhere;
 
-    // A long word breaks instead of widening the row.
-    > * {
-      max-inline-size: 100%;
+    > div {
+      flex: 1;
+      min-inline-size: 0;
     }
 
-    > alx-long-text {
-      align-self: stretch;
+    > .alx-icon-button {
+      margin: -8px -8px -8px 0;
+    }
+
+    .alx-button-small {
+      display: flex;
+      inline-size: fit-content;
+      margin-block-start: 8px;
     }
   }
 
-  // What such a row is about, such as the Question itself.
-  .alx-row-lead {
-    font: var(--mat-sys-label-large);
+  // What such an entry is about, such as the Question itself.
+  .alx-item-lead {
+    display: block;
+    font: var(--alx-label);
   }
 
   // A form that stands open where its result will stand, such as the answer
@@ -605,18 +612,6 @@
 
     .alx-actions {
       gap: 8px;
-    }
-  }
-
-  // The entries of one part of a record, with what adds to them below.
-  .alx-entries {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    min-inline-size: 0;
-
-    > button {
-      align-self: flex-start;
     }
   }
 

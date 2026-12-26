@@ -7,17 +7,11 @@
 
 .choices {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 10px;
 }
 
-.choice {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding-block: 8px;
-}
-
-alx-building {
-  flex: none;
+.label {
+  display: block;
+  font: var(--alx-pick-label);
 }

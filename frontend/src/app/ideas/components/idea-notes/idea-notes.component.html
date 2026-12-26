@@ -10,29 +10,25 @@
       [save]="addNote()"
     />
   } @else {
-    <button matButton type="button" [alxFormOpener]="formKey()">
-      <alx-icon matButtonIcon name="plus" />
+    <button type="button" class="alx-add" [alxFormOpener]="formKey()">
+      <alx-icon name="plus" />
       Write a Note
     </button>
   }
 }
 @if (shownNotes().length > 0) {
-  <ul aria-label="Notes">
+  <ul class="alx-items" aria-label="Notes">
     @for (shown of shownNotes(); track shown.number) {
       @let note = shown.note;
-      <li #entry class="alx-row" tabindex="-1">
-        <div class="alx-row-text">
-          <alx-long-text [text]="note.body" />
-          <alx-contribution-origin [contribution]="note" />
-        </div>
+      <li #entry tabindex="-1">
+        <alx-long-text [text]="note.body" />
+        <alx-contribution-origin [contribution]="note" />
       </li>
     }
   </ul>
-} @else {
-  <p class="alx-meta">No Note is written yet.</p>
 }
 @if (nextCount() > 0) {
-  <button matButton type="button" (click)="showOlder()">
+  <button type="button" class="alx-link" (click)="showOlder()">
     Show {{ nextCount() }} older {{ nextCount() === 1 ? 'Note' : 'Notes' }}
   </button>
 }

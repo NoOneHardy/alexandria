@@ -1,7 +1,8 @@
+import {CdkMenu, CdkMenuItem} from '@angular/cdk/menu'
 import {Component, computed, inject, input, output} from '@angular/core'
-import {MatButton} from '@angular/material/button'
 import {FIRST_STEP_MAX_LENGTH} from '@alexandria/common/first-step-max-length'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
+import {MenuTriggerDirective} from '../../../shared/directives/menu-trigger.directive'
 import {FormOpenerDirective} from '../../directives/form-opener.directive'
 import {IdeaFormsService} from '../../services/idea-forms.service'
 import {validateFirstStep} from '../../validation/validate-first-step'
@@ -10,14 +11,14 @@ import {IdeaDraftFormComponent} from '../idea-draft-form/idea-draft-form.compone
 @Component({
   selector: 'alx-idea-first-step',
   imports: [
+    CdkMenu,
+    CdkMenuItem,
     FormOpenerDirective,
-    IdeaDraftFormComponent,
     IconComponent,
-    MatButton
+    IdeaDraftFormComponent,
+    MenuTriggerDirective
   ],
-  templateUrl: './idea-first-step.component.html',
-  styleUrl: './idea-first-step.component.scss',
-  host: {class: 'alx-entries'}
+  templateUrl: './idea-first-step.component.html'
 })
 export class IdeaFirstStepComponent {
   protected readonly forms = inject(IdeaFormsService)
@@ -37,7 +38,7 @@ export class IdeaFirstStepComponent {
     this.forms.open(this.formKey())
   }
 
-  // The Clear button leaves with the First Step, so the focus goes on to the
+  // The menu leaves with the First Step, so the focus goes on to the
   // button that writes a new one.
   focusOpener(): void {
     this.forms.focusOpener(this.formKey())

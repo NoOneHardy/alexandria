@@ -1,32 +1,3 @@
-@use '@angular/material' as mat;
-
-// Checkboxes and radio buttons are Material's in the plain green of DESIGN.md
-// until the browser's own replace them (ADR-0005). Material's own DOM classes
-// are styled here only, never from a component.
-@mixin root {
-  @include mat.checkbox-overrides(
-    (
-      selected-icon-color: var(--mat-sys-primary),
-      selected-hover-icon-color: var(--mat-sys-primary),
-      selected-focus-icon-color: var(--mat-sys-primary),
-      unselected-icon-color: var(--mat-sys-on-surface-variant),
-      unselected-hover-icon-color: var(--mat-sys-primary),
-      selected-checkmark-color: var(--mat-sys-on-primary),
-      label-text-color: var(--mat-sys-on-surface)
-    )
-  );
-  @include mat.radio-overrides(
-    (
-      selected-icon-color: var(--mat-sys-primary),
-      selected-hover-icon-color: var(--mat-sys-primary),
-      selected-focus-icon-color: var(--mat-sys-primary),
-      unselected-icon-color: var(--mat-sys-on-surface-variant),
-      unselected-hover-icon-color: var(--mat-sys-primary),
-      label-text-color: var(--mat-sys-on-surface)
-    )
-  );
-}
-
 @mixin rules {
   // Native buttons, and links that look or act like one, take one of these
   // classes; the other classes of each group come on top of it.
@@ -305,7 +276,7 @@
   }
 
   // The rows to choose from below a search in a form, and what stands there
-  // when nothing matches.
+  // when nothing matches or many do.
   .alx-matches {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -524,64 +495,5 @@
   .alx-group-count {
     font: var(--alx-body);
     font-variant-numeric: tabular-nums;
-  }
-
-  // A radio button shown as a tile with a hint under its label, like the
-  // choices for the Scale.
-  .mat-mdc-radio-button.alx-tile {
-    display: flex;
-    align-items: center;
-    min-height: 56px;
-    padding: 4px 14px 4px 4px;
-    border: 1px solid var(--mat-sys-outline);
-    border-radius: var(--alx-shape-control);
-    transition:
-      background 0.18s,
-      border-color 0.18s;
-
-    &:hover {
-      border-color: var(--mat-sys-primary);
-    }
-
-    &.mat-mdc-radio-checked {
-      border-color: var(--mat-sys-primary);
-      background: var(--mat-sys-primary-container);
-
-      --mat-radio-label-text-color: var(--mat-sys-on-primary-container);
-
-      .alx-tile-hint {
-        color: var(--mat-sys-on-primary-container);
-      }
-    }
-  }
-
-  .alx-tile-label {
-    display: block;
-    font: var(--mat-sys-label-large);
-  }
-
-  .alx-tile-hint {
-    display: block;
-    color: var(--mat-sys-on-surface-variant);
-    font: var(--mat-sys-body-small);
-  }
-
-  // The Blocking control on an answered Question: the same checkbox, shown
-  // as a bordered toggle that lights up when it is on.
-  .mat-mdc-checkbox.alx-toggle {
-    border: 1px solid var(--mat-sys-outline);
-    border-radius: var(--alx-shape-control);
-    padding-inline-end: 14px;
-    font: var(--mat-sys-label-large);
-    transition:
-      background 0.18s,
-      border-color 0.18s;
-
-    &.mat-mdc-checkbox-checked {
-      border-color: var(--mat-sys-primary);
-      background: var(--mat-sys-primary-container);
-
-      --mat-checkbox-label-text-color: var(--mat-sys-on-primary-container);
-    }
   }
 }

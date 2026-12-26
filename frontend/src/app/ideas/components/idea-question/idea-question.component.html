@@ -11,21 +11,22 @@
   />
 } @else {
   @let answering = !readOnly() && forms.isOpen(answerKey());
-  <div class="alx-row">
-    <div class="alx-row-text">
-      @if (shown.blocking) {
-        <p class="alx-tag blocking">Blocking</p>
+  <div class="alx-item">
+    <div>
+      @if (shown.blocking && shown.answer === null) {
+        <span class="alx-tag alx-tag-strong blocking">
+          <alx-icon name="octagon" [size]="15" />
+          <span>Blocking</span>
+        </span>
       }
-      <p class="alx-row-lead">{{ shown.text }}</p>
+      <b class="alx-item-lead">{{ shown.text }}</b>
       @if (shown.answer !== null) {
         <span class="alx-visually-hidden">Answer:</span>
         <alx-long-text [text]="shown.answer" />
-      } @else if (readOnly()) {
-        <p class="alx-meta">Open</p>
-      } @else if (!answering) {
+      } @else if (!readOnly() && !answering) {
         <button
-          matButton="outlined"
           type="button"
+          class="alx-button alx-button-small"
           [alxFormOpener]="answerKey()"
           [attr.aria-label]="'Answer: ' + shown.text"
         >
@@ -35,50 +36,76 @@
     </div>
     @if (!readOnly()) {
       <button
-        matIconButton
         type="button"
+        class="alx-icon-button"
         [id]="moreButtonId()"
         [attr.aria-label]="'More for “' + shown.text + '”'"
-        [matMenuTriggerFor]="moreMenu"
-        [alxMenuFocus]="moreMenu"
+        [alxMenuTrigger]="moreMenu"
+        menuPlace="in-row"
       >
-        <alx-icon name="more" [size]="20" />
+        <alx-icon name="more" />
       </button>
-      <mat-menu #moreMenu="matMenu" xPosition="before">
-        @if (shown.answer !== null) {
+      <ng-template #moreMenu>
+        <div cdkMenu class="alx-menu">
+          @if (shown.answer !== null) {
+            <button
+              cdkMenuItem
+              type="button"
+              class="alx-menu-entry"
+              (cdkMenuItemTriggered)="reopened.emit()"
+            >
+              <alx-icon name="undo" />
+              <span>
+                <span>Reopen</span>
+                <span class="alx-menu-hint">Sets the answer aside</span>
+              </span>
+            </button>
+          }
           <button
-            mat-menu-item
+            cdkMenuItem
             type="button"
-            [alxFormOpener]="answerKey()"
-            [focusReturnsTo]="moreButtonId()"
+            class="alx-menu-entry"
+            (cdkMenuItemTriggered)="blockingChanged.emit(!shown.blocking)"
           >
-            Revise the answer
+            <alx-icon name="octagon" />
+            @if (shown.blocking) {
+              Mark not Blocking
+            } @else {
+              <span>
+                <span>Mark Blocking</span>
+                <span class="alx-menu-hint"
+                  >Must be answered before the Idea can be Shaped</span
+                >
+              </span>
+            }
           </button>
-          <button mat-menu-item type="button" (click)="reopened.emit()">
-            Reopen
+          <button
+            cdkMenuItem
+            type="button"
+            class="alx-menu-entry"
+            (cdkMenuItemTriggered)="forms.open(textKey(), moreButtonId())"
+          >
+            <alx-icon name="pen" />
+            Reword
           </button>
-        }
-        <button
-          mat-menu-item
-          type="button"
-          (click)="blockingChanged.emit(!shown.blocking)"
-        >
-          {{ shown.blocking ? 'Mark not Blocking' : 'Mark Blocking' }}
-        </button>
-        <button
-          mat-menu-item
-          type="button"
-          [alxFormOpener]="textKey()"
-          [focusReturnsTo]="moreButtonId()"
-        >
-          Reword
-        </button>
-      </mat-menu>
+          @if (shown.answer !== null) {
+            <button
+              cdkMenuItem
+              type="button"
+              class="alx-menu-entry"
+              (cdkMenuItemTriggered)="forms.open(answerKey(), moreButtonId())"
+            >
+              <alx-icon name="text" />
+              Revise the answer
+            </button>
+          }
+        </div>
+      </ng-template>
     }
   </div>
   @if (answering) {
     <alx-idea-draft-form
-      label="Answer"
+      [label]="'Answer: ' + shown.text"
       saveLabel="Save answer"
       [formKey]="answerKey()"
       [limit]="answerLimit"

@@ -1,8 +1,6 @@
-@if (assumptions().length === 0) {
-  <p class="alx-meta">No Assumption is recorded yet.</p>
-} @else {
-  <ul aria-label="Assumptions">
-    @for (assumption of assumptions(); track assumption.id) {
+@if (assumptions().length > 0) {
+  <ul class="alx-items" aria-label="Assumptions">
+    @for (assumption of orderedAssumptions(); track assumption.id) {
       <li>
         <alx-idea-assumption
           [assumption]="assumption"
@@ -27,8 +25,8 @@
       [save]="addAssumption()"
     />
   } @else {
-    <button matButton type="button" [alxFormOpener]="newAssumptionKey()">
-      <alx-icon matButtonIcon name="plus" />
+    <button type="button" class="alx-add" [alxFormOpener]="newAssumptionKey()">
+      <alx-icon name="plus" />
       Add an Assumption
     </button>
   }

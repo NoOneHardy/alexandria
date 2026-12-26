@@ -1,3 +1,4 @@
+import type {Signal} from '@angular/core'
 import {type ComponentFixture, TestBed} from '@angular/core/testing'
 import type {Question} from '@alexandria/common/question-schema'
 import {provideRouter} from '@angular/router'
@@ -24,6 +25,10 @@ const OPEN_BLOCKING: Question = {
   answer: null
 }
 
+interface IdeaQuestions {
+  orderedQuestions: Signal<Question[]>
+}
+
 describe('IdeaQuestionsComponent', () => {
   let fixture: ComponentFixture<IdeaQuestionsComponent>
   let forms: IdeaFormsService
@@ -46,6 +51,18 @@ describe('IdeaQuestionsComponent', () => {
       forms.isOpen(forms.buildRowKey('questions', id, 'answer'))
     )
   }
+
+  it('lists what is still open first, and of that what is Blocking', () => {
+    fixture.componentRef.setInput('questions', [
+      ANSWERED_BLOCKING,
+      OPEN,
+      OPEN_BLOCKING
+    ])
+
+    const {orderedQuestions} =
+      fixture.componentInstance as unknown as IdeaQuestions
+    expect(orderedQuestions()).toEqual([OPEN_BLOCKING, OPEN, ANSWERED_BLOCKING])
+  })
 
   it('has no answer open until one is asked for', async () => {
     const questions = [OPEN, ANSWERED_BLOCKING, OPEN_BLOCKING]

@@ -1,22 +1,45 @@
-@if (problems().length === 0) {
-  <p class="alx-meta">No Problem is linked yet.</p>
-} @else {
-  <ul aria-label="Problems">
+@if (problems().length > 0) {
+  <ul class="alx-items" aria-label="Problems">
     @for (problem of problems(); track problem.id) {
-      <li class="alx-row">
-        <div class="alx-row-text">
-          <a [routerLink]="['/problems', problem.id]">{{ problem.title }}</a>
-          <p class="alx-meta">{{ problem.statement }}</p>
+      <li class="alx-item">
+        <div>
+          <a class="alx-item-lead" [routerLink]="['/problems', problem.id]">{{
+            problem.title
+          }}</a>
+          <p>{{ problem.statement }}</p>
         </div>
         @if (!readOnly()) {
           <button
-            matButton
             type="button"
-            [attr.aria-label]="'Unlink ' + problem.title"
-            (click)="unlinked.emit(problem.id)"
+            class="alx-icon-button"
+            [attr.aria-label]="'More for ' + problem.title"
+            [alxMenuTrigger]="moreMenu"
+            menuPlace="in-row"
           >
-            Unlink
+            <alx-icon name="more" />
           </button>
+          <ng-template #moreMenu>
+            <div cdkMenu class="alx-menu">
+              <button
+                cdkMenuItem
+                type="button"
+                class="alx-menu-entry"
+                (cdkMenuItemTriggered)="openProblem(problem.id)"
+              >
+                <alx-icon name="arrow" />
+                Open Problem
+              </button>
+              <button
+                cdkMenuItem
+                type="button"
+                class="alx-menu-entry"
+                (cdkMenuItemTriggered)="unlinked.emit(problem.id)"
+              >
+                <alx-icon name="unlink" />
+                Unlink from this Idea
+              </button>
+            </div>
+          </ng-template>
         }
       </li>
     }
@@ -30,21 +53,23 @@
         [problems]="unlinkedProblems()"
         [anyLinked]="problems().length > 0"
         [disabled]="linking()"
+        [onIdeaPage]="true"
         (chosen)="link($event.id)"
       />
-      <p class="alx-meta">
-        Missing one? <a routerLink="/problems">Add a Problem</a> first.
-      </p>
       <alx-idea-save-refusal [formKey]="formKey()" />
       <div class="alx-actions">
-        <button matButton type="button" (click)="forms.close(formKey())">
+        <button
+          type="button"
+          class="alx-button"
+          (click)="forms.close(formKey())"
+        >
           Cancel
         </button>
       </div>
     </div>
   } @else {
-    <button matButton type="button" [alxFormOpener]="formKey()">
-      <alx-icon matButtonIcon name="plus" />
+    <button type="button" class="alx-add" [alxFormOpener]="formKey()">
+      <alx-icon name="plus" />
       Link a Problem
     </button>
   }

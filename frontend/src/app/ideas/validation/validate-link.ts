@@ -13,10 +13,10 @@ export function validateLink(
     readLinkableIdeas: () => Pick<Idea, 'id'>[] | null
   }
 ): void {
-  required(draft.linkedIdeaId, {message: 'Choose an Idea to link.'})
+  required(draft.linkedIdeaId, {message: 'Choose the Idea to link.'})
   validate(draft.linkedIdeaId, ({value, valueOf}) => {
     const linkedIdeaId = value()
-    if (linkedIdeaId === null) return undefined
+    if (linkedIdeaId === '') return undefined
     if (!readLinkableIdeas()?.some(({id}) => id === linkedIdeaId)) {
       return {
         kind: 'gone',

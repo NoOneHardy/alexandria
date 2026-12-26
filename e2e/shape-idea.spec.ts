@@ -39,8 +39,8 @@ test('a person sets a Scale, answers a Blocking Question and moves an Explored I
     .click()
   const small = getScaleChoice(page, 'Small')
   await expect(small).toBeFocused()
-  await small.check()
-  await expect(small).toBeChecked()
+  await small.click()
+  await expect(small).toHaveAttribute('aria-pressed', 'true')
   const message = getMessage(page, 'Scale is now Small')
   await expect(message).toBeVisible()
   await expect(
@@ -55,8 +55,12 @@ test('a person sets a Scale, answers a Blocking Question and moves an Explored I
   await page
     .getByRole('button', {name: 'Answer the Blocking Question', exact: true})
     .click()
-  await expect(page.getByLabel('Answer', {exact: true})).toBeFocused()
-  await page.getByLabel('Answer', {exact: true}).fill(KETTLE_ANSWER)
+  const answer = page.getByRole('textbox', {
+    name: `Answer: ${question}`,
+    exact: true
+  })
+  await expect(answer).toBeFocused()
+  await answer.fill(KETTLE_ANSWER)
   await page.getByRole('button', {name: 'Save answer', exact: true}).click()
   await page.getByRole('button', {name: 'Move to Shaped', exact: true}).click()
   await expect(

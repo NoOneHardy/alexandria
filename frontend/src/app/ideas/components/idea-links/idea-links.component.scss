@@ -1,3 +1,5 @@
-[role='status']:empty {
-  display: none;
+.relationship {
+  display: block;
+  color: var(--alx-text-muted);
+  font: var(--alx-hint);
 }

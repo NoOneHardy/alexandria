@@ -1,25 +1,18 @@
 @let shown = idea();
-<mat-radio-group
-  aria-label="Scale"
-  class="choices"
-  [formField]="scaleForm.scale"
->
+<div class="choices" role="group" aria-label="Scale">
   @for (choice of choices(); track choice.scale) {
-    <mat-radio-button
-      class="alx-tile"
-      [value]="choice.scale"
-      [aria-label]="scaleLabels[choice.scale]"
-      [aria-describedby]="'scale-hint-' + choice.scale"
+    <button
+      #choiceButton
+      type="button"
+      class="alx-pick"
+      [attr.aria-pressed]="shown.scale === choice.scale"
+      (click)="choose(choice.scale)"
     >
-      <span class="choice">
-        <alx-building [form]="choice.form" [ideaType]="shown.ideaType" />
-        <span>
-          <span class="alx-tile-label">{{ scaleLabels[choice.scale] }}</span>
-          <span class="alx-tile-hint" [id]="'scale-hint-' + choice.scale">{{
-            scaleHints[choice.scale]
-          }}</span>
-        </span>
+      <alx-building [form]="choice.form" [ideaType]="shown.ideaType" />
+      <span>
+        <span class="label">{{ scaleLabels[choice.scale] }}</span>
+        <span class="alx-option-hint">{{ scaleHints[choice.scale] }}</span>
       </span>
-    </mat-radio-button>
+    </button>
   }
-</mat-radio-group>
+</div>

@@ -3,6 +3,7 @@ import {addAssumption} from '../../e2e/add-assumption.ts'
 import {addProblem} from '../../e2e/add-problem.ts'
 import {answerQuestion} from '../../e2e/answer-question.ts'
 import {askQuestion} from '../../e2e/ask-question.ts'
+import {chooseForFirstStep} from '../../e2e/choose-for-first-step.ts'
 import {chooseScale} from '../../e2e/choose-scale.ts'
 import {KETTLE_ANSWER} from '../../e2e/kettle-answer.ts'
 import {KETTLE_ASSUMPTION} from '../../e2e/kettle-assumption.ts'
@@ -94,9 +95,7 @@ export async function captureComparedContent(
 // The Hand-off Brief then says what changed on the Idea since Graduation.
 async function rewriteFirstStep(page: Page): Promise<void> {
   const row = await openRow(page, 'First Step')
-  await row
-    .getByRole('button', {name: 'Rewrite the First Step', exact: true})
-    .click()
+  await chooseForFirstStep(page, 'Rewrite')
   await row
     .getByRole('textbox', {name: 'First Step', exact: true})
     .fill('Ask ten tea drinkers how they take their tea')

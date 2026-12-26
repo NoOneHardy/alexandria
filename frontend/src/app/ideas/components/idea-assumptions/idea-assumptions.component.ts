@@ -1,6 +1,6 @@
 import {Component, computed, inject, input, viewChildren} from '@angular/core'
-import {MatButton} from '@angular/material/button'
 import type {Assumption} from '@alexandria/common/assumption-schema'
+import type {AssumptionState} from '@alexandria/common/assumption-state-schema'
 import {ASSUMPTION_TEXT_MAX_LENGTH} from '@alexandria/common/assumption-text-max-length'
 import type {SetAssumptionState} from '@alexandria/common/set-assumption-state-schema'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
@@ -10,21 +10,31 @@ import {validateAssumptionText} from '../../validation/validate-assumption-text'
 import {IdeaDraftFormComponent} from '../idea-draft-form/idea-draft-form.component'
 import {IdeaAssumptionComponent} from '../idea-assumption/idea-assumption.component'
 
+// What needs a second look comes first.
+const STATE_ORDER: Record<AssumptionState, number> = {
+  refuted: 0,
+  untested: 1,
+  confirmed: 2
+}
+
 @Component({
   selector: 'alx-idea-assumptions',
   imports: [
     FormOpenerDirective,
     IdeaDraftFormComponent,
     IconComponent,
-    IdeaAssumptionComponent,
-    MatButton
+    IdeaAssumptionComponent
   ],
-  templateUrl: './idea-assumptions.component.html',
-  host: {class: 'alx-entries'}
+  templateUrl: './idea-assumptions.component.html'
 })
 export class IdeaAssumptionsComponent {
   protected readonly forms = inject(IdeaFormsService)
   readonly assumptions = input.required<Assumption[]>()
+  protected readonly orderedAssumptions = computed(() =>
+    this.assumptions().toSorted(
+      (one, other) => STATE_ORDER[one.state] - STATE_ORDER[other.state]
+    )
+  )
   readonly readOnly = input.required<boolean>()
   readonly addAssumption = input.required<(text: string) => Promise<boolean>>()
   readonly editAssumption =

@@ -2,6 +2,7 @@ import {shelveSpark} from './shelve-spark.ts'
 import {getWayBack} from './get-way-back.ts'
 import {getIdeaGroup} from './get-idea-group.ts'
 import {expect, type Page, test} from '@playwright/test'
+import {getLink} from './get-link.ts'
 import {addLink} from './add-link.ts'
 import {openRow} from './open-row.ts'
 import {captureIdea} from './capture-idea.ts'
@@ -108,9 +109,7 @@ test('a person finds merged originals in their group, reads one and follows it t
   await captureIdea(page, teapot, `A teapot that stays warm ${run}`)
   await openIdea(page, teapot)
   await addLink(page, 'Builds On', kettle)
-  await expect(
-    page.getByRole('list', {name: 'Builds On', exact: true})
-  ).toBeVisible()
+  await expect(getLink(page, 'Builds On', kettle)).toBeVisible()
   await shelveSpark(page)
   await expect(
     page.getByText('Current stage: Shelved', {exact: true})
@@ -170,10 +169,7 @@ test('a person finds merged originals in their group, reads one and follows it t
   await expect(page.getByRole('menuitem')).toHaveText(['Delete …'])
   await page.keyboard.press('Escape')
 
-  await page
-    .getByRole('list', {name: 'Builds On', exact: true})
-    .getByRole('link', {name: kettle, exact: true})
-    .click()
+  await getLink(page, 'Builds On', kettle).click()
   await expect(
     page.getByText('Current stage: Ready', {exact: true})
   ).toBeVisible()
@@ -186,13 +182,7 @@ test('a person finds merged originals in their group, reads one and follows it t
     page.getByRole('link', {name: problem, exact: true})
   ).toBeVisible()
   const questions = page.getByRole('list', {name: 'Questions', exact: true})
-  for (const text of [
-    KETTLE_QUESTION,
-    'Blocking',
-    KETTLE_ANSWER,
-    LONG_KETTLE_QUESTION,
-    'Open'
-  ]) {
+  for (const text of [KETTLE_QUESTION, KETTLE_ANSWER, LONG_KETTLE_QUESTION]) {
     await expect(questions.getByText(text, {exact: true})).toBeVisible()
   }
   const assumptions = page.getByRole('list', {name: 'Assumptions', exact: true})

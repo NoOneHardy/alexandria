@@ -13,21 +13,14 @@ import {IdeaFormsService} from '../services/idea-forms.service'
  */
 @Directive({
   selector: '[alxOpenForm]',
-  host: {class: 'alx-open-form', '(keydown.escape)': 'closeOnEscape($event)'}
+  host: {class: 'alx-open-form', '(keydown.escape)': 'close()'}
 })
 export class OpenFormDirective {
   private readonly forms = inject(IdeaFormsService)
   private readonly injector = inject(Injector)
   readonly formKey = input.required<string>({alias: 'alxOpenForm'})
 
-  protected closeOnEscape({target}: Event): void {
-    // An open select takes the Escape for itself.
-    if (
-      target instanceof Element &&
-      target.closest('[aria-expanded="true"]') !== null
-    ) {
-      return
-    }
+  protected close(): void {
     const formKey = this.formKey()
     // What was entered last reaches its draft only with a render, which the
     // form must still be there for.

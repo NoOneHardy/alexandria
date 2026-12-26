@@ -11,32 +11,46 @@
     [save]="saveFirstStep()"
   />
 } @else if (step !== null) {
-  <div class="alx-row">
-    <p class="alx-row-text">{{ step }}</p>
+  <div class="alx-item">
+    <p>{{ step }}</p>
     @if (!readOnly()) {
-      <div class="alx-actions">
-        <button
-          matButton
-          type="button"
-          aria-label="Rewrite the First Step"
-          [alxFormOpener]="formKey()"
-        >
-          Rewrite
-        </button>
-        <button
-          matButton
-          type="button"
-          aria-label="Clear First Step"
-          (click)="cleared.emit()"
-        >
-          Clear
-        </button>
-      </div>
+      <button
+        type="button"
+        class="alx-icon-button"
+        [id]="forms.buildOpenerId(formKey())"
+        aria-label="More for the First Step"
+        [alxMenuTrigger]="moreMenu"
+        menuPlace="in-row"
+      >
+        <alx-icon name="more" />
+      </button>
+      <ng-template #moreMenu>
+        <div cdkMenu class="alx-menu">
+          <button
+            cdkMenuItem
+            type="button"
+            class="alx-menu-entry"
+            (cdkMenuItemTriggered)="openForm()"
+          >
+            <alx-icon name="pen" />
+            Rewrite
+          </button>
+          <button
+            cdkMenuItem
+            type="button"
+            class="alx-menu-entry"
+            (cdkMenuItemTriggered)="cleared.emit()"
+          >
+            <alx-icon name="close" />
+            Clear
+          </button>
+        </div>
+      </ng-template>
     }
   </div>
 } @else if (!readOnly()) {
-  <button matButton type="button" [alxFormOpener]="formKey()">
-    <alx-icon matButtonIcon name="plus" />
+  <button type="button" class="alx-add" [alxFormOpener]="formKey()">
+    <alx-icon name="plus" />
     Write the First Step
   </button>
 }

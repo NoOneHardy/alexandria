@@ -765,10 +765,7 @@ export class IdeaDetailComponent {
       () => this.chooseScale(idea, scale),
       () => this.save(() => this.ideas.setScale(idea, scale))
     )
-    if (!scaled) {
-      this.scalePanel()?.undoChoice()
-      return
-    }
+    if (!scaled) return
     const text = `Scale is now ${SCALE_LABELS[scale]}`
     // The backend can't clear a Scale, so the first choice has no way back.
     if (previous === null) {

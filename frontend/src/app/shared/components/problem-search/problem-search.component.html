@@ -26,14 +26,24 @@
       </li>
     }
   </ul>
-} @else if (problems().length === 0) {
-  <p role="status" class="alx-no-match">
-    {{
-      anyLinked() ? 'Every Problem is linked.' : 'There are no Problems yet.'
-    }}
-  </p>
+  @if (namedCount(); as count) {
+    <p class="alx-no-match">
+      {{ count }} Problems. Scroll the list or search it.
+    </p>
+  }
 } @else {
-  <p role="status" class="alx-no-match">
-    No Problem matches “{{ searchForm.search().value().trim() }}”.
+  <p role="status" class="alx-no-match" [class.below-list]="onIdeaPage()">
+    @if (problems().length > 0) {
+      No Problem matches “{{ searchForm.search().value().trim() }}”.
+    } @else if (onIdeaPage()) {
+      There is no other Problem.
+    } @else if (anyLinked()) {
+      Every Problem is linked.
+    } @else {
+      There are no Problems yet.
+    }
+    @if (onIdeaPage()) {
+      You can add one under <a routerLink="/problems">Problems</a>.
+    }
   </p>
 }

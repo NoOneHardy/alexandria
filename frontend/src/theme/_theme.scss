@@ -282,7 +282,9 @@ $-type-roles: (
   // The button of the menu that holds the groups on the phone.
   --alx-group-menu: #{$-group-menu-weight} 1rem/1.5 var(--alx-font);
 
-  // The day above the changes of the History.
+  // A tag that stands out, such as Blocking or Refuted, and the day above the
+  // changes of the History.
+  --alx-tag-strong: #{$-semibold} 0.8125rem/1.5 var(--alx-font);
   --alx-title-day: #{$-button-weight} 0.8125rem/1.5 var(--alx-font);
 
   // The error that takes the place of the hint, and beside it the count of a
@@ -440,17 +442,6 @@ $-type-roles: (
       container-elevation-shadow: var(--alx-shadow)
     )
   );
-  @include mat.menu-overrides(
-    (
-      container-shape: var(--alx-shape-control),
-      container-color: var(--mat-sys-surface-container),
-      container-elevation-shadow: var(--alx-shadow),
-      item-label-text-font: var(--alx-font),
-      item-label-text-size: 1rem,
-      item-label-text-weight: 400,
-      item-label-text-tracking: 0
-    )
-  );
   @include mat.button-overrides(
     (
       filled-container-shape: var(--alx-shape-control),
@@ -468,11 +459,6 @@ $-type-roles: (
       outlined-label-text-color: var(--mat-sys-on-surface),
       outlined-state-layer-color: var(--mat-sys-on-surface),
       outlined-outline-color: var(--mat-sys-outline)
-    )
-  );
-  @include mat.button-toggle-overrides(
-    (
-      shape: var(--alx-shape-control)
     )
   );
   @include mat.icon-button-overrides(

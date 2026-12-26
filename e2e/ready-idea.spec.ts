@@ -1,5 +1,6 @@
 import {FIRST_STEP_MAX_LENGTH} from '@alexandria/common/first-step-max-length'
 import {expect, test} from '@playwright/test'
+import {chooseForFirstStep} from './choose-for-first-step.ts'
 import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
 import {openNewIdea} from './open-new-idea.ts'
 import {randomSuffix} from './random-suffix.ts'
@@ -103,16 +104,14 @@ test('a person rewrites and clears the First Step, and takes the clearing back',
   await saveFirstStep(page, KETTLE_FIRST_STEP)
   const row = page.getByRole('region', {name: 'First Step', exact: true})
 
-  await row
-    .getByRole('button', {name: 'Rewrite the First Step', exact: true})
-    .click()
+  await chooseForFirstStep(page, 'Rewrite')
   const firstStep = row.getByRole('textbox', {name: 'First Step', exact: true})
   await expect(firstStep).toHaveValue(KETTLE_FIRST_STEP)
   await firstStep.fill(REWRITTEN_FIRST_STEP)
   await row.getByRole('button', {name: 'Save First Step', exact: true}).click()
   await expect(row.getByText(REWRITTEN_FIRST_STEP, {exact: true})).toBeVisible()
 
-  await row.getByRole('button', {name: 'Clear First Step', exact: true}).click()
+  await chooseForFirstStep(page, 'Clear')
 
   const write = row.getByRole('button', {
     name: 'Write the First Step',
@@ -167,21 +166,6 @@ test('a First Step that could not be saved stays in its form, which says why', a
   await expectNoSidewaysScroll(page)
 })
 
-test('the First Step keeps the width of its row on a narrow phone, with its buttons below it', async ({
-  page
-}) => {
-  await page.setViewportSize({width: 320, height: 700})
-  await openNewIdea(page, randomSuffix())
-  await saveFirstStep(page, KETTLE_FIRST_STEP)
-  const row = page.getByRole('region', {name: 'First Step', exact: true})
-
-  await expectBelow(
-    row.getByRole('button', {name: 'Clear First Step', exact: true}),
-    row.getByText(KETTLE_FIRST_STEP, {exact: true})
-  )
-  await expectNoSidewaysScroll(page)
-})
-
 test('clearing the First Step says that it is being saved while that takes long', async ({
   page
 }) => {
@@ -196,9 +180,7 @@ test('clearing the First Step says that it is being saved while that takes long'
     await route.continue()
   })
 
-  await page
-    .getByRole('button', {name: 'Clear First Step', exact: true})
-    .click()
+  await chooseForFirstStep(page, 'Clear')
 
   await expect(getMessage(page, 'Saving …')).toBeVisible()
   releaseSave()

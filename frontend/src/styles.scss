@@ -5,7 +5,6 @@
 
 html {
   @include theme.root;
-  @include controls.root;
 }
 
 @include base.rules;

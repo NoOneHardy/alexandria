@@ -165,7 +165,10 @@ test('a person captures a Spark with its Scale and a Problem', async ({
   await expectCapturedIdea(page, title)
   await page.getByRole('link', {name: title, exact: true}).click()
   await openRow(page, 'Scale')
-  await expect(getScaleChoice(page, 'Large')).toBeChecked()
+  await expect(getScaleChoice(page, 'Large')).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  )
   await openRow(page, 'Problems')
   await expect(
     page.getByRole('link', {name: problem, exact: true})

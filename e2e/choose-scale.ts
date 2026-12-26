@@ -8,6 +8,6 @@ export async function chooseScale(
 ): Promise<void> {
   await openRow(page, 'Scale')
   const choice = getScaleChoice(page, scale)
-  await choice.check()
-  await expect(choice).toBeChecked()
+  await choice.click()
+  await expect(choice).toHaveAttribute('aria-pressed', 'true')
 }

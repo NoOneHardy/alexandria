@@ -7,7 +7,6 @@ import {
   signal,
   viewChildren
 } from '@angular/core'
-import {MatButton} from '@angular/material/button'
 import type {Contribution} from '@alexandria/common/contribution-schema'
 import {NOTE_TEXT_MAX_LENGTH} from '@alexandria/common/note-text-max-length'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
@@ -30,11 +29,10 @@ const PAGE_SIZE = 10
     FormOpenerDirective,
     IconComponent,
     IdeaDraftFormComponent,
-    LongTextComponent,
-    MatButton
+    LongTextComponent
   ],
   templateUrl: './idea-notes.component.html',
-  host: {class: 'alx-entries'}
+  styleUrl: './idea-notes.component.scss'
 })
 export class IdeaNotesComponent {
   protected readonly forms = inject(IdeaFormsService)
