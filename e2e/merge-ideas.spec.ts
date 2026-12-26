@@ -3,6 +3,7 @@ import {expect, type Page, test} from '@playwright/test'
 import {captureIdea} from './capture-idea.ts'
 import {chooseFromKeyboard} from './choose-from-keyboard.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
+import {getIdeaGroup} from './get-idea-group.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {expectInHistory} from './expect-in-history.ts'
 import {randomSuffix} from './random-suffix.ts'
@@ -54,11 +55,12 @@ test('a person merges three Ideas and opens the new Spark', async ({page}) => {
     .getByLabel('Core Statement', {exact: true})
     .fill(`Tea things that stay warm ${run}`)
   await form.getByRole('combobox', {name: 'Idea Type', exact: true}).click()
+  const ideaTypes = page.getByRole('listbox', {name: 'Idea Type', exact: true})
   await expect(page.getByRole('listbox')).toBeVisible()
   await expect(
-    page.getByRole('option', {name: 'Other', exact: true})
+    ideaTypes.getByRole('option', {name: 'Other', exact: true})
   ).toHaveCount(0)
-  await page
+  await ideaTypes
     .getByRole('option', {name: 'Physical Product', exact: true})
     .click()
   const submit = form.getByRole('button', {
@@ -117,6 +119,15 @@ test('a person merges two Ideas with the keyboard alone', async ({page}) => {
   const heading = form.getByRole('heading', {name: 'Merge Ideas', exact: true})
   const open = page.getByRole('button', {name: 'Merge Ideas', exact: true})
 
+  // The button stands below the Ideas, so a search shortens the way there.
+  await tabUntilFocused(
+    page,
+    page.getByRole('searchbox', {name: 'Search Ideas', exact: true})
+  )
+  await page.keyboard.type(run)
+  await expect(getIdeaGroup(page, 'All groups')).toHaveAccessibleName(
+    'All groups 2'
+  )
   await tabUntilFocused(page, open)
   await page.keyboard.press('Enter')
   await expect(heading).toBeFocused()
@@ -129,19 +140,12 @@ test('a person merges two Ideas with the keyboard alone', async ({page}) => {
   await page.keyboard.press('Enter')
   await expect(heading).toBeFocused()
 
-  await tabUntilFocused(
-    page,
-    page.getByRole('searchbox', {name: 'Search Ideas', exact: true})
-  )
-  await page.keyboard.type(run)
   for (const title of titles) {
-    await tabUntilFocused(page, getSelection(page, title))
+    await tabUntilFocused(page, getSelection(page, title), {backwards: true})
     await page.keyboard.press('Space')
     await expect(getSelection(page, title)).toBeChecked()
   }
-  await tabUntilFocused(page, form.getByLabel('Title', {exact: true}), {
-    backwards: true
-  })
+  await tabUntilFocused(page, form.getByLabel('Title', {exact: true}))
   await page.keyboard.type(merged)
   await page.keyboard.press('Tab')
   await page.keyboard.type(`Tea things that stay warm ${run}`)

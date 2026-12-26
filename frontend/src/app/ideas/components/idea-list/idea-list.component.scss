@@ -1,58 +1,77 @@
-@use '@angular/material' as mat;
-
 :host {
-  display: flex;
-  flex-direction: column;
-  gap: 32px;
+  display: block;
 }
 
-.merge {
-  align-self: flex-start;
+.first-use {
+  display: grid;
+  grid-template-columns: 392px minmax(0, 1fr);
 }
 
 .growth {
   display: flex;
-  align-items: flex-end;
-  align-self: stretch;
+  align-items: center;
   justify-content: center;
   gap: 12px;
-  padding: 24px 16px 16px;
-  border-radius: var(--alx-shape-control);
+  padding: 28px 20px 24px;
+  border-radius: var(--alx-shape-lead-card) 0 0 var(--alx-shape-lead-card);
   background: var(--alx-building-panel);
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--alx-text-muted);
 
-  --alx-building-size: 96px;
+  --alx-building-size: 128px;
 }
 
 figure {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
   margin: 0;
+  text-align: center;
+}
+
+// Without the room that a line of text keeps below a drawing.
+alx-building {
+  vertical-align: top;
 }
 
 figcaption {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  font: var(--mat-sys-body-small);
+  margin-block-start: 10px;
+  font: var(--alx-stage);
 }
 
 .stage {
-  color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-label-large);
+  color: var(--alx-text);
+}
+
+.next figcaption {
+  font: var(--alx-next-stage);
+}
+
+.form {
+  display: block;
+  font: var(--alx-building-form);
 }
 
 // Level with the middle of the drawings, above the captions.
 .arrow {
-  margin-block-end: 76px;
+  margin-block-end: 46px;
+}
+
+.invitation {
+  min-inline-size: 0;
+  padding: 20px 32px 56px;
+
+  p {
+    margin: 4px 0 12px;
+    color: var(--alx-text-muted);
+    font: var(--alx-lead-card-text);
+    text-wrap: pretty;
+  }
+}
+
+.alx-failure {
+  margin-block: 4px 10px;
 }
 
 .all {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  position: relative;
+  margin-block-start: 18px;
 }
 
 .find {
@@ -62,83 +81,31 @@ figcaption {
 }
 
 .search {
-  flex: 1 1 0;
-  min-inline-size: 0;
-
-  alx-icon {
-    padding-inline: 12px 4px;
-    color: var(--mat-sys-on-surface-variant);
-  }
+  flex: 1;
 }
 
 .filters {
   display: flex;
   align-items: center;
   gap: 8px;
-
-  mat-form-field {
-    inline-size: 180px;
-  }
+  min-inline-size: 0;
 }
 
-.group-menu,
-.filters-toggle {
-  display: none;
+.alx-groups {
+  margin-block: 10px 4px;
 }
 
-.groups {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  margin-block-start: 6px;
-}
-
-.group {
-  @include mat.button-overrides(
-    (
-      text-label-text-color: var(--mat-sys-on-surface-variant),
-      text-horizontal-padding: 13px
-    )
-  );
-
-  &[aria-pressed='true'] {
-    @include mat.button-overrides(
-      (
-        text-label-text-color: var(--mat-sys-inverse-on-surface),
-        text-state-layer-color: var(--mat-sys-inverse-on-surface)
-      )
-    );
-
-    background: var(--mat-sys-inverse-surface);
-  }
-}
-
-// Other stands apart from the Lifecycle, and so does what has left it.
+// Other stands apart from the Lifecycle, and so does what has left it. During a
+// search, all groups together stand apart from each one.
 .group-other,
-.group-graduated {
-  margin-inline-start: 14px;
-}
-
-.count {
-  margin-inline-start: 7px;
-  font: var(--mat-sys-body-large);
-}
-
-.menu-group {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  min-inline-size: 180px;
-}
-
-[aria-checked='true'] .menu-group {
-  font: var(--mat-sys-label-large);
+.group-graduated,
+.group-all + .group-spark {
+  margin-inline-start: 18px;
 }
 
 .summary {
   padding: 4px 12px;
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--alx-text-muted);
 }
 
 .tiles {
@@ -147,52 +114,101 @@ figcaption {
   gap: 2px 16px;
 }
 
+// They stand where the Ideas will, below the search and the groups.
+.placeholders {
+  gap: 14px 16px;
+  margin-block-start: 130px;
+
+  .alx-placeholder {
+    block-size: 48px;
+  }
+}
+
 .no-result {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  display: grid;
   gap: 12px;
+  justify-items: start;
   padding: 28px 16px;
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--alx-text-muted);
 }
 
-.skeleton {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+.merge {
+  margin-block-start: 32px;
 }
 
-.alx-placeholder {
-  block-size: 48px;
-
-  &.field {
-    block-size: 56px;
+@media (width <= 1080px) {
+  .first-use {
+    grid-template-columns: 300px minmax(0, 1fr);
   }
 
-  &.groups {
-    block-size: var(--alx-target);
-    max-inline-size: 640px;
+  .growth {
+    flex-direction: column;
+    gap: 6px;
   }
-}
 
-@media (width <= 1000px) {
+  .arrow {
+    margin: 0;
+    rotate: 90deg;
+  }
+
   .tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
+@media (width <= 999px) {
+  .filters .alx-filter {
+    flex: 1 1 40%;
+    inline-size: 40%;
+    min-inline-size: 0;
+  }
+}
+
 @media (width <= 760px) {
+  .first-use {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .growth {
-    --alx-building-size: 70px;
+    flex-direction: row;
+    padding: 6px 14px;
+    border-radius: var(--alx-shape-lead-card) var(--alx-shape-lead-card) 0 0;
+
+    --alx-building-size: 52px;
   }
 
   .arrow {
-    margin-block-end: 62px;
+    rotate: none;
   }
 
-  // "Search" alone fits between the menu and the filters.
-  .rest {
+  // A whole number of pixels, as in the prototype, so that nothing below it
+  // stands between two.
+  figure alx-building {
+    align-items: flex-end;
+    block-size: 49px;
+  }
+
+  figure {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: start;
+  }
+
+  figcaption {
+    margin: 0;
+  }
+
+  .form {
     display: none;
+  }
+
+  .invitation {
+    padding: 12px 18px 14px;
+  }
+
+  .all {
+    margin-block-start: 12px;
   }
 
   .find {
@@ -200,54 +216,95 @@ figcaption {
     gap: 8px;
   }
 
-  .group-menu {
-    display: inline-flex;
-    flex: none;
-
-    .count {
-      margin-inline-end: 4px;
-    }
-
-    @include mat.button-overrides(
-      (
-        outlined-container-height: 56px
-      )
-    );
-  }
-
   .search {
-    flex: 1 1 96px;
+    flex: 1 1 60px;
   }
 
   .filters-toggle {
-    display: inline-flex;
-    flex: none;
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    padding: 0 12px;
 
     &.active {
-      color: var(--mat-sys-primary);
+      color: var(--alx-primary);
     }
   }
 
   .filters {
     flex: 1 1 100%;
-    flex-wrap: wrap;
+  }
 
-    mat-form-field {
-      flex: 1 1 130px;
-      inline-size: auto;
-      min-inline-size: 0;
-    }
+  .group-menu {
+    justify-content: space-between;
+    inline-size: 150px;
+    min-block-size: 44px;
+    margin-block: 8px 2px;
+    padding: 8px 12px;
+    font: var(--alx-group-menu);
+    white-space: nowrap;
 
-    &.closed {
-      display: none;
+    .alx-group-count {
+      margin-inline-end: auto;
+      color: var(--alx-text-muted);
     }
   }
 
-  .groups {
-    display: none;
+  .group-entries {
+    min-inline-size: 240px;
+
+    .alx-menu-entry {
+      padding: 8px 12px;
+    }
+
+    .alx-group-count {
+      color: var(--alx-text-muted);
+    }
+  }
+
+  .group-entry {
+    display: flex;
+    flex: 1;
+    justify-content: space-between;
   }
 
   .tiles {
     grid-template-columns: minmax(0, 1fr);
+    margin-block-start: 6px;
+  }
+
+  .placeholders {
+    margin-block-start: 200px;
+  }
+}
+
+// Wide enough for the menu of groups beside the search. While someone searches,
+// the search takes its place and the menu stands below.
+@media (345px < width <= 760px) {
+  .all:not(.searched) {
+    .group-menu {
+      position: absolute;
+      inset: 0 auto auto 0;
+      z-index: 1;
+      margin: 0;
+    }
+
+    .search:not(:focus-within) {
+      margin-inline-start: 158px;
+    }
+
+    .search:focus-within {
+      z-index: 2;
+    }
+  }
+}
+
+@media (width <= 345px) {
+  figure {
+    display: block;
+    text-align: center;
+  }
+
+  figcaption {
+    margin-block-start: 4px;
   }
 }

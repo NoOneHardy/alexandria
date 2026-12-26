@@ -1,7 +1,6 @@
 import {expect, type Locator, type Page, test} from '@playwright/test'
 import {callMcpTool} from './call-mcp-tool.ts'
 import {captureIdea} from './capture-idea.ts'
-import {chooseFromKeyboard} from './choose-from-keyboard.ts'
 import {connectAgent} from './connect-agent.ts'
 import {expectNoSidewaysScroll} from './expect-no-sideways-scroll.ts'
 import {getIdeaGroup} from './get-idea-group.ts'
@@ -32,10 +31,30 @@ function getIdeaRow(page: Page, title: string): Locator {
   return page.getByRole('listitem').filter({has: getIdeaLink(page, title)})
 }
 
+function getIdeaTypeFilter(page: Page): Locator {
+  return page.getByRole('combobox', {name: 'Filter by Idea Type', exact: true})
+}
+
 function getSearchSummary(page: Page): Locator {
   return page
     .getByRole('region', {name: 'All Ideas', exact: true})
     .getByRole('status')
+}
+
+// A closed native select takes what is typed as the start of an option. For a
+// second it adds to what was typed before, so another try may be needed.
+async function chooseWithTyping(
+  page: Page,
+  select: Locator,
+  option: string
+): Promise<void> {
+  await expect(select).toBeFocused()
+  await expect(async () => {
+    await page.keyboard.type(option)
+    await expect(select.locator('option:checked')).toHaveText(option, {
+      timeout: 1500
+    })
+  }).toPass()
 }
 
 test('a person reaches every group from the top, and a search finds Ideas in all of them, from the keyboard', async ({
@@ -162,14 +181,14 @@ test('a person narrows every group by Idea Type and Problem from the keyboard', 
 
   await getSearch(page).focus()
   await page.keyboard.type(run)
-  const ideaType = page.getByRole('combobox', {name: 'Idea Type', exact: true})
+  const ideaType = getIdeaTypeFilter(page)
   const problemFilter = page.getByRole('combobox', {
-    name: 'Problem',
+    name: 'Filter by Problem',
     exact: true
   })
   await page.keyboard.press('Tab')
   await expect(ideaType).toBeFocused()
-  await chooseFromKeyboard(page, ideaType, 'Business')
+  await chooseWithTyping(page, ideaType, 'Business')
 
   await expect(getSearchSummary(page)).toHaveText('1 found in all groups')
   await expect(getIdeaLink(page, business)).toBeVisible()
@@ -179,10 +198,10 @@ test('a person narrows every group by Idea Type and Problem from the keyboard', 
     'Explored 0'
   )
 
-  await chooseFromKeyboard(page, ideaType, 'Software')
+  await chooseWithTyping(page, ideaType, 'Software')
   await page.keyboard.press('Tab')
   await expect(problemFilter).toBeFocused()
-  await chooseFromKeyboard(page, problemFilter, problem)
+  await chooseWithTyping(page, problemFilter, problem)
 
   await expect(getSearchSummary(page)).toHaveText('1 found in all groups')
   await expect(getIdeaLink(page, explored)).toBeVisible()
@@ -193,6 +212,7 @@ test('a person narrows every group by Idea Type and Problem from the keyboard', 
   await page.getByRole('button', {name: 'Clear filters', exact: true}).click()
   await expect(getSearchSummary(page)).toHaveText('3 found in all groups')
   await expect(getSearch(page)).toHaveValue(run)
+  await expect(getSearch(page)).toBeFocused()
 })
 
 test('a search finds a Graduated Idea by its link', async ({page}) => {
@@ -206,6 +226,11 @@ test('a search finds a Graduated Idea by its link', async ({page}) => {
   await page.getByRole('link', {name: 'All Ideas', exact: true}).click()
 
   await getSearch(page).fill(`${KETTLE_REPOSITORY_LINK.toUpperCase()} `)
+  await expect(
+    getIdeaRow(page, title).getByText(`${KETTLE_STATEMENT} ${run}`, {
+      exact: true
+    })
+  ).toBeVisible()
   await getIdeaGroup(page, 'Graduated').click()
 
   await expect(
@@ -253,7 +278,7 @@ test('coming back from an Idea finds group, search, filters and place as they we
 }) => {
   const run = randomSuffix()
   const title = `${KETTLE_TITLE} ${run}`
-  await page.setViewportSize({width: 390, height: 400})
+  await page.setViewportSize({width: 390, height: 240})
   await logInAndOpenIdeas(page)
   await captureIdea(page, title, `${KETTLE_STATEMENT} ${run}`)
   await captureIdea(page, `Bedtime lamp ${run}`, `A lamp that dims ${run}`)
@@ -261,9 +286,8 @@ test('coming back from an Idea finds group, search, filters and place as they we
   await page.reload()
   await getSearch(page).fill(run)
   await page.getByRole('button', {name: 'Filters', exact: true}).click()
-  const ideaType = page.getByRole('combobox', {name: 'Idea Type', exact: true})
-  await ideaType.click()
-  await page.getByRole('option', {name: 'Software', exact: true}).click()
+  const ideaType = getIdeaTypeFilter(page)
+  await ideaType.selectOption('Software')
   await getIdeaGroupMenu(page).click()
   await page.getByRole('menuitemradio', {name: 'Spark 2', exact: true}).click()
   // Opened with Enter: a click may scroll the page once more before it lands.
@@ -273,7 +297,7 @@ test('coming back from an Idea finds group, search, filters and place as they we
 
   async function expectListAsLeft(): Promise<void> {
     await expect(getSearch(page)).toHaveValue(run)
-    await expect(ideaType).toHaveText('Software')
+    await expect(ideaType).toHaveValue('software')
     await expect(getSearchSummary(page)).toHaveText('2 found in Spark')
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(place)
   }
@@ -334,17 +358,32 @@ test('on the phone the groups are a menu with the same counts, and nothing scrol
   await expect(
     page.getByRole('menuitemradio', {name: 'All groups 1', exact: true})
   ).toHaveAttribute('aria-checked', 'true')
-  await page.getByRole('menuitemradio', {name: 'Other 0', exact: true}).click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu')).toBeHidden()
+  await expect(groupMenu).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(
+    page.getByRole('menuitemradio', {name: 'All groups 1', exact: true})
+  ).toBeFocused()
+  await page.keyboard.press('End')
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('ArrowUp')
+  await expect(
+    page.getByRole('menuitemradio', {name: 'Other 0', exact: true})
+  ).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(groupMenu).toBeFocused()
   await expect(groupMenu).toHaveAccessibleName('Group of Ideas: Other 0')
   await expectNoSidewaysScroll(page)
 
   const filters = page.getByRole('button', {name: 'Filters', exact: true})
   await expect(filters).toHaveAttribute('aria-expanded', 'false')
-  const ideaType = page.getByRole('combobox', {name: 'Idea Type', exact: true})
+  const ideaType = getIdeaTypeFilter(page)
   await expect(ideaType).toBeHidden()
   await filters.click()
   await ideaType.focus()
-  await chooseFromKeyboard(page, ideaType, 'Business')
+  await chooseWithTyping(page, ideaType, 'Business')
   await expect(
     page.getByRole('button', {name: 'Filters, 1 active', exact: true})
   ).toHaveAttribute('aria-expanded', 'true')
@@ -378,8 +417,6 @@ test('the list shows placeholders while it loads, and says when it could not be 
   await expect(page.getByRole('main').getByRole('status')).toHaveText(
     'Loading the Ideas'
   )
-  // Nothing is said about a collection that isn't known yet.
-  await expect(page.getByRole('main').getByRole('paragraph')).toHaveCount(0)
   await expect(getSearch(page)).toBeHidden()
   letIdeasThrough()
 
@@ -392,6 +429,70 @@ test('the list shows placeholders while it loads, and says when it could not be 
   const heading = page.getByRole('heading', {name: 'Ideas', exact: true})
   await expect(heading).toBeFocused()
   await expect(getIdeaLink(page, title)).toBeVisible()
+})
+
+test('a person is told when only the Proposals could not be loaded, and tries again until they are', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const title = `${KETTLE_TITLE} ${run}`
+  await logInAndOpenIdeas(page)
+  await captureIdea(page, title, `${KETTLE_STATEMENT} ${run}`)
+  await page.route('**/api/proposals?*', (route) => route.abort())
+
+  await page.reload()
+  const alert = page.getByRole('alert')
+  await expect(alert.getByRole('paragraph')).toHaveText(
+    'The Proposals could not be loaded, so Ideas with one are not marked.'
+  )
+  await expect(getIdeaLink(page, title)).toBeVisible()
+
+  const tryAgain = alert.getByRole('button', {name: 'Try again', exact: true})
+  await tryAgain.focus()
+  const failedAgain = page.waitForEvent('requestfailed')
+  await page.keyboard.press('Enter')
+  await failedAgain
+  await expect(tryAgain).not.toHaveAttribute('aria-disabled')
+  await expect(tryAgain).toBeFocused()
+
+  await page.unroute('**/api/proposals?*')
+  await page.keyboard.press('Enter')
+  await expect(alert).toBeHidden()
+  await expect(
+    page.getByRole('heading', {level: 1, name: 'Ideas', exact: true})
+  ).toBeFocused()
+})
+
+test('loading the Proposals again leaves the focus with a person who went on to the search', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  await logInAndOpenIdeas(page)
+  await captureIdea(
+    page,
+    `${KETTLE_TITLE} ${run}`,
+    `${KETTLE_STATEMENT} ${run}`
+  )
+  await page.route('**/api/proposals?*', (route) => route.abort())
+  await page.reload()
+  const alert = page.getByRole('alert')
+  await expect(alert).toBeVisible()
+
+  let letProposalsThrough = (): void => undefined
+  const held = new Promise<void>((resolve) => {
+    letProposalsThrough = resolve
+  })
+  await page.unroute('**/api/proposals?*')
+  await page.route('**/api/proposals?*', async (route) => {
+    await held
+    await route.fallback()
+  })
+  await alert.getByRole('button', {name: 'Try again', exact: true}).click()
+  await getSearch(page).focus()
+  letProposalsThrough()
+
+  await expect(alert).toBeHidden()
+  await expect(getSearch(page)).toBeFocused()
 })
 
 test('without Ideas the page invites to capture the first one and leads to the form', async ({

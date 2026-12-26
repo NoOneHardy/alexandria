@@ -10,6 +10,7 @@ export async function chooseFromKeyboard(
   await page.keyboard.press('Enter')
   await page.keyboard.type(option)
   const id = await page
+    .getByRole('listbox')
     .getByRole('option', {name: option, exact: true})
     .getAttribute('id')
   await expect(select).toHaveAttribute('aria-activedescendant', id ?? '')

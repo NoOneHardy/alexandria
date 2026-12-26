@@ -8,9 +8,7 @@ import {TestBed} from '@angular/core/testing'
 import type {FieldTree} from '@angular/forms/signals'
 import {provideRouter} from '@angular/router'
 import type {Idea} from '@alexandria/common/idea-schema'
-import type {ProposalKind} from '@alexandria/common/proposal-kind-schema'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
-import {buildMergeProposal} from '../../../shared/testing/build-merge-proposal'
 import {buildProposal} from '../../../shared/testing/build-proposal'
 import {flushResponse} from '../../../shared/testing/flush-response'
 import {settle} from '../../../shared/testing/settle'
@@ -38,15 +36,17 @@ const TEA_GARDEN = buildIdea({
   ideaType: 'other',
   stage: null
 })
-const NO_FILTER = {search: '', ideaType: null, problemId: null}
+const NO_FILTER: IdeaListFilter = {search: '', ideaType: '', problemId: ''}
 const FIRST_VISIT = '2026-12-10T08:00:00.000Z'
 
 interface IdeaList {
   mergeSelectionForm: FieldTree<Record<string, boolean>>
   originals: Signal<Idea[]>
   cancelMerge: () => void
-  openProposalKinds: Signal<ReadonlyMap<string, ProposalKind>>
+  proposalNotes: Signal<ReadonlyMap<string, string>>
   openProposalsLoadFailed: Signal<boolean>
+  openProposalsLoading: Signal<boolean>
+  retryLoadingOpenProposals: () => Promise<void>
   state: Signal<IdeaListState>
   groupOptions: Signal<IdeaGroupOption[]>
   shownGroup: Signal<IdeaGroupOption>
@@ -154,29 +154,48 @@ describe('IdeaListComponent', () => {
     expect(list.originals()).toEqual([])
   })
 
-  it('marks every Idea that an open Proposal concerns with its kind, the Core Statement first', async () => {
+  it('notes the open Proposals at the Ideas they concern', async () => {
     flushResponse(http.expectOne('/api/proposals?state=open'), [
-      buildProposal({id: 'proposal-1', ideaId: KETTLE.id}),
-      buildMergeProposal({
-        id: 'proposal-2',
-        originals: [KETTLE, TEAPOT].map(({id, title}) => ({id, title}))
-      })
+      buildProposal({id: 'proposal-1', ideaId: KETTLE.id})
     ])
     await settle()
 
-    expect([...list.openProposalKinds()]).toEqual([
-      [KETTLE.id, 'core-statement-rewrite'],
-      [TEAPOT.id, 'merge']
+    expect([...list.proposalNotes()]).toEqual([
+      [KETTLE.id, 'Proposal to decide']
     ])
     expect(list.openProposalsLoadFailed()).toBe(false)
   })
 
-  it('says when the open Proposals could not be loaded', async () => {
-    flushResponse(http.expectOne('/api/proposals?state=open'), null, 500)
+  it('notes nothing at a Shelved Idea', async () => {
+    flushResponse(http.expectOne('/api/proposals?state=open'), [
+      buildProposal({id: 'proposal-1', ideaId: KETTLE.id}),
+      buildProposal({id: 'proposal-2', ideaId: TEAPOT.id})
+    ])
     await settle()
 
-    expect([...list.openProposalKinds()]).toEqual([])
+    expect([...list.proposalNotes().keys()]).toEqual([KETTLE.id])
+  })
+
+  it('says when the open Proposals could not be loaded, until another try works', async () => {
+    flushResponse(http.expectOne('/api/proposals?state=open'), null, 500)
+    await settle()
+    expect([...list.proposalNotes()]).toEqual([])
     expect(list.openProposalsLoadFailed()).toBe(true)
+    expect(list.openProposalsLoading()).toBe(false)
+
+    const retrying = list.retryLoadingOpenProposals()
+    expect(list.openProposalsLoading()).toBe(true)
+    // The message stays until the answer is there, and a second press does nothing.
+    expect(list.openProposalsLoadFailed()).toBe(true)
+    await list.retryLoadingOpenProposals()
+    flushResponse(http.expectOne('/api/proposals?state=open'), [
+      buildProposal({id: 'proposal-1', ideaId: KETTLE.id})
+    ])
+    await retrying
+
+    expect(list.openProposalsLoadFailed()).toBe(false)
+    expect(list.openProposalsLoading()).toBe(false)
+    expect(list.proposalNotes().has(KETTLE.id)).toBe(true)
   })
 
   describe('the states of the page', () => {

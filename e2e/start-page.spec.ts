@@ -57,10 +57,13 @@ test('in the Village the skip link is the first tab stop and goes to the list', 
     page.getByRole('heading', {name: 'Ideas', exact: true})
   ).toBeVisible()
   // The first control of the page comes with the Ideas, once they are loaded.
-  const merge = page.getByRole('button', {name: 'Merge Ideas', exact: true})
-  await expect(merge).toBeVisible()
+  const search = page.getByRole('searchbox', {
+    name: 'Search Ideas',
+    exact: true
+  })
+  await expect(search).toBeVisible()
   await page.keyboard.press('Tab')
-  await expect(merge).toBeFocused()
+  await expect(search).toBeFocused()
 })
 
 test('a person moves through the Village with the keyboard without the canvas taking the focus', async ({

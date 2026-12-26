@@ -84,13 +84,15 @@ Three detailed reviews by independent reviewers found nothing Blocking. Their Ma
 
 ## Departures from the prototype
 
-| Screen      | Part               | Measure                | Prototype   | App             | Where      | Why                                                 |
-| ----------- | ------------------ | ---------------------- | ----------- | --------------- | ---------- | --------------------------------------------------- |
-| delete-idea | Delete             | wording                | Delete Idea | Delete for good | everywhere | "for good" says that it is final, as in Merge Ideas |
-| delete-idea | Text of the dialog | wording                | history     | History         | everywhere | The glossary's term, like Notes beside it           |
-| delete-idea | Delete             | width                  | 116px       | 147px           | everywhere | The longer wording                                  |
-| delete-idea | Change nothing     | distance from the left | 635px       | 604px           | desktop    | The longer wording beside it                        |
-| delete-idea | Change nothing     | distance from the left | 136px       | 105px           | phone      | The longer wording beside it                        |
+| Screen          | Part               | Measure                | Prototype   | App             | Where      | Why                                                                                     |
+| --------------- | ------------------ | ---------------------- | ----------- | --------------- | ---------- | --------------------------------------------------------------------------------------- |
+| ideas           | Merge Ideas        | shown                  | no          | yes             | everywhere | Below the list in each of its states, as merging by hand has no other way in until #510 |
+| ideas-first-use | Text               | wording                | agents      | Agents          | everywhere | The glossary's term                                                                     |
+| delete-idea     | Delete             | wording                | Delete Idea | Delete for good | everywhere | "for good" says that it is final, as in Merge Ideas                                     |
+| delete-idea     | Text of the dialog | wording                | history     | History         | everywhere | The glossary's term, like Notes beside it                                               |
+| delete-idea     | Delete             | width                  | 116px       | 147px           | everywhere | The longer wording                                                                      |
+| delete-idea     | Change nothing     | distance from the left | 635px       | 604px           | desktop    | The longer wording beside it                                                            |
+| delete-idea     | Change nothing     | distance from the left | 136px       | 105px           | phone      | The longer wording beside it                                                            |
 
 ## For the implementer
 

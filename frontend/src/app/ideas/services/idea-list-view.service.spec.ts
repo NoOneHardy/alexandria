@@ -98,7 +98,7 @@ describe('IdeaListViewService', () => {
 
     view.clearSearchAndFilters()
 
-    expect(view.filter()).toEqual({search: '', ideaType: null, problemId: null})
+    expect(view.filter()).toEqual({search: '', ideaType: '', problemId: ''})
     expect(view.isFiltered()).toBe(false)
     expect(view.shownGroup()).toBe('shaped')
   })
