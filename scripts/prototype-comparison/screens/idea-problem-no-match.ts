@@ -30,9 +30,7 @@ export const ideaProblemNoMatchScreen: ComparedScreen = {
       name: 'No match',
       below: 'Field',
       app: '.alx-open-form .alx-no-match',
-      prototype: '.edit > .hint',
-      // It names the arrow of #508 only once that is there.
-      leaveOut: ['width', 'height']
+      prototype: '.edit > .hint'
     },
     {
       name: 'Cancel',

@@ -1,5 +1,15 @@
 import type {ComparedScreen} from './compared-screen.ts'
 import {accountMenuScreen} from './screens/account-menu.ts'
+import {addProblemScreen} from './screens/add-problem.ts'
+import {addProblemSimilarScreen} from './screens/add-problem-similar.ts'
+import {addProblemSimilarBelowScreen} from './screens/add-problem-similar-below.ts'
+import {addProblemTitleTakenScreen} from './screens/add-problem-title-taken.ts'
+import {addProblemFieldErrorsScreen} from './screens/add-problem-field-errors.ts'
+import {addProblemFailedScreen} from './screens/add-problem-failed.ts'
+import {addProblemNotLoadedScreen} from './screens/add-problem-not-loaded.ts'
+import {similarProblemScreens} from './screens/similar-problem.ts'
+import {captureMenuScreen} from './screens/capture-menu.ts'
+import {problemAddedScreen} from './screens/problem-added.ts'
 import {captureFieldErrorsScreen} from './screens/capture-field-errors.ts'
 import {captureFieldsScreen} from './screens/capture-fields.ts'
 import {captureIdeaSearchScreen} from './screens/capture-idea-search.ts'
@@ -213,6 +223,16 @@ export const COMPARED_SCREENS: readonly ComparedScreen[] = [
   problemsFirstUseScreen,
   problemsNoResultScreen,
   problemsOutsideGroupScreen,
+  addProblemScreen,
+  addProblemSimilarScreen,
+  addProblemSimilarBelowScreen,
+  addProblemTitleTakenScreen,
+  addProblemFieldErrorsScreen,
+  addProblemFailedScreen,
+  addProblemNotLoadedScreen,
+  ...similarProblemScreens,
+  captureMenuScreen,
+  problemAddedScreen,
   captureFieldsScreen,
   captureFieldErrorsScreen,
   captureProblemSearchScreen,
