@@ -2,8 +2,8 @@ import {inject, Injectable, signal} from '@angular/core'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {isSameTitle} from '@alexandria/common/is-same-title'
 import type {TitleHolder} from '../models/title-holder'
-import {followMerges} from './follow-merges'
-import {OtherIdeasService} from './other-ideas.service'
+import {followMerges} from '../../shared/services/follow-merges'
+import {OtherIdeasService} from '../../shared/services/other-ideas.service'
 
 /**
  * Knows whether another Idea already has the Title of one form, and which.

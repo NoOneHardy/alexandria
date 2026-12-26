@@ -12,7 +12,7 @@ import {buildIdea} from '../../../shared/testing/build-idea'
 import {flushResponse} from '../../../shared/testing/flush-response'
 import {settle} from '../../../shared/testing/settle'
 import {CaptureDraftService} from '../../services/capture-draft.service'
-import {OtherIdeasService} from '../../services/other-ideas.service'
+import {OtherIdeasService} from '../../../shared/services/other-ideas.service'
 import {RelatedIdeaComponent} from './related-idea.component'
 
 it('shows the Idea of its address, also when an older answer comes last', async () => {

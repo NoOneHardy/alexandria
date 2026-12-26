@@ -1,6 +1,6 @@
 import type {Idea} from '@alexandria/common/idea-schema'
 import {describe, expect, it} from 'vitest'
-import {buildIdea} from '../../shared/testing/build-idea'
+import {buildIdea} from '../testing/build-idea'
 import {createRelatedIdeasFinder} from './create-related-ideas-finder'
 
 const CLOCK = buildIdea({

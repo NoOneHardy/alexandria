@@ -1,9 +1,9 @@
 import {inject, Injectable, signal} from '@angular/core'
 import type {Idea} from '@alexandria/common/idea-schema'
-import {IdeasService} from '../../shared/services/ideas.service'
+import {IdeasService} from './ideas.service'
 
 /**
- * The Ideas there are already, as they were when one capture form opened.
+ * The Ideas there are already, as they were when one form opened.
  * Nothing in the form may wait for them. Each form provides its own.
  */
 @Injectable()

@@ -20,7 +20,7 @@ import {IdeasService} from '../../../shared/services/ideas.service'
 import {RoutedDialogService} from '../../../shared/services/routed-dialog.service'
 import {SheetService} from '../../../shared/services/sheet.service'
 import {CaptureDraftService} from '../../services/capture-draft.service'
-import {OtherIdeasService} from '../../services/other-ideas.service'
+import {OtherIdeasService} from '../../../shared/services/other-ideas.service'
 import {LinkTypeChoiceComponent} from '../link-type-choice/link-type-choice.component'
 
 const STATE_HEADINGS = {

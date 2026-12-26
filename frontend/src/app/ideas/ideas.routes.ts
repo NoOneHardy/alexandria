@@ -3,7 +3,7 @@ import type {Routes} from '@angular/router'
 import {FormFieldDefaultsService} from '../shared/services/form-field-defaults.service'
 import {IdeaDetailComponent} from './components/idea-detail/idea-detail.component'
 import {IdeaListComponent} from './components/idea-list/idea-list.component'
-import {KEEPS_LIST_SCROLL_POSITION} from './services/keeps-list-scroll-position'
+import {KEEPS_LIST_SCROLL_POSITION} from '../shared/services/keeps-list-scroll-position'
 
 export const ideasRoutes: Routes = [
   {

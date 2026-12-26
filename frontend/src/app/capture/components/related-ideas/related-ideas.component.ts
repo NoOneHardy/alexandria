@@ -15,7 +15,7 @@ import {BuildingComponent} from '../../../shared/components/building/building.co
 import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {IdeaBuildingPipe} from '../../../shared/pipes/idea-building.pipe'
 import {CaptureDraftService} from '../../services/capture-draft.service'
-import {OtherIdeasService} from '../../services/other-ideas.service'
+import {OtherIdeasService} from '../../../shared/services/other-ideas.service'
 import {RelatedIdeasService} from '../../services/related-ideas.service'
 
 const ENOUGH_IN_SIGHT = 0.6
