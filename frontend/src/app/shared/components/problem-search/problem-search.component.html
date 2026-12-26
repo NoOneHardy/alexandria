@@ -33,8 +33,8 @@
   }
 } @else {
   <p role="status" class="alx-no-match" [class.below-list]="onIdeaPage()">
-    @if (problems().length > 0) {
-      No Problem matches “{{ searchForm.search().value().trim() }}”.
+    @if (problems().length > 0 || (offersNew() && searchText())) {
+      No Problem matches “{{ searchText() }}”.
     } @else if (onIdeaPage()) {
       There is no other Problem.
     } @else if (anyLinked()) {
@@ -46,4 +46,18 @@
       You can add one with the arrow beside “Capture”.
     }
   </p>
+}
+@if (offersNew()) {
+  <button
+    type="button"
+    class="alx-add new-problem"
+    (click)="newRequested.emit(searchText())"
+  >
+    <alx-icon name="plus" />
+    @if (searchText(); as title) {
+      <span>Add “{{ title }}” as a new Problem</span>
+    } @else {
+      Add a new Problem
+    }
+  </button>
 }

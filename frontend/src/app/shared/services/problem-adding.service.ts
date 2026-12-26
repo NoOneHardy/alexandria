@@ -1,6 +1,7 @@
 import {inject, Injectable} from '@angular/core'
 import type {CreateProblem} from '@alexandria/common/create-problem-schema'
 import type {Problem} from '@alexandria/common/problem-schema'
+import type {AddedProblem} from '../models/added-problem'
 import type {AddingOutcome} from '../models/adding-outcome'
 import type {ProblemAdding} from '../models/problem-adding'
 import {OnceOnlySaveService} from './once-only-save.service'
@@ -13,13 +14,13 @@ export class ProblemAddingService {
   private readonly onceOnly = inject(OnceOnlySaveService)
 
   /** For one new Problem, which it remembers the lost try of. */
-  create(): ProblemAdding {
+  create({withIdea}: Pick<AddedProblem, 'withIdea'>): ProblemAdding {
     const {save, readLostTry, resumeAfter} = this.onceOnly.create<
       CreateProblem,
       Problem
     >({
       send: async (input) => {
-        const outcome = await this.problems.create(input)
+        const outcome = await this.problems.create(input, {withIdea})
         return outcome.status === 'title-taken'
           ? outcome
           : {status: 'saved', saved: outcome.value}
@@ -29,7 +30,7 @@ export class ProblemAddingService {
         return problems.find((problem) => isProblemOf(input, problem)) ?? null
       },
       acknowledge: (problem) => {
-        this.problems.acknowledgeAddition(problem)
+        this.problems.acknowledgeAddition({problem, withIdea})
       }
     })
     return {

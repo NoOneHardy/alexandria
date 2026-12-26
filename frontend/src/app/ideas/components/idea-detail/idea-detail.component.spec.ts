@@ -252,7 +252,10 @@ describe('IdeaDetailComponent', () => {
       version: 1
     }
 
-    TestBed.inject(ProblemsService).acknowledgeAddition(added)
+    TestBed.inject(ProblemsService).acknowledgeAddition({
+      problem: added,
+      withIdea: false
+    })
     TestBed.tick()
 
     expect(detail.allProblems()).toEqual([added])

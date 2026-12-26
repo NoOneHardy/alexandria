@@ -67,7 +67,9 @@ import {StreetSignComponent} from '../street-sign/street-sign.component'
   styleUrl: './add-problem.component.scss'
 })
 export class AddProblemComponent {
-  private readonly newProblem = inject(ProblemAddingService).create()
+  private readonly newProblem = inject(ProblemAddingService).create({
+    withIdea: false
+  })
   private readonly results = inject(AddingResultService)
   private readonly others = inject(OtherProblemsService)
   private readonly keptProblems = inject(KeptProblemService)

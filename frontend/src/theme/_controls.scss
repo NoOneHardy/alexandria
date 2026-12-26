@@ -45,6 +45,13 @@
     }
   }
 
+  // The main action of a part that opens inside a form, whose own button is the
+  // filled one.
+  .alx-button-strong {
+    border-color: var(--alx-primary);
+    color: var(--alx-primary);
+  }
+
   // The button that confirms a deletion.
   .alx-button-delete {
     border-color: var(--alx-error);

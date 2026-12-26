@@ -8,8 +8,8 @@ import {
   inject,
   Injector,
   input,
+  model,
   output,
-  signal,
   TemplateRef,
   viewChild
 } from '@angular/core'
@@ -33,7 +33,7 @@ export class LinkPickerComponent {
   protected readonly search = contentChild.required(TemplateRef)
   private readonly opener = viewChild<ElementRef<HTMLElement>>('opener')
   private readonly searchArea = viewChild<ElementRef<HTMLElement>>('searchArea')
-  protected readonly searching = signal(false)
+  readonly searching = model(false)
 
   constructor() {
     // The matches below the field are to be seen too, also once they are loaded

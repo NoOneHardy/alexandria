@@ -173,8 +173,9 @@ export class ProblemListComponent {
   private titleFocusPending = false
   constructor() {
     void this.loadStreets()
-    watchAddedProblems((added) => {
-      this.showAddedProblem(added)
+    watchAddedProblems(({problem, withIdea}) => {
+      if (withIdea) void this.loadStreets()
+      else this.showAddedProblem(problem)
     })
     effect(() => {
       this.search().value()

@@ -2,3 +2,16 @@
 .below-list {
   margin-block-start: 8px;
 }
+
+// The last row, whatever the search found.
+.alx-add.new-problem {
+  inline-size: 100%;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--alx-line);
+  text-align: start;
+
+  > span {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+}

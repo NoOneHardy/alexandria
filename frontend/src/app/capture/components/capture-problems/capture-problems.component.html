@@ -1,17 +1,52 @@
-@if (linked().length > 0) {
+@if (listed().length > 0) {
   <ul aria-label="Linked Problems">
-    @for (problem of linked(); track problem.id) {
+    @for (problem of listed(); track problem.id) {
+      @let isNew = problem.status === 'new';
       <li>
         <alx-linked-row
           [title]="problem.title"
+          [note]="isNew ? 'New, saved together with the Idea' : ''"
+          [changeLabel]="isNew ? 'Change ' + problem.title : ''"
           [removeLabel]="'Unlink ' + problem.title"
+          (changeRequested)="change(problem)"
           (removed)="unlink(problem.id)"
         />
       </li>
     }
   </ul>
 }
-@if (state() === 'not-loaded') {
+@if (step() === 'set-aside') {
+  <div class="unfinished">
+    <p>
+      <span class="alx-option-hint">Unfinished Problem</span>
+      <span class="unfinished-text">{{ unfinishedText() }}</span>
+    </p>
+    <button
+      #continueButton
+      type="button"
+      class="alx-button"
+      [attr.aria-describedby]="decisionMissing() ? 'unfinished-problem' : null"
+      (click)="continue()"
+    >
+      Continue
+    </button>
+    <button type="button" class="alx-button" (click)="discard()">
+      Discard
+    </button>
+    @if (decisionMissing()) {
+      <p id="unfinished-problem" role="alert" class="alx-field-error">
+        Continue or discard it before you capture.
+      </p>
+    }
+  </div>
+}
+@if (step() === 'open') {
+  <alx-new-problem
+    (backToSearch)="returnToSearch()"
+    (closed)="closeSearch()"
+    (chosen)="link($event)"
+  />
+} @else if (state() === 'not-loaded') {
   <p role="status" class="alx-muted">
     The Problems can’t be loaded right now. You can link one later on the Idea’s
     page.
@@ -22,6 +57,7 @@
     [openLabel]="
       linked().length === 0 ? 'Link a Problem' : 'Link another Problem'
     "
+    [(searching)]="searching"
   >
     <ng-template>
       @if (state() === 'loading') {
@@ -29,8 +65,11 @@
       } @else {
         <alx-problem-search
           [problems]="unlinkedProblems()"
-          [anyLinked]="linked().length > 0"
+          [anyLinked]="anyExisting()"
+          [initialSearch]="unfinishedTitle()"
+          [takenTitles]="takenTitles()"
           (chosen)="link($event)"
+          (newRequested)="write($event)"
         />
       }
     </ng-template>

@@ -2,7 +2,8 @@ import {LiveAnnouncer} from '@angular/cdk/a11y'
 import {provideHttpClient} from '@angular/common/http'
 import {
   HttpTestingController,
-  provideHttpClientTesting
+  provideHttpClientTesting,
+  type TestRequest
 } from '@angular/common/http/testing'
 import type {Signal, WritableSignal} from '@angular/core'
 import {type ComponentFixture, TestBed} from '@angular/core/testing'
@@ -11,18 +12,24 @@ import {provideRouter, Router} from '@angular/router'
 import type {CaptureIdeaDraft} from '@alexandria/common/capture-idea-draft-schema'
 import type {ChosenLink} from '@alexandria/common/chosen-link-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
+import type {CreateProblem} from '@alexandria/common/create-problem-schema'
 import {IDEA_TITLE_TAKEN_TYPE} from '@alexandria/common/idea-title-taken-type'
+import type {Problem} from '@alexandria/common/problem-schema'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {MessageService} from '../../../shared/services/message.service'
 import {SessionService} from '../../../shared/services/session.service'
 import {SheetService} from '../../../shared/services/sheet.service'
 import {buildContribution} from '../../../shared/testing/build-contribution'
 import {buildIdea} from '../../../shared/testing/build-idea'
+import {buildProblem} from '../../../shared/testing/build-problem'
+import {buildProblemTitleTaken} from '../../../shared/testing/build-problem-title-taken'
 import {flushResponse} from '../../../shared/testing/flush-response'
 import {stubIntersectionObserver} from '../../../shared/testing/stub-intersection-observer'
 import {logIn} from '../../../shared/testing/log-in'
 import type {CaptureRefusal} from '../../models/capture-refusal'
 import type {TitleHolder} from '../../models/title-holder'
+import {CaptureDraftService} from '../../services/capture-draft.service'
+import {NewProblemService} from '../../services/new-problem.service'
 import {RelatedIdeasService} from '../../services/related-ideas.service'
 import {CaptureIdeaComponent} from './capture-idea.component'
 
@@ -45,6 +52,17 @@ const TO_LAMP: ChosenLink = {
   type: 'conflicts-with',
   linkedIdea: {id: 'lamp', title: 'Bedtime lamp'}
 }
+
+const COLD_TEA: CreateProblem = {
+  title: 'Cold tea',
+  statement: 'Tea goes cold before anyone drinks it'
+}
+const DARK_HALL: CreateProblem = {
+  title: 'Dark hall',
+  statement: 'Nobody finds the switch'
+}
+const SAVED_TEA = buildProblem({id: 'tea', ...COLD_TEA})
+const SAVED_HALL = buildProblem({id: 'hall', ...DARK_HALL})
 
 interface CaptureForm {
   form: FieldTree<CaptureIdeaDraft>
@@ -194,7 +212,14 @@ describe('CaptureIdeaComponent', () => {
       questions: [{text: 'Who shares it?'}, {text: ' '}],
       assumptions: [{text: 'People drink tea'}, {text: 'Every day'}],
       scale: 'large',
-      problems: [{id: 'cold-tea', title: 'Tea gets cold'}],
+      problems: [
+        {
+          id: 'cold-tea',
+          title: 'Tea gets cold',
+          statement: 'Nobody drinks it',
+          status: 'existing'
+        }
+      ],
       links: [TO_KETTLE]
     })
 
@@ -630,5 +655,289 @@ describe('CaptureIdeaComponent', () => {
         expect(capture.form().value().title).toBe('Teapot that stays warm')
       }
     )
+  })
+
+  describe('with new Problems', () => {
+    const CAPTURED = buildIdea({id: 'teapot', title: READY_DRAFT.title})
+    let newProblem: NewProblemService
+    let submitted: Promise<boolean>
+
+    beforeEach(async () => {
+      // jsdom has none.
+      Element.prototype.scrollIntoView = vi.fn()
+      await logIn()
+      type(READY_DRAFT)
+      takeServices()
+    })
+
+    // Each form has its own.
+    function takeServices(): void {
+      newProblem = fixture.componentRef.injector.get(NewProblemService)
+    }
+
+    function write({title, statement}: CreateProblem): void {
+      newProblem.write(title)
+      newProblem.form.statement().value.set(statement)
+    }
+
+    function linkNew(problem: CreateProblem): void {
+      write(problem)
+      expect(newProblem.keep()).toBe(true)
+    }
+
+    function listLinked(): {title: string; status: string}[] {
+      return fixture.componentRef.injector
+        .get(CaptureDraftService)
+        .problems()
+        .map(({title, status}) => ({title, status}))
+    }
+
+    async function pressCapture(): Promise<void> {
+      submitted = submit(capture.form)
+      await vi.advanceTimersByTimeAsync(0)
+    }
+
+    // The part with the Problems loads them too when it opens.
+    async function answerProblemLists(problems: Problem[]): Promise<void> {
+      const lists = http.match({method: 'GET', url: '/api/problems'})
+      expect(lists).not.toHaveLength(0)
+      for (const list of lists) flushResponse(list, problems)
+      await vi.advanceTimersByTimeAsync(0)
+    }
+
+    function expectPost(url: string): TestRequest {
+      return http.expectOne({method: 'POST', url})
+    }
+
+    async function answerProblem(
+      input: CreateProblem,
+      body: object,
+      status = 201
+    ): Promise<void> {
+      const request = expectPost('/api/problems')
+      expect(request.request.body).toEqual(input)
+      flushResponse(request, body, status)
+      await vi.advanceTimersByTimeAsync(0)
+    }
+
+    async function answerIdea(
+      problemIds: string[],
+      body: object,
+      status = 201
+    ): Promise<void> {
+      const request = expectPost('/api/ideas')
+      expect(request.request.body).toMatchObject({problemIds})
+      flushResponse(request, body, status)
+      await vi.advanceTimersByTimeAsync(0)
+    }
+
+    async function loseProblemAnswer(): Promise<void> {
+      expectPost('/api/problems').error(new ProgressEvent('error'))
+      await vi.advanceTimersByTimeAsync(0)
+      http
+        .expectOne({method: 'GET', url: '/api/problems'})
+        .error(new ProgressEvent('error'))
+      await submitted
+    }
+
+    async function readMessage(): Promise<string | undefined> {
+      await submitted
+      await vi.advanceTimersByTimeAsync(0)
+      return TestBed.inject(MessageService).message()?.text
+    }
+
+    it('adds each of them first and then captures the Idea with all', async () => {
+      linkNew(COLD_TEA)
+      linkNew(DARK_HALL)
+      http.expectNone('/api/problems')
+
+      await pressCapture()
+      http.expectNone({method: 'POST', url: '/api/ideas'})
+      await answerProblem(COLD_TEA, SAVED_TEA)
+      http.expectNone({method: 'POST', url: '/api/ideas'})
+      await answerProblem(DARK_HALL, SAVED_HALL)
+      await answerIdea(['tea', 'hall'], CAPTURED)
+
+      expect(await readMessage()).toBe(
+        '“Self-warming teapot” is captured as a Spark, and “Cold tea” and “Dark hall” are added'
+      )
+    })
+
+    it('links the Problem already added when capturing failed and is tried again', async () => {
+      linkNew(COLD_TEA)
+      await pressCapture()
+      await answerProblem(COLD_TEA, SAVED_TEA)
+      await answerIdea(['tea'], {}, 400)
+      await submitted
+      expect(capture.refusal()).toEqual({kind: 'problems-added', count: 1})
+      expect(listLinked()).toEqual([{title: 'Cold tea', status: 'added'}])
+
+      await pressCapture()
+      http.expectNone('/api/problems')
+      await answerIdea(['tea'], CAPTURED)
+
+      expect(await readMessage()).toBe(
+        '“Self-warming teapot” is captured as a Spark, and “Cold tea” is added'
+      )
+    })
+
+    it('captures nothing without a Problem that was not added, and goes on with that one', async () => {
+      linkNew(COLD_TEA)
+      linkNew(DARK_HALL)
+      await pressCapture()
+      await answerProblem(COLD_TEA, SAVED_TEA)
+      await answerProblem(DARK_HALL, {}, 400)
+      await submitted
+      http.expectNone({method: 'POST', url: '/api/ideas'})
+      expect(capture.refusal()).toEqual({kind: 'failed'})
+
+      await pressCapture()
+      await answerProblem(DARK_HALL, SAVED_HALL)
+      await answerIdea(['tea', 'hall'], CAPTURED)
+      await submitted
+    })
+
+    it('looks for a Problem whose answer was lost before it adds it again', async () => {
+      linkNew(COLD_TEA)
+      await pressCapture()
+      await loseProblemAnswer()
+      expect(capture.refusal()).toEqual({
+        kind: 'problem-unanswered',
+        title: 'Cold tea'
+      })
+
+      await pressCapture()
+      http.expectNone({method: 'POST', url: '/api/problems'})
+      flushResponse(http.expectOne('/api/problems'), [SAVED_TEA])
+      await vi.advanceTimersByTimeAsync(0)
+      await answerIdea(['tea'], CAPTURED)
+      await submitted
+    })
+
+    it('says that a lost try added the Problem before a change, and adds the change as a second one', async () => {
+      linkNew(COLD_TEA)
+      await pressCapture()
+      await loseProblemAnswer()
+      const [tea] = fixture.componentRef.injector
+        .get(CaptureDraftService)
+        .problems()
+      if (tea === undefined) throw new Error('No new Problem')
+      const lukewarm = {...COLD_TEA, title: 'Lukewarm tea'}
+      newProblem.change({...tea, ...lukewarm})
+      expect(newProblem.keep()).toBe(true)
+
+      await pressCapture()
+      flushResponse(http.expectOne('/api/problems'), [SAVED_TEA])
+      await submitted
+      http.expectNone({method: 'POST', url: '/api/ideas'})
+      expect(capture.refusal()).toEqual({
+        kind: 'problem-added-before-change',
+        problemId: 'tea',
+        title: 'Cold tea'
+      })
+
+      await pressCapture()
+      await answerProblem(lukewarm, buildProblem({id: 'lukewarm', ...lukewarm}))
+      await answerIdea(['lukewarm'], CAPTURED)
+      await submitted
+    })
+
+    it('opens a Problem again whose Title was taken meanwhile, and captures nothing', async () => {
+      linkNew(COLD_TEA)
+      await pressCapture()
+      await answerProblem(COLD_TEA, buildProblemTitleTaken('other-tea'), 409)
+      await submitted
+      const other = buildProblem({id: 'other-tea', title: 'COLD TEA'})
+      await answerProblemLists([other])
+
+      http.expectNone({method: 'POST', url: '/api/ideas'})
+      expect(newProblem.step()).toBe('open')
+      expect(newProblem.titleTaken()).toBe(true)
+      expect(newProblem.titleHolder()).toEqual(other)
+      expect(newProblem.keep()).toBe(false)
+    })
+
+    it('waits until someone continues or discards an unfinished Problem', async () => {
+      write(COLD_TEA)
+      newProblem.leave()
+
+      await pressCapture()
+      await submitted
+      http.expectNone({method: 'POST', url: '/api/problems'})
+      http.expectNone({method: 'POST', url: '/api/ideas'})
+      expect(newProblem.decisionMissing()).toBe(true)
+
+      newProblem.discard()
+      await pressCapture()
+      await answerIdea([], CAPTURED)
+      await submitted
+    })
+
+    it('waits for a Problem with errors, links a complete one and drops an empty one', async () => {
+      write({...COLD_TEA, statement: ''})
+      await pressCapture()
+      await submitted
+      http.expectNone({method: 'POST', url: '/api/problems'})
+      http.expectNone({method: 'POST', url: '/api/ideas'})
+      expect(newProblem.form.statement().touched()).toBe(true)
+
+      newProblem.form.statement().value.set(COLD_TEA.statement)
+      await pressCapture()
+      await answerProblem(COLD_TEA, SAVED_TEA)
+      await answerIdea(['tea'], {}, 400)
+      await submitted
+
+      newProblem.write('')
+      await pressCapture()
+      expect(newProblem.step()).toBe('closed')
+      await answerIdea(['tea'], CAPTURED)
+      await submitted
+    })
+
+    it('goes on once the form is closed, and names the Problem that was added without its Idea', async () => {
+      linkNew(COLD_TEA)
+      await pressCapture()
+      fixture.destroy()
+      await answerProblem(COLD_TEA, SAVED_TEA)
+      await answerIdea(['tea'], {}, 400)
+
+      expect(await readMessage()).toBe(
+        '“Self-warming teapot” was not captured, but “Cold tea” is added'
+      )
+    })
+
+    it('says after the form is closed that another Problem took the Title', async () => {
+      linkNew(COLD_TEA)
+      await pressCapture()
+      fixture.destroy()
+      await answerProblem(COLD_TEA, buildProblemTitleTaken('other-tea'), 409)
+
+      expect(await readMessage()).toBe(
+        '“Self-warming teapot” was not captured, because another Problem has the Title “Cold tea”'
+      )
+    })
+
+    it('has them again after the session ended, with the one being written, and adds none twice', async () => {
+      linkNew(COLD_TEA)
+      await pressCapture()
+      await loseProblemAnswer()
+      write(DARK_HALL)
+      newProblem.leave()
+      TestBed.inject(SessionService).end()
+      fixture.destroy()
+      await openForm([])
+      takeServices()
+
+      expect(listLinked()).toEqual([{title: 'Cold tea', status: 'new'}])
+      expect(newProblem.step()).toBe('set-aside')
+      expect(newProblem.text()).toEqual(DARK_HALL)
+
+      newProblem.discard()
+      await pressCapture()
+      http.expectNone({method: 'POST', url: '/api/problems'})
+      await answerProblemLists([SAVED_TEA])
+      await answerIdea(['tea'], CAPTURED)
+      await submitted
+    })
   })
 })

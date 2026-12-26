@@ -137,8 +137,8 @@ describe('ProblemListComponent', () => {
   }
 
   // As the form does that opens over the page.
-  const addProblem = (problem: Problem): void => {
-    TestBed.inject(ProblemsService).acknowledgeAddition(problem)
+  const addProblem = (problem: Problem, withIdea = false): void => {
+    TestBed.inject(ProblemsService).acknowledgeAddition({problem, withIdea})
     TestBed.tick()
   }
 
@@ -412,6 +412,17 @@ describe('ProblemListComponent', () => {
 
       expect(list.search().value()).toBe('')
       expect(list.shownStreet()?.problem).toEqual(door)
+    })
+
+    it('stays on the shown Problem when another one was added on the way to an Idea', async () => {
+      open(LAMP.id)
+      const added = buildProblem({id: 'new', title: 'Zips get stuck'})
+      addProblem(added, true)
+      await answerLoad([TEA, ATTIC, LAMP, added])
+
+      expect(list.shownStreet()?.problem).toEqual(LAMP)
+      expect(list.justAddedId()).toBeNull()
+      expect(listTitles(list.listedStreets())).toContain('Zips get stuck')
     })
 
     it('hands the Title that was searched for to the form', async () => {

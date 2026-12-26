@@ -43,12 +43,16 @@ import {buildIdeaTitleTakenError} from '../../../shared/validation/build-idea-ti
 import {IDEA_TITLE_TAKEN_MESSAGE} from '../../../shared/validation/idea-title-taken-message'
 import type {CaptureOutcome} from '../../models/capture-outcome'
 import type {CaptureRefusal} from '../../models/capture-refusal'
+import type {NewProblemsOutcome} from '../../models/new-problems-outcome'
 import {CaptureDraftService} from '../../services/capture-draft.service'
 import {CaptureResultService} from '../../services/capture-result.service'
 import {CaptureSeriesService} from '../../services/capture-series.service'
+import {ExistingProblemsService} from '../../services/existing-problems.service'
 import {IdeaCaptureService} from '../../services/idea-capture.service'
 import {IdeaLinkingService} from '../../services/idea-linking.service'
 import {KeptCaptureService} from '../../services/kept-capture.service'
+import {NewProblemService} from '../../services/new-problem.service'
+import {NewProblemsAddingService} from '../../services/new-problems-adding.service'
 import {OtherIdeasService} from '../../../shared/services/other-ideas.service'
 import {RelatedIdeasService} from '../../services/related-ideas.service'
 import {TakenTitleService} from '../../services/taken-title.service'
@@ -74,6 +78,8 @@ const SHORT_SCALE_HINTS: Record<Scale, string> = {
   large: 'More people, money or time'
 }
 
+const titleListFormat = new Intl.ListFormat('en')
+
 /**
  * The form for a new Idea, over whatever screen is open. Closing it discards
  * the text; only the end of the session keeps it for the way back.
@@ -97,7 +103,10 @@ const SHORT_SCALE_HINTS: Record<Scale, string> = {
   ],
   providers: [
     CaptureDraftService,
+    ExistingProblemsService,
     IdeaCaptureService,
+    NewProblemService,
+    NewProblemsAddingService,
     OtherIdeasService,
     RelatedIdeasService,
     TakenTitleService
@@ -110,6 +119,8 @@ export class CaptureIdeaComponent {
   private readonly results = inject(CaptureResultService)
   private readonly series = inject(CaptureSeriesService)
   private readonly linking = inject(IdeaLinkingService)
+  private readonly newProblemsAdding = inject(NewProblemsAddingService)
+  protected readonly newProblem = inject(NewProblemService)
   private readonly others = inject(OtherIdeasService)
   private readonly related = inject(RelatedIdeasService)
   private readonly keptCaptures = inject(KeptCaptureService)
@@ -131,6 +142,7 @@ export class CaptureIdeaComponent {
   private readonly formElement =
     viewChild<ElementRef<HTMLFormElement>>('formElement')
   protected readonly relatedList = viewChild(RelatedIdeasComponent)
+  private readonly problemsPart = viewChild(CaptureProblemsComponent)
   private closed = false
   // From then on the text is no longer needed, only the Links may be missing.
   private captured = false
@@ -138,7 +150,18 @@ export class CaptureIdeaComponent {
   protected readonly moreOpened = signal(false)
   protected readonly sheetOpened = signal(false)
 
-  private readonly draft = inject(CaptureDraftService).draft
+  protected readonly offersRetry = computed(() => {
+    const kind = this.refusal()?.kind
+    return (
+      kind === 'failed' ||
+      kind === 'unanswered' ||
+      kind === 'problem-unanswered' ||
+      kind === 'problems-added'
+    )
+  })
+
+  private readonly drafts = inject(CaptureDraftService)
+  private readonly draft = this.drafts.draft
   private readonly title = computed(() => this.draft().title)
   protected readonly titleHolder = computed(() =>
     this.takenTitles.findHolder(this.title())
@@ -254,15 +277,71 @@ export class CaptureIdeaComponent {
       this.focusFirstError()
       return undefined
     }
+    if (!this.newProblem.finish()) {
+      this.focusNewProblem()
+      return undefined
+    }
     this.refusal.set(null)
+    const newCount = this.drafts.newProblems().length
+    if (!(await this.addNewProblems())) return undefined
     const input = this.buildInput()
     if (input === null) return undefined
     try {
       return await this.showOutcome(await this.captures.capture(input), input)
     } catch {
-      await this.showFailure(input.title)
+      await this.showFailure(input.title, newCount)
       return undefined
     }
+  }
+
+  /** Resolves to whether the Idea can be captured with all of them. */
+  private async addNewProblems(): Promise<boolean> {
+    try {
+      const outcome = await this.newProblemsAdding.addAll()
+      if (outcome.status === 'added') return true
+      if (outcome.status === 'added-before-change' && this.closed) {
+        // Nobody is there to decide, so the Idea gets what was saved.
+        this.drafts.replaceWithAdded(outcome.changed.id, outcome.added)
+        return await this.addNewProblems()
+      }
+      await this.showProblemRefusal(outcome)
+    } catch {
+      await this.showProblemFailure()
+    }
+    return false
+  }
+
+  private async showProblemRefusal(
+    outcome: Exclude<NewProblemsOutcome, {status: 'added'}>
+  ): Promise<void> {
+    if (outcome.status === 'added-before-change') {
+      const {id, title} = outcome.added
+      this.refusal.set({
+        kind: 'problem-added-before-change',
+        problemId: id,
+        title
+      })
+      return
+    }
+    const {refused, holderId} = outcome
+    if (this.closed) {
+      await this.results.say({
+        text: `“${this.title().trim()}” was not captured, because another Problem has the Title “${refused.title}”`,
+        stays: true
+      })
+      return
+    }
+    this.newProblem.refuseTitle(refused, holderId)
+    this.focusNewProblem()
+  }
+
+  private async showProblemFailure(): Promise<void> {
+    const [lost] = this.newProblemsAdding.listLost()
+    if (lost === undefined || this.closed || this.session.account() === null) {
+      await this.showFailure(this.title().trim(), 0)
+      return
+    }
+    this.refusal.set({kind: 'problem-unanswered', title: lost.lostTry.title})
   }
 
   private async showOutcome(
@@ -272,7 +351,7 @@ export class CaptureIdeaComponent {
     if (outcome.status === 'title-taken') {
       if (!this.closed) return this.refuseTitle(title, outcome.holderId)
       await this.results.say({
-        text: `“${title}” was not captured, because another Idea has this Title`,
+        text: `“${title}” was not captured, because another Idea has this Title${this.describeAdded(', but')}`,
         stays: true
       })
       return undefined
@@ -295,6 +374,7 @@ export class CaptureIdeaComponent {
       idea,
       links,
       missing,
+      addedProblems: this.describeAdded(', and'),
       capturedBefore: this.related.capturedBefore()
     })
     return undefined
@@ -309,26 +389,44 @@ export class CaptureIdeaComponent {
     return buildIdeaTitleTakenError(this.form.title)
   }
 
-  private async showFailure(title: string): Promise<void> {
+  private async showFailure(
+    title: string,
+    addedProblemCount: number
+  ): Promise<void> {
     const loggedOut = this.session.account() === null
     const unanswered = this.captures.readLostTry() !== null
     if (!this.closed) {
       if (loggedOut) this.refusal.set({kind: 'logged-out'})
-      else this.refusal.set({kind: unanswered ? 'unanswered' : 'failed'})
+      else if (unanswered) this.refusal.set({kind: 'unanswered'})
+      else if (addedProblemCount === 0) this.refusal.set({kind: 'failed'})
+      else {
+        this.refusal.set({kind: 'problems-added', count: addedProblemCount})
+      }
       return
     }
     if (loggedOut) {
       this.messages.keepForAfterLogin(
-        `“${title}” was not captured, because you were logged out`
+        `“${title}” was not captured, because you were logged out${this.describeAdded(', but')}`
       )
       return
     }
     await this.results.say({
       text: unanswered
         ? `Alexandria didn’t answer, so “${title}” may not be captured. Look for it in your Ideas before you capture it again.`
-        : `“${title}” was not captured`,
+        : `“${title}” was not captured${this.describeAdded(', but')}`,
       stays: true
     })
+  }
+
+  /** Names the new Problems that are saved, as the end of a sentence. */
+  private describeAdded(conjunction: string): string {
+    const titles = this.drafts
+      .problems()
+      .filter(({status}) => status === 'added')
+      .map(({title}) => `“${title}”`)
+    if (titles.length === 0) return ''
+    const verb = titles.length === 1 ? 'is' : 'are'
+    return `${conjunction} ${titleListFormat.format(titles)} ${verb} added`
   }
 
   private sayStillCapturing(): void {
@@ -355,8 +453,10 @@ export class CaptureIdeaComponent {
   private keepForLogin(): void {
     this.keptCaptures.keep({
       draft: this.draft(),
+      writtenProblem: this.newProblem.read(),
       interrupted: this.capturing() || this.refusal()?.kind === 'logged-out',
       lostTry: this.captures.readLostTry(),
+      lostProblems: this.newProblemsAdding.listLost(),
       capturedBefore: [...this.related.capturedBefore()]
     })
   }
@@ -371,6 +471,11 @@ export class CaptureIdeaComponent {
     if (kept === null || openedByPress) return
     this.draft.set(kept.draft)
     this.captures.resumeAfter(kept.lostTry)
+    this.newProblemsAdding.resumeAfter(kept.lostProblems)
+    if (kept.writtenProblem !== null) {
+      this.newProblem.takeUp(kept.writtenProblem)
+      this.moreOpened.set(true)
+    }
     this.related.capturedBefore.set(kept.capturedBefore)
     if (kept.interrupted) this.refusal.set({kind: 'logged-out'})
   }
@@ -396,6 +501,13 @@ export class CaptureIdeaComponent {
       this.afterRendering(() => {
         field.focusBoundControl()
       })
+    })
+  }
+
+  private focusNewProblem(): void {
+    this.moreOpened.set(true)
+    this.afterRendering(() => {
+      this.problemsPart()?.focusUnfinished()
     })
   }
 

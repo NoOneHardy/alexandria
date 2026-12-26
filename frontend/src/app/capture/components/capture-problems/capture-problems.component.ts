@@ -1,65 +1,132 @@
 import {
+  afterNextRender,
   Component,
   computed,
+  type ElementRef,
   inject,
-  input,
+  Injector,
   signal,
   viewChild
 } from '@angular/core'
-import type {FieldTree} from '@angular/forms/signals'
-import type {CaptureIdeaDraft} from '@alexandria/common/capture-idea-draft-schema'
+import type {ChosenProblem} from '@alexandria/common/chosen-problem-schema'
 import type {Problem} from '@alexandria/common/problem-schema'
 import {ProblemSearchComponent} from '../../../shared/components/problem-search/problem-search.component'
-import {ProblemsService} from '../../../shared/services/problems.service'
+import {CaptureDraftService} from '../../services/capture-draft.service'
+import {ExistingProblemsService} from '../../services/existing-problems.service'
+import {NewProblemService} from '../../services/new-problem.service'
 import {LinkPickerComponent} from '../link-picker/link-picker.component'
 import {LinkedRowComponent} from '../linked-row/linked-row.component'
-
-type LinkedProblem = CaptureIdeaDraft['problems'][number]
+import {NewProblemComponent} from '../new-problem/new-problem.component'
 
 /**
- * The existing Problems that a new Idea will address. It edits the parent's
- * field in place, so they are linked when the Idea is captured.
+ * The Problems that a new Idea will address: existing ones, and new ones that
+ * are saved together with it.
  */
 @Component({
   selector: 'alx-capture-problems',
-  imports: [LinkPickerComponent, LinkedRowComponent, ProblemSearchComponent],
-  templateUrl: './capture-problems.component.html'
+  imports: [
+    LinkPickerComponent,
+    LinkedRowComponent,
+    NewProblemComponent,
+    ProblemSearchComponent
+  ],
+  templateUrl: './capture-problems.component.html',
+  styleUrl: './capture-problems.component.scss'
 })
 export class CaptureProblemsComponent {
-  private readonly problems = inject(ProblemsService)
-  readonly field = input.required<FieldTree<LinkedProblem[]>>()
+  private readonly drafts = inject(CaptureDraftService)
+  private readonly existing = inject(ExistingProblemsService)
+  private readonly newProblem = inject(NewProblemService)
+  private readonly injector = inject(Injector)
   private readonly picker = viewChild(LinkPickerComponent)
-  protected readonly linked = computed(() => this.field()().value())
-  private readonly allProblems = signal<Problem[]>([])
-  protected readonly state = signal<'loading' | 'not-loaded' | 'loaded'>(
-    'loading'
+  private readonly search = viewChild(ProblemSearchComponent)
+  private readonly newFields = viewChild(NewProblemComponent)
+  private readonly continueButton =
+    viewChild<ElementRef<HTMLButtonElement>>('continueButton')
+  protected readonly linked = this.drafts.problems
+  protected readonly state = this.existing.state
+  protected readonly step = this.newProblem.step
+  protected readonly decisionMissing = this.newProblem.decisionMissing
+  protected readonly searching = signal(false)
+  protected readonly listed = computed(() =>
+    this.linked().filter(({id}) => id !== this.newProblem.changedId())
   )
   protected readonly unlinkedProblems = computed(() => {
     const linkedIds = new Set(this.linked().map(({id}) => id))
-    return this.allProblems().filter(({id}) => !linkedIds.has(id))
+    return this.existing.problems().filter(({id}) => !linkedIds.has(id))
   })
+  protected readonly anyExisting = computed(
+    () => this.existing.problems().length > 0
+  )
+  protected readonly takenTitles = computed(() =>
+    [...this.existing.problems(), ...this.drafts.newProblems()].map(
+      ({title}) => title
+    )
+  )
+  protected readonly unfinishedTitle = computed(() =>
+    this.newProblem.text().title.trim()
+  )
+  protected readonly unfinishedText = computed(
+    () => this.unfinishedTitle() || this.newProblem.text().statement.trim()
+  )
 
   constructor() {
-    this.problems.list().then(
-      (problems) => {
-        this.allProblems.set(problems)
-        this.state.set('loaded')
-      },
-      () => {
-        this.state.set('not-loaded')
-      }
-    )
+    void this.existing.load()
   }
 
-  protected link({id, title}: LinkedProblem): void {
-    this.field()().value.update((linked) => [...linked, {id, title}])
-    this.picker()?.close()
+  /** On what keeps the Idea from being captured. */
+  focusUnfinished(): void {
+    if (this.step() === 'open') this.newFields()?.focus()
+    else this.continueButton()?.nativeElement.focus()
+  }
+
+  protected link(problem: Omit<Problem, 'version'>): void {
+    this.drafts.linkProblem(problem)
+    this.newProblem.discard()
+    this.closeSearch()
   }
 
   protected unlink(problemId: string): void {
-    this.field()().value.update((linked) =>
-      linked.filter(({id}) => id !== problemId)
+    this.drafts.unlinkProblem(problemId)
+    this.focusWayOn()
+  }
+
+  protected write(title: string): void {
+    this.newProblem.write(title)
+  }
+
+  protected change(problem: ChosenProblem): void {
+    this.newProblem.change(problem)
+  }
+
+  protected continue(): void {
+    this.newProblem.continue()
+  }
+
+  protected discard(): void {
+    this.newProblem.discard()
+    this.focusWayOn()
+  }
+
+  protected returnToSearch(): void {
+    this.searching.set(true)
+  }
+
+  protected closeSearch(): void {
+    this.searching.set(false)
+    this.focusWayOn()
+  }
+
+  // What had the focus is gone. The button that opens the search may only
+  // come back with the next rendering.
+  private focusWayOn(): void {
+    afterNextRender(
+      () => {
+        if (this.step() === 'open') this.newFields()?.focus()
+        else if (this.searching()) this.search()?.focusSearch()
+        else this.picker()?.focusOpener()
+      },
+      {injector: this.injector}
     )
-    this.picker()?.focusOpener()
   }
 }

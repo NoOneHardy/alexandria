@@ -36,6 +36,8 @@
         <p id="capture-missing" class="alx-sheet-missing">
           @if (missingParts(); as missing) {
             Needs {{ missing }}
+          } @else if (newProblem.unfinished()) {
+            Finish the new Problem
           } @else {
             <span class="alx-sheet-ready">
               <alx-icon name="check" [size]="16" />
@@ -178,7 +180,7 @@
               aria-labelledby="capture-problems"
               [disabled]="capturing()"
             >
-              <alx-capture-problems [field]="form.problems" />
+              <alx-capture-problems />
             </fieldset>
           </section>
           <section class="part">
@@ -205,6 +207,32 @@
                 Alexandria didn’t answer, so the Idea may not be captured.
                 Everything you typed is still here, and trying again never
                 captures it twice.
+              }
+              @case ('problem-unanswered') {
+                Alexandria didn’t answer, so “{{ refusal.title }}” may not be
+                added, and the Idea was not captured. Everything you typed is
+                still here, and trying again never adds it twice.
+              }
+              @case ('problems-added') {
+                @if (refusal.count === 1) {
+                  The new Problem is added, but the Idea was not captured.
+                  Everything you typed is still here, and the Problem stays
+                  linked.
+                } @else {
+                  The new Problems are added, but the Idea was not captured.
+                  Everything you typed is still here, and the Problems stay
+                  linked.
+                }
+              }
+              @case ('problem-added-before-change') {
+                “{{ refusal.title }}” was added the first time, without what you
+                changed since.
+                <a target="_blank" [href]="'/problems/' + refusal.problemId"
+                  >Look at it<span class="alx-visually-hidden">
+                    in a new tab</span
+                  ></a
+                >
+                “Capture” now adds a second Problem.
               }
               @case ('logged-out') {
                 The Idea was not captured, because you are logged out.
@@ -236,9 +264,7 @@
         >
           @if (capturing()) {
             Capturing …
-          } @else if (
-            refusal()?.kind === 'failed' || refusal()?.kind === 'unanswered'
-          ) {
+          } @else if (offersRetry()) {
             Try again
           } @else if (refusal()?.kind === 'logged-out') {
             Log in and capture

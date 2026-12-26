@@ -8,3 +8,8 @@ export type CaptureRefusal =
       /** Its Links were chosen in the form, but are not saved with it. */
       withoutLinks: boolean
     }
+  /** Nobody knows whether a new Problem is added, by its Title. */
+  | {kind: 'problem-unanswered'; title: string}
+  /** So many new Problems are added now, but the Idea isn't captured. */
+  | {kind: 'problems-added'; count: number}
+  | {kind: 'problem-added-before-change'; problemId: string; title: string}

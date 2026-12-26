@@ -30,7 +30,7 @@ describe('ProblemAddingService', () => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()]
     })
-    adding = TestBed.inject(ProblemAddingService).create()
+    adding = TestBed.inject(ProblemAddingService).create({withIdea: false})
     http = TestBed.inject(HttpTestingController)
   })
 
@@ -65,7 +65,10 @@ describe('ProblemAddingService', () => {
     flushResponse(await expectRequest('POST'), SAVED_TEA, 201)
 
     expect(await outcome).toEqual({status: 'added', problem: SAVED_TEA})
-    expect(TestBed.inject(ProblemsService).lastAdded()).toEqual(SAVED_TEA)
+    expect(TestBed.inject(ProblemsService).lastAdded()).toEqual({
+      problem: SAVED_TEA,
+      withIdea: false
+    })
   })
 
   it('finds the Problem when only the answer was lost, and tells of it too', async () => {
@@ -74,7 +77,10 @@ describe('ProblemAddingService', () => {
     flushResponse(await expectRequest('GET'), [KITCHEN, SAVED_TEA])
 
     expect(await outcome).toEqual({status: 'added', problem: SAVED_TEA})
-    expect(TestBed.inject(ProblemsService).lastAdded()).toEqual(SAVED_TEA)
+    expect(TestBed.inject(ProblemsService).lastAdded()).toEqual({
+      problem: SAVED_TEA,
+      withIdea: false
+    })
   })
 
   it('finds the Problem of a lost try before it sends another one', async () => {

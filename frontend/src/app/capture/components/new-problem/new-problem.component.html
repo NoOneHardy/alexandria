@@ -1,0 +1,94 @@
+<div
+  #area
+  role="group"
+  aria-labelledby="new-problem-heading"
+  class="alx-open-form"
+  (keydown.escape)="leaveOnEscape($event)"
+  (keydown.control.enter)="keepFromKeyboard($event)"
+  (keydown.meta.enter)="keepFromKeyboard($event)"
+>
+  <p id="new-problem-heading" class="heading">
+    {{ changing() ? 'Change the new Problem' : 'New Problem' }}
+  </p>
+  <alx-title-field
+    [field]="form.title"
+    [hint]="titleTaken() ? titleTakenMessage : ''"
+    (focusout)="settleTitle()"
+    (keydown.enter)="goOnToStatement($event)"
+  >
+    @if (titleHolder(); as holder) {
+      <!-- Pressing it must not leave the Title first: the error that takes the
+      place of the hint is wider, and the press would miss the link. Enter would
+      go on to the statement. -->
+      <button
+        alxFieldNoteAction
+        type="button"
+        class="alx-link title-holder"
+        (mousedown)="$event.preventDefault()"
+        (keydown.enter)="$event.stopPropagation()"
+        (click)="chosen.emit(holder)"
+      >
+        Link that one
+      </button>
+    }
+  </alx-title-field>
+  <alx-field
+    label="Statement"
+    [field]="form.statement"
+    [limit]="statementLimit"
+  >
+    <textarea
+      alxFieldControl
+      class="alx-control-growing"
+      rows="2"
+      placeholder="What is the need or the frustration?"
+      [formField]="form.statement"
+    ></textarea>
+  </alx-field>
+
+  <p role="status" class="alx-visually-hidden">{{ countText() }}</p>
+  @if (similarProblems().length > 0) {
+    <div class="similar">
+      <p class="similar-heading">
+        Similar
+        @if (similarProblems().length > 1 && !allShown()) {
+          <button type="button" class="alx-link" (click)="allShown.set(true)">
+            and {{ similarProblems().length - 1 }} more
+          </button>
+        }
+      </p>
+      <ul aria-label="Similar Problems">
+        @for (problem of shownProblems(); track problem.id) {
+          <li>
+            <span>
+              <span class="title">{{ problem.title }}</span>
+              <span class="statement">{{ problem.statement }}</span>
+            </span>
+            <button
+              type="button"
+              class="alx-link"
+              [attr.aria-label]="'Link ' + problem.title + ' instead'"
+              (click)="chosen.emit(problem)"
+            >
+              Link it instead
+            </button>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+
+  <div class="alx-actions">
+    <button
+      type="button"
+      class="alx-button"
+      [attr.aria-label]="changing() ? null : 'Back to the search'"
+      (click)="leave()"
+    >
+      {{ changing() ? 'Cancel' : 'Back' }}
+    </button>
+    <button type="button" class="alx-button alx-button-strong" (click)="keep()">
+      {{ changing() ? 'Keep the change' : 'Add and link' }}
+    </button>
+  </div>
+</div>

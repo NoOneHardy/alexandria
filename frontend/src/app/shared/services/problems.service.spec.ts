@@ -48,7 +48,7 @@ describe('ProblemsService', () => {
       title: KETTLE_PROBLEM.title,
       statement: KETTLE_PROBLEM.statement
     }
-    const creating = problems.create(input)
+    const creating = problems.create(input, {withIdea: false})
     const request = http.expectOne({method: 'POST', url: '/api/problems'})
     expect(request.request.body).toEqual(input)
     flushResponse(request, KETTLE_PROBLEM, 201)
@@ -60,10 +60,10 @@ describe('ProblemsService', () => {
   })
 
   it('reports a Problem created with a taken Title as taken by the Problem holding it', async () => {
-    const creating = problems.create({
-      title: 'COLD TEA',
-      statement: 'Kitchens get loud at tea time'
-    })
+    const creating = problems.create(
+      {title: 'COLD TEA', statement: 'Kitchens get loud at tea time'},
+      {withIdea: false}
+    )
     flushResponse(http.expectOne('/api/problems'), PROBLEM_TITLE_TAKEN, 409)
 
     expect(await creating).toEqual({

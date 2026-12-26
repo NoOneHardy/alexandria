@@ -4,10 +4,14 @@ import {addProblem} from './add-problem.ts'
 import {captureIdea} from './capture-idea.ts'
 import {expectCapturedIdea} from './expect-captured-idea.ts'
 import {fillCaptureForm} from './fill-capture-form.ts'
+import {getAddAsNew} from './get-add-as-new.ts'
 import {getAddMore} from './get-add-more.ts'
 import {getIdeaGroup} from './get-idea-group.ts'
 import {getMessage} from './get-message.ts'
 import {getOpenedIdea} from './get-opened-idea.ts'
+import {getNewProblem} from './get-new-problem.ts'
+import {getProblemSearch} from './get-problem-search.ts'
+import {getProblemToLink} from './get-problem-to-link.ts'
 import {getScaleChoice} from './get-scale-choice.ts'
 import {KETTLE_ASSUMPTION} from './kettle-assumption.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
@@ -20,6 +24,7 @@ import {LONG_KETTLE_QUESTION} from './long-kettle-question.ts'
 import {openCapture} from './open-capture.ts'
 import {openRow} from './open-row.ts'
 import {randomSuffix} from './random-suffix.ts'
+import {writeNewProblem} from './write-new-problem.ts'
 
 const IDEAS_ROUTE = '**/api/ideas'
 const PHONE = {width: 390, height: 780}
@@ -175,6 +180,176 @@ test('a person captures a Spark with its Scale and a Problem', async ({
   await expect(
     page.getByRole('link', {name: problem, exact: true})
   ).toBeVisible()
+})
+
+test('a person writes a new Problem while capturing, and both are saved together', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const title = `${KETTLE_TITLE} ${run}`
+  const problem = `Forgotten ${run}tea`
+  const similar = `Lukewarm ${run}tea`
+  await logInAndOpenIdeas(page)
+  await addProblem(page, similar, `Nobody drinks ${run}tea by then`)
+  const form = await openCapture(page)
+  await fillCaptureForm(form, {
+    title,
+    coreStatement: `${KETTLE_STATEMENT} ${run}`
+  })
+  await getAddMore(form).click()
+  await form.getByRole('button', {name: 'Link a Problem', exact: true}).click()
+  const search = getProblemSearch(form)
+  await search.fill(similar)
+  await expect(getProblemToLink(form, similar)).toBeVisible()
+  await expect(getAddAsNew(form, similar)).toBeHidden()
+  await search.fill(problem)
+  await getAddAsNew(form, problem).click()
+
+  const fields = getNewProblem(form)
+  await expect(search).toBeHidden()
+  await expect(fields.getByLabel('Title', {exact: true})).toBeFocused()
+  await expect(fields.getByLabel('Title', {exact: true})).toHaveValue(problem)
+  await expect(form).toHaveAccessibleDescription('Finish the new Problem')
+  await expect(
+    fields.getByRole('button', {name: `Link ${similar} instead`, exact: true})
+  ).toBeVisible()
+  await page.keyboard.press('Enter')
+  const statement = fields.getByLabel('Statement', {exact: true})
+  await expect(statement).toBeFocused()
+  await page.keyboard.press('Control+Enter')
+  await expect(fields.getByRole('alert')).toHaveText(
+    'Say in a sentence what the Problem is.'
+  )
+  await expect(statement).toBeFocused()
+  await statement.fill(`The ${run}tea is forgotten`)
+
+  // Going back keeps the text, and capturing waits for a decision.
+  await page.keyboard.press('Escape')
+  await expect(fields).toBeHidden()
+  await expect(search).toBeFocused()
+  await expect(search).toHaveValue(problem)
+  await form.getByRole('button', {name: 'Capture', exact: true}).click()
+  const resume = form.getByRole('button', {name: 'Continue', exact: true})
+  await expect(resume).toBeFocused()
+  await expect(form.getByRole('alert')).toHaveText(
+    'Continue or discard it before you capture.'
+  )
+  await resume.click()
+  await expect(statement).toHaveValue(`The ${run}tea is forgotten`)
+  await statement.press('Control+Enter')
+
+  const linked = form.getByRole('list', {name: 'Linked Problems', exact: true})
+  await expect(linked).toContainText('New, saved together with the Idea')
+  await expect(
+    form.getByRole('button', {name: 'Link another Problem', exact: true})
+  ).toBeFocused()
+  await form
+    .getByRole('button', {name: `Change ${problem}`, exact: true})
+    .click()
+  await expect(linked).toBeHidden()
+  const change = getNewProblem(form, 'Change the new Problem')
+  await change.getByLabel('Title', {exact: true}).fill(`${problem} again`)
+  await change
+    .getByRole('button', {name: 'Keep the change', exact: true})
+    .click()
+  await expect(linked).toContainText(`${problem} again`)
+  await expect(form).toHaveAccessibleDescription('Ready to capture')
+  await form.getByRole('button', {name: 'Capture', exact: true}).click()
+
+  await getMessage(
+    page,
+    `“${title}” is captured as a Spark, and “${problem} again” is added`
+  )
+    .getByRole('button', {name: 'Open the Idea', exact: true})
+    .click()
+  await openRow(page, 'Problems')
+  await expect(
+    page.getByRole('link', {name: `${problem} again`, exact: true})
+  ).toBeVisible()
+})
+
+test('a person links the Problem that has the Title of a new one, and drops an unfinished one', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const existing = `Cold ${run}tea`
+  await logInAndOpenIdeas(page)
+  await addProblem(page, existing)
+  const form = await openCapture(page)
+  await getAddMore(form).click()
+  const linkProblem = form.getByRole('button', {
+    name: 'Link a Problem',
+    exact: true
+  })
+  await linkProblem.click()
+  await getProblemSearch(form).fill(`Dark ${run}hall`)
+  await getAddAsNew(form, `Dark ${run}hall`).click()
+  const fields = getNewProblem(form)
+  await fields
+    .getByRole('button', {name: 'Back to the search', exact: true})
+    .click()
+  await form.getByRole('button', {name: 'Discard', exact: true}).click()
+  const search = getProblemSearch(form)
+  await expect(search).toBeFocused()
+  await expect(
+    form.getByRole('button', {name: 'Continue', exact: true})
+  ).toBeHidden()
+
+  await search.fill(`Dark ${run}hall`)
+  await getAddAsNew(form, `Dark ${run}hall`).click()
+  await fields.getByLabel('Title', {exact: true}).fill(existing)
+  await fields.getByRole('button', {name: 'Link that one', exact: true}).click()
+
+  await expect(fields).toBeHidden()
+  await expect(
+    form.getByRole('button', {name: `Unlink ${existing}`, exact: true})
+  ).toBeVisible()
+  await form
+    .getByRole('button', {name: `Unlink ${existing}`, exact: true})
+    .click()
+  await expect(linkProblem).toBeFocused()
+})
+
+test('a new Problem that is added without its Idea is linked by the next try', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const title = `${KETTLE_TITLE} ${run}`
+  const problem = `Cold ${run}tea`
+  await logInAndOpenIdeas(page)
+  const form = await openCapture(page)
+  await fillCaptureForm(form, {title, coreStatement: KETTLE_STATEMENT})
+  await writeNewProblem(form, problem)
+  await page.route(IDEAS_ROUTE, (route) =>
+    route.request().method() === 'POST'
+      ? route.fulfill({status: 429, json: {}})
+      : route.fallback()
+  )
+  await form.getByRole('button', {name: 'Capture', exact: true}).click()
+  await expect(form.getByRole('alert')).toHaveText(
+    'The new Problem is added, but the Idea was not captured. Everything you typed is still here, and the Problem stays linked.'
+  )
+  await expect(
+    form.getByRole('button', {name: `Unlink ${problem}`, exact: true})
+  ).toBeVisible()
+  await expect(
+    form.getByRole('button', {name: `Change ${problem}`, exact: true})
+  ).toBeHidden()
+
+  await page.unroute(IDEAS_ROUTE)
+  await form.getByRole('button', {name: 'Try again', exact: true}).click()
+  await expect(
+    getMessage(
+      page,
+      `“${title}” is captured as a Spark, and “${problem}” is added`
+    )
+  ).toBeVisible()
+  await page.goto('/problems')
+  await expect(
+    page
+      .getByRole('list', {name: 'Problems', exact: true})
+      .getByRole('link', {name: problem, exact: true})
+  ).toHaveCount(1)
 })
 
 test('a person captures an Other Idea outside the Lifecycle', async ({

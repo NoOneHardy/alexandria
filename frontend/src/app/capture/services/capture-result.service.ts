@@ -14,6 +14,8 @@ interface CaptureResult {
   /** The Links that were chosen, and those of them that weren't saved. */
   links: readonly ChosenLink[]
   missing: readonly ChosenLink[]
+  /** Says which new Problems were added with it, if any, to end the sentence. */
+  addedProblems: string
   /** The IDs of the Ideas captured in a row before this one. */
   capturedBefore: readonly string[]
 }
@@ -37,14 +39,14 @@ export class CaptureResultService {
   }
 
   async sayCaptured(result: CaptureResult): Promise<void> {
-    const {idea, links, missing} = result
+    const {idea, links, missing, addedProblems} = result
     if (missing.length > 0) {
       await this.sayNotLinked(result)
       return
     }
     const place = idea.stage === null ? 'outside the Lifecycle' : 'as a Spark'
     await this.say({
-      text: `“${idea.title}” is captured ${place}${describeLinks(links.length)}`,
+      text: `“${idea.title}” is captured ${place}${describeLinks(links.length)}${addedProblems}`,
       actions: this.listWaysOn(result)
     })
   }

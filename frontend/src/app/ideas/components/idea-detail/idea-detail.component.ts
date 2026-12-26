@@ -360,8 +360,8 @@ export class IdeaDetailComponent {
       }
     })
     this.reloadWhenLinkedByNewIdea()
-    watchAddedProblems((added) => {
-      this.addedProblems.update((problems) => [...problems, added])
+    watchAddedProblems(({problem}) => {
+      this.addedProblems.update((problems) => [...problems, problem])
     })
     effect(() => {
       const ideaId = this.ideaId()

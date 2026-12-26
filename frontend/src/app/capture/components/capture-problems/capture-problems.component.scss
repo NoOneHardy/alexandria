@@ -1,0 +1,33 @@
+// A new Problem someone went back from, before it was finished.
+.unfinished {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-block: 8px;
+  padding: 8px 10px 8px 14px;
+  border-radius: var(--alx-shape-control);
+  background: var(--alx-primary-tint);
+
+  > p:first-child {
+    flex: 1 1 120px;
+    min-inline-size: 0;
+
+    @media (width <= 760px) {
+      flex-basis: 100%;
+    }
+  }
+
+  .alx-button {
+    padding: 6px 14px;
+  }
+
+  .alx-field-error {
+    flex: 1 0 100%;
+  }
+}
+
+.unfinished-text {
+  font: var(--alx-label);
+  overflow-wrap: anywhere;
+}
