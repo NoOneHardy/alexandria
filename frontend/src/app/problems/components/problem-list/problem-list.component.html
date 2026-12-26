@@ -8,7 +8,11 @@
     [formRoot]="createForm"
   >
     <h2 id="add-problem-heading">Add a Problem</h2>
-    <alx-title-field [autofocused]="true" [field]="createForm.title" />
+    <alx-title-field
+      placeholder="A few words that name it"
+      [autofocused]="true"
+      [field]="createForm.title"
+    />
     <alx-problem-statement-field [field]="createForm.statement" />
     <div class="alx-actions">
       <button

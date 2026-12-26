@@ -1,17 +1,9 @@
-@let title = field()();
-<mat-form-field>
-  <mat-label>{{ label() }}</mat-label>
+<alx-field [label]="label()" [field]="field()" [hint]="hint()" [limit]="limit">
   <input
-    matInput
+    alxFieldControl
     autocomplete="off"
+    [placeholder]="placeholder()"
     [alxAutofocus]="autofocused()"
     [formField]="field()"
   />
-  <mat-hint>A few words that name it.</mat-hint>
-  <mat-hint align="end" class="count">
-    {{ title.value().trim().length }} / {{ limit }}
-  </mat-hint>
-  @for (error of title.errors(); track error.kind) {
-    <mat-error>{{ error.message }}</mat-error>
-  }
-</mat-form-field>
+</alx-field>

@@ -72,29 +72,23 @@ test('a person sees how much of the Title they used and is told when it is blank
   await logInAndOpenIdeas(page)
   const form = await openCapture(page)
 
-  await form.getByLabel('Title', {exact: true}).fill(KETTLE_TITLE)
+  await form.getByLabel('Title', {exact: true}).fill('x'.repeat(50))
   await expect(
-    form.getByText(
-      `${String(KETTLE_TITLE.length)} / ${TITLE_MAX_LENGTH.toString()}`,
-      {
-        exact: true
-      }
-    )
+    form.getByText(`50 / ${TITLE_MAX_LENGTH.toString()}`, {
+      exact: true
+    })
   ).toBeVisible()
 
   await form.getByLabel('Title', {exact: true}).fill('   ')
   await form.getByRole('button', {name: 'Capture', exact: true}).click()
   await expect(
-    form.getByText('Name the Idea in a few words.', {exact: true})
+    form.getByText('Give the Idea a Title.', {exact: true})
   ).toBeVisible()
 
   await form.getByLabel('Title', {exact: true}).fill('x'.repeat(61))
   await expect(
-    form.getByText(
-      `Keep it to ${TITLE_MAX_LENGTH.toString()} characters or fewer.`,
-      {
-        exact: true
-      }
-    )
+    form.getByText(`Shorten it to ${TITLE_MAX_LENGTH.toString()} characters.`, {
+      exact: true
+    })
   ).toBeVisible()
 })

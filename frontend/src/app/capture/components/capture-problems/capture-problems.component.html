@@ -33,6 +33,7 @@
       } @else {
         <alx-problem-search
           [problems]="unlinkedProblems()"
+          [anyLinked]="linked().length > 0"
           (chosen)="link($event)"
         />
       }

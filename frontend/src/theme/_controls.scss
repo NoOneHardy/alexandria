@@ -192,9 +192,109 @@
     color: var(--alx-error);
   }
 
-  // The second line of an entry.
-  .alx-menu-hint {
+  // The second line of a menu entry and of a match in a search.
+  .alx-menu-hint,
+  .alx-match-note {
     display: block;
+    color: var(--alx-text-muted);
+    font: var(--alx-hint);
+  }
+
+  // What is filled in: an input, a text area or a select. In an alx-field,
+  // alxFieldControl sets it.
+  .alx-control {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-block-size: 44px;
+    margin: 0;
+    padding: 9px 12px;
+    border: 1px solid var(--alx-field-line);
+    border-radius: var(--alx-shape-control);
+    background: var(--alx-surface);
+    color: var(--alx-text);
+    font: var(--alx-body);
+
+    &::placeholder {
+      color: var(--alx-text-muted);
+      opacity: 1;
+    }
+
+    &[aria-invalid='true'] {
+      border-color: var(--alx-error);
+    }
+  }
+
+  textarea.alx-control {
+    resize: vertical;
+  }
+
+  // A text area that grows with its text, as in a sheet.
+  textarea.alx-control-growing {
+    min-block-size: 70px;
+    max-block-size: 240px;
+
+    @supports (field-sizing: content) {
+      field-sizing: content;
+      resize: none;
+    }
+
+    @media (height <= 460px) {
+      min-block-size: 46px;
+    }
+  }
+
+  // A search in a form for something to choose, above its alx-matches.
+  .alx-form-search {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  // The rows to choose from below a search in a form, and what stands there
+  // when nothing matches.
+  .alx-matches {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    max-block-size: 282px;
+    overflow-y: auto;
+  }
+
+  .alx-match {
+    display: block;
+    box-sizing: border-box;
+    inline-size: 100%;
+    padding: 9px 10px;
+    border: 0;
+    border-radius: var(--alx-shape-control);
+    background: none;
+    color: var(--alx-text);
+    font: var(--alx-body);
+    text-align: start;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+
+    &:hover {
+      background: var(--alx-hover);
+    }
+
+    // The list would cut off an outline around it.
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+
+    &[aria-disabled='true'] {
+      background: none;
+      color: var(--alx-text-muted);
+      cursor: default;
+    }
+  }
+
+  .alx-match-title {
+    font: var(--alx-label);
+  }
+
+  .alx-no-match {
     color: var(--alx-text-muted);
     font: var(--alx-hint);
   }

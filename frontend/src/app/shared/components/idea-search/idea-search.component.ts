@@ -12,12 +12,11 @@ import {
   viewChild
 } from '@angular/core'
 import {form, FormField} from '@angular/forms/signals'
-import {MatButton} from '@angular/material/button'
-import {MatFormField, MatLabel} from '@angular/material/form-field'
-import {MatInput} from '@angular/material/input'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {ideaMatchesSearch} from '@alexandria/common/idea-matches-search'
 import {textMatchesSearch} from '@alexandria/common/text-matches-search'
+import {FieldControlDirective} from '../../directives/field-control.directive'
+import {FieldComponent} from '../field/field.component'
 
 interface IdeaSearchRow {
   idea: Idea
@@ -32,17 +31,10 @@ interface IdeaSearchRow {
  */
 @Component({
   selector: 'alx-idea-search',
-  imports: [
-    FormField,
-    MatButton,
-    MatFormField,
-    MatInput,
-    MatLabel,
-    NgTemplateOutlet
-  ],
+  imports: [FieldComponent, FieldControlDirective, FormField, NgTemplateOutlet],
   templateUrl: './idea-search.component.html',
   styleUrl: './idea-search.component.scss',
-  host: {class: 'alx-entries'}
+  host: {class: 'alx-form-search'}
 })
 export class IdeaSearchComponent {
   readonly label = input.required<string>()

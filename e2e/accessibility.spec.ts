@@ -472,6 +472,13 @@ for (const scheme of ['dark', 'light'] as const) {
       await expectNoAxeViolations(page)
       await form.getByRole('button', {name: 'Capture', exact: true}).click()
       await expectNoAxeViolations(page)
+      await fillCaptureForm(form, {
+        title: 'x'.repeat(61),
+        coreStatement: 'x'.repeat(400)
+      })
+      await expect(form.getByText('61 / 60', {exact: true})).toBeVisible()
+      await expect(form.getByText('400 / 500', {exact: true})).toBeVisible()
+      await expectNoAxeViolations(page)
 
       await fillCaptureForm(form, {title, coreStatement: idea})
       await form.getByRole('button', {name: 'Add more', exact: true}).click()
@@ -840,6 +847,7 @@ for (const scheme of ['dark', 'light'] as const) {
       await page.keyboard.press('Escape')
 
       await page.route('**/api/ideas', (route) => route.fulfill({json: []}))
+      await page.route('**/api/problems', (route) => route.fulfill({json: []}))
       await openCapture(page)
       await form.getByRole('button', {name: 'Add more', exact: true}).click()
       await form
@@ -847,6 +855,12 @@ for (const scheme of ['dark', 'light'] as const) {
         .click()
       await expect(
         form.getByText('There is no other Idea yet.', {exact: true})
+      ).toBeVisible()
+      await form
+        .getByRole('button', {name: 'Link a Problem', exact: true})
+        .click()
+      await expect(
+        form.getByText('There are no Problems yet.', {exact: true})
       ).toBeVisible()
       await expectNoAxeViolations(page)
     })

@@ -63,7 +63,7 @@ test('a person takes an Idea from the list through every stage and back to the l
   // to vanish.
   await expect(
     problems
-      .getByRole('group', {name: 'Problems to link', exact: true})
+      .getByRole('list', {name: 'Problems to link', exact: true})
       .getByRole('button')
   ).toHaveCount(1)
   await page.keyboard.press('Tab')

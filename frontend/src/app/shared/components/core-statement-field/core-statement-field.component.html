@@ -1,11 +1,9 @@
-@let coreStatement = field()();
-<mat-form-field>
-  <mat-label>Core Statement</mat-label>
-  <textarea matInput [formField]="field()" rows="2"></textarea>
-  <mat-hint align="end" class="count">
-    {{ coreStatement.value().trim().length }} / {{ limit }}
-  </mat-hint>
-  @for (error of coreStatement.errors(); track error.kind) {
-    <mat-error>{{ error.message }}</mat-error>
-  }
-</mat-form-field>
+<alx-field label="Core Statement" [field]="field()" [limit]="limit">
+  <textarea
+    alxFieldControl
+    class="alx-control-growing"
+    rows="2"
+    [placeholder]="placeholder()"
+    [formField]="field()"
+  ></textarea>
+</alx-field>

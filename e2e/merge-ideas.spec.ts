@@ -44,6 +44,11 @@ test('a person merges three Ideas and opens the new Spark', async ({page}) => {
 
   await page.getByRole('button', {name: 'Merge Ideas', exact: true}).click()
   await getSelection(page, kettle).check()
+  await expect(
+    form.getByLabel('Title', {exact: true})
+  ).toHaveAccessibleDescription(
+    'A new one, because the merged Ideas keep theirs.'
+  )
   await form.getByLabel('Title', {exact: true}).fill(kettle)
   await form
     .getByLabel('Core Statement', {exact: true})

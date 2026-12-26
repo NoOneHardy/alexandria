@@ -1,33 +1,39 @@
-<mat-form-field subscriptSizing="dynamic">
-  <mat-label>Which Problem does it address?</mat-label>
+<alx-field label="Which Problem does it address?" [field]="searchForm.search">
   <!-- Enter would submit a form around the search. -->
   <input
     #searchField
-    matInput
+    alxFieldControl
     type="search"
     autocomplete="off"
+    placeholder="Search Problems"
     [formField]="searchForm.search"
     (keydown.enter)="$event.preventDefault()"
   />
-</mat-form-field>
+</alx-field>
 @if (matchingProblems().length > 0) {
-  <mat-action-list aria-label="Problems to link" class="matches">
+  <ul class="alx-matches" aria-label="Problems to link">
     @for (problem of matchingProblems(); track problem.id) {
-      <button
-        mat-list-item
-        type="button"
-        [disabled]="disabled()"
-        (click)="chosen.emit(problem)"
-      >
-        <span matListItemTitle>{{ problem.title }}</span>
-        <span matListItemLine>{{ problem.statement }}</span>
-      </button>
+      <li>
+        <button
+          type="button"
+          class="alx-match"
+          [attr.aria-disabled]="disabled() ? 'true' : null"
+          (click)="choose(problem)"
+        >
+          <span class="alx-match-title">{{ problem.title }}</span>
+          <span class="alx-match-note">{{ problem.statement }}</span>
+        </button>
+      </li>
     }
-  </mat-action-list>
+  </ul>
 } @else if (problems().length === 0) {
-  <p role="status">Every Problem is linked already.</p>
+  <p role="status" class="alx-no-match">
+    {{
+      anyLinked() ? 'Every Problem is linked.' : 'There are no Problems yet.'
+    }}
+  </p>
 } @else {
-  <p role="status">
+  <p role="status" class="alx-no-match">
     No Problem matches “{{ searchForm.search().value().trim() }}”.
   </p>
 }

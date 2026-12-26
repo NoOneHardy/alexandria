@@ -1,31 +1,30 @@
-<mat-form-field subscriptSizing="dynamic">
-  <mat-label>{{ label() }}</mat-label>
+<alx-field [label]="label()" [field]="searchForm.search">
   <!-- Enter would submit a form around the search. -->
   <input
     #searchField
-    matInput
+    alxFieldControl
     type="search"
     autocomplete="off"
+    placeholder="Search Ideas"
     [formField]="searchForm.search"
     (keydown.enter)="$event.preventDefault()"
   />
-</mat-form-field>
+</alx-field>
 @if (rows().length > 0) {
-  <ul class="matches" [attr.aria-label]="label()">
+  <ul class="alx-matches" [attr.aria-label]="label()">
     @for (row of rows(); track row.idea.id) {
       @let expanded = expandedId() === row.idea.id;
       <li>
         <!-- The reason stays within reach of the keyboard. -->
         <button
-          matButton
           type="button"
-          disabledInteractive
-          [disabled]="row.refused"
+          class="alx-match"
+          [attr.aria-disabled]="row.refused ? 'true' : null"
           [attr.aria-expanded]="details() && !row.refused ? expanded : null"
           (click)="choose(row)"
         >
-          <span class="title">{{ row.idea.title }}</span>
-          <span class="note">{{ row.note }}</span>
+          <span class="alx-match-title">{{ row.idea.title }}</span>
+          <span class="alx-match-note">{{ row.note }}</span>
         </button>
         @if (expanded && details(); as template) {
           <div class="details">
@@ -36,7 +35,7 @@
     }
   </ul>
 } @else if (search() === '') {
-  <p role="status">There is no other Idea yet.</p>
+  <p role="status" class="alx-no-match">There is no other Idea yet.</p>
 } @else {
-  <p role="status">No Idea matches “{{ search() }}”.</p>
+  <p role="status" class="alx-no-match">No Idea matches “{{ search() }}”.</p>
 }

@@ -1,0 +1,32 @@
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--alx-field-gap);
+}
+
+label {
+  font: var(--alx-field-label);
+  overflow-wrap: anywhere;
+}
+
+.note {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--alx-text-muted);
+  font: var(--alx-hint);
+}
+
+.error {
+  color: var(--alx-error);
+  font: var(--alx-hint-error);
+}
+
+.count {
+  flex: none;
+}
+
+.too-long {
+  color: var(--alx-error);
+  font: var(--alx-hint-too-long);
+}

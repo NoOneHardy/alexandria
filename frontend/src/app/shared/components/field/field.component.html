@@ -1,0 +1,20 @@
+<label [attr.for]="controlId">{{ label() }}</label>
+<ng-content />
+@if (describedBy()) {
+  <div class="note" [id]="noteId">
+    @if (invalid()) {
+      <div role="alert" class="error">
+        @for (error of errors(); track error.kind) {
+          <p>{{ error.message }}</p>
+        }
+      </div>
+    } @else {
+      <p>{{ hint() }}</p>
+    }
+    @if (countShown()) {
+      <span class="count" [class.too-long]="tooLong()"
+        >{{ length() }} / {{ limit() }}</span
+      >
+    }
+  </div>
+}

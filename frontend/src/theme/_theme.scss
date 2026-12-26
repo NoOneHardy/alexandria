@@ -232,14 +232,27 @@ $-type-roles: (
   --alx-supporting: #{$-regular} 0.875rem/1.5 var(--alx-font);
   --alx-hint: #{$-regular} 0.8125rem/1.5 var(--alx-font);
 
+  // The error that takes the place of the hint, and beside it the count of a
+  // text that is too long.
+  --alx-hint-error: #{$-button-weight} 0.8125rem/1.5 var(--alx-font);
+  --alx-hint-too-long: #{$-semibold} 0.8125rem/1.5 var(--alx-font);
+
+  // The label of a field and how far the field stands below it, in a form that
+  // opens on a page. A sheet has its own (_base.scss).
+  --alx-label-small: #{$-semibold} 0.875rem/1.5 var(--alx-font);
+  --alx-field-label: var(--alx-label-small);
+  --alx-field-gap: 8px;
+
   // The name Alexandria in the header.
   --alx-app-name: #{$-app-name-weight} 21px/1.5 var(--alx-font);
 
   // Corners: of the swatch of an Idea Type, of small marks such as tags, of
-  // controls, of menus, of sections and of the most important surface.
+  // controls, of choices with a drawing, of menus and open forms, of sections and of the most important
+  // surface.
   --alx-shape-swatch: 4px;
   --alx-shape-small: 8px;
   --alx-shape-control: 12px;
+  --alx-shape-pick: 14px;
   --alx-shape-menu: 16px;
   --alx-shape-section: 20px;
   --alx-shape-lead: 24px;

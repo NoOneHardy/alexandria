@@ -28,6 +28,7 @@
     <div role="group" aria-label="Link a Problem" [alxOpenForm]="formKey()">
       <alx-problem-search
         [problems]="unlinkedProblems()"
+        [anyLinked]="problems().length > 0"
         [disabled]="linking()"
         (chosen)="link($event.id)"
       />
