@@ -1,3 +1,4 @@
+import {serveOnlyProposalsNaming} from './serve-only-proposals-naming.ts'
 import {showIdeaGroup} from './show-idea-group.ts'
 import {getWayBack} from './get-way-back.ts'
 import {expect, type Locator, type Page, test} from '@playwright/test'
@@ -19,6 +20,7 @@ test('a person finds a proposed Merge on the Proposals page and approves it with
     page,
     randomSuffix()
   )
+  await serveOnlyProposalsNaming(page, merged)
   await showIdeaGroup(page, 'Spark')
   for (const [title, other] of [
     [kettle, teapot],

@@ -1,3 +1,4 @@
+import {serveOnlyProposalsNaming} from './serve-only-proposals-naming.ts'
 import {showIdeaGroup} from './show-idea-group.ts'
 import {expect, type Locator, type Page, test} from '@playwright/test'
 import {logInAndProposeOnTwoIdeas} from './log-in-and-propose-on-two-ideas.ts'
@@ -25,6 +26,7 @@ test('a person finds the open Proposals of two Ideas, marked in the list, and de
 }) => {
   const run = randomSuffix()
   const {kettle, teapot} = await logInAndProposeOnTwoIdeas(page, run)
+  await serveOnlyProposalsNaming(page, run)
   await page.goto('/ideas')
   for (const {title} of [kettle, teapot]) {
     await expect(
