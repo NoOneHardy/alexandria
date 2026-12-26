@@ -2,13 +2,6 @@
   display: block;
 }
 
-.columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 440px;
-  gap: 40px;
-  align-items: start;
-}
-
 h2 {
   margin-block-end: 6px;
   font: var(--alx-label);
@@ -80,21 +73,7 @@ h2 {
   padding: 0 24px 22px;
 }
 
-@media (width <= 1080px) {
-  .columns {
-    grid-template-columns: minmax(0, 1fr) 380px;
-    gap: 24px;
-  }
-}
-
 @media (width <= 760px) {
-  .columns {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 20px;
-  }
-
   // Its parts join the column, so that the buttons can stay at the bottom edge
   // from the first Idea on.
   .spark {

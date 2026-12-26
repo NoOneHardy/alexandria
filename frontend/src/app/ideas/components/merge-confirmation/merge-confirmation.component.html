@@ -30,6 +30,12 @@
           <li>
             {{ proposal.text }}
             <span class="detail">by {{ proposal.agentName }}</span>
+            @if (proposal.hasUnfinishedEdit) {
+              <span class="detail unfinished"
+                >You have an unfinished edit on it. The text stays, and you can
+                use it in a Merge of your own.</span
+              >
+            }
           </li>
         }
       </ul>

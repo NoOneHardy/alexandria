@@ -543,6 +543,26 @@ describe('MergeIdeasComponent', () => {
     }
   )
 
+  it('shows the texts again that an edit of the Proposal replaced', async () => {
+    const mergeId = buildProposalMergeId('proposal-1')
+    const draft: MergeIdeasDraft = {
+      ideas: [KETTLE, TEAPOT].map(({id, title}) => ({id, title})),
+      title: 'From the Proposal',
+      coreStatement: 'Tea things',
+      ideaType: 'business'
+    }
+    drafts.keep(mergeId, draft)
+    openMergeFromProposal()
+    flushResponse(http.expectOne('/api/proposals?state=open'), [])
+    await answerIdeas([KETTLE, TEAPOT, SHOP])
+
+    drafts.restore(mergeId, {...draft, title: 'By hand'})
+    TestBed.tick()
+
+    expect(merge.form.title().value()).toBe('By hand')
+    expect(drafts.read(mergeId)?.title).toBe('By hand')
+  })
+
   it('works without the Proposal it was started from, and is gone without a draft', async () => {
     openMergeFromProposal()
     flushResponse(http.expectOne('/api/proposals?state=open'), null, 500)

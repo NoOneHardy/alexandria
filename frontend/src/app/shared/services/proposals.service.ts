@@ -2,7 +2,10 @@ import {HttpClient} from '@angular/common/http'
 import {Injectable, inject} from '@angular/core'
 import type {ApproveProposalBody} from '@alexandria/common/approve-proposal-body-schema'
 import {type Proposal, proposalSchema} from '@alexandria/common/proposal-schema'
-import {proposalStateSchema} from '@alexandria/common/proposal-state-schema'
+import {
+  type ProposalState,
+  proposalStateSchema
+} from '@alexandria/common/proposal-state-schema'
 import type {RejectProposalBody} from '@alexandria/common/reject-proposal-body-schema'
 import {firstValueFrom} from 'rxjs'
 import type {TitleTakenOutcome} from '../models/title-taken-outcome'
@@ -16,11 +19,16 @@ export class ProposalsService {
   private readonly versionedWrite = inject(VersionedWriteService)
   private readonly titleTaken = inject(TitleTakenService)
 
-  async listOpen(): Promise<Proposal[]> {
+  listOpen(): Promise<Proposal[]> {
+    return this.list(proposalStateSchema.enum.open)
+  }
+
+  /** Those in one state, or all of them, also decided and stale ones. */
+  async list(state?: ProposalState): Promise<Proposal[]> {
     return proposalSchema.array().parse(
       await firstValueFrom(
         this.http.get('/api/proposals', {
-          params: {state: proposalStateSchema.enum.open}
+          params: state === undefined ? {} : {state}
         })
       )
     )

@@ -2,7 +2,8 @@
   display: block;
 }
 
-.head {
+// A notice brings its own space.
+.head:has(h1) {
   margin-block-end: 22px;
 }
 
@@ -72,7 +73,7 @@ legend {
 }
 
 @media (width <= 760px) {
-  .head {
+  .head:has(h1) {
     margin-block-end: 16px;
   }
 }

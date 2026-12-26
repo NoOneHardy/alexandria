@@ -510,15 +510,39 @@
     gap: 8px 12px;
   }
 
-  // The buttons that end a long view, such as a Merge. On the phone they are
-  // docked at the bottom edge.
-  .alx-docked-buttons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+  // The Ideas of a Merge beside the new Spark, also while they load. On the
+  // phone they stand one above the other.
+  .alx-merge-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 440px;
+    gap: 40px;
+    align-items: start;
+
+    @media (width <= 1080px) {
+      grid-template-columns: minmax(0, 1fr) 380px;
+      gap: 24px;
+    }
 
     @media (width <= 760px) {
-      gap: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 20px;
+    }
+  }
+
+  // What ends a long view, such as a Merge, with its buttons: on the phone it is
+  // docked at the bottom edge, where they are smaller.
+  .alx-docked {
+    .alx-actions {
+      gap: 8px;
+    }
+
+    @media (width <= 760px) {
+      .alx-actions,
+      .alx-open-form .alx-actions {
+        gap: 6px;
+      }
 
       .alx-button {
         padding-inline: 10px;

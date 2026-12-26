@@ -19,6 +19,7 @@ import {
   FormRoot,
   type ValidationError
 } from '@angular/forms/signals'
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop'
 import {Router, RouterLink} from '@angular/router'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
@@ -32,14 +33,15 @@ import {countNoun} from '../../../shared/services/count-noun'
 import {IdeasService} from '../../../shared/services/ideas.service'
 import {MessageService} from '../../../shared/services/message.service'
 import {ProposalsService} from '../../../shared/services/proposals.service'
-import {IDEA_TITLE_TAKEN_MESSAGE} from '../../../shared/validation/idea-title-taken-message'
 import type {MergeRefusal} from '../../models/merge-refusal'
 import {IdeaChangesService} from '../../services/idea-changes.service'
 import {describeLeftOut} from '../../services/describe-left-out'
 import {findMergeOf} from '../../services/find-merge-of'
 import {describeChangedIdeas} from '../../services/describe-changed-ideas'
-import {findMergeTitleRefusal} from '../../services/find-merge-title-refusal'
-import {TITLE_OF_ORIGINAL_MESSAGE} from '../../services/title-of-original-message'
+import {findMergeTitleRefusal} from '../../validation/find-merge-title-refusal'
+import {takeOverCoreStatement} from '../../services/take-over-core-statement'
+import {explainTakenMergeTitle} from '../../validation/explain-taken-merge-title'
+import {buildMergedMessage} from '../../services/build-merged-message'
 import {buildMergeAddress} from '../../services/build-merge-address'
 import {buildProposalMergeId} from '../../services/build-proposal-merge-id'
 import {MergeDraftsService} from '../../services/merge-drafts.service'
@@ -183,6 +185,9 @@ export class MergeIdeasComponent {
   private draftOwnerId: string | null = null
 
   constructor() {
+    this.drafts.restored.pipe(takeUntilDestroyed()).subscribe((mergeId) => {
+      if (mergeId === this.mergeId()) this.openDraft(mergeId)
+    })
     effect(() => {
       const mergeId = this.mergeId()
       untracked(() => {
@@ -259,24 +264,8 @@ export class MergeIdeasComponent {
     this.picker()?.focusSearch()
   }
 
-  protected useCoreStatement({title, coreStatement}: Idea): void {
-    const field = this.form.coreStatement()
-    const before = field.value()
-    field.value.set(coreStatement)
-    if (before.trim() === '' || before === coreStatement) {
-      this.messages.show({text: `Core Statement of “${title}” taken over`})
-      return
-    }
-    this.messages.show({
-      text: 'Core Statement replaced',
-      undo: {
-        run: () => {
-          field.value.set(before)
-          return Promise.resolve(true)
-        },
-        undoneText: 'Your text is back'
-      }
-    })
+  protected useCoreStatement(idea: Idea): void {
+    takeOverCoreStatement(this.form.coreStatement, idea, this.messages)
   }
 
   protected async cancel(): Promise<void> {
@@ -427,9 +416,7 @@ export class MergeIdeasComponent {
         return {
           fieldTree: this.form.title,
           kind: 'taken',
-          message: originals.some(({id}) => id === outcome.holderId)
-            ? TITLE_OF_ORIGINAL_MESSAGE
-            : IDEA_TITLE_TAKEN_MESSAGE
+          message: explainTakenMergeTitle(outcome.holderId, originals)
         }
       }
       await this.explainRefusal(originals, newIdea.title, mergeId)
@@ -450,15 +437,11 @@ export class MergeIdeasComponent {
     this.drafts.discard(mergeId)
     // Whoever went on meanwhile stays where they are.
     if (!isShown) {
-      this.messages.show({
-        text,
-        actions: [
-          {
-            label: 'Open the Idea',
-            run: () => void this.router.navigate(['/ideas', newIdea.id])
-          }
-        ]
-      })
+      this.messages.show(
+        buildMergedMessage(text, newIdea, (ideaId) => {
+          void this.router.navigate(['/ideas', ideaId])
+        })
+      )
       return
     }
     // Back would lead to a Merge that is done.

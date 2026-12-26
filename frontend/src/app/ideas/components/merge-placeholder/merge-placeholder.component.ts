@@ -5,6 +5,6 @@ import {Component} from '@angular/core'
   selector: 'alx-merge-placeholder',
   templateUrl: './merge-placeholder.component.html',
   styleUrl: './merge-placeholder.component.scss',
-  host: {'aria-busy': 'true'}
+  host: {class: 'alx-merge-columns', 'aria-busy': 'true'}
 })
 export class MergePlaceholderComponent {}

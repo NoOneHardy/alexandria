@@ -2,6 +2,8 @@ import {TestBed} from '@angular/core/testing'
 import type {MergeIdeasDraft} from '@alexandria/common/merge-ideas-draft-schema'
 import {beforeEach, describe, expect, it} from 'vitest'
 import {DraftService} from '../../shared/services/draft.service'
+import {buildIdea} from '../../shared/testing/build-idea'
+import {buildMergeProposal} from '../../shared/testing/build-merge-proposal'
 import {MergeDraftsService} from './merge-drafts.service'
 
 const KETTLE = {id: 'kettle', title: 'Kettle'}
@@ -67,6 +69,58 @@ describe('MergeDraftsService', () => {
     drafts.keep('kettle', draft)
 
     expect(drafts.read('kettle')).toEqual(draft)
+  })
+
+  describe('a Merge started from a Proposal', () => {
+    const PROPOSAL = buildMergeProposal({id: 'proposal-1'})
+    const IDEAS = [buildIdea(KETTLE), buildIdea(TEAPOT)]
+    const COPY: MergeIdeasDraft = {
+      ideas: [KETTLE, TEAPOT],
+      title: PROPOSAL.title,
+      coreStatement: PROPOSAL.coreStatement,
+      ideaType: 'business'
+    }
+
+    it('copies the Proposal, with what was edited', () => {
+      const edited = {title: 'Mine', coreStatement: 'My own words'}
+
+      const {mergeId, replaced} = drafts.startFromProposal(
+        PROPOSAL,
+        IDEAS,
+        edited
+      )
+
+      expect(replaced).toBeNull()
+      expect(drafts.listWith('teapot')).toEqual([
+        {mergeId, draft: {...COPY, ...edited}}
+      ])
+    })
+
+    it('goes on as it was left while nothing is edited on the Proposal', () => {
+      const {mergeId} = drafts.startFromProposal(PROPOSAL, IDEAS, null)
+      const left = {...COPY, ideas: [KETTLE], title: 'By hand'}
+      drafts.keep(mergeId, left)
+
+      const again = drafts.startFromProposal(PROPOSAL, IDEAS, null)
+
+      expect(again).toEqual({mergeId, replaced: null})
+      expect(drafts.read(mergeId)).toEqual(left)
+    })
+
+    it('takes over later edits and brings the replaced texts back', () => {
+      const {mergeId} = drafts.startFromProposal(PROPOSAL, IDEAS, null)
+      const edited = {title: 'Mine', coreStatement: 'My own words'}
+      const restored: string[] = []
+      drafts.restored.subscribe((id) => restored.push(id))
+
+      const {replaced} = drafts.startFromProposal(PROPOSAL, IDEAS, edited)
+
+      expect(replaced).toEqual(COPY)
+      expect(drafts.read(mergeId)).toEqual({...COPY, ...edited})
+      drafts.restore(mergeId, COPY)
+      expect(drafts.read(mergeId)).toEqual(COPY)
+      expect(restored).toEqual([mergeId])
+    })
   })
 
   it('forgets a discarded Merge', () => {

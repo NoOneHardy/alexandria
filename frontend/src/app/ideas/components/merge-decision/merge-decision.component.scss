@@ -1,0 +1,36 @@
+:host {
+  // The gap already keeps a form apart.
+  --alx-open-form-margin: 0;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.alx-actions {
+  gap: 8px;
+}
+
+.alx-failure:not(.alx-failure-warning) {
+  margin-block: 4px 10px;
+}
+
+ul {
+  display: grid;
+  flex: 1 1 100%;
+  gap: 4px;
+  min-inline-size: 0;
+  color: var(--alx-text-muted);
+  font: var(--alx-supporting);
+}
+
+// It shows nothing until it asks, and would leave a gap.
+alx-merge-confirmation {
+  display: none;
+}
+
+@media (width <= 760px) {
+  .alx-actions {
+    gap: 6px;
+  }
+}

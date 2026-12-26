@@ -15,6 +15,7 @@ import {ProposalsService} from '../../../shared/services/proposals.service'
 import {SessionService} from '../../../shared/services/session.service'
 import type {StaleProposal} from '../../models/stale-proposal'
 import {StageLabelPipe} from '../../pipes/stage-label.pipe'
+import {MergeEditsService} from '../../services/merge-edits.service'
 import {listStaleProposals} from '../../services/list-stale-proposals'
 
 /**
@@ -30,18 +31,25 @@ import {listStaleProposals} from '../../services/list-stale-proposals'
 export class MergeConfirmationComponent {
   private readonly proposals = inject(ProposalsService)
   private readonly confirmations = inject(ConfirmationService)
+  private readonly edits = inject(MergeEditsService)
   private readonly session = inject(SessionService)
   private readonly destroyRef = inject(DestroyRef)
   protected readonly originals = signal<readonly Idea[]>([])
-  protected readonly staleProposals = signal<StaleProposal[]>([])
+  protected readonly staleProposals = signal<
+    (StaleProposal & {hasUnfinishedEdit: boolean})[]
+  >([])
   private readonly consequences =
     viewChild.required<TemplateRef<unknown>>('consequences')
 
-  /** Resolves to whether the person confirmed. */
+  /**
+   * Resolves to whether the person confirmed. The Proposal with the ID
+   * `approvedId` is the one that is approved, so it isn't named as stale.
+   */
   async confirm(
     originals: readonly Idea[],
     title: string,
-    confirmLabel: string
+    confirmLabel: string,
+    approvedId?: string
   ): Promise<boolean> {
     // Read now, so that the confirmation names those made meanwhile, too.
     // Without the Proposals the Ideas can still be merged.
@@ -54,8 +62,11 @@ export class MergeConfirmationComponent {
     this.staleProposals.set(
       listStaleProposals(
         originals.map(({id}) => id),
-        openProposals
-      )
+        openProposals.filter(({id}) => id !== approvedId)
+      ).map((stale) => ({
+        ...stale,
+        hasUnfinishedEdit: this.edits.read(stale.id) !== null
+      }))
     )
     return this.confirmations.confirm({
       title: `Merge ${String(originals.length)} Ideas into “${title}”?`,

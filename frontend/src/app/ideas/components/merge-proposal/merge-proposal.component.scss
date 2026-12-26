@@ -1,0 +1,48 @@
+:host {
+  display: block;
+}
+
+// A notice brings its own space.
+.head:has(h1) {
+  margin-block-end: 22px;
+
+  h1 {
+    font: var(--alx-title-merge);
+  }
+}
+
+.reason {
+  display: grid;
+  gap: 4px;
+  max-inline-size: 80ch;
+  margin-block-start: 6px;
+}
+
+.proposed {
+  color: var(--alx-text-muted);
+  font: var(--alx-supporting);
+
+  .alx-link {
+    padding: 4px 0;
+    font: var(--alx-link-small);
+  }
+}
+
+.alx-notice > blockquote {
+  align-self: stretch;
+  margin: 10px 0;
+  padding: 8px 14px;
+  border-inline-start: 3px solid var(--alx-line);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.alx-notice > .alx-actions {
+  gap: 24px 8px;
+}
+
+@media (width <= 760px) {
+  .head:has(h1) {
+    margin-block-end: 16px;
+  }
+}

@@ -1,0 +1,104 @@
+@if (decision.refusal(); as refusal) {
+  <div
+    role="alert"
+    class="alx-failure"
+    [class.alx-failure-warning]="refusal.kind === 'changed'"
+  >
+    <alx-icon name="warning" />
+    @if (refusal.kind === 'changed') {
+      <p>
+        {{ changes().sentence }} since you opened this.
+        @if (refusal.goesAlong) {
+          It goes along too, and the numbers are up to date now.
+        } @else {
+          The Ideas and the numbers are up to date now.
+        }
+        Nothing is merged yet.
+      </p>
+      @if (changes().listed.length > 0) {
+        <ul aria-label="What changed">
+          @for (change of changes().listed; track $index) {
+            <li>{{ change }}</li>
+          }
+        </ul>
+      }
+    } @else {
+      <p>
+        Alexandria could not be reached, so nothing was saved.
+        @if (decision.editing()) {
+          What you wrote is still here.
+        }
+      </p>
+      @if (!decision.editing()) {
+        <button type="button" class="alx-button" (click)="approveAgain()">
+          Try again
+        </button>
+      }
+    }
+  </div>
+}
+@if (forms.isOpen(decision.rejectKey())) {
+  <alx-draft-form
+    label="Reason"
+    saveLabel="Reject for good"
+    hint="Optional. Agents can read it and do better next time. Rejecting can’t be undone."
+    [leads]="false"
+    [formKey]="decision.rejectKey()"
+    [limit]="rejectionReasonLimit"
+    [validateText]="validateRejectionReason"
+    [save]="decision.reject"
+  />
+} @else {
+  <div class="alx-actions">
+    <button
+      #approveButton
+      type="button"
+      class="alx-button alx-button-filled"
+      [attr.aria-disabled]="decision.deciding() || null"
+      (click)="decision.approve()"
+    >
+      @if (decision.merging()) {
+        Merging …
+      } @else if (decision.editing()) {
+        Approve this version …
+      } @else {
+        Approve Merge …
+      }
+    </button>
+    @if (decision.editing()) {
+      <button
+        type="button"
+        class="alx-button"
+        [attr.aria-disabled]="decision.deciding() || null"
+        (click)="cancelEditing()"
+      >
+        Cancel
+      </button>
+    } @else {
+      <button
+        #editButton
+        type="button"
+        class="alx-button"
+        [attr.aria-disabled]="decision.deciding() || null"
+        (click)="decision.startEditing()"
+      >
+        Edit first
+      </button>
+      @if (decision.deciding()) {
+        <button type="button" class="alx-button" aria-disabled="true">
+          Reject …
+        </button>
+      } @else {
+        <button
+          type="button"
+          class="alx-button"
+          [alxFormOpener]="decision.rejectKey()"
+        >
+          Reject …
+        </button>
+      }
+    }
+    <ng-content />
+  </div>
+}
+<alx-merge-confirmation />
