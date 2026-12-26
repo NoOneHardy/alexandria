@@ -18,6 +18,7 @@ describe('ConnectRequestService', () => {
     vi.fn<(url: string, extras: {replaceUrl: boolean}) => Promise<boolean>>()
 
   beforeEach(() => {
+    sessionStorage.clear()
     navigate.mockReset()
     navigateByUrl.mockReset().mockResolvedValue(true)
     TestBed.configureTestingModule({
@@ -626,7 +627,7 @@ describe('ConnectRequestService', () => {
     it.each([undefined, '/', '/ideas/42', '/connect', '/connect/uid-1/api'])(
       'is nobody when the page leads back to %s',
       async (returnTo) => {
-        expect(await connectRequest.findWaitingAgent(returnTo)).toBeNull()
+        expect(await connectRequest.openRequestBehindLogin(returnTo)).toBeNull()
         http.verify()
       }
     )
@@ -634,7 +635,7 @@ describe('ConnectRequestService', () => {
     it.each(['login', 'consent'])(
       'is the Agent of a Connect Request that asks for %s',
       async (prompt) => {
-        const found = connectRequest.findWaitingAgent('/connect/uid-1')
+        const found = connectRequest.openRequestBehindLogin('/connect/uid-1')
         answer('/connect/uid-1/api/interaction', {
           prompt,
           agentName: 'Claude',
@@ -643,21 +644,35 @@ describe('ConnectRequestService', () => {
         })
 
         expect(await found).toEqual({
-          name: 'Claude',
-          returnAddress: CLAUDE_CONSENT.returnAddress
+          state: 'waiting',
+          agent: {name: 'Claude', returnAddress: CLAUDE_CONSENT.returnAddress}
         })
       }
     )
 
     it('is gone when the Connect Request is no longer open', async () => {
-      const found = connectRequest.findWaitingAgent('/connect/uid-1')
+      const found = connectRequest.openRequestBehindLogin('/connect/uid-1')
       answer('/connect/uid-1/api/interaction', GONE, 400)
 
-      expect(await found).toBe('gone')
+      expect(await found).toEqual({state: 'ran-out', agentLabel: null})
+    })
+
+    it('is still named once its Connect Request is no longer open', async () => {
+      const waiting = connectRequest.openRequestBehindLogin('/connect/uid-1')
+      answer('/connect/uid-1/api/interaction', {
+        prompt: 'login',
+        ...CLAUDE_CONSENT
+      })
+      await waiting
+
+      const found = connectRequest.openRequestBehindLogin('/connect/uid-1')
+      answer('/connect/uid-1/api/interaction', GONE, 400)
+
+      expect(await found).toEqual({state: 'ran-out', agentLabel: '“Claude”'})
     })
 
     it('is nobody when the Connect Request was answered', async () => {
-      const found = connectRequest.findWaitingAgent('/connect/uid-1')
+      const found = connectRequest.openRequestBehindLogin('/connect/uid-1')
       answer('/connect/uid-1/api/interaction', {
         prompt: 'none',
         answer: 'allow',
@@ -668,7 +683,7 @@ describe('ConnectRequestService', () => {
     })
 
     it('is nobody when Alexandria doesn’t answer', async () => {
-      const found = connectRequest.findWaitingAgent('/connect/uid-1')
+      const found = connectRequest.openRequestBehindLogin('/connect/uid-1')
       http
         .expectOne('/connect/uid-1/api/interaction')
         .error(new ProgressEvent('error'))

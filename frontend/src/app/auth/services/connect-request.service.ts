@@ -13,7 +13,9 @@ import {firstValueFrom} from 'rxjs'
 import {NavigationService} from '../../shared/services/navigation.service'
 import type {ConnectRequestOutcome} from '../models/connect-request-outcome'
 import type {ConnectRequestState} from '../models/connect-request-state'
-import type {WaitingAgent} from '../models/waiting-agent'
+import type {RequestBehindLogin} from '../models/request-behind-login'
+import {AgentLabelService} from './agent-label.service'
+import {AgentNameService} from './agent-name.service'
 
 // The server's answer to a Connect Request it no longer knows.
 const CONNECT_REQUEST_GONE_STATUS = 400
@@ -41,6 +43,8 @@ export class ConnectRequestService {
   private readonly http = inject(HttpClient)
   private readonly navigation = inject(NavigationService)
   private readonly router = inject(Router)
+  private readonly agentNames = inject(AgentNameService)
+  private readonly agentLabels = inject(AgentLabelService)
   private readonly origin = inject(DOCUMENT).location.origin
   private readonly writableState = signal<ConnectRequestState>({
     step: 'loading'
@@ -163,27 +167,30 @@ export class ConnectRequestService {
   }
 
   /**
-   * The Agent whose Connect Request the login page leads back to. `gone` when
-   * that request is no longer open, null when the page leads elsewhere or
-   * nothing is known.
+   * The Connect Request the login page leads back to, or null when the page
+   * leads elsewhere or nothing is known. Remembers a waiting Agent, so that it
+   * can still be named once its request ran out.
    */
-  async findWaitingAgent(
+  async openRequestBehindLogin(
     returnTo: string | undefined
-  ): Promise<WaitingAgent | 'gone' | null> {
-    const [, interactionUid] = CONNECT_PAGE_PATH.exec(returnTo ?? '') ?? []
-    if (interactionUid === undefined) return null
+  ): Promise<RequestBehindLogin | null> {
+    const [connectPagePath, interactionUid] =
+      CONNECT_PAGE_PATH.exec(returnTo ?? '') ?? []
+    if (connectPagePath === undefined || interactionUid === undefined) {
+      return null
+    }
     try {
       const interaction = await this.fetchInteraction(
         decodeURIComponent(interactionUid)
       )
-      return interaction.prompt === 'none'
-        ? null
-        : {
-            name: interaction.agentName,
-            returnAddress: interaction.returnAddress
-          }
+      if (interaction.prompt === 'none') return null
+      const {agentName: name, returnAddress} = interaction
+      this.agentLabels.remember(connectPagePath, this.agentNames.quote(name))
+      return {state: 'waiting', agent: {name, returnAddress}}
     } catch (error) {
-      return isGone(error) ? 'gone' : null
+      return isGone(error)
+        ? {state: 'ran-out', agentLabel: this.agentLabels.find(connectPagePath)}
+        : null
     }
   }
 

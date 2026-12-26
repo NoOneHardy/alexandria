@@ -278,6 +278,17 @@ for (const scheme of ['dark', 'light'] as const) {
       ).toBeVisible()
       await expectNoAxeViolations(page)
 
+      // The request of the Agent just shown runs out together with the login.
+      await page.route('**/api/interaction', (route) =>
+        route.fulfill({status: 400, json: {}})
+      )
+      await page.goto(`${page.url()}&reason=too-late`)
+      await expect(page.getByRole('alert')).toHaveText(
+        'That login took longer than 10 minutes, and the request from Unnamed Agent has run out too. Log in, then start again from the Agent.'
+      )
+      await expectNoAxeViolations(page)
+      await page.unroute('**/api/interaction')
+
       await page.goto('/login?reason=too-late&returnTo=%2Fconnect%2Flong-gone')
       await expect(page.getByRole('alert')).toHaveText(
         'That login took longer than 10 minutes, and the Agent’s request has run out too. Log in, then start again from the Agent.'

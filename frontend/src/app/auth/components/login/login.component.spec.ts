@@ -12,7 +12,11 @@ import type {WaitingAgent} from '../../models/waiting-agent'
 import {LoginComponent} from './login.component'
 
 interface Login {
-  message: Signal<{text: string; tone: string} | null>
+  message: Signal<{
+    text: string
+    tone: string
+    agent?: {label: string; textAfter: string}
+  } | null>
   failed: Signal<boolean>
   loginUrl: Signal<string>
   waitingAgent: Signal<WaitingAgent | null>
@@ -27,7 +31,7 @@ describe('LoginComponent', () => {
   let fixture: ComponentFixture<LoginComponent>
   let login: Login
 
-  beforeEach(() => {
+  function openLogin(): void {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -37,6 +41,17 @@ describe('LoginComponent', () => {
     })
     fixture = TestBed.createComponent(LoginComponent)
     login = fixture.componentInstance as unknown as Login
+  }
+
+  // GitHub leads back with a new page load, which keeps only the tab's storage.
+  function openLoginAgain(): void {
+    TestBed.resetTestingModule()
+    openLogin()
+  }
+
+  beforeEach(() => {
+    sessionStorage.clear()
+    openLogin()
   })
 
   it('gives no reason on a first visit', () => {
@@ -99,12 +114,13 @@ describe('LoginComponent', () => {
   describe('for a waiting Agent', () => {
     async function answerInteraction(
       body: object,
-      status = 200
+      status = 200,
+      interactionUid = 'uid-1'
     ): Promise<void> {
       TestBed.tick()
       flushResponse(
         TestBed.inject(HttpTestingController).expectOne(
-          '/connect/uid-1/api/interaction'
+          `/connect/${interactionUid}/api/interaction`
         ),
         body,
         status
@@ -195,6 +211,54 @@ describe('LoginComponent', () => {
       })
       expect(login.failed()).toBe(true)
       expect(login.loginUrl()).toBe('/api/auth/login?returnTo=%2F')
+    })
+
+    it.each([
+      ['Claude', '“Claude”'],
+      [null, 'Unnamed Agent']
+    ])(
+      'names the Agent %j whose request ran out with the login',
+      async (agentName, named) => {
+        await waitFor(agentName, {
+          kind: 'website',
+          address: 'claude.ai',
+          mainDomain: 'claude.ai'
+        })
+        expect(login.message()).toBeNull()
+
+        openLoginAgain()
+        fixture.componentRef.setInput('reason', 'too-late')
+        fixture.componentRef.setInput('returnTo', '/connect/uid-1')
+        await answerInteraction({title: 'Authorization not found'}, 400)
+
+        expect(login.message()).toEqual({
+          text: 'That login took longer than 10 minutes, and the request from',
+          agent: {
+            label: named,
+            textAfter:
+              'has run out too. Log in, then start again from the Agent.'
+          },
+          tone: 'failed'
+        })
+        expect(login.failed()).toBe(true)
+        expect(login.loginUrl()).toBe('/api/auth/login?returnTo=%2F')
+      }
+    )
+
+    it('names no Agent of another request than the one that ran out', async () => {
+      await waitFor('Claude', {
+        kind: 'website',
+        address: 'claude.ai',
+        mainDomain: 'claude.ai'
+      })
+
+      openLoginAgain()
+      fixture.componentRef.setInput('reason', 'too-late')
+      fixture.componentRef.setInput('returnTo', '/connect/uid-2')
+      await answerInteraction({title: 'Authorization not found'}, 400, 'uid-2')
+
+      expect(login.message()?.agent).toBeUndefined()
+      expect(login.message()?.text).toContain('the Agent’s request has run out')
     })
 
     it('only says that the login ran out while the request is still open', async () => {

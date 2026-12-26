@@ -6,7 +6,7 @@ import {
 import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
 import type {IconName} from '../../../shared/models/icon-name'
-import type {WaitingAgent} from '../../models/waiting-agent'
+import type {RequestBehindLogin} from '../../models/request-behind-login'
 import {AgentNameService} from '../../services/agent-name.service'
 import {ConnectRequestService} from '../../services/connect-request.service'
 import {OutsideAppComponent} from '../outside-app/outside-app.component'
@@ -14,6 +14,8 @@ import {OutsideAppComponent} from '../outside-app/outside-app.component'
 interface LoginMessage {
   text: string
   tone: 'note' | 'done' | 'failed'
+  /** The Agent the sentence names after its `text`, and how it goes on. */
+  agent?: {label: string; textAfter: string}
 }
 
 const TONE_ICONS: Record<LoginMessage['tone'], IconName> = {
@@ -44,11 +46,6 @@ const LOGIN_MESSAGES: Record<LoginReason, LoginMessage> = {
     tone: 'failed'
   }
 }
-// The login for a waiting Agent took so long that its request is gone too.
-const BOTH_RAN_OUT: LoginMessage = {
-  text: 'That login took longer than 10 minutes, and the Agent’s request has run out too. Log in, then start again from the Agent.',
-  tone: 'failed'
-}
 
 @Component({
   selector: 'alx-login',
@@ -61,11 +58,7 @@ export class LoginComponent {
   readonly reason = input<string>()
   private readonly connectRequest = inject(ConnectRequestService)
   private readonly agentNames = inject(AgentNameService)
-  // `gone` when this page leads back to a Connect Request that is no longer
-  // open.
-  private readonly waitingAgentOrGone = signal<WaitingAgent | 'gone' | null>(
-    null
-  )
+  private readonly requestBehindLogin = signal<RequestBehindLogin | null>(null)
 
   constructor() {
     effect((onCleanup) => {
@@ -74,16 +67,18 @@ export class LoginComponent {
       onCleanup(() => {
         current = false
       })
-      this.waitingAgentOrGone.set(null)
-      void this.connectRequest.findWaitingAgent(returnTo).then((found) => {
-        if (current) this.waitingAgentOrGone.set(found)
-      })
+      this.requestBehindLogin.set(null)
+      void this.connectRequest
+        .openRequestBehindLogin(returnTo)
+        .then((found) => {
+          if (current) this.requestBehindLogin.set(found)
+        })
     })
   }
 
   protected readonly waitingAgent = computed(() => {
-    const found = this.waitingAgentOrGone()
-    return found === 'gone' ? null : found
+    const request = this.requestBehindLogin()
+    return request?.state === 'waiting' ? request.agent : null
   })
 
   protected readonly waitingAgentDoubt = computed(() => {
@@ -100,16 +95,19 @@ export class LoginComponent {
       : this.agentNames.describePlace(agent.returnAddress)
   })
 
-  private readonly bothRanOut = computed(
-    () =>
-      this.waitingAgentOrGone() === 'gone' &&
+  private readonly requestRanOutWithLogin = computed(() => {
+    const request = this.requestBehindLogin()
+    return request?.state === 'ran-out' &&
       this.reason() === loginReasonSchema.enum['too-late']
-  )
+      ? request
+      : null
+  })
 
   // Anyone can write the address, so only a known reason gets a message, and
   // the message is never the address's own text.
-  protected readonly message = computed(() => {
-    if (this.bothRanOut()) return BOTH_RAN_OUT
+  protected readonly message = computed((): LoginMessage | null => {
+    const ranOut = this.requestRanOutWithLogin()
+    if (ranOut !== null) return buildBothRanOutMessage(ranOut.agentLabel)
     const reason = loginReasonSchema.safeParse(this.reason())
     return reason.success ? LOGIN_MESSAGES[reason.data] : null
   })
@@ -119,7 +117,24 @@ export class LoginComponent {
   protected readonly loginUrl = computed(
     () =>
       `/api/auth/login?returnTo=${encodeURIComponent(
-        this.bothRanOut() ? '/' : (this.returnTo() ?? '/')
+        this.requestRanOutWithLogin() === null ? (this.returnTo() ?? '/') : '/'
       )}`
   )
+}
+
+// The login for a waiting Agent took so long that its request is gone too.
+function buildBothRanOutMessage(agentLabel: string | null): LoginMessage {
+  return agentLabel === null
+    ? {
+        text: 'That login took longer than 10 minutes, and the Agent’s request has run out too. Log in, then start again from the Agent.',
+        tone: 'failed'
+      }
+    : {
+        text: 'That login took longer than 10 minutes, and the request from',
+        agent: {
+          label: agentLabel,
+          textAfter: 'has run out too. Log in, then start again from the Agent.'
+        },
+        tone: 'failed'
+      }
 }
