@@ -48,6 +48,8 @@ export class IdeaListViewService {
   })
   /** Null until a group is chosen: the list then decides which one it shows. */
   readonly shownGroup = computed(() => this.groupChoice().shown)
+  /** Keeps the Title of the Problem the list was filtered by, which no Idea names once it is linked to none. */
+  readonly namedProblem = signal<{id: string; title: string} | null>(null)
   private readonly router = inject(Router)
   private scrollPosition = 0
 

@@ -1,0 +1,102 @@
+@let ideas = linkedIdeas();
+@let deletable = ideas.length === 0 && !linkedNotLoaded();
+<h2 #heading tabindex="-1" [id]="titleId">
+  {{
+    deletable
+      ? 'Delete “' + title() + '”?'
+      : '“' + title() + '” can’t be deleted yet'
+  }}
+</h2>
+@if (linkedMeanwhile() && !deletable) {
+  <p role="alert" class="linked-meanwhile">
+    <alx-icon name="warning" [size]="16" />
+    An Idea was linked just now. Nothing was deleted.
+  </p>
+}
+@if (deletable) {
+  <p>No Idea is linked to it. This can’t be undone.</p>
+  @if (lastOutcome() === 'failed') {
+    <div role="alert" class="alx-failure">
+      <alx-icon name="warning" />
+      <p>The Problem was not deleted, because Alexandria can’t be reached.</p>
+      <button type="button" class="alx-button" (click)="delete()">
+        Try again
+      </button>
+    </div>
+  }
+} @else if (linkedNotLoaded()) {
+  <div role="alert" class="alx-failure">
+    <alx-icon name="warning" />
+    <p>The linked Ideas could not be loaded.</p>
+    <button type="button" class="alx-button" (click)="loadLinkedIdeas()">
+      Try again
+    </button>
+  </div>
+} @else {
+  <p>
+    {{
+      ideas.length === 1
+        ? 'An Idea is still linked to it. Unlink it on its page first.'
+        : ideas.length +
+          ' Ideas are still linked to it. Unlink them on their pages first.'
+    }}
+    @if (mergedCount() > 0) {
+      {{ mergedCount() === 1 ? 'A merged Idea' : 'Merged Ideas' }} can only be
+      deleted, not unlinked.
+    }
+  </p>
+  <ul
+    aria-label="Linked Ideas"
+    [class.scrolls]="scrolls()"
+    [attr.tabindex]="scrolls() ? 0 : null"
+  >
+    @for (idea of ideas; track idea.id) {
+      @let building = idea | ideaBuilding;
+      <li>
+        <alx-building
+          [form]="building.form"
+          [ideaType]="building.ideaType"
+          [state]="building.state"
+        />
+        <span>
+          <span class="alx-match-title">{{ idea.title }}</span>
+          <span class="alx-match-note">
+            @if (idea.mergedIntoTitle !== null) {
+              Merged into “{{ idea.mergedIntoTitle }}”
+            } @else {
+              {{ idea | stageOrType }}
+            }
+          </span>
+        </span>
+      </li>
+    }
+  </ul>
+}
+<div class="alx-dialog-actions">
+  <button
+    type="button"
+    class="alx-button"
+    cdkFocusInitial
+    (click)="dialogRef.close()"
+  >
+    {{ deletable && !deleting() ? 'Cancel' : 'Close' }}
+  </button>
+  @if (deletable) {
+    <button
+      type="button"
+      class="alx-button alx-button-delete"
+      [attr.aria-disabled]="deleting() || null"
+      (click)="delete()"
+    >
+      {{ deleting() ? 'Deleting …' : 'Delete for good' }}
+    </button>
+  } @else if (ideas.length > 0) {
+    <button
+      type="button"
+      class="alx-button alx-button-filled"
+      (click)="dialogRef.close('review')"
+    >
+      {{ ideas.length === 1 ? 'Review this Idea' : 'Review these Ideas' }}
+    </button>
+  }
+</div>

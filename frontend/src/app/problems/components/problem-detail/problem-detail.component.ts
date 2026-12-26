@@ -16,8 +16,6 @@ import type {Idea} from '@alexandria/common/idea-schema'
 import type {Problem} from '@alexandria/common/problem-schema'
 import {PROBLEM_STATEMENT_MAX_LENGTH} from '@alexandria/common/problem-statement-max-length'
 import {TITLE_MAX_LENGTH} from '@alexandria/common/title-max-length'
-import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
-import {STAGE_LABELS} from '@alexandria/common/stage-labels'
 import {BuildingComponent} from '../../../shared/components/building/building.component'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {DraftFormComponent} from '../../../shared/components/draft-form/draft-form.component'
@@ -27,7 +25,8 @@ import {PageFocusDirective} from '../../../shared/directives/page-focus.directiv
 import {MenuTriggerDirective} from '../../../shared/directives/menu-trigger.directive'
 import {FormsService} from '../../../shared/services/forms.service'
 import {IdeaBuildingPipe} from '../../../shared/pipes/idea-building.pipe'
-import type {ProblemNotice} from '../../models/problem-notice'
+import type {TakenTitle} from '../../models/taken-title'
+import {StageOrTypePipe} from '../../pipes/stage-or-type.pipe'
 import type {ProblemStreet} from '../../models/problem-street'
 import {IdeaCountPipe} from '../../pipes/idea-count.pipe'
 import {LinkIdeaComponent} from '../link-idea/link-idea.component'
@@ -52,7 +51,8 @@ import {validateProblemTitle} from '../../validation/validate-problem-title'
     MenuTriggerDirective,
     PageFocusDirective,
     RouterLink,
-    SaveRefusalComponent
+    SaveRefusalComponent,
+    StageOrTypePipe
   ],
   templateUrl: './problem-detail.component.html',
   styleUrl: './problem-detail.component.scss',
@@ -63,17 +63,17 @@ export class ProblemDetailComponent {
   readonly street = input.required<ProblemStreet>()
   /** The Problem the address names has the page's heading, one only shown beside the list a lower one. */
   readonly opened = input.required<boolean>()
-  readonly notice = input.required<ProblemNotice | null>()
   /** What the Title is compared with, as only one Problem can have it. */
   readonly otherProblems = input.required<readonly Problem[]>()
+  /** The Title that was refused although none of these has it. */
+  readonly takenTitle = input.required<TakenTitle | null>()
   readonly rename = input.required<(title: string) => Promise<boolean>>()
   readonly linkIdea = input.required<(idea: Idea) => Promise<boolean>>()
   /** The Idea whose Building is laid down on the street. */
   readonly justLinkedId = input.required<string | null>()
   readonly rewrite = input.required<(statement: string) => Promise<boolean>>()
-  /** Hands over what takes the focus once the confirmation closes. */
+  /** Hands over what takes the focus once the dialog closes. */
   readonly deleteRequested = output<HTMLElement>()
-  readonly reloadRequested = output()
   readonly backToListRequested = output()
   protected readonly problem = computed(() => this.street().problem)
   protected readonly titleKey = computed(() => this.forms.buildKey('title'))
@@ -84,8 +84,6 @@ export class ProblemDetailComponent {
   protected readonly titleLimit = TITLE_MAX_LENGTH
   protected readonly statementLimit = PROBLEM_STATEMENT_MAX_LENGTH
   protected readonly moreButtonId = MORE_BUTTON_ID
-  protected readonly stageLabels = STAGE_LABELS
-  protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
   private readonly title = viewChild<ElementRef<HTMLHeadingElement>>('title')
   private readonly moreButton = viewChild<ElementRef<HTMLButtonElement>>('more')
 
@@ -113,13 +111,21 @@ export class ProblemDetailComponent {
     else openForm.focusField()
   }
 
-  /** The other Problem that has this Title, if there is one. */
   protected findTitleHolder(title: string | null): string | null {
     if (title === null) return null
+    const taken = this.takenTitle()
+    if (taken !== null && isSameTitle(taken.title, title)) return taken.holderId
     const holder = this.otherProblems().find((other) =>
       isSameTitle(other.title, title)
     )
     return holder?.id ?? null
+  }
+
+  /** For a form whose save the end of the session interrupted. */
+  reopenForm(formKey: string): void {
+    if (!this.forms.ownsForm(formKey)) return
+    if (formKey === this.linkKey()) this.forms.open(formKey)
+    else this.openForm(formKey)
   }
 
   // An entry leaves with its menu, so the button of the menu gets the focus

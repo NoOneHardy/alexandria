@@ -132,6 +132,7 @@ export class DraftFormComponent implements OnInit {
     const choiceKey = this.choiceKey()
     const text = this.draftForm().text().value()
     const choice = this.choice()
+    const openerId = this.forms.findOpenerId(formKey)
     const discardsText = text !== this.savedText() && text.trim() !== ''
     this.discardDraft()
     this.forms.close(formKey)
@@ -142,7 +143,7 @@ export class DraftFormComponent implements OnInit {
         run: () => {
           this.drafts.keep(formKey, text)
           this.drafts.keep(choiceKey, choice)
-          this.forms.open(formKey)
+          this.forms.open(formKey, openerId)
           return Promise.resolve(true)
         },
         undoneText: 'Your text is back'

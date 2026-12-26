@@ -51,14 +51,37 @@ test('a person links an Idea to a Problem, goes from its street to the Idea and 
   )
 
   await chooseFromProblemMenu(page, 'Delete …')
-  await expect(page.getByRole('alert')).toHaveText(
-    'Unlink every Idea before deleting this Problem. Merged Ideas can only be deleted.'
-  )
-  await expect(page.getByRole('dialog')).toBeHidden()
+  const refusal = page.getByRole('dialog', {
+    name: `“${problemTitle}” can’t be deleted yet`,
+    exact: true
+  })
+  await expect(
+    refusal.getByText(
+      'An Idea is still linked to it. Unlink it on its page first.',
+      {exact: true}
+    )
+  ).toBeVisible()
+  await expect(
+    refusal.getByRole('list', {name: 'Linked Ideas', exact: true})
+  ).toContainText(title)
+  await expect(refusal.getByRole('button')).toHaveText([
+    'Close',
+    'Review this Idea'
+  ])
+  await refusal.getByRole('button', {name: 'Close', exact: true}).click()
+  await expect(
+    page.getByRole('button', {name: 'More for this Problem', exact: true})
+  ).toBeFocused()
 
-  await street.getByRole('link', {name: title, exact: true}).click()
+  await chooseFromProblemMenu(page, 'Delete …')
+  await refusal
+    .getByRole('button', {name: 'Review this Idea', exact: true})
+    .click()
   await expect(
     page.getByRole('heading', {level: 1, name: title, exact: true})
+  ).toBeVisible()
+  await expect(
+    page.getByRole('button', {name: 'Link a Problem', exact: true})
   ).toBeVisible()
   await page
     .getByRole('link', {
@@ -85,6 +108,7 @@ test('a person links an Idea to a Problem, goes from its street to the Idea and 
     .getByRole('button', {name: 'Delete for good', exact: true})
     .click()
   await expect(page).toHaveURL('/problems')
+  await expect(getMessage(page, `“${problemTitle}” is deleted`)).toBeVisible()
   await expect(
     page.getByRole('link', {name: problemTitle, exact: true})
   ).toHaveCount(0)
@@ -659,4 +683,75 @@ test('a person links an existing Idea from the Problem, takes it back and links 
   await opener.click()
   await search.fill(merged)
   await expect(ideas.first()).toContainText('Already linked')
+})
+
+test('a person can’t delete a Problem whose Ideas were linked meanwhile, and reviews them in every group', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const problem = `${KETTLE_PROBLEM_TITLE} ${run}`
+  const kettle = `${KETTLE_TITLE} ${run}`
+  const garden = `Tea garden ${run}`
+  await logInAndOpenIdeas(page)
+  await captureIdea(page, kettle, `${KETTLE_STATEMENT} ${run}`)
+  await captureIdea(page, garden, `Tea grows at home ${run}`)
+  await page.goto('/problems')
+  await addProblem(page, problem)
+  await page
+    .getByRole('list', {name: 'Problems', exact: true})
+    .getByRole('link', {name: problem, exact: true})
+    .click()
+  await expect(page).toHaveURL(/\/problems\/[^/]+$/)
+  await chooseFromProblemMenu(page, 'Delete …')
+  const deleteForGood = page.getByRole('button', {
+    name: 'Delete for good',
+    exact: true
+  })
+  await expect(deleteForGood).toBeVisible()
+
+  const problemId = new URL(page.url()).pathname.split('/').at(-1) ?? ''
+  const ideas = (await (await page.request.get('/api/ideas')).json()) as {
+    id: string
+    title: string
+    version: number
+  }[]
+  for (const {id, version} of ideas.filter(({title}) => title.endsWith(run))) {
+    const linking = await page.request.put(
+      `/api/ideas/${id}/problems/${problemId}`,
+      {data: {version}}
+    )
+    expect(linking.ok()).toBe(true)
+  }
+  await deleteForGood.click()
+
+  const dialog = page.getByRole('dialog', {
+    name: `“${problem}” can’t be deleted yet`,
+    exact: true
+  })
+  await expect(dialog.getByRole('alert')).toHaveText(
+    'An Idea was linked just now. Nothing was deleted.'
+  )
+  await expect(dialog.getByRole('listitem')).toHaveCount(2)
+  await expect(dialog.getByRole('heading')).toBeFocused()
+  await expect(deleteForGood).toBeHidden()
+  await dialog
+    .getByRole('button', {name: 'Review these Ideas', exact: true})
+    .click()
+
+  await expect(
+    page.getByRole('heading', {
+      level: 1,
+      name: `Ideas for “${problem}”`,
+      exact: true
+    })
+  ).toBeFocused()
+  await expect(
+    page.getByRole('list', {name: 'All groups', exact: true}).getByRole('link')
+  ).toHaveCount(2)
+  await page
+    .getByRole('link', {name: 'Back to the Problem', exact: true})
+    .click()
+  await expect(
+    page.getByRole('heading', {level: 1, name: problem, exact: true})
+  ).toBeVisible()
 })

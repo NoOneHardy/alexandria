@@ -152,6 +152,13 @@ describe('ProblemsService', () => {
     expect(await deleting).toBe('deleted')
   })
 
+  it('counts a Problem that is gone already as deleted', async () => {
+    const deleting = problems.delete('problem-1')
+    flushResponse(http.expectOne('/api/problems/problem-1'), null, 404)
+
+    expect(await deleting).toBe('deleted')
+  })
+
   it('reports a Problem that is still linked as not deleted', async () => {
     const deleting = problems.delete('problem-1')
     flushResponse(

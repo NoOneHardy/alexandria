@@ -71,9 +71,10 @@ export class ProblemsService {
       await firstValueFrom(this.http.delete(`/api/problems/${problemId}`))
       return 'deleted'
     } catch (error) {
-      if (error instanceof HttpErrorResponse && error.status === 409) {
-        return 'still-linked'
-      }
+      if (!(error instanceof HttpErrorResponse)) throw error
+      if (error.status === 409) return 'still-linked'
+      // Someone else deleted it first.
+      if (error.status === 404) return 'deleted'
       throw error
     }
   }

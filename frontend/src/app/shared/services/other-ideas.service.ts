@@ -16,13 +16,21 @@ export class OtherIdeasService {
   )
   readonly state = this.loadState.asReadonly()
 
+  private latestLoadNumber = 0
+
   load(): void {
+    const loadNumber = ++this.latestLoadNumber
     this.service.list().then(
       (ideas) => {
+        if (loadNumber !== this.latestLoadNumber) return
         this.loadedIdeas.set(ideas)
         this.loadState.set('loaded')
       },
       () => {
+        // Ideas from before are better than none.
+        if (loadNumber !== this.latestLoadNumber || this.state() === 'loaded') {
+          return
+        }
         this.loadState.set('not-loaded')
       }
     )

@@ -16,6 +16,7 @@ import type {Idea} from '@alexandria/common/idea-schema'
 import {ideaMatchesSearch} from '@alexandria/common/idea-matches-search'
 import {textMatchesSearch} from '@alexandria/common/text-matches-search'
 import {FieldControlDirective} from '../../directives/field-control.directive'
+import type {LikelyIdea} from '../../models/likely-idea'
 import {IdeaBuildingPipe} from '../../pipes/idea-building.pipe'
 import {BuildingComponent} from '../building/building.component'
 import {FieldComponent} from '../field/field.component'
@@ -50,8 +51,7 @@ export class IdeaSearchComponent {
   /** All Ideas, also those that can't be chosen. */
   readonly ideas = input.required<readonly Idea[]>()
   /** The Ideas to offer first, in this order. */
-  readonly likely =
-    input.required<readonly {ideaId: string; reason: string}[]>()
+  readonly likely = input.required<readonly LikelyIdea[]>()
   /** Why an Idea can't be chosen, by its ID. */
   readonly refusals = input.required<ReadonlyMap<string, string>>()
   readonly expandedId = input<string | null>(null)

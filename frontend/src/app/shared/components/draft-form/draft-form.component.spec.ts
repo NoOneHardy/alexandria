@@ -118,6 +118,17 @@ describe('DraftFormComponent', () => {
     expect(drafts.read(FORM_KEY)).toBeNull()
   })
 
+  it('gives the focus back to the same button once a discarded text is back', async () => {
+    openForm()
+    forms.open(FORM_KEY, 'menu-button')
+    type(TYPED_FIRST_STEP)
+
+    draftForm.cancel()
+    await messages.undo()
+
+    expect(forms.findOpenerId(FORM_KEY)).toBe('menu-button')
+  })
+
   it('keeps the draft when it closes without Cancel, as on Escape', () => {
     openForm()
     type(TYPED_FIRST_STEP)

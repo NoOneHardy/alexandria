@@ -5,6 +5,7 @@ import {
   computed,
   DestroyRef,
   DOCUMENT,
+  effect,
   ElementRef,
   inject,
   Injector,
@@ -106,14 +107,18 @@ export class IdeaListComponent {
     const {ideaType, problemId} = this.filter()
     return [ideaType, problemId].filter((chosen) => chosen !== '').length
   })
-  /** The Problem whose Ideas are shown, without a Title once no Idea is linked to it. */
+  /** The Problem whose Ideas are shown. */
   protected readonly filteredProblem = computed(() => {
     const {problemId} = this.filter()
     if (problemId === '') return null
-    const problem = this.ideaList()
-      .flatMap(({problems}) => problems)
-      .find(({id}) => id === problemId)
-    return {id: problemId, title: problem?.title ?? null}
+    const linked = this.findLinkedProblem(problemId)
+    if (linked !== undefined) return linked
+    const named = this.view.namedProblem()
+    return named?.id === problemId ? named : {id: problemId, title: null}
+  })
+  protected readonly problemName = computed(() => {
+    const title = this.filteredProblem()?.title ?? null
+    return title === null ? 'this Problem' : `“${title}”`
   })
   protected readonly onlyFilteredByProblem = computed(() => {
     const {search, ideaType, problemId} = this.filter()
@@ -215,6 +220,10 @@ export class IdeaListComponent {
   )
 
   constructor() {
+    effect(() => {
+      const linked = this.findLinkedProblem(this.filter().problemId)
+      if (linked !== undefined) this.view.namedProblem.set(linked)
+    })
     void this.loadIdeas()
     void this.loadOpenProposals()
     this.restoreScrollPosition()
@@ -279,6 +288,15 @@ export class IdeaListComponent {
     afterNextRender(() => this.mergeButton()?.nativeElement.focus(), {
       injector: this.injector
     })
+  }
+
+  private findLinkedProblem(
+    problemId: string
+  ): {id: string; title: string} | undefined {
+    const problem = this.ideaList()
+      .flatMap(({problems}) => problems)
+      .find(({id}) => id === problemId)
+    return problem && {id: problem.id, title: problem.title}
   }
 
   private async loadIdeas(): Promise<void> {

@@ -37,6 +37,12 @@ describe('listLikelyIdeas', () => {
     ])
   })
 
+  it('lists a similar Idea without a Problem once', () => {
+    expect(listLikelyIdeas(TEA, [{...KETTLE, problems: []}])).toEqual([
+      {ideaId: 'kettle', reason: 'Similar words'}
+    ])
+  })
+
   it('leaves out Ideas that are linked already or were merged', () => {
     const linked = {...KETTLE, problems: [LINKED_TEA]}
     const merged = {...BIKE, mergedIntoTitle: 'City bike'}

@@ -22,7 +22,7 @@ import {
   type SchemaPath,
   validate
 } from '@angular/forms/signals'
-import {Router, RouterLink} from '@angular/router'
+import {ActivatedRoute, Router, RouterLink} from '@angular/router'
 import type {AddLink} from '@alexandria/common/add-link-schema'
 import type {ApproveProposal} from '@alexandria/common/approve-proposal-schema'
 import type {Assumption} from '@alexandria/common/assumption-schema'
@@ -74,7 +74,7 @@ import type {WriteOutcome} from '../../../shared/models/write-outcome'
 import {ProblemsService} from '../../../shared/services/problems.service'
 import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
 import {SCALE_LABELS} from '@alexandria/common/scale-labels'
-import type {IdeaRow} from '../../models/idea-row'
+import type {IdeaRow} from '../../../shared/models/idea-row'
 import type {SaveRefusal} from '../../../shared/models/save-refusal'
 import {ContributionLinePipe} from '../../pipes/contribution-line.pipe'
 import {ContributionSummaryPipe} from '../../pipes/contribution-summary.pipe'
@@ -189,6 +189,7 @@ export class IdeaDetailComponent {
   private readonly contributionLine = inject(ContributionLinePipe)
   private readonly contributorName = inject(ContributorNamePipe)
   private readonly router = inject(Router)
+  private readonly route = inject(ActivatedRoute)
   private readonly injector = inject(Injector)
   private readonly document = inject(DOCUMENT)
   readonly ideaId = input.required<string>()
@@ -404,6 +405,7 @@ export class IdeaDetailComponent {
       if (loadNumber !== this.latestLoadNumber) return
       if (this.idea() === null) {
         this.openRows.set(listRowsToOpen(idea))
+        this.openRowOfAddress()
         this.newRows.set(listChangedRows(this.visits.listChangesByAgents(idea)))
         this.reopenInterruptedForm()
       }
@@ -470,6 +472,14 @@ export class IdeaDetailComponent {
     await this.reload(ideaId)
     if (ideaId !== this.ideaId() || this.loadFailure() !== null) return
     this.messages.show({text: 'The Idea is up to date'})
+  }
+
+  // The page that led here may name the row it is about, as the Problem does
+  // that can't be deleted while this Idea is linked to it.
+  private openRowOfAddress(): void {
+    const {fragment} = this.route.snapshot
+    const row = this.forms.findRow(this.forms.buildKey(fragment ?? ''))
+    if (row !== null) this.setRowOpen(row, true)
   }
 
   protected setRowOpen(row: IdeaRow, open: boolean): void {

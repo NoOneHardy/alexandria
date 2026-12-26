@@ -2243,7 +2243,7 @@ for (const scheme of ['dark', 'light'] as const) {
       await expectNoAxeViolations(page)
     })
 
-    test('an opened Problem with its street and merged originals, its menu, its forms, the notice that Ideas are linked, an empty street and the delete dialog pass the accessibility scan', async ({
+    test('an opened Problem with its street and merged originals, its menu, its forms, linking an Idea, the dialog that names the linked Ideas, their list, an empty street and the delete dialog pass the accessibility scan', async ({
       page
     }) => {
       const run = randomSuffix()
@@ -2294,9 +2294,50 @@ for (const scheme of ['dark', 'light'] as const) {
       await expectNoAxeViolations(page)
       await page.getByRole('button', {name: 'Cancel', exact: true}).click()
 
-      await chooseFromProblemMenu(page, 'Delete …')
-      await expect(page.getByRole('alert')).toBeVisible()
+      await page
+        .getByRole('button', {name: 'Link an existing Idea', exact: true})
+        .click()
+      await page
+        .getByRole('searchbox', {name: 'Which Idea addresses it?', exact: true})
+        .fill(run)
+      await expect(
+        page.getByText('Already linked', {exact: true})
+      ).toBeVisible()
       await expectNoAxeViolations(page)
+      await page.getByRole('button', {name: 'Cancel', exact: true}).click()
+
+      await chooseFromProblemMenu(page, 'Delete …')
+      const reviewIdeas = page.getByRole('button', {
+        name: 'Review these Ideas',
+        exact: true
+      })
+      await expect(reviewIdeas).toBeVisible()
+      await expectNoAxeViolations(page)
+      await reviewIdeas.click()
+      const backToProblem = page.getByRole('link', {
+        name: 'Back to the Problem',
+        exact: true
+      })
+      await expect(backToProblem).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.route('**/api/ideas', async (route) => {
+        const response = await route.fetch()
+        const ideas = (await response.json()) as object[]
+        await route.fulfill({
+          response,
+          json: ideas.map((idea) => ({...idea, problems: []}))
+        })
+      })
+      await page.getByRole('link', {name: merged, exact: true}).click()
+      await page.goBack()
+      await expect(
+        page.getByText(`No Idea is linked to “${problem}” any more.`, {
+          exact: true
+        })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.unroute('**/api/ideas')
+      await backToProblem.first().click()
 
       await getShownProblem(page, problem)
         .getByRole('link', {name: merged, exact: true})
@@ -2326,6 +2367,16 @@ for (const scheme of ['dark', 'light'] as const) {
 
       await addProblem(page, empty)
       await rows.getByRole('link', {name: empty, exact: true}).click()
+      await chooseFromProblemMenu(page, 'Rename')
+      await page
+        .getByRole('textbox', {name: 'Title', exact: true})
+        .fill(problem)
+      await page.getByRole('button', {name: 'Rename', exact: true}).click()
+      await expect(
+        page.getByRole('link', {name: 'Open it', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.getByRole('button', {name: 'Cancel', exact: true}).click()
       await expect(
         getShownProblem(page, empty).getByText(
           'No Ideas yet. The first one starts this street.',
@@ -2339,11 +2390,13 @@ for (const scheme of ['dark', 'light'] as const) {
       await expectNoAxeViolations(page)
     })
 
-    test('a Problem that changed elsewhere, a change that was not saved, an Idea linked meanwhile and Problems that could not be loaded again pass the accessibility scan', async ({
+    test('a Problem that changed elsewhere, a change that was not saved, an Idea linked meanwhile, a Problem that was not deleted, Ideas that could not be loaded and Problems that could not be loaded again pass the accessibility scan', async ({
       page
     }) => {
-      const problem = `${KETTLE_PROBLEM_TITLE} ${randomSuffix()}`
+      const run = randomSuffix()
+      const problem = `${KETTLE_PROBLEM_TITLE} ${run}`
       await logInAndOpenIdeas(page)
+      await captureIdea(page, `${KETTLE_TITLE} ${run}`, KETTLE_STATEMENT)
       await page.goto('/problems')
       await addProblem(page, problem)
       await page
@@ -2355,6 +2408,20 @@ for (const scheme of ['dark', 'light'] as const) {
         name: 'Rewrite',
         exact: true
       })
+
+      await chooseFromProblemMenu(page, 'Rewrite the statement')
+      await page
+        .getByLabel('Statement', {exact: true})
+        .fill('Nobody drinks cold tea')
+      await saveButton.click()
+      await expect(getMessage(page, 'Statement rewritten')).toBeVisible()
+      await page.route('**/api/problems/*', (route) => route.abort())
+      await page.getByRole('button', {name: 'Undo', exact: true}).click()
+      await expect(
+        shown.getByRole('button', {name: 'Try again', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.unroute('**/api/problems/*')
 
       await page.route('**/api/problems/*', (route) =>
         route.fulfill({
@@ -2393,18 +2460,73 @@ for (const scheme of ['dark', 'light'] as const) {
           json: {type: 'about:blank', title: 'Still linked', status: 409}
         })
       )
+      await page.route('**/api/ideas', (route) => route.abort())
       await chooseFromProblemMenu(page, 'Delete …')
       await page
         .getByRole('dialog')
         .getByRole('button', {name: 'Delete for good', exact: true})
         .click()
       await expect(
-        shown.getByText(
-          'An Idea was linked to this Problem since you opened it, so it was not deleted.',
+        page.getByText('The linked Ideas could not be loaded.', {exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      const problemId = new URL(page.url()).pathname.split('/').at(-1)
+      await page.unroute('**/api/ideas')
+      await page.route('**/api/ideas', async (route) => {
+        const response = await route.fetch()
+        const [idea] = (await response.json()) as object[]
+        await route.fulfill({
+          response,
+          json: Array.from({length: 6}, (_, index) => ({
+            ...idea,
+            id: `linked-${String(index)}`,
+            problems: [{id: problemId, title: problem, statement: problem}]
+          }))
+        })
+      })
+      await page
+        .getByRole('dialog')
+        .getByRole('button', {name: 'Try again', exact: true})
+        .click()
+      await expect(page.getByRole('dialog').getByRole('listitem')).toHaveCount(
+        6
+      )
+      await expect(page.getByRole('dialog').getByRole('alert')).toHaveText(
+        'An Idea was linked just now. Nothing was deleted.'
+      )
+      await expectNoAxeViolations(page)
+      await page.getByRole('button', {name: 'Close', exact: true}).click()
+
+      await page.unroute('**/api/ideas')
+      await page.unroute('**/api/problems/*')
+      await page.reload()
+      await page.route('**/api/problems/*', (route) => route.abort())
+      await chooseFromProblemMenu(page, 'Delete …')
+      await page
+        .getByRole('button', {name: 'Delete for good', exact: true})
+        .click()
+      await expect(
+        page.getByText(
+          'The Problem was not deleted, because Alexandria can’t be reached.',
           {exact: true}
         )
       ).toBeVisible()
       await expectNoAxeViolations(page)
+      await page.getByRole('button', {name: 'Cancel', exact: true}).click()
+
+      await page.route('**/api/ideas', (route) => route.abort())
+      await shown
+        .getByRole('button', {name: 'Link an existing Idea', exact: true})
+        .click()
+      await expect(
+        shown.getByText(
+          'The Ideas could not be loaded, so none can be linked now.',
+          {exact: true}
+        )
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.unroute('**/api/ideas')
 
       await page.unroute('**/api/problems/*')
       await page.route('**/api/problems', (route) => route.abort())

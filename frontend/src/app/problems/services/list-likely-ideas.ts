@@ -1,6 +1,7 @@
 import type {Idea} from '@alexandria/common/idea-schema'
 import {isMergedOriginal} from '@alexandria/common/is-merged-original'
 import type {Problem} from '@alexandria/common/problem-schema'
+import type {LikelyIdea} from '../../shared/models/likely-idea'
 import {createRelatedIdeasFinder} from '../../shared/services/create-related-ideas-finder'
 
 /**
@@ -10,7 +11,7 @@ import {createRelatedIdeasFinder} from '../../shared/services/create-related-ide
 export function listLikelyIdeas(
   {id, title, statement}: Problem,
   ideas: readonly Idea[]
-): {ideaId: string; reason: string}[] {
+): LikelyIdea[] {
   const unlinked = ideas.filter(
     ({problems}) => !problems.some((problem) => problem.id === id)
   )

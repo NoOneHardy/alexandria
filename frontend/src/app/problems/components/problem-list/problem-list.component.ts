@@ -1,8 +1,10 @@
+import {Dialog} from '@angular/cdk/dialog'
 import {DOCUMENT, NgTemplateOutlet} from '@angular/common'
 import {
   afterNextRender,
   Component,
   computed,
+  DestroyRef,
   effect,
   type ElementRef,
   inject,
@@ -17,27 +19,31 @@ import {form, FormField, FormRoot} from '@angular/forms/signals'
 import {Router, RouterLink} from '@angular/router'
 import type {Idea} from '@alexandria/common/idea-schema'
 import type {Problem} from '@alexandria/common/problem-schema'
+import {firstValueFrom} from 'rxjs'
 import {BuildingComponent} from '../../../shared/components/building/building.component'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {TitleFieldComponent} from '../../../shared/components/title-field/title-field.component'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
+import type {IdeaRow} from '../../../shared/models/idea-row'
 import type {SaveRefusal} from '../../../shared/models/save-refusal'
 import type {TitleTakenOutcome} from '../../../shared/models/title-taken-outcome'
 import type {WriteOutcome} from '../../../shared/models/write-outcome'
 import {IdeaBuildingPipe} from '../../../shared/pipes/idea-building.pipe'
-import {ConfirmationService} from '../../../shared/services/confirmation.service'
+import {IdeaListViewService} from '../../../shared/services/idea-list-view.service'
 import {DraftService} from '../../../shared/services/draft.service'
 import {FormsService} from '../../../shared/services/forms.service'
 import {SessionService} from '../../../shared/services/session.service'
 import type {Message} from '../../../shared/models/message'
+import {VersionedWriteService} from '../../../shared/services/versioned-write.service'
 import {IdeasService} from '../../../shared/services/ideas.service'
-import {MORE_BUTTON_ID} from '../problem-detail/more-button-id'
 import {MessageService} from '../../../shared/services/message.service'
 import {ProblemsService} from '../../../shared/services/problems.service'
 import {ScreenSizeService} from '../../../shared/services/screen-size.service'
 import type {ProblemGroup} from '../../models/problem-group'
 import type {GroupOfProblems} from '../../models/group-of-problems'
-import type {ProblemNotice} from '../../models/problem-notice'
+import type {DeletionOutcome} from '../../models/deletion-outcome'
+import type {ProblemDeletion} from '../../models/problem-deletion'
+import type {TakenTitle} from '../../models/taken-title'
 import type {ProblemStreet} from '../../models/problem-street'
 import {SearchProblemStreetsPipe} from '../../pipes/search-problem-streets.pipe'
 import {describeProblemChange} from '../../services/describe-problem-change'
@@ -46,6 +52,8 @@ import {IdeaCountPipe} from '../../pipes/idea-count.pipe'
 import {buildProblemTitleTakenError} from '../../validation/build-problem-title-taken-error'
 import {validateProblemStatement} from '../../validation/validate-problem-statement'
 import {validateProblemTitle} from '../../validation/validate-problem-title'
+import {DELETE_PROBLEM_TITLE_ID} from '../delete-problem/delete-problem-title-id'
+import {DeleteProblemComponent} from '../delete-problem/delete-problem.component'
 import {ProblemDetailComponent} from '../problem-detail/problem-detail.component'
 import {ProblemStatementFieldComponent} from '../problem-statement-field/problem-statement-field.component'
 
@@ -80,9 +88,11 @@ const BUILDINGS_IN_A_ROW = 3
 export class ProblemListComponent {
   private readonly problemsService = inject(ProblemsService)
   private readonly ideas = inject(IdeasService)
+  private readonly versionedWrite = inject(VersionedWriteService)
   private readonly problemStreets = inject(ProblemStreetsService)
   private readonly searchProblemStreets = inject(SearchProblemStreetsPipe)
-  private readonly confirmations = inject(ConfirmationService)
+  private readonly dialog = inject(Dialog)
+  private readonly ideaListView = inject(IdeaListViewService)
   private readonly messages = inject(MessageService)
   private readonly forms = inject(FormsService)
   private readonly drafts = inject(DraftService)
@@ -90,6 +100,7 @@ export class ProblemListComponent {
   private readonly router = inject(Router)
   private readonly document = inject(DOCUMENT)
   private readonly injector = inject(Injector)
+  private readonly destroyRef = inject(DestroyRef)
   /** The Problem the address names. Without it, the desktop shows the first of the list. */
   readonly problemId = input<string>()
   protected readonly onPhone = inject(ScreenSizeService).onPhone
@@ -142,18 +153,15 @@ export class ProblemListComponent {
   private readonly shownProblemId = computed(
     () => this.shownStreet()?.problem.id
   )
-  // The Title the backend refused although no Problem loaded here has it.
-  private readonly unlistedTitleHolder = signal<Problem | null>(null)
-  protected readonly otherProblems = computed(() => {
-    const unlisted = this.unlistedTitleHolder()
-    return [
-      ...(this.streets() ?? []).map(({problem}) => problem),
-      ...(unlisted === null ? [] : [unlisted])
-    ].filter(({id}) => id !== this.shownProblemId())
-  })
+  /** The Title the backend refused last: it stays refused, also when the Problem that has it isn't loaded here. */
+  protected readonly takenTitle = signal<TakenTitle | null>(null)
+  protected readonly otherProblems = computed(() =>
+    (this.streets() ?? [])
+      .map(({problem}) => problem)
+      .filter(({id}) => id !== this.shownProblemId())
+  )
   protected readonly justLinkedId = signal<string | null>(null)
   private offeredUndo: {problemId: string; message: Message} | null = null
-  protected readonly notice = signal<ProblemNotice | null>(null)
   protected readonly adding = signal(false)
   protected readonly createFailed = signal(false)
   protected readonly buildingsInARow = BUILDINGS_IN_A_ROW
@@ -288,7 +296,9 @@ export class ProblemListComponent {
     )
     if (outcome === null) return false
     if (outcome.status === 'title-taken') {
-      this.unlistedTitleHolder.set({...problem, id: outcome.holderId, title})
+      this.takenTitle.set({title, holderId: outcome.holderId})
+      // The way to the other Problem needs it in the list.
+      void this.loadStreets()
       return false
     }
     this.showWithUndo(outcome.value, 'Title changed', (renamed) =>
@@ -329,34 +339,47 @@ export class ProblemListComponent {
   }
 
   protected async delete(returnFocusTo: HTMLElement): Promise<void> {
-    const street = this.shownStreet()
-    if (street === undefined) return
-    const {problem} = street
+    const shown = this.shownStreet()
+    if (shown === undefined) return
+    const {problem} = shown
     this.pinShownProblem()
-    if (street.ideas.length + street.mergedOriginals.length > 0) {
-      this.notice.set('ideas-linked')
-      return
+    const street = computed(() => this.findStreet(problem.id) ?? shown)
+    const deletion: ProblemDeletion = {
+      street,
+      deleteProblem: async () => {
+        const outcome = await this.deleteProblem(problem)
+        if (outcome === 'deleted') dialog.close()
+        // Whoever closed the dialog in the meantime reads the result here.
+        else if (dialogClosed) {
+          this.messages.show({text: `“${problem.title}” was not deleted`})
+        }
+        return outcome
+      },
+      loadLinkedIdeas: async () => {
+        await this.loadStreets()
+        return !this.loadFailed()
+      }
     }
-    this.notice.set(null)
-    const confirmed = await this.confirmations.confirm({
-      title: `Delete “${problem.title}”?`,
-      message: 'No Idea is linked to it. This can’t be undone.',
-      confirmLabel: 'Delete for good',
-      cancelLabel: 'Cancel',
-      deletes: true,
-      panelClass: 'alx-dialog-problem',
-      returnFocusTo
+    let dialogClosed = false
+    const dialog = this.dialog.open<'review'>(DeleteProblemComponent, {
+      data: deletion,
+      panelClass: ['alx-dialog', 'alx-dialog-problem'],
+      ariaLabelledBy: DELETE_PROBLEM_TITLE_ID,
+      restoreFocus: returnFocusTo
     })
-    if (!confirmed) return
+    const result = await firstValueFrom(dialog.closed)
+    dialogClosed = true
+    if (result === 'review') await this.reviewLinkedIdeas(street())
+  }
+
+  private async deleteProblem(problem: Problem): Promise<DeletionOutcome> {
     try {
-      const outcome = await this.problemsService.delete(problem.id)
-      if (outcome === 'still-linked') {
-        if (this.isShown(problem)) this.notice.set('linked-meanwhile')
-        return
+      if ((await this.problemsService.delete(problem.id)) === 'still-linked') {
+        await this.loadStreets()
+        return this.loadFailed() ? 'still-linked-not-loaded' : 'still-linked'
       }
     } catch {
-      if (this.isShown(problem)) this.notice.set('not-saved')
-      return
+      return 'failed'
     }
     if (this.pinnedProblemId() === problem.id) this.pinnedProblemId.set(null)
     this.streets.update(
@@ -365,21 +388,41 @@ export class ProblemListComponent {
     )
     // A load from before would bring the deleted Problem back.
     void this.loadStreets()
-    if (this.problemId() === problem.id) {
-      await this.router.navigateByUrl('/problems')
-    }
+    void this.leaveDeletedProblem(problem)
+    return 'deleted'
   }
 
-  protected async reloadShownProblem(): Promise<void> {
-    this.notice.set(null)
-    await this.loadStreets()
+  private async leaveDeletedProblem({id, title}: Problem): Promise<void> {
+    // Whoever closed the dialog may have gone to another page since.
+    if (!this.destroyRef.destroyed && this.problemId() === id) {
+      await this.router.navigateByUrl('/problems')
+    }
+    this.messages.show({text: `“${title}” is deleted`, stays: true})
+  }
+
+  private async reviewLinkedIdeas({
+    problem,
+    ideas,
+    mergedOriginals
+  }: ProblemStreet): Promise<void> {
+    const [idea, ...others] = [...ideas, ...mergedOriginals]
+    if (idea === undefined) return
+    if (others.length === 0) {
+      // The row with its Problems is where it is unlinked.
+      await this.router.navigate(['/ideas', idea.id], {
+        queryParams: {problem: problem.id},
+        fragment: 'problems' satisfies IdeaRow
+      })
+      return
+    }
+    this.ideaListView.showIdeasOfProblem(problem.id)
+    await this.router.navigateByUrl('/ideas')
   }
 
   // For another Problem: nothing of the one before may stay, nor may Undo change
   // what is out of view.
   private startOverFor(problemId: string | undefined): void {
-    this.notice.set(null)
-    this.unlistedTitleHolder.set(null)
+    this.takenTitle.set(null)
     this.justLinkedId.set(null)
     this.forms.startOverFor(problemId ?? '')
     const offered = this.offeredUndo
@@ -401,9 +444,7 @@ export class ProblemListComponent {
     // The forms start over for the Problem first, now that one is shown.
     afterNextRender(
       () => {
-        if (this.forms.ownsForm(formKey)) {
-          this.forms.open(formKey, MORE_BUTTON_ID)
-        }
+        this.detail()?.reopenForm(formKey)
       },
       {injector: this.injector}
     )
@@ -527,19 +568,39 @@ export class ProblemListComponent {
     const formKey = this.forms.readSendingForm()
     const retry = this.forms.readSendingRetry()
     this.pinShownProblem()
-    this.notice.set(null)
     this.forms.clearRefusal()
     try {
       const outcome = await write()
       if (!isConflict(outcome)) return outcome
       if (this.isShown(problem)) reportConflict(formKey)
-    } catch {
+    } catch (error) {
+      if (this.versionedWrite.failedForGoneRecord(error)) {
+        await this.showWhatIsGone(problem, () => {
+          reportConflict(formKey)
+        })
+        return null
+      }
       this.keepFormIfLoggedOut(formKey)
       if (this.isShown(problem)) {
         this.forms.showRefusal({kind: 'failed', formKey, retry})
       }
     }
     return null
+  }
+
+  // Either the Problem or the Idea to link to it was deleted meanwhile.
+  private async showWhatIsGone(
+    problem: Problem,
+    reportIdeaGone: () => void
+  ): Promise<void> {
+    if (!this.isShown(problem)) return
+    await this.loadStreets()
+    if (this.findStreet(problem.id) !== undefined) {
+      if (this.isShown(problem)) reportIdeaGone()
+    } else if (this.problemId() !== problem.id) {
+      // At an address of its own, the page says so.
+      this.messages.show({text: `“${problem.title}” is gone`})
+    }
   }
 
   // The login page is on its way: the form waits there for the person.
@@ -575,7 +636,7 @@ export class ProblemListComponent {
   }
 
   private isShown({id}: Problem): boolean {
-    return this.shownStreet()?.problem.id === id
+    return !this.destroyRef.destroyed && this.shownStreet()?.problem.id === id
   }
 
   private replaceProblem(saved: Problem): void {

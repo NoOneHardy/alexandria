@@ -52,6 +52,14 @@
     color: var(--alx-on-primary);
   }
 
+  // The way back to where someone came from, which starts at the page's edge.
+  .alx-button-back {
+    border: 0;
+    padding-inline-start: 0;
+    background: none;
+    color: var(--alx-primary);
+  }
+
   // A button inside a row or an entry. Below a text it stands 8px away.
   .alx-button-small {
     min-block-size: 36px;

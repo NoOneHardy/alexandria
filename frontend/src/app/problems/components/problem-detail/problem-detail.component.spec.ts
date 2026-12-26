@@ -2,9 +2,10 @@ import {signal, type WritableSignal} from '@angular/core'
 import {type ComponentFixture, TestBed} from '@angular/core/testing'
 import {form, type SchemaPath} from '@angular/forms/signals'
 import {provideRouter} from '@angular/router'
-import {beforeEach, describe, expect, it} from 'vitest'
+import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {FormsService} from '../../../shared/services/forms.service'
 import {buildProblem} from '../../testing/build-problem'
+import {MORE_BUTTON_ID} from './more-button-id'
 import {ProblemDetailComponent} from './problem-detail.component'
 
 const TEA = buildProblem({id: 'tea', title: 'Cold tea'})
@@ -42,6 +43,7 @@ describe('ProblemDetailComponent', () => {
       mergedOriginals: []
     })
     fixture.componentRef.setInput('otherProblems', [LAMP])
+    fixture.componentRef.setInput('takenTitle', null)
   })
 
   it('refuses the Title of another Problem, in any case, and leads to that one', () => {
@@ -49,6 +51,31 @@ describe('ProblemDetailComponent', () => {
       'Another Problem already has this Title.'
     ])
     expect(detail.findTitleHolder(' BRIGHT LAMP ')).toBe(LAMP.id)
+  })
+
+  it('refuses the Title that the backend refused, and leads to the Problem that has it', () => {
+    fixture.componentRef.setInput('takenTitle', {
+      title: 'Squeaky door',
+      holderId: 'door'
+    })
+
+    expect(listTitleErrors(signal('squeaky door'))).toHaveLength(1)
+    expect(detail.findTitleHolder('squeaky door')).toBe('door')
+  })
+
+  it('gives the focus of a reopened form back to the button that opens it', () => {
+    const forms = TestBed.inject(FormsService)
+    const open = vi.spyOn(forms, 'open')
+    forms.startOverFor(TEA.id)
+
+    fixture.componentInstance.reopenForm('tea:link')
+    fixture.componentInstance.reopenForm('tea:title')
+    fixture.componentInstance.reopenForm('lamp:title')
+
+    expect(open.mock.calls).toEqual([
+      ['tea:link'],
+      ['tea:title', MORE_BUTTON_ID]
+    ])
   })
 
   it('accepts its own Title in another case', () => {

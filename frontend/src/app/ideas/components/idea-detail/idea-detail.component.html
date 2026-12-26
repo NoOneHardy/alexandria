@@ -18,13 +18,16 @@
   </section>
 } @else {
   @if (problemLedHere(); as problem) {
-    <a class="alx-button back" [routerLink]="['/problems', problem.id]">
+    <a
+      class="alx-button alx-button-back back"
+      [routerLink]="['/problems', problem.id]"
+    >
       <alx-icon name="arrow-back" />
       <span class="alx-visually-hidden">Back to the Problem: </span>
       <span class="back-to">{{ problem.title }}</span>
     </a>
   } @else {
-    <a class="alx-button back" routerLink="/ideas">
+    <a class="alx-button alx-button-back back" routerLink="/ideas">
       <alx-icon name="arrow-back" />
       Ideas
     </a>

@@ -42,6 +42,7 @@ const FIRST_VISIT = '2026-12-10T08:00:00.000Z'
 interface IdeaList {
   filteredProblem: Signal<{id: string; title: string | null} | null>
   onlyFilteredByProblem: Signal<boolean>
+  problemName: Signal<string>
   mergeSelectionForm: FieldTree<Record<string, boolean>>
   originals: Signal<Idea[]>
   cancelMerge: () => void
@@ -295,7 +296,19 @@ describe('IdeaListComponent', () => {
       expect(list.onlyFilteredByProblem()).toBe(false)
     })
 
-    it('has no Title for a Problem that no Idea is linked to any more', () => {
+    it('still names the Problem once no Idea is linked to it any more', async () => {
+      const tea = {id: 'tea', title: 'Cold tea', statement: 'Tea goes cold'}
+      await reload([{...KETTLE, problems: [tea]}])
+      filter.set({...NO_FILTER, problemId: 'tea'})
+      TestBed.tick()
+
+      await reload([KETTLE])
+
+      expect(list.problemName()).toBe('“Cold tea”')
+      expect(list.shownGroup().ideas).toEqual([])
+    })
+
+    it('has no Title for a Problem it never saw an Idea of', () => {
       filter.set({...NO_FILTER, problemId: 'gone'})
 
       expect(list.filteredProblem()).toEqual({id: 'gone', title: null})

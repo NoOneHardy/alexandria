@@ -108,36 +108,6 @@
   </ng-template>
 </div>
 
-@switch (notice()) {
-  @case ('linked-meanwhile') {
-    <div role="alert" class="alx-failure alx-failure-warning">
-      <alx-icon name="warning" />
-      <p>
-        An Idea was linked to this Problem since you opened it, so it was not
-        deleted.
-      </p>
-      <button type="button" class="alx-button" (click)="reloadRequested.emit()">
-        Reload the Problem
-      </button>
-    </div>
-  }
-  @case ('ideas-linked') {
-    <div role="alert" class="alx-failure alx-failure-warning">
-      <alx-icon name="warning" />
-      <p>
-        Unlink every Idea before deleting this Problem. Merged Ideas can only be
-        deleted.
-      </p>
-    </div>
-  }
-  @case ('not-saved') {
-    <div role="alert" class="alx-failure">
-      <alx-icon name="warning" />
-      <p>The change was not saved. Try again.</p>
-    </div>
-  }
-}
-
 @if (forms.isOpen(linkKey())) {
   <alx-link-idea
     [problem]="problem"
@@ -176,11 +146,7 @@
           [title]="building.label"
           >{{ idea.title }}</a
         >
-        <span class="stage" aria-hidden="true">{{
-          idea.stage === null
-            ? ideaTypeLabels[idea.ideaType]
-            : stageLabels[idea.stage]
-        }}</span>
+        <span class="stage" aria-hidden="true">{{ idea | stageOrType }}</span>
         <span class="alx-visually-hidden" [id]="buildingId">{{
           building.label
         }}</span>

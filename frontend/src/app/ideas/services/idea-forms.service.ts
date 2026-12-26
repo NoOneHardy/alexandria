@@ -1,7 +1,7 @@
 import {Injectable} from '@angular/core'
 import {FormsService} from '../../shared/services/forms.service'
 import type {ProposalForm} from '../../shared/models/proposal-form'
-import type {IdeaRow} from '../models/idea-row'
+import type {IdeaRow} from '../../shared/models/idea-row'
 
 // Names every row, so that a new one can't be left out.
 const ROWS: Record<IdeaRow, true> = {

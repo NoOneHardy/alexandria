@@ -45,6 +45,11 @@ export class FormsService {
     )
   }
 
+  /** The element that gets the focus back from an open form. */
+  findOpenerId(formKey: string): string | undefined {
+    return this.openerIds().get(formKey)
+  }
+
   close(formKey: string): void {
     const openerId = this.openerIds().get(formKey)
     if (openerId === undefined) return

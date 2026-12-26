@@ -117,7 +117,7 @@
   </section>
 } @else {
   @if (onPhone() && opened) {
-    <a class="alx-button back" routerLink="/problems">
+    <a class="alx-button alx-button-back" routerLink="/problems">
       <alx-icon name="arrow-back" />
       Problems
     </a>
@@ -289,8 +289,8 @@
         [class.beside]="!onPhone()"
         [street]="shown"
         [opened]="opened"
-        [notice]="notice()"
         [otherProblems]="otherProblems()"
+        [takenTitle]="takenTitle()"
         [rename]="rename"
         [rewrite]="rewrite"
         [linkIdea]="linkIdea"
@@ -298,7 +298,6 @@
         (focusin)="pinShownProblem()"
         (pointerdown)="pinShownProblem()"
         (deleteRequested)="delete($event)"
-        (reloadRequested)="reloadShownProblem()"
         (backToListRequested)="focusListRow(shown.problem.id)"
       />
     }
