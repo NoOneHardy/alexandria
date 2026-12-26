@@ -13,12 +13,16 @@ import {KETTLE_TITLE} from '../../e2e/kettle-title.ts'
 import {logInAndCaptureExploredIdea} from '../../e2e/log-in-and-capture-explored-idea.ts'
 import {logInAndCaptureGraduatedIdea} from '../../e2e/log-in-and-capture-graduated-idea.ts'
 import {logInAndCaptureReadyIdea} from '../../e2e/log-in-and-capture-ready-idea.ts'
+import {proposeMergeAndChangeIdea} from './propose-merge-and-change-idea.ts'
 import type {ComparedContent} from './compared-content.ts'
 
 /** Logs in and brings the app into the states the prototypes show. */
 export async function captureComparedContent(
   page: Page
 ): Promise<ComparedContent> {
+  // First, so that these two stand last wherever Ideas are listed.
+  await proposeMergeAndChangeIdea(page)
+
   await logInAndCaptureGraduatedIdea(page, {
     title: `${KETTLE_TITLE} graduated`,
     idea: `${KETTLE_STATEMENT} graduated`,

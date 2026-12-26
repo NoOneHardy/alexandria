@@ -131,9 +131,14 @@ test('a person finds merged originals in their group, reads one and follows it t
     .fill(run)
   await getIdeaGroup(page, 'Merged').click()
   await expect(originals.getByRole('link')).toHaveText([kettle, teapot])
-  await expect(
-    originals.getByText(`Merged into ${merged}`, {exact: true})
-  ).toHaveCount(2)
+  for (const coreStatement of [
+    `${KETTLE_STATEMENT} ${run}`,
+    `A teapot that stays warm ${run}`
+  ]) {
+    await expect(
+      originals.getByText(coreStatement, {exact: true})
+    ).toBeVisible()
+  }
   await expect(
     originals.getByRole('img', {name: 'Software, Merged', exact: true})
   ).toHaveCount(2)

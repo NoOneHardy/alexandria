@@ -22,7 +22,7 @@ export class IdeaListViewService {
   readonly isSearching = computed(() => this.filter().search.trim() !== '')
   readonly isFiltered = computed(() => {
     const {ideaType, problemId} = this.filter()
-    return this.isSearching() || ideaType !== null || problemId !== null
+    return this.isSearching() || ideaType !== '' || problemId !== ''
   })
   // A search covers every group, so its start shows all of them, and its end
   // the group from before unless another one was chosen meanwhile.
@@ -84,5 +84,5 @@ export class IdeaListViewService {
 }
 
 function buildEmptyFilter(): IdeaListFilter {
-  return {search: '', ideaType: null, problemId: null}
+  return {search: '', ideaType: '', problemId: ''}
 }

@@ -77,9 +77,8 @@ test('a press beside the Account menu closes it', async ({page}) => {
   await logInAndOpenIdeas(page)
   const menu = await openAccountMenu(page)
 
-  await page
-    .getByRole('heading', {level: 1, name: 'Ideas', exact: true})
-    .click()
+  // The empty edge of the page.
+  await page.getByRole('main').click({position: {x: 5, y: 5}})
 
   await expect(menu).toBeHidden()
   await expect(page).toHaveURL('/ideas')

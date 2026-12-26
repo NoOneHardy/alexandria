@@ -24,7 +24,6 @@
 .drawing {
   flex: none;
   inline-size: var(--alx-building-size);
-  container-type: inline-size;
 }
 
 .pair .drawing {
@@ -36,14 +35,6 @@ svg {
   inline-size: 100%;
   block-size: auto;
   overflow: visible;
-}
-
-// A Brick fills little of its box: in a small drawing it is twice as large.
-@container (width <= 48px) {
-  .brick .building {
-    transform: scale(2);
-    transform-origin: 60px 111px;
-  }
 }
 
 // The colour of the Idea Type, which the host sets.

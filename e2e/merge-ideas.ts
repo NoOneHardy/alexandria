@@ -26,7 +26,10 @@ export async function mergeIdeas(
   await form.getByLabel('Title', {exact: true}).fill(merged)
   await form.getByLabel('Core Statement', {exact: true}).fill(coreStatement)
   await form.getByRole('combobox', {name: 'Idea Type', exact: true}).click()
-  await page.getByRole('option', {name: 'Software', exact: true}).click()
+  await page
+    .getByRole('listbox', {name: 'Idea Type', exact: true})
+    .getByRole('option', {name: 'Software', exact: true})
+    .click()
   await form
     .getByRole('button', {name: 'Merge into a new Spark', exact: true})
     .click()

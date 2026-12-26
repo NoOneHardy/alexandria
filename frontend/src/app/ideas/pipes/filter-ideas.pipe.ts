@@ -12,9 +12,8 @@ export class FilterIdeasPipe implements PipeTransform {
   ): Idea[] {
     return ideas.filter(
       (idea) =>
-        (ideaType === null || idea.ideaType === ideaType) &&
-        (problemId === null ||
-          idea.problems.some(({id}) => id === problemId)) &&
+        (ideaType === '' || idea.ideaType === ideaType) &&
+        (problemId === '' || idea.problems.some(({id}) => id === problemId)) &&
         (ideaMatchesSearch(idea, search) ||
           textMatchesSearch([idea.graduationLink], search))
     )

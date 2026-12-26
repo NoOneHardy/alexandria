@@ -249,6 +249,7 @@ These are the values of the prototypes. "Line" and "field line" are the colors o
 
 - Buttons beside each other stand 8 px apart and wrap.
 - On the phone, groups that stay buttons have 6 px 10 px inside and 15 px text.
+- Groups stand 4 px apart, 10 px below what is above them and 4 px above the list. Groups of another kind stand 22 px apart.
 - "Capture" and the arrow beside it are one button in two parts: 12 px corners only at the outside and one line between them. The arrow's part is at least 40 px wide, 36 px on the phone.
 - On the phone, the final action of a long view is docked at the bottom edge: a button at least 48 px tall and as wide as the window, on the surface color with 10 px 16 px around it and a 1 px line above.
 - "Skip to content" appears with the focus, 12 px from the top left corner: the surface color, 8 px corners, 10 px 14 px inside.
@@ -269,7 +270,8 @@ Icons are drawn as lines on a 24 px grid: 1.9 wide, with round ends and corners,
 - The hint stands below in 13 px, muted. The count stands at its end, once the text is longer than 70% of its limit, and turns to the error color in weight 600 when the text is too long.
 - An error takes the place of the hint in the error color and weight 550, and the field's border turns to the error color.
 - A search field has its icon 12 px from the left, and its text starts at 40 px.
-- A select that filters a list is at least 40 px tall, as wide as its text and at most 150 px, and muted. Once it filters, its text and border are primary. On the phone the filters share the whole row, and a 44 px button opens them; it is primary while one filters.
+- A select that filters a list is at least 40 px tall, as wide as its text and at most 150 px, and muted. Once it filters, its text and border are primary. On the phone the filters share the whole row, and a 44 px button opens them; it is primary while one filters, with their number beside its icon. "Clear" behind them is a link that acts.
+- On the phone the menu of groups, 150 px wide, stands before the search. While someone searches, the search takes the whole row and the menu stands below it.
 - A form that opens on a page is set into it: the inset color, a 1 px line, 16 px corners, 14 px inside, 8 px between its parts and 8 px above and below it.
 
 ### Choices
@@ -283,6 +285,7 @@ Icons are drawn as lines on a 24 px grid: 1.9 wide, with round ends and corners,
 
 - A menu opens 4 px below its button, aligned to the button's right edge. It is as wide as its text and at most 300 px, on the surface color, with a 1 px line, 16 px corners, 6 px inside and the floating shadow.
 - An entry is at least 40 px tall with 9 px 12 px inside, 12 px corners and weight 400, 10 px between its muted icon and its text. Under the pointer and with the focus it has the hover color. A second line is 13 px and muted.
+- The menu of groups marks the chosen entry with a check at its end.
 - The menu of the arrow beside "Capture" is at least 220 px wide, and on the phone ends 88 px right of its button. The menu of groups on the phone is at least 240 px wide, starts at its button's left edge and lies over it; its button is 44 px tall in weight 650 and its entries have 8 px 12 px inside.
 - Entries that delete are in the error color, below a 1 px line with 6 px around it.
 
@@ -322,9 +325,11 @@ Icons are drawn as lines on a 24 px grid: 1.9 wide, with round ends and corners,
 ### Rows, panels and tags
 
 - A row to choose from in a search inside a form has 9 px 10 px inside, 12 px corners and the hover color under the pointer. With a Building drawing it is at least 48 px tall with 6 px 10 px 6 px 8 px inside, and 12 px between the drawing and the text. One that can't be chosen is muted, its drawing grey at 60%.
-- An Idea in the list has 6 px 12 px inside (5 px 4 px on the phone), 14 px corners, 14 px between its drawing and the text, and the surface color under the pointer. A Problem in the list is at least 58 px tall, with 8 px 12 px inside, 14 px corners and the hover color.
+- An Idea in the list has 6 px 12 px inside (5 px 4 px on the phone), 14 px corners, 14 px between its drawing and the text, and the surface color under the pointer. Its second line is 14 px and muted; the mark "new" behind its Title is 13 px in weight 600 and primary, 7 px after it. A Problem in the list is at least 58 px tall, with 8 px 12 px inside, 14 px corners and the hover color.
 - A related Idea is at least 52 px tall with 7 px 8 px inside, 12 px corners and the hover color.
 - While something loads, shapes of the hover color with 12 px corners stand in its place and fade to 45% and back every 1.4 s.
+- The card that leads a page, or stands in place of its content, is at least 270 px tall with 24 px corners (22 px on the phone, as tall as its content) and a title of 28 px (21 px on the phone). When it only says something, it has 44 px 32 px inside (24 px 20 px on the phone), and its button stands 16 px below the text.
+- When it shows a drawing, that stands on the building panel color at the left, 392 px wide, with Buildings of 128 px. The text has 20 px 32 px 56 px inside. On the phone the drawing lies above the text, with Buildings of 52 px beside their stage.
 - Where there is nothing, one muted sentence and the way on stand 12 px apart, with 28 px 16 px inside.
 - An open Proposal on an Idea's page stands on the surface color with a 1.5 px outline in primary, 20 px corners and 20 px 24 px inside. An Idea with a Refuted Assumption has the same outline in rust, with 16 px 20 px inside.
 - A note beside the content, such as why an Idea can't be changed, has the hover color, 12 px corners and 12 px 14 px inside.

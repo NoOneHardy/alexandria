@@ -17,12 +17,15 @@ test('a person finds a proposed Merge on the Proposals page and approves it with
     page,
     randomSuffix()
   )
-  for (const title of [kettle, teapot]) {
+  for (const [title, other] of [
+    [kettle, teapot],
+    [teapot, kettle]
+  ] as const) {
     await expect(
       page
         .getByRole('listitem')
         .filter({has: locateIdeaLink(page, title)})
-        .getByText('Merge to decide', {exact: true})
+        .getByText(`Merge with ${other} to decide`, {exact: true})
     ).toBeVisible()
   }
 

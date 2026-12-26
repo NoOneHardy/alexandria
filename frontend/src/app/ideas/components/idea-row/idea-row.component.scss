@@ -5,11 +5,11 @@
   align-items: center;
   gap: 14px;
   block-size: 100%;
-  padding: 10px 12px;
-  border-radius: var(--alx-shape-control);
+  padding: 6px 12px;
+  border-radius: var(--alx-shape-row);
 
   &:hover {
-    background: var(--mat-sys-surface-container);
+    background: var(--alx-surface);
   }
 }
 
@@ -25,17 +25,17 @@ alx-building {
 }
 
 .title {
-  font: var(--mat-sys-title-medium);
+  font: var(--alx-title-row);
   overflow-wrap: anywhere;
 
   a {
-    color: var(--mat-sys-on-surface);
+    color: var(--alx-text);
     text-decoration: none;
 
     // The whole row opens the Idea, and the link keeps its Title as its name.
     &::after {
       position: absolute;
-      border-radius: var(--alx-shape-control);
+      border-radius: var(--alx-shape-row);
       content: '';
       inset: 0;
     }
@@ -44,7 +44,7 @@ alx-building {
       outline: none;
 
       &::after {
-        outline: 2px solid var(--mat-sys-primary);
+        outline: 2px solid var(--alx-primary);
         outline-offset: 2px;
       }
     }
@@ -53,20 +53,24 @@ alx-building {
 
 .new {
   margin-inline-start: 7px;
-  color: var(--mat-sys-primary);
-  font: var(--mat-sys-body-small);
+  color: var(--alx-primary);
+  font: var(--alx-mark);
 }
 
 .about {
+  color: var(--alx-text-muted);
+  font: var(--alx-supporting);
+  overflow-wrap: anywhere;
+}
+
+.shortened {
   overflow: hidden;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-medium);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 // Above the link that covers the row.
-mat-checkbox {
+.alx-option {
   position: relative;
   flex: none;
 }

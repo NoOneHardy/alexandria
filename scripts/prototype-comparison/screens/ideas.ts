@@ -1,9 +1,9 @@
-import type {Page} from '@playwright/test'
 import {getIdeaGroup} from '../../../e2e/get-idea-group.ts'
-import {getIdeaGroupMenu} from '../../../e2e/get-idea-group-menu.ts'
 import {changeParts} from '../change-parts.ts'
 import type {ComparedScreen} from '../compared-screen.ts'
 import {findOnBothSides} from '../find-on-both-sides.ts'
+import {chooseIdeaGroup} from './choose-idea-group.ts'
+import {choosePrototypeGroup} from './choose-prototype-group.ts'
 import {ideasParts} from './ideas-parts.ts'
 import {FOLLOWS_THE_COUNTS} from './follows-the-counts.ts'
 
@@ -15,19 +15,10 @@ export const ideasScreen: ComparedScreen = {
   name: 'ideas',
   design: 'graduate-an-idea',
   appAddress: () => '/ideas',
-  prepareApp: async (page, size) => {
-    if (size === 'desktop') await getIdeaGroup(page, SHOWN_GROUP).click()
-    else {
-      await getIdeaGroupMenu(page).click()
-      await page.getByRole('menuitemradio', {name: SHOWN_GROUP}).click()
-      await page.getByRole('menuitemradio').first().waitFor({state: 'hidden'})
-    }
-  },
+  prepareApp: (page, size) => chooseIdeaGroup(page, size, SHOWN_GROUP),
   prototypeAddress: '#/',
-  preparePrototype: async (page, size) => {
-    if (size === 'phone') await page.locator('.gmenu .btn').click()
-    await getPrototypeGroup(page, size).click()
-  },
+  preparePrototype: (page, size) =>
+    choosePrototypeGroup(page, size, SHOWN_GROUP),
   parts: [
     {
       name: 'Card with the next decision',
@@ -65,7 +56,8 @@ export const ideasScreen: ComparedScreen = {
     {
       name: 'Count of a group',
       alongside: 'Other group',
-      app: (page) => getIdeaGroup(page, OTHER_GROUP).locator('.count'),
+      app: (page) =>
+        getIdeaGroup(page, OTHER_GROUP).locator('.alx-group-count'),
       prototype: (page) => getIdeaGroup(page, OTHER_GROUP).locator('.n'),
       leaveOut: FOLLOWS_THE_COUNTS,
       onlyOn: 'desktop'
@@ -84,7 +76,7 @@ export const ideasScreen: ComparedScreen = {
     {
       name: 'Title of an Idea',
       alongside: 'Idea',
-      app: (page) => page.locator('.tiles').getByRole('link'),
+      app: '.tiles .title',
       prototype: '.tiles b',
       leaveOut: ['width']
     },
@@ -96,10 +88,4 @@ export const ideasScreen: ComparedScreen = {
       leaveOut: ['width']
     }
   ]
-}
-
-function getPrototypeGroup(page: Page, size: 'desktop' | 'phone') {
-  return size === 'desktop'
-    ? getIdeaGroup(page, SHOWN_GROUP)
-    : page.locator('.gmenu .menu button').filter({hasText: SHOWN_GROUP})
 }

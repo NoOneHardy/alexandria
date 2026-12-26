@@ -15,23 +15,24 @@
       >
     }
   </p>
-  <p class="about">
-    @if (shown.mergedIntoTitle; as mergedIntoTitle) {
-      Merged into {{ mergedIntoTitle }}
-    } @else if (openProposal() === mergeProposal) {
-      Merge to decide
-    } @else if (openProposal() !== null) {
-      Proposal to decide
-    } @else if (shown.graduationLink; as link) {
-      Continues at {{ link | linkHost }}
-    } @else {
-      {{ shown.coreStatement }}
-    }
-  </p>
+  @if (note(); as note) {
+    <p class="about">{{ note }}</p>
+  } @else {
+    <p class="about shortened">
+      @if (namesGraduationLink() && shown.graduationLink !== null) {
+        Continues at {{ shown.graduationLink | linkHost }}
+      } @else {
+        {{ shown.coreStatement }}
+      }
+    </p>
+  }
 </div>
 @if (mergeSelection(); as selection) {
-  <mat-checkbox
-    [aria-label]="'Select to merge: ' + shown.title"
-    [formField]="selection"
-  />
+  <label class="alx-option">
+    <input
+      type="checkbox"
+      [attr.aria-label]="'Select to merge: ' + shown.title"
+      [formField]="selection"
+    />
+  </label>
 }

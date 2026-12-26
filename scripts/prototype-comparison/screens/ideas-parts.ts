@@ -6,7 +6,7 @@ export const ideasParts: readonly ComparedPart[] = [
   {
     name: 'Search',
     below: 'window',
-    app: '.find .search',
+    app: '.search input',
     prototype: '.search input'
   },
   {
@@ -34,8 +34,6 @@ export const ideasParts: readonly ComparedPart[] = [
     alongside: 'Search',
     app: (page) => page.getByRole('button', {name: 'Group of Ideas: '}),
     prototype: '.gmenu .btn',
-    // Its width follows the count.
-    leaveOut: ['width'],
     onlyOn: 'phone'
   },
   {

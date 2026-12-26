@@ -1,7 +1,9 @@
+import {CdkMenu, CdkMenuItemRadio} from '@angular/cdk/menu'
 import {
   afterNextRender,
   Component,
   computed,
+  DestroyRef,
   DOCUMENT,
   ElementRef,
   inject,
@@ -12,30 +14,22 @@ import {
 } from '@angular/core'
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop'
 import {form, FormField} from '@angular/forms/signals'
-import {MatButton, MatIconButton} from '@angular/material/button'
-import {MatFormField, MatLabel, MatPrefix} from '@angular/material/form-field'
-import {MatInput} from '@angular/material/input'
-import {MatMenu, MatMenuItem, MatMenuTrigger} from '@angular/material/menu'
-import {MatOption, MatSelect} from '@angular/material/select'
 import {NavigationStart, Router} from '@angular/router'
 import {buildingFormSchema} from '@alexandria/common/building-form-schema'
 import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
 import type {Idea} from '@alexandria/common/idea-schema'
+import {ideaStageSchema} from '@alexandria/common/idea-stage-schema'
 import {ideaTypeSchema} from '@alexandria/common/idea-type-schema'
 import {isMergeableIdea} from '@alexandria/common/is-mergeable-idea'
 import {lifecycleStageSchema} from '@alexandria/common/lifecycle-stage-schema'
-import {
-  type ProposalKind,
-  proposalKindSchema
-} from '@alexandria/common/proposal-kind-schema'
 import type {Proposal} from '@alexandria/common/proposal-schema'
 import {STAGE_LABELS} from '@alexandria/common/stage-labels'
 import {BuildingComponent} from '../../../shared/components/building/building.component'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
-import {MenuFocusDirective} from '../../../shared/directives/menu-focus.directive'
-import {ProposalIdeasPipe} from '../../../shared/pipes/proposal-ideas.pipe'
+import {MenuTriggerDirective} from '../../../shared/directives/menu-trigger.directive'
 import {ProposalsService} from '../../../shared/services/proposals.service'
+import {ScreenSizeService} from '../../../shared/services/screen-size.service'
 import {SheetService} from '../../../shared/services/sheet.service'
 import {ALL_GROUPS} from '../../services/all-groups'
 import type {IdeaGroup} from '../../models/idea-group'
@@ -45,6 +39,7 @@ import type {IdeaListState} from '../../models/idea-list-state'
 import {FilterIdeasPipe} from '../../pipes/filter-ideas.pipe'
 import {GroupIdeasByStagePipe} from '../../pipes/group-ideas-by-stage.pipe'
 import {ProblemFilterOptionsPipe} from '../../pipes/problem-filter-options.pipe'
+import {ProposalNotesPipe} from '../../pipes/proposal-notes.pipe'
 import {IdeaListViewService} from '../../services/idea-list-view.service'
 import {IdeaVisitsService} from '../../services/idea-visits.service'
 import {IdeasService} from '../../../shared/services/ideas.service'
@@ -53,32 +48,22 @@ import {IdeaRowComponent} from '../idea-row/idea-row.component'
 import {MergeIdeasComponent} from '../merge-ideas/merge-ideas.component'
 
 const ALL_GROUPS_LABEL = 'All groups'
-const CORE_STATEMENT_REWRITE = proposalKindSchema.enum['core-statement-rewrite']
 
 @Component({
   selector: 'alx-idea-list',
   imports: [
     BuildingComponent,
+    CdkMenu,
+    CdkMenuItemRadio,
     FormField,
     IconComponent,
     IdeaRowComponent,
-    MatButton,
-    MatFormField,
-    MatIconButton,
-    MatInput,
-    MatLabel,
-    MatMenu,
-    MatMenuItem,
-    MatMenuTrigger,
-    MenuFocusDirective,
-    MatOption,
-    MatPrefix,
-    MatSelect,
+    MenuTriggerDirective,
     MergeIdeasComponent,
     PageFocusDirective,
     ProblemFilterOptionsPipe
   ],
-  providers: [FilterIdeasPipe, GroupIdeasByStagePipe, ProposalIdeasPipe],
+  providers: [FilterIdeasPipe, GroupIdeasByStagePipe, ProposalNotesPipe],
   templateUrl: './idea-list.component.html',
   styleUrl: './idea-list.component.scss'
 })
@@ -88,10 +73,12 @@ export class IdeaListComponent {
   private readonly visits = inject(IdeaVisitsService)
   private readonly proposals = inject(ProposalsService)
   private readonly sheets = inject(SheetService)
-  private readonly proposalIdeas = inject(ProposalIdeasPipe)
+  private readonly proposalNotesPipe = inject(ProposalNotesPipe)
   private readonly filterIdeas = inject(FilterIdeasPipe)
   private readonly groupIdeasByStage = inject(GroupIdeasByStagePipe)
-  private readonly window = inject(DOCUMENT).defaultView
+  private readonly document = inject(DOCUMENT)
+  private readonly window = this.document.defaultView
+  protected readonly onPhone = inject(ScreenSizeService).onPhone
   protected readonly ideaList = this.ideas.ideas
   protected readonly ideasLoading = this.ideas.loading
   protected readonly firstUseGrowth = [
@@ -116,9 +103,14 @@ export class IdeaListComponent {
   protected readonly isFiltered = this.view.isFiltered
   protected readonly activeFilterCount = computed(() => {
     const {ideaType, problemId} = this.filter()
-    return [ideaType, problemId].filter((chosen) => chosen !== null).length
+    return [ideaType, problemId].filter((chosen) => chosen !== '').length
   })
-  protected readonly filtersOpened = signal(false)
+  private readonly filtersOpened = signal(false)
+  // On the phone they stay in sight while one narrows the list.
+  protected readonly filtersShown = computed(
+    () =>
+      !this.onPhone() || this.filtersOpened() || this.activeFilterCount() > 0
+  )
   protected readonly loadFailed = signal(false)
   protected readonly state = computed((): IdeaListState => {
     if (this.loadFailed()) return 'not-loaded'
@@ -183,41 +175,34 @@ export class IdeaListComponent {
   protected readonly originals = computed(() =>
     this.ideaList().filter(({id}) => this.mergeSelection()[id])
   )
-  private readonly mergeButton = viewChild('mergeButton', {
-    read: MatButton
-  })
+  private readonly mergeButton =
+    viewChild<ElementRef<HTMLElement>>('mergeButton')
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading')
   private readonly searchField =
     viewChild<ElementRef<HTMLElement>>('searchField')
+  private readonly proposalsFailure =
+    viewChild<ElementRef<HTMLElement>>('proposalsFailure')
   private readonly injector = inject(Injector)
+  private readonly destroyRef = inject(DestroyRef)
   private readonly openProposals = signal<Proposal[]>([])
   protected readonly openProposalsLoadFailed = signal(false)
-  // An Idea in both kinds of Proposal shows its own, as the Core Statement
-  // is decided on the Idea itself.
-  protected readonly openProposalKinds = computed(
-    (): ReadonlyMap<string, ProposalKind> => {
-      const kinds = new Map<string, ProposalKind>()
-      for (const proposal of this.openProposals()) {
-        for (const {id} of this.proposalIdeas.transform(proposal)) {
-          if (id !== null && kinds.get(id) !== CORE_STATEMENT_REWRITE) {
-            kinds.set(id, proposal.kind)
-          }
-        }
+  protected readonly openProposalsLoading = signal(false)
+  // A Shelved Idea waits for nothing, so its row shows its Core Statement.
+  protected readonly proposalNotes = computed(
+    (): ReadonlyMap<string, string> => {
+      const notes = new Map(
+        this.proposalNotesPipe.transform(this.openProposals())
+      )
+      for (const {id, stage} of this.ideaList()) {
+        if (stage === ideaStageSchema.enum.shelved) notes.delete(id)
       }
-      return kinds
+      return notes
     }
   )
 
   constructor() {
     void this.loadIdeas()
-    this.proposals.listOpen().then(
-      (openProposals) => {
-        this.openProposals.set(openProposals)
-      },
-      () => {
-        this.openProposalsLoadFailed.set(true)
-      }
-    )
+    void this.loadOpenProposals()
     this.restoreScrollPosition()
     inject(Router)
       .events.pipe(takeUntilDestroyed())
@@ -232,27 +217,40 @@ export class IdeaListComponent {
     this.view.chooseGroup(group)
   }
 
+  protected toggleFilters(): void {
+    this.filtersOpened.update((opened) => !opened)
+  }
+
   protected clearFilters(): void {
     this.view.filter.update(({search}) => ({
       search,
-      ideaType: null,
-      problemId: null
+      ideaType: '',
+      problemId: ''
     }))
+    // The button is gone with the last filter.
+    this.focusSearch()
   }
 
   protected clearSearchAndFilters(): void {
     this.view.clearSearchAndFilters()
     // The button is gone with the message it stood in.
-    afterNextRender(() => this.searchField()?.nativeElement.focus(), {
-      injector: this.injector
-    })
+    this.focusSearch()
   }
 
   protected async retryLoading(): Promise<void> {
     await this.loadIdeas()
-    afterNextRender(() => this.heading()?.nativeElement.focus(), {
-      injector: this.injector
-    })
+    this.focusHeading()
+  }
+
+  protected async retryLoadingOpenProposals(): Promise<void> {
+    if (this.openProposalsLoading()) return
+    await this.loadOpenProposals()
+    // The button goes with the message it stands in. Whoever went on meanwhile
+    // keeps the focus where it is.
+    const focusGoes = this.proposalsFailure()?.nativeElement.contains(
+      this.document.activeElement
+    )
+    if (!this.openProposalsLoadFailed() && focusGoes) this.focusHeading()
   }
 
   protected openCapture(): void {
@@ -264,7 +262,7 @@ export class IdeaListComponent {
     this.mergeSelection.update((selection) =>
       Object.fromEntries(Object.keys(selection).map((id) => [id, false]))
     )
-    afterNextRender(() => this.mergeButton()?.focus(), {
+    afterNextRender(() => this.mergeButton()?.nativeElement.focus(), {
       injector: this.injector
     })
   }
@@ -277,6 +275,32 @@ export class IdeaListComponent {
     } catch {
       this.loadFailed.set(true)
     }
+  }
+
+  private async loadOpenProposals(): Promise<void> {
+    this.openProposalsLoading.set(true)
+    try {
+      this.openProposals.set(await this.proposals.listOpen())
+      this.openProposalsLoadFailed.set(false)
+    } catch {
+      this.openProposalsLoadFailed.set(true)
+    } finally {
+      this.openProposalsLoading.set(false)
+    }
+  }
+
+  private focusSearch(): void {
+    afterNextRender(() => this.searchField()?.nativeElement.focus(), {
+      injector: this.injector
+    })
+  }
+
+  private focusHeading(): void {
+    // The page may have been left while something loaded.
+    if (this.destroyRef.destroyed) return
+    afterNextRender(() => this.heading()?.nativeElement.focus(), {
+      injector: this.injector
+    })
   }
 
   private findFirstGroupWithIdeas(): IdeaGroup['key'] {

@@ -19,7 +19,7 @@ describe('ProblemFilterOptionsPipe', () => {
           buildIdea({id: 'unlinked'}),
           buildIdea({id: 'lamp', problems: [LIGHT_PROBLEM, TEA_PROBLEM]})
         ],
-        null
+        ''
       )
     ).toEqual([TEA_OPTION, LIGHT_OPTION])
   })

@@ -1527,7 +1527,7 @@ for (const scheme of ['dark', 'light'] as const) {
       await page.setViewportSize({width: 390, height: 800})
       await page.getByRole('button', {name: 'Filters', exact: true}).click()
       await expect(
-        page.getByRole('combobox', {name: 'Idea Type', exact: true})
+        page.getByRole('combobox', {name: 'Filter by Idea Type', exact: true})
       ).toBeVisible()
       await expectNoAxeViolations(page)
       await getIdeaGroupMenu(page).click()
@@ -1581,6 +1581,30 @@ for (const scheme of ['dark', 'light'] as const) {
           name: 'Capture your first Idea',
           exact: true
         })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('the Idea list with a filter and with Proposals that could not be loaded passes the accessibility scan', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      await logInAndOpenIdeas(page)
+      await captureIdea(
+        page,
+        `${KETTLE_TITLE} ${run}`,
+        `${KETTLE_STATEMENT} ${run}`
+      )
+      await page.route('**/api/proposals?*', (route) => route.abort())
+      await page.reload()
+      await expect(
+        page.getByRole('button', {name: 'Try again', exact: true})
+      ).toBeVisible()
+      await page
+        .getByRole('combobox', {name: 'Filter by Idea Type', exact: true})
+        .selectOption('Software')
+      await expect(
+        page.getByRole('button', {name: 'Clear filters', exact: true})
       ).toBeVisible()
       await expectNoAxeViolations(page)
     })
@@ -1738,7 +1762,10 @@ for (const scheme of ['dark', 'light'] as const) {
         .getByLabel('Core Statement', {exact: true})
         .fill(`Tea things that stay warm ${run}`)
       await form.getByRole('combobox', {name: 'Idea Type', exact: true}).click()
-      await page.getByRole('option', {name: 'Software', exact: true}).click()
+      await page
+        .getByRole('listbox', {name: 'Idea Type', exact: true})
+        .getByRole('option', {name: 'Software', exact: true})
+        .click()
       await page.route('**/api/merges', (route) => route.abort())
       await submit.click()
       await expect(

@@ -7,6 +7,16 @@ import {captureProblemSearchScreen} from './screens/capture-problem-search.ts'
 import {headerScreen} from './screens/header.ts'
 import {ideaQuestionFormScreen} from './screens/idea-question-form.ts'
 import {ideaScreen} from './screens/idea.ts'
+import {ideasEmptyGroupScreen} from './screens/ideas-empty-group.ts'
+import {ideasFoundScreen} from './screens/ideas-found.ts'
+import {ideasGraduatedScreen} from './screens/ideas-graduated.ts'
+import {ideasFilteredScreen} from './screens/ideas-filtered.ts'
+import {ideasFirstUseScreen} from './screens/ideas-first-use.ts'
+import {ideasGroupMenuScreen} from './screens/ideas-group-menu.ts'
+import {ideasLoadingScreen} from './screens/ideas-loading.ts'
+import {ideasMarkedScreen} from './screens/ideas-marked.ts'
+import {ideasNotLoadedScreen} from './screens/ideas-not-loaded.ts'
+import {ideasProposalsNotLoadedScreen} from './screens/ideas-proposals-not-loaded.ts'
 import {ideasNoResultScreen} from './screens/ideas-no-result.ts'
 import {ideasScreen} from './screens/ideas.ts'
 import {problemScreen} from './screens/problem.ts'
@@ -27,6 +37,16 @@ export const COMPARED_SCREENS: readonly ComparedScreen[] = [
   accountMenuScreen,
   ideasScreen,
   ideasNoResultScreen,
+  ideasFoundScreen,
+  ideasFilteredScreen,
+  ideasEmptyGroupScreen,
+  ideasGraduatedScreen,
+  ideasGroupMenuScreen,
+  ideasMarkedScreen,
+  ideasLoadingScreen,
+  ideasNotLoadedScreen,
+  ideasProposalsNotLoadedScreen,
+  ideasFirstUseScreen,
   ideaScreen,
   ideaQuestionFormScreen,
   readyIdeaScreen,
