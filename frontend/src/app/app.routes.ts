@@ -51,8 +51,20 @@ export const routes: Routes = [
             ({captureRoutes}) => captureRoutes
           )
       },
-      // The short address, for the home screen.
-      {path: 'capture', redirectTo: `${START_URL}(${SHEET_OUTLET}:capture)`}
+      {
+        path: 'add-problem',
+        outlet: SHEET_OUTLET,
+        loadChildren: () =>
+          import('./add-problem/add-problem.routes').then(
+            ({addProblemRoutes}) => addProblemRoutes
+          )
+      },
+      // The short addresses, for the home screen.
+      {path: 'capture', redirectTo: `${START_URL}(${SHEET_OUTLET}:capture)`},
+      {
+        path: 'add-problem',
+        redirectTo: `/problems(${SHEET_OUTLET}:add-problem)`
+      }
     ]
   },
   {

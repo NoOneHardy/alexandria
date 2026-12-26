@@ -1,0 +1,25 @@
+.post {
+  stroke: var(--alx-building-line);
+  stroke-width: 3;
+}
+
+.board {
+  fill: var(--alx-building-line);
+}
+
+.writing {
+  stroke: var(--alx-background);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.ground {
+  stroke: var(--alx-building-ground);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.open {
+  stroke-width: 2;
+  stroke-dasharray: 4 5;
+}

@@ -1,8 +1,9 @@
 import {Location} from '@angular/common'
 import {Component, computed} from '@angular/core'
 import {TestBed} from '@angular/core/testing'
-import {provideRouter, Router} from '@angular/router'
+import {NavigationEnd, provideRouter, Router} from '@angular/router'
 import {RouterTestingHarness} from '@angular/router/testing'
+import {filter, firstValueFrom} from 'rxjs'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 import {SheetService} from './sheet.service'
 
@@ -20,6 +21,16 @@ describe('SheetService', () => {
           {path: 'capture', outlet: 'sheet', component: EmptyPageComponent},
           {
             path: 'capture/ideas/:ideaId',
+            outlet: 'sheet',
+            component: EmptyPageComponent
+          },
+          {
+            path: 'add-problem',
+            outlet: 'sheet',
+            component: EmptyPageComponent
+          },
+          {
+            path: 'add-problem/problems/:problemId',
             outlet: 'sheet',
             component: EmptyPageComponent
           },
@@ -102,6 +113,22 @@ describe('SheetService', () => {
     await sheets.close()
 
     expect(router.url).toBe('/problems')
+  })
+
+  it('leaves the whole sheet for another page, from which Back leads to the screen', async () => {
+    await RouterTestingHarness.create('/ideas')
+    await sheets.open('add-problem')
+    await sheets.openInside('add-problem', ['problems', 'tea'])
+
+    await sheets.closeAndOpen(['/problems', 'tea'])
+    expect(router.url).toBe('/problems/tea')
+
+    const left = firstValueFrom(
+      router.events.pipe(filter((event) => event instanceof NavigationEnd))
+    )
+    TestBed.inject(Location).back()
+    await left
+    expect(router.url).toBe('/ideas')
   })
 
   it('goes back once from an Idea inside the sheet, however often it is told to', async () => {

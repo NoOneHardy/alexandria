@@ -15,7 +15,7 @@ describe('validateProblemStatement', () => {
   })
 
   it('refuses text of only spaces', () => {
-    expect(validate('   ')).toEqual(['Write what the Problem is.'])
+    expect(validate('   ')).toEqual(['Say in a sentence what the Problem is.'])
   })
 
   it(`accepts ${String(PROBLEM_STATEMENT_MAX_LENGTH)} characters with spaces around them`, () => {
@@ -26,7 +26,7 @@ describe('validateProblemStatement', () => {
 
   it(`refuses text over ${String(PROBLEM_STATEMENT_MAX_LENGTH)} characters`, () => {
     expect(validate('x'.repeat(PROBLEM_STATEMENT_MAX_LENGTH + 1))).toEqual([
-      `Keep it to ${String(PROBLEM_STATEMENT_MAX_LENGTH)} characters or fewer.`
+      `Shorten it to ${String(PROBLEM_STATEMENT_MAX_LENGTH)} characters.`
     ])
   })
 })

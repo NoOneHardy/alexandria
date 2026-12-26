@@ -1,0 +1,156 @@
+<alx-sheet
+  labelledBy="add-problem-heading"
+  describedBy="add-problem-missing"
+  (escaped)="close()"
+  (opened)="sheetOpened.set(true)"
+>
+  <form
+    #formElement
+    class="alx-sheet-form"
+    [formRoot]="form"
+    (keydown.control.enter)="submitFromKeyboard($event)"
+    (keydown.meta.enter)="submitFromKeyboard($event)"
+  >
+    <header class="alx-sheet-header alx-sheet-intro">
+      <alx-street-sign
+        [titleValid]="titleValid()"
+        [statementValid]="statementValid()"
+      />
+      <div>
+        <div class="alx-sheet-title">
+          <h2 id="add-problem-heading">Add a Problem</h2>
+          @if (similarList()?.countBelow(); as count) {
+            <button
+              type="button"
+              class="alx-sheet-jump"
+              (click)="similarList()?.reveal()"
+            >
+              {{ count }} similar
+              <alx-icon name="chevron-down" [size]="16" />
+            </button>
+          }
+        </div>
+        <p id="add-problem-missing" class="alx-sheet-missing">
+          @if (missingParts(); as missing) {
+            Needs {{ missing }}
+          } @else {
+            <span class="alx-sheet-ready">
+              <alx-icon name="check" [size]="16" />
+              Ready to add
+            </span>
+          }
+        </p>
+      </div>
+    </header>
+
+    <div #body class="alx-sheet-body">
+      <alx-title-field
+        placeholder="A few words that name it"
+        [field]="form.title"
+        [hint]="titleHolderId() === null ? '' : titleTakenMessage"
+        (focusout)="settleTitle()"
+        (keydown.enter)="goOnToStatement($event)"
+      >
+        @if (titleHolderId(); as holderId) {
+          <!-- Pressing it must not leave the Title first: the error that takes
+          the place of the hint is wider, and the press would miss the link.
+          Enter would go on to the statement. -->
+          <button
+            alxFieldNoteAction
+            type="button"
+            class="alx-link title-holder"
+            (mousedown)="$event.preventDefault()"
+            (keydown.enter)="$event.stopPropagation()"
+            (click)="openProblem(holderId)"
+          >
+            Look at it
+          </button>
+        }
+      </alx-title-field>
+
+      <alx-field
+        label="Statement"
+        [field]="form.statement"
+        [limit]="statementLimit"
+      >
+        <textarea
+          alxFieldControl
+          class="alx-control-growing"
+          rows="2"
+          placeholder="What is the need or the frustration?"
+          [formField]="form.statement"
+        ></textarea>
+      </alx-field>
+
+      <alx-similar-problems
+        [written]="draft()"
+        [scrollArea]="body"
+        (opened)="openProblem($event)"
+      />
+    </div>
+
+    <footer class="alx-sheet-actions">
+      @if (refusal(); as refusal) {
+        <div role="alert" class="alx-failure">
+          <alx-icon name="warning" />
+          <p>
+            @switch (refusal.kind) {
+              @case ('failed') {
+                The Problem was not added, because Alexandria can’t be reached.
+                Everything you typed is still here.
+              }
+              @case ('unanswered') {
+                Alexandria didn’t answer, so the Problem may not be added.
+                Everything you typed is still here, and trying again never adds
+                it twice.
+              }
+              @case ('logged-out') {
+                The Problem was not added, because you are logged out.
+                Everything you typed is still here.
+              }
+              @case ('added-before-change') {
+                “{{ refusal.title }}” was added the first time, without what you
+                changed since. “Add Problem” now adds a second Problem.
+              }
+            }
+          </p>
+          @if (refusal.kind === 'added-before-change') {
+            <button
+              type="button"
+              class="alx-button"
+              (click)="openProblem(refusal.problemId)"
+            >
+              Look at it
+            </button>
+          }
+        </div>
+      }
+      <div class="alx-actions">
+        <button type="button" class="alx-button" (click)="close()">
+          {{ adding() ? 'Close' : 'Cancel' }}
+        </button>
+        <button
+          type="submit"
+          class="alx-button alx-button-filled alx-button-main"
+          [attr.aria-disabled]="adding()"
+        >
+          @if (adding()) {
+            Adding …
+          } @else if (
+            refusal()?.kind === 'failed' || refusal()?.kind === 'unanswered'
+          ) {
+            Try again
+          } @else if (refusal()?.kind === 'logged-out') {
+            Log in and add
+          } @else {
+            Add Problem
+          }
+        </button>
+      </div>
+    </footer>
+  </form>
+</alx-sheet>
+<!-- An address that names a Problem would otherwise open it below the form. -->
+@if (sheetOpened()) {
+  <router-outlet />
+}

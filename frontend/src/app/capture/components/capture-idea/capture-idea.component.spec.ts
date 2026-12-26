@@ -19,6 +19,8 @@ import {SheetService} from '../../../shared/services/sheet.service'
 import {buildContribution} from '../../../shared/testing/build-contribution'
 import {buildIdea} from '../../../shared/testing/build-idea'
 import {flushResponse} from '../../../shared/testing/flush-response'
+import {stubIntersectionObserver} from '../../../shared/testing/stub-intersection-observer'
+import {logIn} from '../../../shared/testing/log-in'
 import type {CaptureRefusal} from '../../models/capture-refusal'
 import type {TitleHolder} from '../../models/title-holder'
 import {RelatedIdeasService} from '../../services/related-ideas.service'
@@ -63,14 +65,7 @@ describe('CaptureIdeaComponent', () => {
   beforeEach(async () => {
     sessionStorage.clear()
     vi.useFakeTimers()
-    // jsdom has none.
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        observe = vi.fn()
-        disconnect = vi.fn()
-      }
-    )
+    stubIntersectionObserver()
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -569,14 +564,4 @@ describe('CaptureIdeaComponent', () => {
       }
     )
   })
-
-  async function logIn(): Promise<void> {
-    const loaded = TestBed.inject(SessionService).load()
-    flushResponse(http.expectOne('/api/me'), {
-      id: 'account-1',
-      displayName: 'Ada Lovelace',
-      avatarUrl: null
-    })
-    await loaded
-  }
 })

@@ -1,0 +1,24 @@
+<ng-template>
+  <!-- One heading for every state: it has the focus while the Problem loads. -->
+  <h2 id="similar-problem-title" tabindex="-1">{{ heading() }}</h2>
+  @if (street(); as street) {
+    <p class="statement">{{ street.problem.statement }}</p>
+    @if (street.ideas.length > 0) {
+      <h3>{{ street.ideas.length | ideaCount }}</h3>
+      <alx-linked-ideas [ideas]="street.ideas" />
+    } @else {
+      <p class="alx-muted">No Ideas yet.</p>
+    }
+  }
+  <div class="alx-dialog-actions">
+    @if (street()) {
+      <button type="button" class="alx-button" (click)="openInstead()">
+        Open it instead
+      </button>
+    }
+    <button type="button" class="alx-button" (click)="close()">
+      <alx-icon name="arrow-back" />
+      Back to your Problem
+    </button>
+  </div>
+</ng-template>

@@ -39,6 +39,7 @@ import {RadioChoiceDirective} from '../../../shared/directives/radio-choice.dire
 import {countNoun} from '../../../shared/services/count-noun'
 import {MessageService} from '../../../shared/services/message.service'
 import {SessionService} from '../../../shared/services/session.service'
+import {TYPING_PAUSE} from '../../../shared/services/typing-pause'
 import {SheetService} from '../../../shared/services/sheet.service'
 import {buildIdeaTitleTakenError} from '../../../shared/validation/build-idea-title-taken-error'
 import {IDEA_TITLE_TAKEN_MESSAGE} from '../../../shared/validation/idea-title-taken-message'
@@ -54,14 +55,12 @@ import {OtherIdeasService} from '../../../shared/services/other-ideas.service'
 import {RelatedIdeasService} from '../../services/related-ideas.service'
 import {TakenTitleService} from '../../services/taken-title.service'
 import {captureIdeaFormSchema} from '../../validation/capture-idea-form-schema'
-import {validateTitleNotTaken} from '../../validation/validate-title-not-taken'
+import {validateTitleNotTaken} from '../../../shared/validation/validate-title-not-taken'
 import {CaptureLinksComponent} from '../capture-links/capture-links.component'
 import {CaptureProblemsComponent} from '../capture-problems/capture-problems.component'
 import {EntryListComponent} from '../entry-list/entry-list.component'
 import {RelatedIdeasComponent} from '../related-ideas/related-ideas.component'
 import {SparkBricksComponent} from '../spark-bricks/spark-bricks.component'
-
-const TYPING_PAUSE = 700
 
 const IDEA_TYPE_HINTS: Record<IdeaType, string> = {
   software: 'Something that runs on a computer or phone',
@@ -152,8 +151,10 @@ export class CaptureIdeaComponent {
     this.draft,
     (draft) => {
       apply(draft, captureIdeaFormSchema)
-      validateTitleNotTaken(draft.title, (title) =>
-        this.takenTitles.isKnownToBeTaken(title)
+      validateTitleNotTaken(
+        draft.title,
+        (title) => this.takenTitles.isKnownToBeTaken(title),
+        IDEA_TITLE_TAKEN_MESSAGE
       )
       // What is typed while the Idea is captured would be lost.
       readonly(draft, {when: ({state}) => state.submitting()})
