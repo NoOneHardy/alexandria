@@ -1,113 +1,85 @@
 import {
   afterNextRender,
   Component,
+  computed,
+  DestroyRef,
   type ElementRef,
   inject,
   Injector,
   signal,
   viewChild
 } from '@angular/core'
-import type {ApproveProposal} from '@alexandria/common/approve-proposal-schema'
+import {RouterLink} from '@angular/router'
 import type {Proposal} from '@alexandria/common/proposal-schema'
-import type {RejectProposal} from '@alexandria/common/reject-proposal-schema'
-import {ProposalListComponent} from '../../../shared/components/proposal-list/proposal-list.component'
+import {BuildingComponent} from '../../../shared/components/building/building.component'
+import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
-import type {SaveResult} from '../../../shared/models/save-result'
-import type {TitleTakenOutcome} from '../../../shared/models/title-taken-outcome'
-import type {WriteOutcome} from '../../../shared/models/write-outcome'
+import {DayLabelPipe} from '../../../shared/pipes/day-label.pipe'
+import {IdeaBuildingPipe} from '../../../shared/pipes/idea-building.pipe'
+import {FROM_PROPOSALS} from '../../../shared/services/from-proposals'
+import {IdeasService} from '../../../shared/services/ideas.service'
 import {ProposalsService} from '../../../shared/services/proposals.service'
-import type {DecisionRefusal} from '../../models/decision-refusal'
+import {listProposals} from '../../services/list-proposals'
 
+/** The open Proposals, each leading to the place where it is decided. */
 @Component({
   selector: 'alx-open-proposals',
-  imports: [PageFocusDirective, ProposalListComponent],
+  imports: [
+    BuildingComponent,
+    DayLabelPipe,
+    IconComponent,
+    IdeaBuildingPipe,
+    PageFocusDirective,
+    RouterLink
+  ],
   templateUrl: './open-proposals.component.html',
   styleUrl: './open-proposals.component.scss'
 })
 export class OpenProposalsComponent {
+  private readonly ideas = inject(IdeasService)
   private readonly proposalsService = inject(ProposalsService)
   private readonly injector = inject(Injector)
+  private readonly destroyRef = inject(DestroyRef)
   private readonly heading =
-    viewChild.required<ElementRef<HTMLHeadingElement>>('heading')
+    viewChild<ElementRef<HTMLHeadingElement>>('heading')
   private latestLoadNumber = 0
-  private readonly decidedIds = new Set<string>()
-  protected readonly proposals = signal<Proposal[] | null>(null)
-  protected readonly loadFailed = signal(false)
-  protected readonly refreshFailed = signal(false)
-  protected readonly decisionRefusal = signal<DecisionRefusal | null>(null)
+  protected readonly mergeQuery = {from: FROM_PROPOSALS}
+  protected readonly placeholders = Array.from({length: 4}, (_, row) => row)
+  protected readonly state = signal<
+    'loading' | 'loaded' | 'not-loaded' | 'proposals-not-loaded'
+  >('loading')
+  private readonly openProposals = signal<Proposal[]>([])
+  protected readonly proposals = computed(() =>
+    listProposals(this.openProposals(), this.ideas.ideas())
+  )
 
   constructor() {
-    void this.loadProposals()
+    void this.load()
   }
 
-  protected readonly approveProposal = async ({
-    proposalId,
-    ...approval
-  }: ApproveProposal): Promise<SaveResult> => {
-    const result = await this.decide(proposalId, () =>
-      this.proposalsService.approve(proposalId, approval)
-    )
-    // The change turned other Proposals for the same Ideas stale.
-    if (result === 'saved') void this.loadProposals(this.refreshFailed)
-    return result
+  protected async retry(): Promise<void> {
+    await this.load()
+    // The button is gone with what it stood in.
+    if (this.destroyRef.destroyed) return
+    afterNextRender(() => this.heading()?.nativeElement.focus(), {
+      injector: this.injector
+    })
   }
 
-  protected readonly rejectProposal = async ({
-    proposalId,
-    ...rejection
-  }: RejectProposal): Promise<boolean> =>
-    (await this.decide(proposalId, () =>
-      this.proposalsService.reject(proposalId, rejection)
-    )) === 'saved'
-
-  protected focusHeading(): void {
-    afterNextRender(
-      () => {
-        this.heading().nativeElement.focus()
-      },
-      {injector: this.injector}
-    )
-  }
-
-  private async decide(
-    proposalId: string,
-    write: () => Promise<WriteOutcome<Proposal> | TitleTakenOutcome>
-  ): Promise<SaveResult> {
-    this.decisionRefusal.set(null)
-    let outcome: WriteOutcome<Proposal> | TitleTakenOutcome
-    try {
-      outcome = await write()
-    } catch {
-      this.decisionRefusal.set('failed')
-      return 'not-saved'
-    }
-    if (outcome.status === 'saved') {
-      this.decidedIds.add(proposalId)
-      this.proposals.update(
-        (open) => open?.filter(({id}) => id !== proposalId) ?? null
-      )
-      return 'saved'
-    }
-    if (outcome.status === 'title-taken') return 'title-taken'
-    // Decided elsewhere or turned stale meanwhile, so it is no longer open,
-    // and its card leaves with the button that had the focus.
-    this.decisionRefusal.set('overtaken')
-    await this.loadProposals()
-    this.focusHeading()
-    return 'not-saved'
-  }
-
-  private async loadProposals(failed = this.loadFailed): Promise<void> {
+  private async load(): Promise<void> {
     const loadNumber = ++this.latestLoadNumber
-    this.refreshFailed.set(false)
-    try {
-      const proposals = await this.proposalsService.listOpen()
-      if (loadNumber !== this.latestLoadNumber) return
-      // A load can be read before a decision that was saved since.
-      this.proposals.set(proposals.filter(({id}) => !this.decidedIds.has(id)))
-      this.loadFailed.set(false)
-    } catch {
-      if (loadNumber === this.latestLoadNumber) failed.set(true)
+    this.state.set('loading')
+    const [ideasRead, proposalsRead] = await Promise.allSettled([
+      this.ideas.load(),
+      this.proposalsService.listOpen()
+    ])
+    if (loadNumber !== this.latestLoadNumber) return
+    if (ideasRead.status === 'rejected') this.state.set('not-loaded')
+    else if (proposalsRead.status === 'rejected') {
+      this.state.set('proposals-not-loaded')
+    } else {
+      this.openProposals.set(proposalsRead.value)
+      this.state.set('loaded')
     }
   }
 }

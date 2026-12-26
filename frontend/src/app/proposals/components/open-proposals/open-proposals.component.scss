@@ -1,5 +1,119 @@
 :host {
+  display: block;
+}
+
+.page {
+  padding-block-start: 18px;
+}
+
+.page h1 {
+  font: var(--alx-title-merge);
+}
+
+.placeholders {
+  display: grid;
+  gap: 14px;
+  margin-block-start: 14px;
+
+  .alx-placeholder {
+    block-size: 58px;
+  }
+}
+
+.alx-failure {
+  margin-block: 4px 10px;
+}
+
+ul {
+  margin-block-start: 14px;
+}
+
+li a {
   display: flex;
-  flex-direction: column;
-  gap: 32px;
+  align-items: center;
+  gap: 16px;
+  margin-block: 2px;
+  padding: 12px;
+  border-radius: var(--alx-shape-row);
+  color: inherit;
+  text-decoration: none;
+
+  &:hover {
+    background: var(--alx-surface);
+  }
+}
+
+.buildings {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  inline-size: 150px;
+}
+
+.further,
+.origin {
+  color: var(--alx-text-muted);
+  font: var(--alx-hint);
+}
+
+.text {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.title {
+  font: var(--alx-label);
+  overflow-wrap: anywhere;
+}
+
+.detail {
+  display: block;
+  overflow: hidden;
+  color: var(--alx-text-muted);
+  font: var(--alx-supporting);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.origin {
+  flex: none;
+}
+
+@media (width <= 760px) {
+  .page {
+    padding-block-start: 22px;
+  }
+
+  li a {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding-inline: 2px;
+  }
+
+  // One stands for all of them.
+  .buildings {
+    inline-size: auto;
+
+    alx-building:nth-child(n + 2) {
+      display: none;
+    }
+  }
+
+  .further {
+    display: none;
+  }
+
+  .detail {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+  }
+
+  .origin {
+    box-sizing: border-box;
+    inline-size: 100%;
+    padding-inline-start: 52px;
+  }
 }

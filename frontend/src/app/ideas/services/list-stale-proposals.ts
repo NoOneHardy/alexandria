@@ -1,5 +1,6 @@
 import {proposalKindSchema} from '@alexandria/common/proposal-kind-schema'
 import type {Proposal} from '@alexandria/common/proposal-schema'
+import {describeProposal} from '../../shared/services/describe-proposal'
 import type {StaleProposal} from '../models/stale-proposal'
 
 const {merge} = proposalKindSchema.enum
@@ -18,10 +19,7 @@ export function listStaleProposals(
     )
     .map((proposal) => ({
       id: proposal.id,
-      text:
-        proposal.kind === merge
-          ? `Merge into “${proposal.title}”`
-          : `New Core Statement for “${proposal.ideaTitle}”`,
+      text: describeProposal(proposal),
       agentName: proposal.agentName
     }))
 }

@@ -1,0 +1,13 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+article {
+  justify-items: start;
+  overflow-wrap: anywhere;
+}
+
+a {
+  margin-block-start: 2px;
+}

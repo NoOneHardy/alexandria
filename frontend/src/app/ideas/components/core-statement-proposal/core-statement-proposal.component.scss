@@ -3,26 +3,11 @@
   min-inline-size: 0;
 }
 
-article {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
-  margin-block-start: 20px;
-  padding: 20px 24px;
-  border-radius: var(--alx-shape-section);
-  background: var(--alx-surface);
-  box-shadow: inset 0 0 0 1.5px var(--alx-primary);
-}
-
 .folded {
   padding: 0;
 }
 
 h2 {
-  color: var(--alx-primary);
-  font: var(--alx-title-proposal);
-  letter-spacing: normal;
-
   // It takes the focus to be read out, and is no target itself.
   &:focus {
     outline: none;

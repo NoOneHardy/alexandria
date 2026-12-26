@@ -2,7 +2,6 @@ import {inject, Injectable, signal} from '@angular/core'
 import type {ApproveProposal} from '@alexandria/common/approve-proposal-schema'
 import {coreStatementSchema} from '@alexandria/common/core-statement-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
-import {proposalKindSchema} from '@alexandria/common/proposal-kind-schema'
 import type {Proposal} from '@alexandria/common/proposal-schema'
 import type {RejectProposal} from '@alexandria/common/reject-proposal-schema'
 import {DraftService} from '../../shared/services/draft.service'
@@ -17,9 +16,10 @@ import {ProposalsService} from '../../shared/services/proposals.service'
 import {IdeaActionsService} from './idea-actions.service'
 import {IdeaWritesService} from './idea-writes.service'
 
-const {merge, 'core-statement-rewrite': rewrite} = proposalKindSchema.enum
-
-/** The open Proposals of the Idea shown and what the person decides on them. */
+/**
+ * The open Proposals of the Idea shown and what the person decides on its new
+ * Core Statements. Merges are decided with `MergeDecisionService`.
+ */
 @Injectable()
 export class IdeaDecisionsService {
   private readonly proposalsService = inject(ProposalsService)
@@ -45,8 +45,7 @@ export class IdeaDecisionsService {
       this.decide(proposalId, () =>
         this.proposalsService.approve(proposalId, approval)
       )
-    const result = await (proposal?.kind === rewrite &&
-    approval.coreStatement === undefined
+    const result = await (approval.coreStatement === undefined
       ? this.writes.send(
           () => this.approveProposal(decision),
           decide,
@@ -56,7 +55,7 @@ export class IdeaDecisionsService {
     if (
       result === 'saved' &&
       before?.id === this.writes.ideaId() &&
-      proposal?.kind === rewrite
+      proposal !== undefined
     ) {
       this.offerOldCoreStatement(
         before,
@@ -100,13 +99,10 @@ export class IdeaDecisionsService {
     ...rejection
   }: RejectProposal): Promise<boolean> => {
     const ideaId = this.writes.ideaId()
-    const isRewrite = this.proposals().some(
-      ({id, kind}) => id === proposalId && kind === rewrite
-    )
     const result = await this.decide(proposalId, () =>
       this.proposalsService.reject(proposalId, rejection)
     )
-    if (result === 'saved' && isRewrite && ideaId === this.writes.ideaId()) {
+    if (result === 'saved' && ideaId === this.writes.ideaId()) {
       this.messages.show({text: 'Proposal rejected'})
     }
     return result === 'saved'
@@ -117,17 +113,9 @@ export class IdeaDecisionsService {
     write: () => Promise<WriteOutcome<Proposal> | TitleTakenOutcome>
   ): Promise<SaveResult> {
     const ideaId = this.writes.ideaId()
-    const isMerge = this.proposals().some(
-      ({id, kind}) => id === proposalId && kind === merge
-    )
-    const outcome = await this.writes.attemptWrite(
-      write,
-      isMerge
-        ? undefined
-        : () => {
-            this.overtakenService.addRefused(proposalId)
-          }
-    )
+    const outcome = await this.writes.attemptWrite(write, () => {
+      this.overtakenService.addRefused(proposalId)
+    })
     if (outcome === null) {
       if (this.overtakenService.isRefused(proposalId)) {
         await this.showAsOvertaken(proposalId)

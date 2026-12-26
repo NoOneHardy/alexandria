@@ -40,6 +40,7 @@ describe('IdeaProposalsComponent', () => {
       const inputs = {
         proposals,
         graduated,
+        ideaId: 'idea-1',
         readOnly: false,
         overtakenProposals: [],
         coreStatement: 'A kettle',

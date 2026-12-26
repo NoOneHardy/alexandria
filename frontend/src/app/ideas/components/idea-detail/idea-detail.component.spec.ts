@@ -1026,20 +1026,6 @@ describe('IdeaDetailComponent', () => {
     expect(detail.proposals()).toEqual([])
   })
 
-  it('keeps a Merge Proposal and says the Idea changed when it can no longer be decided', async () => {
-    await answerLoad(KETTLE, [MERGE_PROPOSAL])
-    const approving = detail.approveProposal({proposalId: MERGE_PROPOSAL.id})
-    flushResponse(
-      http.expectOne(`/api/proposals/${MERGE_PROPOSAL.id}/approve`),
-      PROPOSAL_STALE,
-      409
-    )
-
-    expect(await approving).toBe('not-saved')
-    expect(isRefused('conflict')).toBe(true)
-    expect(detail.proposals()).toEqual([MERGE_PROPOSAL])
-  })
-
   describe('deciding a Core Statement Proposal', () => {
     const APPROVED = {
       ...KETTLE,
@@ -1256,34 +1242,6 @@ describe('IdeaDetailComponent', () => {
       expect(messages.message()).toEqual({text: 'Proposal approved'})
     })
 
-    it('says nothing after a Merge was rejected', async () => {
-      await answerLoad(KETTLE, [MERGE_PROPOSAL])
-      const rejecting = detail.rejectProposal({proposalId: MERGE_PROPOSAL.id})
-      flushResponse(
-        http.expectOne(`/api/proposals/${MERGE_PROPOSAL.id}/reject`),
-        MERGE_PROPOSAL
-      )
-      await settle()
-      await answerLoad(KETTLE)
-
-      expect(await rejecting).toBe(true)
-      expect(messages.message()).toBeNull()
-    })
-
-    it('offers no old text after a Merge was approved', async () => {
-      await answerLoad(KETTLE, [MERGE_PROPOSAL])
-      const approving = detail.approveProposal({proposalId: MERGE_PROPOSAL.id})
-      flushResponse(
-        http.expectOne(`/api/proposals/${MERGE_PROPOSAL.id}/approve`),
-        MERGE_PROPOSAL
-      )
-      await settle()
-      await answerLoad(KETTLE)
-      await approving
-
-      expect(messages.message()).toBeNull()
-    })
-
     it('says that a Proposal was rejected and offers no way back', async () => {
       await answerLoad(KETTLE, [PROPOSAL])
       const rejecting = detail.rejectProposal({proposalId: PROPOSAL.id})
@@ -1441,26 +1399,6 @@ describe('IdeaDetailComponent', () => {
     ).toContain('Any open Proposal turns stale.')
     dialog?.close(false)
     await deleting
-  })
-
-  it('keeps a Merge Proposal whose Title was taken and leaves the refusal to its form', async () => {
-    await answerLoad(KETTLE, [MERGE_PROPOSAL])
-    const approving = detail.approveProposal({proposalId: MERGE_PROPOSAL.id})
-    flushResponse(
-      http.expectOne(`/api/proposals/${MERGE_PROPOSAL.id}/approve`),
-      {
-        type: IDEA_TITLE_TAKEN_TYPE,
-        title: 'Title taken',
-        status: 409,
-        ideaId: CUP.id
-      },
-      409
-    )
-
-    expect(await approving).toBe('title-taken')
-    expect(isRefused('conflict')).toBe(false)
-    expect(isRefused('failed')).toBe(false)
-    expect(detail.proposals()).toEqual([MERGE_PROPOSAL])
   })
 
   it('reads the Proposals again after the Idea Graduated, which turns its Merge Proposals stale', async () => {

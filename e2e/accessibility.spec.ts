@@ -59,6 +59,7 @@ import {KETTLE_QUESTION} from './kettle-question.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {buildKettle} from './build-kettle.ts'
 import {callMcpTool} from './call-mcp-tool.ts'
+import {MERGE_PROPOSAL_REASON} from './merge-proposal-reason.ts'
 import {captureIdea} from './capture-idea.ts'
 import {chooseFromProblemMenu} from './choose-from-problem-menu.ts'
 import {getAddMore} from './get-add-more.ts'
@@ -1657,54 +1658,278 @@ for (const scheme of ['dark', 'light'] as const) {
       await expectNoAxeViolations(page)
 
       await page.goto('/proposals')
-      await expect(
-        page.getByRole('button', {
-          name: `Approve ${kettle.proposed}`,
-          exact: true
-        })
-      ).toBeVisible()
+      await expect(page.getByText(kettle.proposed, {exact: true})).toBeVisible()
       await expectNoAxeViolations(page)
-      await page
-        .getByRole('button', {name: `Reject ${kettle.proposed}`, exact: true})
-        .click()
+      await page.setViewportSize({width: 390, height: 844})
       await expectNoAxeViolations(page)
+      await page.setViewportSize({width: 1280, height: 720})
 
       await page.route('**/api/proposals?state=open', (route) =>
         route.fulfill({json: []})
       )
       await page.reload()
       await expect(
-        page.getByText('No Proposal is waiting for a decision.', {exact: true})
+        page.getByText(
+          'No Proposal waits for a decision. Agents add them when they see something to improve.',
+          {exact: true}
+        )
       ).toBeVisible()
       await expectNoAxeViolations(page)
     })
 
-    test('a proposed Merge and its edit and reject forms pass the accessibility scan', async ({
+    test('the Proposals page passes the accessibility scan while it loads and when it could not be loaded', async ({
+      page
+    }) => {
+      await logInAndOpenIdeas(page)
+      const proposalsAllowed = Promise.withResolvers<undefined>()
+      await page.route('**/api/proposals?*', async (route) => {
+        await proposalsAllowed.promise
+        await route.abort()
+      })
+      await page.goto('/proposals')
+      await expect(page.getByRole('main').getByRole('status')).toHaveText(
+        'Loading'
+      )
+      await expectNoAxeViolations(page)
+      proposalsAllowed.resolve(undefined)
+      await expect(page.getByRole('alert')).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page.route('**/api/ideas', (route) => route.abort())
+      await page.reload()
+      await expect(
+        page.getByRole('heading', {
+          name: 'The Proposals could not be loaded',
+          exact: true
+        })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('a proposed Merge on its Idea, its texts, its rejection and what stops its approval pass the accessibility scan', async ({
       page
     }) => {
       const run = randomSuffix()
-      const {kettle, merged} = await logInAndProposeMerge(page, run)
-      await captureIdea(page, merged, `Another tea set ${run}`)
+      const {kettle, teapot, merged} = await logInAndProposeMerge(page, run)
+      await showIdeaGroup(page, 'Spark')
+      const teapotId = await readIdeaId(page, teapot)
       await page.getByRole('link', {name: kettle, exact: true}).click()
+      const decide = page.getByRole('link', {
+        name: `Compare and decide the Merge into “${merged}”`,
+        exact: true
+      })
+      await expect(decide).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await decide.click()
       const approve = page.getByRole('button', {
-        name: `Approve the Merge into ${merged}`,
+        name: 'Approve Merge …',
         exact: true
       })
       await expect(approve).toBeVisible()
       await expectNoAxeViolations(page)
+      await page.setViewportSize({width: 390, height: 844})
+      await expectNoAxeViolations(page)
+      await page.setViewportSize({width: 1280, height: 720})
 
-      await approve.click()
-      await expect(
-        page.getByRole('textbox', {name: 'Edited Title', exact: true})
-      ).toBeVisible()
+      await page.getByRole('button', {name: 'Reject …', exact: true}).click()
+      await page.route('**/api/proposals/*/reject', (route) => route.abort())
+      await page
+        .getByRole('button', {name: 'Reject for good', exact: true})
+        .click()
+      await expect(page.getByRole('alert')).toBeVisible()
       await expectNoAxeViolations(page)
       await page.getByRole('button', {name: 'Cancel', exact: true}).click()
+
+      const asked = await page.request.post(
+        `/api/ideas/${teapotId}/questions`,
+        {data: {text: 'Who pours?', blocking: true, version: 1}}
+      )
+      expect(asked.ok()).toBe(true)
+      await approve.click()
+      await expect(page.getByRole('alert')).toContainText(
+        'Nothing is merged yet.'
+      )
+      await expectNoAxeViolations(page)
+
+      await approve.click()
+      await expect(page.getByRole('dialog')).toBeVisible()
+      await expectNoAxeViolations(page)
+      const approvalAllowed = Promise.withResolvers<undefined>()
+      await page.route('**/api/proposals/*/approve', async (route) => {
+        await approvalAllowed.promise
+        await route.abort()
+      })
       await page
-        .getByRole('button', {
-          name: `Reject the Merge into ${merged}`,
+        .getByRole('button', {name: 'Approve for good', exact: true})
+        .click()
+      await expect(
+        page.getByRole('button', {name: 'Merging …', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      approvalAllowed.resolve(undefined)
+      await expect(
+        page.getByRole('button', {name: 'Try again', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page.getByRole('button', {name: 'Edit first', exact: true}).click()
+      await page.getByRole('textbox', {name: 'Title', exact: true}).fill(kettle)
+      await page
+        .getByRole('textbox', {name: 'Core Statement', exact: true})
+        .fill('')
+      await page
+        .getByRole('button', {name: 'Approve this version …', exact: true})
+        .click()
+      await expect(
+        page.getByText('One of the merged Ideas keeps this Title.', {
+          exact: false
+        })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('a proposed Merge that is loading, could not be loaded, was overtaken or is gone passes the accessibility scan', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      const {kettle, teapot, merged} = await logInAndProposeMerge(page, run)
+      await showIdeaGroup(page, 'Spark')
+      const teapotId = await readIdeaId(page, teapot)
+      await page.getByRole('link', {name: kettle, exact: true}).click()
+      await page
+        .getByRole('link', {
+          name: `Compare and decide the Merge into “${merged}”`,
           exact: true
         })
         .click()
+      await page.getByRole('button', {name: 'Edit first', exact: true}).click()
+      await page
+        .getByRole('textbox', {name: 'Title', exact: true})
+        .fill(`Mine ${run}`)
+      const expectNotice = async (name: string): Promise<void> => {
+        await expect(
+          page.getByRole('heading', {level: 1, name, exact: true})
+        ).toBeVisible()
+        await expectNoAxeViolations(page)
+      }
+
+      const ideasAllowed = Promise.withResolvers<undefined>()
+      await page.route('**/api/ideas', async (route) => {
+        await ideasAllowed.promise
+        await route.abort()
+      })
+      await page.reload()
+      await expect(page.getByRole('main').getByRole('status')).toHaveText(
+        'Loading'
+      )
+      await expectNoAxeViolations(page)
+      ideasAllowed.resolve(undefined)
+      await expectNotice('This Merge could not be loaded')
+      await page.unroute('**/api/ideas')
+
+      await page.route('**/api/proposals*', (route) => route.abort())
+      await page.reload()
+      await expectNotice('This Proposal could not be loaded')
+      await page.unroute('**/api/proposals*')
+
+      const deleted = await page.request.delete(
+        `/api/ideas/${teapotId}?version=1`
+      )
+      expect(deleted.ok()).toBe(true)
+      await page.getByRole('button', {name: 'Try again', exact: true}).click()
+      await expectNotice('This Proposal can no longer be decided')
+      await page.setViewportSize({width: 390, height: 844})
+      await expectNoAxeViolations(page)
+      await page.setViewportSize({width: 1280, height: 720})
+      await page
+        .getByRole('button', {
+          name: 'Use it in a Merge of your own',
+          exact: true
+        })
+        .click()
+      await expectNotice('Merge Ideas')
+
+      await page.goto('/ideas/merge-proposals/unknown')
+      await expectNotice('This Merge is gone')
+    })
+
+    test('a Merge by hand started from a Proposal, a Merge that overtakes an edited Proposal and a decided Proposal with a reason pass the accessibility scan', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      const {kettle, teapot, merged} = await logInAndProposeMerge(page, run)
+      await showIdeaGroup(page, 'Spark')
+      const ideaIds = [
+        await readIdeaId(page, kettle),
+        await readIdeaId(page, teapot)
+      ]
+      const {id} = await callMcpTool(
+        page,
+        await connectAgent(page),
+        'propose_merge',
+        {
+          ideaIds,
+          title: `Tray ${run}`,
+          coreStatement: `A tray for both ${run}`,
+          ideaType: 'business',
+          reason: MERGE_PROPOSAL_REASON
+        }
+      )
+      const address = `/ideas/merge-proposals/${String(id)}`
+      await page.goto(address)
+      await page
+        .getByRole('button', {name: 'Merge these yourself', exact: true})
+        .click()
+      await expect(
+        page.getByText(
+          'Started from a Proposal. Change whatever you like. The Proposal stays open until you merge.',
+          {exact: true}
+        )
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page.goto(address)
+      await page.getByRole('button', {name: 'Edit first', exact: true}).click()
+      await page
+        .getByRole('textbox', {name: 'Title', exact: true})
+        .fill(`My tray ${run}`)
+      await page.goto('/proposals')
+      await page
+        .getByRole('link')
+        .filter({has: page.getByText(`Merge into “${merged}”`, {exact: true})})
+        .click()
+      await page
+        .getByRole('button', {name: 'Approve Merge …', exact: true})
+        .click()
+      await expect(
+        page.getByText(
+          'You have an unfinished edit on it. The text stays, and you can use it in a Merge of your own.',
+          {exact: true}
+        )
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page.goto(address)
+      await page.getByRole('button', {name: 'Cancel', exact: true}).click()
+      await page.getByRole('button', {name: 'Reject …', exact: true}).click()
+      await page
+        .getByRole('textbox', {name: 'Reason', exact: true})
+        .fill('A tray holds more than two')
+      const rejected = await page.request.post(
+        `/api/proposals/${String(id)}/reject`,
+        {data: {}}
+      )
+      expect(rejected.ok()).toBe(true)
+      await page
+        .getByRole('button', {name: 'Reject for good', exact: true})
+        .click()
+      await expect(
+        page.getByText('You rejected it.', {exact: true})
+      ).toBeVisible()
+      await expect(
+        page.getByText('A tray holds more than two', {exact: true})
+      ).toBeVisible()
       await expectNoAxeViolations(page)
     })
 
@@ -2038,14 +2263,19 @@ for (const scheme of ['dark', 'light'] as const) {
       const elsewhere = await context.newPage()
       await elsewhere.goto('/proposals')
       await elsewhere
-        .getByRole('button', {name: `Approve ${kettle.proposed}`, exact: true})
+        .getByRole('link')
+        .filter({
+          has: elsewhere.getByText(`New Core Statement for “${kettle.title}”`, {
+            exact: true
+          })
+        })
+        .click()
+      await elsewhere
+        .getByRole('button', {name: 'Approve', exact: true})
         .click()
       await expect(
-        elsewhere.getByRole('button', {
-          name: `Approve ${kettle.proposed}`,
-          exact: true
-        })
-      ).toBeHidden()
+        elsewhere.getByRole('button', {name: 'Restore old text', exact: true})
+      ).toBeVisible()
       await elsewhere.close()
       await card
         .getByRole('button', {name: 'Approve this version', exact: true})
@@ -2102,6 +2332,15 @@ for (const scheme of ['dark', 'light'] as const) {
       await page.getByRole('button', {name: 'Edit first', exact: true}).click()
       await expectNoAxeViolations(page)
       await page.getByRole('button', {name: 'Cancel', exact: true}).click()
+      await page.route('**/api/proposals/*/approve', (route) => route.abort())
+      await approve.click()
+      await page
+        .getByRole('button', {name: 'Approve for good', exact: true})
+        .click()
+      await expect(
+        page.getByRole('button', {name: 'Try again', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
       await page.setViewportSize({width: 390, height: 844})
       await expect(
         page.getByRole('link', {name: 'Read and decide', exact: true})

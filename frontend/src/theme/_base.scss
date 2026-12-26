@@ -75,13 +75,6 @@
     width: 100%;
   }
 
-  // Small label above a heading.
-  .alx-eyebrow {
-    margin: 0 0 6px;
-    color: var(--mat-sys-on-surface-variant);
-    font: var(--mat-sys-label-medium);
-  }
-
   // The colour of an Idea Type as a small mark beside its name:
   // alx-swatch with alx-swatch-<idea type>.
   .alx-swatch {
@@ -275,30 +268,6 @@
     }
   }
 
-  // An entry that stands on its own, such as a Contribution. Its outline
-  // shows while it is under the pointer or holds the focus.
-  .alx-card {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    padding: 20px;
-    border: 1px solid transparent;
-    border-radius: var(--alx-shape-section);
-    background: var(--mat-sys-surface-container);
-    transition: border-color 0.15s;
-
-    &:hover,
-    &:focus-within {
-      border-color: var(--mat-sys-primary);
-    }
-  }
-
-  // A card on a surface is set into it.
-  .alx-surface .alx-card {
-    border-radius: var(--alx-shape-control);
-    background: var(--alx-surface-inset);
-  }
-
   // A short label on the primary colour.
   .alx-chip {
     display: inline-flex;
@@ -309,24 +278,6 @@
     background: var(--mat-sys-primary-container);
     color: var(--mat-sys-on-primary-container);
     font: var(--mat-sys-label-medium);
-  }
-
-  // A warning in an outlined box.
-  .alx-warning {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 12px;
-    border: 1px solid var(--alx-warning);
-    border-radius: var(--alx-shape-control);
-    color: var(--alx-warning);
-    font: var(--mat-sys-label-medium);
-  }
-
-  // The same box for what failed.
-  .alx-warning-error {
-    border-color: var(--mat-sys-error);
-    color: var(--mat-sys-error);
   }
 
   // The card that leads a page, such as the invitation to capture the first
@@ -510,6 +461,24 @@
     gap: 8px 12px;
   }
 
+  // An open Proposal on the page of an Idea, with its h2.
+  .alx-proposal {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    margin-block-start: 20px;
+    padding: 20px 24px;
+    border-radius: var(--alx-shape-section);
+    background: var(--alx-surface);
+    box-shadow: inset 0 0 0 1.5px var(--alx-primary);
+
+    > h2 {
+      color: var(--alx-primary);
+      font: var(--alx-title-proposal);
+      letter-spacing: normal;
+    }
+  }
+
   // The Ideas of a Merge beside the new Spark, also while they load. On the
   // phone they stand one above the other.
   .alx-merge-columns {
@@ -658,12 +627,6 @@
   .alx-field-error {
     color: var(--alx-error);
     font: var(--alx-hint-error);
-  }
-
-  // An error message as plain text.
-  .alx-error {
-    color: var(--mat-sys-error);
-    font: var(--mat-sys-label-large);
   }
 
   // The filled button darkens as a whole instead of getting a state layer.

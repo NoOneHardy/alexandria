@@ -1,36 +1,88 @@
-<div>
-  <p class="alx-eyebrow">Waiting for a decision</p>
-  <h1 #heading id="open-proposals-heading" alxPageFocus>Proposals</h1>
-</div>
-@switch (decisionRefusal()) {
-  @case ('overtaken') {
-    <p role="alert" class="alx-warning">
-      That Proposal was decided elsewhere or turned stale. Nothing was saved,
-      and the list now shows the Proposals still open.
-    </p>
-  }
-  @case ('failed') {
-    <p role="alert" class="alx-error">The decision was not saved. Try again.</p>
-  }
-}
-@if (refreshFailed()) {
-  <p role="alert" class="alx-warning">
-    The decision was saved, but the Proposals could not be loaded again. Some of
-    them may have turned stale. Reload the page to see the ones still open.
-  </p>
-}
-@if (loadFailed()) {
-  <p role="alert" class="alx-error">
-    The Proposals could not be loaded. Reload the page to try again.
-  </p>
-} @else if (proposals(); as proposals) {
-  <alx-proposal-list
-    labelledBy="open-proposals-heading"
-    emptyMessage="No Proposal is waiting for a decision."
-    [showsIdeas]="true"
-    [proposals]="proposals"
-    [approveProposal]="approveProposal"
-    [rejectProposal]="rejectProposal"
-    (decidedProposalLeft)="focusHeading()"
-  />
+@if (state() === 'not-loaded') {
+  <section class="alx-surface alx-notice" role="alert">
+    <h1 #heading alxPageFocus>The Proposals could not be loaded</h1>
+    <p>Alexandria can’t be reached right now. Nothing is lost.</p>
+    <button
+      type="button"
+      class="alx-button alx-button-filled"
+      (click)="retry()"
+    >
+      Try again
+    </button>
+  </section>
+} @else {
+  <div class="page">
+    <h1 #heading id="open-proposals-heading" alxPageFocus>Proposals</h1>
+    @switch (state()) {
+      @case ('loading') {
+        <div aria-busy="true" class="placeholders">
+          <p role="status" class="alx-visually-hidden">Loading</p>
+          @for (row of placeholders; track row) {
+            <span class="alx-placeholder"></span>
+          }
+        </div>
+      }
+      @case ('proposals-not-loaded') {
+        <div role="alert" class="alx-failure">
+          <alx-icon name="warning" />
+          <p>The Proposals could not be loaded.</p>
+          <button type="button" class="alx-button" (click)="retry()">
+            Try again
+          </button>
+        </div>
+      }
+      @case ('loaded') {
+        <p class="alx-muted">
+          @switch (proposals().length) {
+            @case (0) {
+              No Proposal waits for a decision. Agents add them when they see
+              something to improve.
+            }
+            @case (1) {
+              1 waits for your decision, newest first.
+            }
+            @default {
+              {{ proposals().length }} wait for your decision, newest first.
+            }
+          }
+        </p>
+        @if (proposals().length > 0) {
+          <ul aria-labelledby="open-proposals-heading">
+            @for (proposal of proposals(); track proposal.id) {
+              <li>
+                <a
+                  [routerLink]="proposal.address"
+                  [queryParams]="proposal.isMerge ? mergeQuery : {}"
+                >
+                  <span class="buildings">
+                    @for (idea of proposal.drawnIdeas; track idea.id) {
+                      @let building = idea | ideaBuilding;
+                      <alx-building
+                        [form]="building.form"
+                        [ideaType]="building.ideaType"
+                        [state]="building.state"
+                      />
+                    }
+                    @if (proposal.furtherIdeaCount > 0) {
+                      <span class="further" aria-hidden="true"
+                        >+{{ proposal.furtherIdeaCount }}</span
+                      >
+                    }
+                  </span>
+                  <span class="text">
+                    <span class="title">{{ proposal.title }}</span>
+                    <span class="detail">{{ proposal.detail }}</span>
+                  </span>
+                  <span class="origin"
+                    >{{ proposal.agentName }} ·
+                    {{ proposal.createdAt | dayLabel }}</span
+                  >
+                </a>
+              </li>
+            }
+          </ul>
+        }
+      }
+    }
+  </div>
 }
