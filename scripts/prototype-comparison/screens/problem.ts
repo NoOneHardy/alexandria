@@ -1,7 +1,6 @@
 import type {ComparedScreen} from '../compared-screen.ts'
 import {findOnBothSides} from '../find-on-both-sides.ts'
 
-const LINKING_ISSUE = 507
 const CAPTURING_ISSUE = 509
 
 /** An opened Problem with Ideas, on the phone on a page of its own. */
@@ -13,7 +12,7 @@ export const problemScreen: ComparedScreen = {
   parts: [
     {
       name: 'Way back',
-      app: '.back',
+      app: '.alx-button-back',
       prototype: '.back',
       below: 'window',
       onlyOn: 'phone'
@@ -21,7 +20,8 @@ export const problemScreen: ComparedScreen = {
     {
       name: 'Icon of the way back',
       alongside: 'Way back',
-      ...findOnBothSides('.back svg'),
+      app: '.alx-button-back svg',
+      prototype: '.back svg',
       onlyOn: 'phone'
     },
     {
@@ -70,9 +70,9 @@ export const problemScreen: ComparedScreen = {
     },
     {
       name: 'Link an existing Idea',
+      after: 'Capture an Idea for this',
       alongside: 'Capture an Idea for this',
-      ...findOnBothSides((page) => page.getByText('Link an existing Idea')),
-      leftToIssue: LINKING_ISSUE
+      ...findOnBothSides((page) => page.getByText('Link an existing Idea'))
     },
     {
       name: 'Street',
