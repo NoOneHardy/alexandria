@@ -132,6 +132,31 @@ test('the login page says so when login and request both ran out, and then leads
   await expect(page).toHaveURL(/\/(village|ideas)$/)
 })
 
+test('the login page names the Agent it showed waiting when login and request both ran out', async ({
+  page,
+  request
+}) => {
+  await page.goto((await createAuthorizationRequest(request)).url)
+  await expect(
+    page.getByText(
+      'An Agent that calls itself “E2E Agent” wants to connect, from this device. Log in first, then you decide.',
+      {exact: true}
+    )
+  ).toBeVisible()
+  const {searchParams} = new URL(page.url())
+  await page.route('**/api/interaction', (route) =>
+    route.fulfill({status: 400, json: {}})
+  )
+
+  await page.goto(
+    `/login?reason=too-late&returnTo=${encodeURIComponent(searchParams.get('returnTo') ?? '')}`
+  )
+
+  await expect(page.getByRole('alert')).toHaveText(
+    'That login took longer than 10 minutes, and the request from “E2E Agent” has run out too. Log in, then start again from the Agent.'
+  )
+})
+
 test('after the answer the page says where the browser is going, and offers to continue when that takes long', async ({
   page,
   request

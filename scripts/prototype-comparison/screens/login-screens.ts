@@ -159,6 +159,13 @@ export const loginScreens: readonly ComparedScreen[] = [
     design: 'log-in-and-connect',
     appAddress: () => '/login',
     prepareApp: async (page) => {
+      // The tab only knows the Agent when it showed it waiting before.
+      await serveConnectRequest(
+        page,
+        {prompt: 'login', ...ASKING_AGENTS.claude},
+        '/login?returnTo=%2Fconnect%2Fcompared'
+      )
+      await page.getByText('Log in first, then you decide.').waitFor()
       await serveConnectRequest(
         page,
         'gone',
@@ -170,12 +177,10 @@ export const loginScreens: readonly ComparedScreen[] = [
     preparePrototype: (page) =>
       showConnectPrototype(page, 'login', {lost: '“Claude”'}),
     parts: buildLoginParts(TRY_AGAIN, [
-      {name: 'Reason', text: 'That login took longer than 10 minutes, and the'}
-    ]).map((part) =>
-      // The Agent's name makes the reason longer, which moves the title.
-      part.name === 'Reason' || part.name === 'Title'
-        ? {...part, leftToIssue: 588}
-        : part
-    )
+      {
+        name: 'Reason',
+        text: 'That login took longer than 10 minutes, and the request from “Claude” has run out too. Log in, then start again from the Agent.'
+      }
+    ])
   }
 ]

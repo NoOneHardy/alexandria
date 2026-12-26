@@ -32,7 +32,12 @@
       [attr.role]="failed() ? 'alert' : 'status'"
     >
       <alx-icon [name]="toneIcons[message.tone]" [size]="20" />
-      <span>{{ message.text }}</span>
+      <span>
+        {{ message.text }}
+        @if (message.agent; as agent) {
+          <strong>{{ agent.label }}</strong> {{ agent.textAfter }}
+        }
+      </span>
     </p>
   }
   <p class="alx-muted">
