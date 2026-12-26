@@ -80,6 +80,7 @@ import {ContributionSummaryPipe} from '../../pipes/contribution-summary.pipe'
 import {IdeaRowSummaryPipe} from '../../pipes/idea-row-summary.pipe'
 import type {OvertakenProposal} from '../../models/overtaken-proposal'
 import {IdeaFormsService} from '../../services/idea-forms.service'
+import {listChangedRows} from '../../services/list-changed-rows'
 import {listOwnLinks} from '../../services/list-own-links'
 import {OvertakenProposalsService} from '../../services/overtaken-proposals.service'
 import type {QuestionAnswer} from '../../models/question-answer'
@@ -218,6 +219,9 @@ export class IdeaDetailComponent {
   // The rows that are open: set when an Idea is first shown, then only by the
   // person, so no row closes under their hands once its part is filled in.
   protected readonly openRows = signal<ReadonlySet<IdeaRow>>(new Set())
+  // The rows Agents changed since the last visit, as they were when the Idea was
+  // opened: opening it is a visit itself.
+  protected readonly newRows = signal<ReadonlySet<IdeaRow>>(new Set())
   protected readonly idea = signal<Idea | null>(null)
   protected readonly proposals = signal<Proposal[]>([])
   private readonly proposalsLoadFailed = signal(false)
@@ -354,6 +358,7 @@ export class IdeaDetailComponent {
     this.forms.startOverFor(ideaId)
     this.takenTitle.set(null)
     this.openRows.set(new Set())
+    this.newRows.set(new Set())
     this.idea.set(null)
     this.proposals.set([])
     this.proposalsLoadFailed.set(false)
@@ -393,6 +398,7 @@ export class IdeaDetailComponent {
       if (loadNumber !== this.latestLoadNumber) return
       if (this.idea() === null) {
         this.openRows.set(listRowsToOpen(idea))
+        this.newRows.set(listChangedRows(this.visits.listChangesByAgents(idea)))
         this.reopenInterruptedForm()
       }
       this.idea.update((saved) =>

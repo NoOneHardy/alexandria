@@ -1,4 +1,5 @@
 import {DOCUMENT, Injectable, inject, signal} from '@angular/core'
+import type {Contribution} from '@alexandria/common/contribution-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 
 const FIRST_VISIT_STORAGE_KEY = 'alexandria-first-visit'
@@ -35,12 +36,17 @@ export class IdeaVisitsService {
     )
   }
 
-  wasChangedByAgents({
+  wasChangedByAgents(idea: Pick<Idea, 'id' | 'contributions'>): boolean {
+    return this.listChangesByAgents(idea).length > 0
+  }
+
+  /** What Agents contributed since the last visit. */
+  listChangesByAgents({
     id,
     contributions
-  }: Pick<Idea, 'id' | 'contributions'>): boolean {
+  }: Pick<Idea, 'id' | 'contributions'>): Contribution[] {
     const lastVisit = this.lastVisits().get(id) ?? this.firstVisit
-    return contributions.some(
+    return contributions.filter(
       ({agentClientId, createdAt}) =>
         agentClientId !== null &&
         createdAt !== null &&

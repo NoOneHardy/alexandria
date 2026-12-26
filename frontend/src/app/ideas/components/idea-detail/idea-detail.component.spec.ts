@@ -97,6 +97,7 @@ interface IdeaDetail {
   useWrittenText: (overtaken: OvertakenProposal) => Promise<void>
   delete: (idea: Idea) => Promise<void>
   moveTo: (idea: Idea, stage: LifecycleStage) => Promise<void>
+  newRows: Signal<ReadonlySet<IdeaRow>>
   shelve: (idea: Idea) => Promise<void>
   revive: (idea: Idea) => Promise<void>
   chooseScale: (idea: Idea, scale: Scale) => Promise<void>
@@ -2252,6 +2253,35 @@ describe('IdeaDetailComponent', () => {
 
       expect(detail.idea()?.firstStep).toBeNull()
       expect(messages.message()?.text).toBe('First Step cleared')
+    })
+  })
+
+  describe('what Agents changed since the last visit', () => {
+    beforeEach(() => {
+      localStorage.clear()
+    })
+
+    it('is marked while the Idea stays open, also after a save, and not on the next visit', async () => {
+      const question = buildContribution({
+        kind: 'question-added',
+        body: 'Does it whistle?',
+        agentClientId: 'research-agent',
+        createdAt: new Date(Date.now() + 1000).toISOString()
+      })
+      const asked = {...KETTLE, contributions: [question]}
+      await answerLoad(asked)
+      expect([...detail.newRows()]).toEqual(['questions'])
+
+      const adding = detail.addNote('It should')
+      flushResponse(http.expectOne('/api/ideas/kettle/notes'), {
+        ...asked,
+        version: 2
+      })
+      await adding
+      expect([...detail.newRows()]).toEqual(['questions'])
+
+      goTo(TEAPOT)
+      expect([...detail.newRows()]).toEqual([])
     })
   })
 

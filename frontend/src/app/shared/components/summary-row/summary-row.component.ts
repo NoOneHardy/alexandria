@@ -28,6 +28,8 @@ export class SummaryRowComponent {
   readonly summary = input.required<string>()
   /** For a title that on the phone is wider than the column of the titles. */
   readonly longTitle = input(false)
+  /** Whether an Agent changed what the row holds since the last visit. */
+  readonly isNew = input(false)
   readonly open = model(false)
   private readonly id = `alx-summary-row-${String(++rowCount)}`
   protected readonly buttonId = `${this.id}-button`

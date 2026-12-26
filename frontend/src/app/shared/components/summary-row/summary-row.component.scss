@@ -30,6 +30,12 @@ button {
   cursor: pointer;
 }
 
+.new {
+  margin-inline-start: 7px;
+  color: var(--alx-primary);
+  font: var(--alx-mark-row);
+}
+
 .title,
 .beside::before {
   box-sizing: border-box;

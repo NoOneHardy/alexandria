@@ -294,6 +294,7 @@
         <alx-summary-row
           title="Problems"
           [summary]="idea | ideaRowSummary: 'problems'"
+          [isNew]="newRows().has('problems')"
           [open]="openRows().has('problems')"
           (openChange)="setRowOpen('problems', $event)"
         >
@@ -309,6 +310,7 @@
         <alx-summary-row
           title="Scale"
           [summary]="idea | ideaRowSummary: 'scale'"
+          [isNew]="newRows().has('scale')"
           [open]="openRows().has('scale')"
           (openChange)="setRowOpen('scale', $event)"
         >
@@ -327,6 +329,7 @@
         <alx-summary-row
           title="Questions"
           [summary]="idea | ideaRowSummary: 'questions'"
+          [isNew]="newRows().has('questions')"
           [open]="openRows().has('questions')"
           (openChange)="setRowOpen('questions', $event)"
         >
@@ -345,6 +348,7 @@
           #assumptionsRow
           title="Assumptions"
           [summary]="idea | ideaRowSummary: 'assumptions'"
+          [isNew]="newRows().has('assumptions')"
           [open]="openRows().has('assumptions')"
           (openChange)="setRowOpen('assumptions', $event)"
         >
@@ -360,6 +364,7 @@
         <alx-summary-row
           title="First Step"
           [summary]="idea | ideaRowSummary: 'first-step'"
+          [isNew]="newRows().has('first-step')"
           [open]="openRows().has('first-step')"
           (openChange)="setRowOpen('first-step', $event)"
         >
@@ -374,6 +379,7 @@
         <alx-summary-row
           title="Notes"
           [summary]="idea | ideaRowSummary: 'notes'"
+          [isNew]="newRows().has('notes')"
           [open]="openRows().has('notes')"
           (openChange)="setRowOpen('notes', $event)"
         >
@@ -387,6 +393,7 @@
         <alx-summary-row
           title="Links"
           [summary]="idea | ideaRowSummary: 'links'"
+          [isNew]="newRows().has('links')"
           [open]="openRows().has('links')"
           (openChange)="setRowOpen('links', $event)"
         >

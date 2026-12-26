@@ -1,3 +1,4 @@
+import {addQuestionOverMcp} from './add-question-over-mcp.ts'
 import {KETTLE_REFUTING_NOTE} from './kettle-refuting-note.ts'
 import {markAssumption} from './mark-assumption.ts'
 import {addAssumption} from './add-assumption.ts'
@@ -1966,6 +1967,19 @@ for (const scheme of ['dark', 'light'] as const) {
         .click()
       await expect(
         page.getByRole('menuitem', {name: 'Delete …', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('an Idea with a row that an Agent changed passes the accessibility scan', async ({
+      page
+    }) => {
+      await openNewIdea(page, randomSuffix())
+      const ideaUrl = page.url()
+      await addQuestionOverMcp(page, KETTLE_QUESTION)
+      await page.goto(ideaUrl)
+      await expect(
+        page.getByRole('button', {name: 'Questions new', exact: true})
       ).toBeVisible()
       await expectNoAxeViolations(page)
     })
