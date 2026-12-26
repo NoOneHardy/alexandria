@@ -13,7 +13,7 @@ export const problemScreen: ComparedScreen = {
   parts: [
     {
       name: 'Way back',
-      app: '.back a',
+      app: '.back',
       prototype: '.back',
       below: 'window',
       onlyOn: 'phone'
@@ -77,7 +77,10 @@ export const problemScreen: ComparedScreen = {
     {
       name: 'Street',
       below: 'Capture an Idea for this',
-      ...findOnBothSides('.street')
+      ...findOnBothSides('.street'),
+      // It fills what the statement leaves of the surface, and ends below the
+      // longest Title.
+      leaveOut: ['height', 'space inside left']
     },
     {
       name: 'Drawing of an Idea',

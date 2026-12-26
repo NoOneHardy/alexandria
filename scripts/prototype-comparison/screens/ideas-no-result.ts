@@ -2,15 +2,10 @@ import type {Page} from '@playwright/test'
 import type {ComparedScreen} from '../compared-screen.ts'
 import {findOnBothSides} from '../find-on-both-sides.ts'
 import {ideasParts} from './ideas-parts.ts'
+import {searchList} from './search-list.ts'
 
 const searchForNothing = async (page: Page): Promise<void> => {
-  const search = page.getByRole('searchbox', {
-    name: 'Search Ideas',
-    exact: true
-  })
-  await search.fill('nothing matches this')
-  // What is focused has another border.
-  await search.blur()
+  await searchList(page, 'Ideas', 'nothing matches this')
   await page.getByText('Clear search and filters').waitFor()
 }
 

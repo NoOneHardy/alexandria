@@ -21,6 +21,19 @@ import {ideasNoResultScreen} from './screens/ideas-no-result.ts'
 import {ideasScreen} from './screens/ideas.ts'
 import {problemScreen} from './screens/problem.ts'
 import {problemsScreen} from './screens/problems.ts'
+import {problemMenuScreen} from './screens/problem-menu.ts'
+import {problemWithoutIdeasScreen} from './screens/problem-without-ideas.ts'
+import {problemWithMergedIdeaScreen} from './screens/problem-with-merged-idea.ts'
+import {problemWayToListScreen} from './screens/problem-way-to-list.ts'
+import {problemOnlyMergedIdeasScreen} from './screens/problem-only-merged-ideas.ts'
+import {problemsEmptyGroupScreen} from './screens/problems-empty-group.ts'
+import {problemNotLoadedScreen} from './screens/problem-not-loaded.ts'
+import {problemGoneScreen} from './screens/problem-gone.ts'
+import {problemsLoadingScreen} from './screens/problems-loading.ts'
+import {problemsNotLoadedScreen} from './screens/problems-not-loaded.ts'
+import {problemsFirstUseScreen} from './screens/problems-first-use.ts'
+import {problemsNoResultScreen} from './screens/problems-no-result.ts'
+import {problemsOutsideGroupScreen} from './screens/problems-outside-group.ts'
 import {readyIdeaScreen} from './screens/ready-idea.ts'
 import {captureSheetScreen} from './screens/capture-sheet.ts'
 import {closedHandOffBriefScreen} from './screens/closed-hand-off-brief.ts'
@@ -113,6 +126,19 @@ export const COMPARED_SCREENS: readonly ComparedScreen[] = [
   newInRowsScreen,
   problemsScreen,
   problemScreen,
+  problemMenuScreen,
+  problemWithoutIdeasScreen,
+  problemWithMergedIdeaScreen,
+  problemWayToListScreen,
+  problemOnlyMergedIdeasScreen,
+  problemsEmptyGroupScreen,
+  problemNotLoadedScreen,
+  problemGoneScreen,
+  problemsLoadingScreen,
+  problemsNotLoadedScreen,
+  problemsFirstUseScreen,
+  problemsNoResultScreen,
+  problemsOutsideGroupScreen,
   captureFieldsScreen,
   captureFieldErrorsScreen,
   captureProblemSearchScreen,
