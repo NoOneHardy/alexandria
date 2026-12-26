@@ -7,14 +7,13 @@
   border-color: var(--alx-field-line);
 }
 
-.error {
+.alx-field-error {
   margin-block-start: 7px;
-  color: var(--alx-error);
-  font: var(--alx-hint-error);
 }
 
 // Its end fades out, so that it shows that more follows.
 .offers {
+  box-sizing: border-box;
   max-block-size: 340px;
   margin-block-start: 8px;
   padding: 4px 2px 30px;

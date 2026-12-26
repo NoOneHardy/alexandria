@@ -143,17 +143,6 @@ test('a person finds merged originals in their group, reads one and follows it t
   for (const stage of ['Ready', 'Shelved']) {
     await expect(getIdeaGroup(page, stage)).toHaveAccessibleName(`${stage} 0`)
   }
-  await page.getByRole('button', {name: 'Merge Ideas', exact: true}).click()
-  await expect(originals.getByRole('link')).toHaveCount(2)
-  await expect(originals.getByRole('checkbox')).toHaveCount(0)
-  await getIdeaGroup(page, 'Spark').click()
-  await expect(
-    page.getByRole('checkbox', {
-      name: `Select to merge: ${merged}`,
-      exact: true
-    })
-  ).toBeVisible()
-  await getIdeaGroup(page, 'Merged').click()
 
   await openIdea(page, teapot)
   await expect(

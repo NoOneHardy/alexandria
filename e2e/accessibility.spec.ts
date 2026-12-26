@@ -1,3 +1,7 @@
+import {openScreen} from './open-screen.ts'
+import {linkProblem} from './link-problem.ts'
+import {addToMerge} from './add-to-merge.ts'
+import {openMerge} from './open-merge.ts'
 import {addQuestionOverMcp} from './add-question-over-mcp.ts'
 import {KETTLE_REFUTING_NOTE} from './kettle-refuting-note.ts'
 import {markAssumption} from './mark-assumption.ts'
@@ -1807,59 +1811,238 @@ for (const scheme of ['dark', 'light'] as const) {
       await expectNoAxeViolations(page)
     })
 
-    test('the Merge form and an Idea made by a Merge pass the accessibility scan', async ({
+    test('a Merge by hand passes the accessibility scan while it loads, when it could not be loaded, with its errors, in the search and with what goes along', async ({
       page
     }) => {
       const run = randomSuffix()
-      const titles = [`${KETTLE_TITLE} ${run}`, `Self-warming teapot ${run}`]
-      const merged = `Warm tea set ${run}`
-      await logInAndOpenIdeas(page)
-      for (const title of titles) {
-        await captureIdea(page, title, `${KETTLE_STATEMENT} ${run}`)
-      }
-      const form = page.getByRole('region', {name: 'Merge Ideas', exact: true})
-      const submit = form.getByRole('button', {
-        name: 'Merge into a new Spark',
+      const problem = `${KETTLE_PROBLEM_TITLE} ${run}`
+      const {kettle, teapot} = await logInAndProposeMerge(page, run)
+      const cup = `Heated cup ${run}`
+      await captureIdea(page, cup, `${KETTLE_STATEMENT} ${run}`, 'Business')
+      await openScreen(page, 'Problems')
+      await addProblem(page, problem)
+      await openScreen(page, 'Ideas')
+      await page.getByRole('link', {name: teapot, exact: true}).click()
+      await linkProblem(page, problem)
+      await askQuestion(page, KETTLE_QUESTION, {blocking: true})
+      await page.goto('/ideas')
+      await page.getByRole('link', {name: kettle, exact: true}).click()
+      await linkProblem(page, problem)
+      await addAssumption(page, KETTLE_ASSUMPTION)
+      await markAssumption(
+        page,
+        KETTLE_ASSUMPTION,
+        'Refuted',
+        KETTLE_REFUTING_NOTE
+      )
+
+      const loadAllowed = Promise.withResolvers<undefined>()
+      await openMerge(page)
+      await page.route('**/api/ideas', async (route) => {
+        await loadAllowed.promise
+        await route.abort()
+      })
+      await page.reload()
+      await expect(page.getByText('Loading', {exact: true})).toBeAttached()
+      await expectNoAxeViolations(page)
+      loadAllowed.resolve(undefined)
+      await expect(
+        page.getByRole('heading', {
+          name: 'This Merge could not be loaded',
+          exact: true
+        })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.unroute('**/api/ideas')
+      await page.getByRole('button', {name: 'Try again', exact: true}).click()
+
+      const search = page.getByRole('searchbox', {
+        name: 'Search Ideas to merge',
         exact: true
       })
-      await page.getByRole('button', {name: 'Merge Ideas', exact: true}).click()
-      await submit.click()
+      await page
+        .getByRole('button', {name: 'Merge Ideas …', exact: true})
+        .click()
       await expect(
-        form.getByText('Select at least two Ideas to merge.', {exact: true})
+        page.getByText('Choose at least one more Idea.', {exact: true})
+      ).toBeVisible()
+      await expect(
+        page.getByText('Give the new Idea a Title.', {exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await search.fill(run)
+      await expect(
+        page.getByText('Already in this Merge', {exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await search.fill(`nothing ${run}`)
+      await expect(
+        page.getByText(`No Idea matches “nothing ${run}”.`, {exact: true})
       ).toBeVisible()
       await expectNoAxeViolations(page)
 
-      for (const title of titles) {
-        await page
-          .getByRole('checkbox', {
-            name: `Select to merge: ${title}`,
-            exact: true
-          })
-          .check()
-      }
-      await form.getByLabel('Title', {exact: true}).fill(merged)
-      await form
+      await addToMerge(page, teapot)
+      await addToMerge(page, cup)
+      await expect(
+        page.getByText('Choose an Idea Type.', {exact: true})
+      ).toBeVisible()
+      const originals = page.getByRole('list', {
+        name: '3 Ideas to merge',
+        exact: true
+      })
+      await originals.getByText('1 open Question', {exact: true}).click()
+      await originals.getByText('1 Assumption', {exact: true}).click()
+      await expect(page.getByText('Refuted', {exact: true})).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('a Merge by hand passes the accessibility scan in its confirmation, while it merges, when it was refused, unfinished and when it is gone, and so does the new Idea', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      const {kettle, teapot} = await logInAndProposeMerge(page, run)
+      const cup = `Heated cup ${run}`
+      const merged = `Warm tea set ${run}`
+      await captureIdea(page, cup, `${KETTLE_STATEMENT} ${run}`, 'Business')
+      const cupId = await readIdeaId(page, cup)
+      await page.getByRole('link', {name: kettle, exact: true}).click()
+      await openMerge(page)
+      await addToMerge(page, teapot)
+      await addToMerge(page, cup)
+
+      await page.getByRole('radio', {name: 'Business', exact: true}).check()
+      await page.getByLabel('Title', {exact: true}).fill(merged)
+      await page
         .getByLabel('Core Statement', {exact: true})
         .fill(`Tea things that stay warm ${run}`)
-      await form.getByRole('combobox', {name: 'Idea Type', exact: true}).click()
-      await page
-        .getByRole('listbox', {name: 'Idea Type', exact: true})
-        .getByRole('option', {name: 'Software', exact: true})
-        .click()
-      await page.route('**/api/merges', (route) => route.abort())
+      const submit = page.getByRole('button', {
+        name: 'Merge 3 Ideas …',
+        exact: true
+      })
+      const confirm = page.getByRole('button', {
+        name: 'Merge for good',
+        exact: true
+      })
       await submit.click()
       await expect(
-        form.getByText(
-          'The Ideas were not merged. Check the selected Ideas and try again.',
-          {exact: true}
-        )
+        page.getByText('Another open Proposal turns stale', {exact: true})
       ).toBeVisible()
       await expectNoAxeViolations(page)
 
+      const mergeAllowed = Promise.withResolvers<undefined>()
+      await page.route('**/api/merges', async (route) => {
+        await mergeAllowed.promise
+        await route.abort()
+      })
+      await confirm.click()
+      await expect(
+        page.getByRole('button', {name: 'Merging …', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      mergeAllowed.resolve(undefined)
+      await expect(page.getByRole('alert')).toContainText(
+        'so nothing was saved'
+      )
+      await expectNoAxeViolations(page)
       await page.unroute('**/api/merges')
+
+      const renamed = await page.request.put(`/api/ideas/${cupId}/title`, {
+        data: {title: `Warm ${cup}`, version: 1}
+      })
+      expect(renamed.ok()).toBe(true)
       await submit.click()
+      await confirm.click()
+      await expect(
+        page.getByRole('button', {name: 'Load the new version', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      const retyped = await page.request.put(`/api/ideas/${cupId}/type`, {
+        data: {ideaType: 'other', version: 2}
+      })
+      expect(retyped.ok()).toBe(true)
+      await submit.click()
+      await confirm.click()
+      await expect(page.getByRole('alert')).toContainText('was left out')
+      await expectNoAxeViolations(page)
+
+      await page.setViewportSize({width: 390, height: 844})
+      await expectNoAxeViolations(page)
+      await page.setViewportSize({width: 1280, height: 720})
+      await page
+        .getByRole('link', {name: `Back to the Idea: ${kettle}`, exact: true})
+        .click()
+      await expect(
+        page.getByRole('link', {name: 'Continue the Merge', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page
+        .getByRole('link', {name: 'Continue the Merge', exact: true})
+        .click()
+
+      const cancel = page.getByRole('button', {name: 'Cancel', exact: true})
+      await cancel.click()
+      await getMessage(page, 'Merge discarded')
+        .getByRole('button', {name: 'Undo', exact: true})
+        .click()
+      await page
+        .getByRole('button', {name: 'Merge 2 Ideas …', exact: true})
+        .click()
+      await confirm.click()
       await expect(
         page.getByRole('heading', {level: 1, name: merged, exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.goto('/ideas/no-such-idea/merge')
+      await expect(
+        page.getByRole('heading', {name: 'This Merge is gone', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('a Merge by hand passes the accessibility scan with Ideas of different types, with its confirmation on the phone, and when an Idea left it meanwhile', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      const kettle = `${KETTLE_TITLE} ${run}`
+      const cup = `Heated cup ${run}`
+      await logInAndOpenIdeas(page)
+      await captureIdea(page, kettle, `${KETTLE_STATEMENT} ${run}`)
+      await captureIdea(page, cup, `${KETTLE_STATEMENT} ${run}`, 'Business')
+      const cupId = await readIdeaId(page, cup)
+      await page.getByRole('link', {name: kettle, exact: true}).click()
+      await openMerge(page)
+      await addToMerge(page, cup)
+      await expect(
+        page.getByText('These Ideas have different types. Choose one.', {
+          exact: true
+        })
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await page.getByRole('radio', {name: 'Business', exact: true}).check()
+      await page.getByLabel('Title', {exact: true}).fill(`Warm tea set ${run}`)
+      await page
+        .getByLabel('Core Statement', {exact: true})
+        .fill(`Tea things that stay warm ${run}`)
+      await page.setViewportSize({width: 390, height: 844})
+      await page
+        .getByRole('button', {name: 'Merge 2 Ideas …', exact: true})
+        .click()
+      await expect(
+        page.getByRole('button', {name: 'Merge for good', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.getByRole('button', {name: 'Not yet', exact: true}).click()
+
+      const retyped = await page.request.put(`/api/ideas/${cupId}/type`, {
+        data: {ideaType: 'other', version: 1}
+      })
+      expect(retyped.ok()).toBe(true)
+      await page.reload()
+      await expect(
+        page.getByText(`${cup} can no longer be merged and was left out.`, {
+          exact: true
+        })
       ).toBeVisible()
       await expectNoAxeViolations(page)
     })

@@ -1,8 +1,6 @@
 [
   "eslint.config.ts",
   "frontend/package.json",
-  "frontend/src/app/ideas/components/merge-ideas/merge-ideas.component.html",
-  "frontend/src/app/ideas/components/merge-ideas/merge-ideas.component.ts",
   "frontend/src/app/ideas/ideas.routes.ts",
   "frontend/src/app/proposals/proposals.routes.ts",
   "frontend/src/app/shared/components/proposal-list/proposal-list.component.html",

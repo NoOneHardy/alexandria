@@ -223,14 +223,16 @@
     resize: vertical;
   }
 
-  // A text area that grows with its text, as in a sheet.
+  // A text area that grows with its text, as in a sheet. A form may set its own
+  // limits for it.
   textarea.alx-control-growing {
-    min-block-size: 70px;
-    max-block-size: 240px;
+    min-block-size: var(--alx-growing-min-height);
+    max-block-size: var(--alx-growing-max-height);
+    margin-block-end: var(--alx-growing-space-below);
 
     @supports (field-sizing: content) {
       field-sizing: content;
-      resize: none;
+      resize: var(--alx-growing-resize);
     }
 
     @media (height <= 460px) {

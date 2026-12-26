@@ -32,6 +32,7 @@ import type {CustomBuildingSet} from '@alexandria/common/custom-building-set-sch
 import {CORE_STATEMENT_MAX_LENGTH} from '@alexandria/common/core-statement-max-length'
 import {coreStatementSchema} from '@alexandria/common/core-statement-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
+import {isMergeableIdea} from '@alexandria/common/is-mergeable-idea'
 import {isMergedOriginal as isIdeaMergedOriginal} from '@alexandria/common/is-merged-original'
 import {isMovableStage} from '@alexandria/common/is-movable-stage'
 import {linkRelationshipSchema} from '@alexandria/common/link-relationship-schema'
@@ -79,8 +80,10 @@ import type {OvertakenProposal} from '../../models/overtaken-proposal'
 import {IdeaChangesService} from '../../services/idea-changes.service'
 import {ideaFormsProviders} from '../../services/idea-forms-providers'
 import {IdeaFormsService} from '../../services/idea-forms.service'
+import {joinTitles} from '../../services/join-titles'
 import {listChangedRows} from '../../services/list-changed-rows'
 import {listOwnLinks} from '../../services/list-own-links'
+import {MergeDraftsService} from '../../services/merge-drafts.service'
 import {OvertakenProposalsService} from '../../services/overtaken-proposals.service'
 import type {QuestionAnswer} from '../../models/question-answer'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
@@ -171,6 +174,7 @@ export class IdeaDetailComponent {
   private readonly messages = inject(MessageService)
   protected readonly forms = inject(IdeaFormsService)
   private readonly drafts = inject(DraftService)
+  private readonly mergeDrafts = inject(MergeDraftsService)
   private readonly overtakenService = inject(OvertakenProposalsService)
   private readonly changes = inject(IdeaChangesService)
   private readonly session = inject(SessionService)
@@ -278,6 +282,25 @@ export class IdeaDetailComponent {
   protected readonly isMergedOriginal = computed(() => {
     const idea = this.idea()
     return idea !== null && isIdeaMergedOriginal(idea)
+  })
+  protected readonly mergeable = computed(() => {
+    const idea = this.idea()
+    return idea !== null && isMergeableIdea(idea)
+  })
+  /** The unfinished Merges this Idea is part of. */
+  protected readonly unfinishedMerges = computed(() => {
+    const idea = this.idea()
+    if (idea === null || !isMergeableIdea(idea)) return []
+    return this.mergeDrafts.listWith(idea.id).map(({startIdeaId, draft}) => ({
+      startIdeaId,
+      titles: joinTitles(draft.ideas.map(({title}) => title)),
+      from: startIdeaId === idea.id ? undefined : idea.id
+    }))
+  })
+  // Whether the entry of the menu goes on with a Merge or starts one.
+  protected readonly hasOwnMerge = computed(() => {
+    const idea = this.idea()
+    return idea !== null && this.mergeDrafts.read(idea.id) !== null
   })
   protected readonly hasGraduated = computed(
     () => this.idea()?.stage === graduated
@@ -492,6 +515,10 @@ export class IdeaDetailComponent {
   // back.
   protected openForm(formKey: string): void {
     this.forms.open(formKey, MORE_BUTTON_ID)
+  }
+
+  protected openMerge(): void {
+    void this.router.navigate(['/ideas', this.ideaId(), 'merge'])
   }
 
   protected openIdeaTypeForm(): void {

@@ -242,9 +242,6 @@
                 [note]="proposalNotes().get(idea.id) ?? null"
                 [namesGraduationLink]="shownGroup().key === 'graduated'"
                 [changedByAgents]="ideaIdsChangedByAgents().has(idea.id)"
-                [mergeSelection]="
-                  merging() ? mergeSelectionForm[idea.id] : undefined
-                "
               />
             </li>
           }
@@ -275,22 +272,5 @@
         </div>
       }
     </section>
-    <div class="merge">
-      @if (merging()) {
-        <alx-merge-ideas
-          [originals]="originals()"
-          (cancelled)="cancelMerge()"
-        />
-      } @else {
-        <button
-          #mergeButton
-          type="button"
-          class="alx-button"
-          (click)="merging.set(true)"
-        >
-          Merge Ideas
-        </button>
-      }
-    </div>
   }
 }

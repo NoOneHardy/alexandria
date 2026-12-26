@@ -1,79 +1,283 @@
-<section aria-labelledby="merge-heading" class="alx-surface">
-  <div>
-    <p class="alx-eyebrow">New Spark</p>
-    <h2 #heading id="merge-heading" tabindex="-1">Merge Ideas</h2>
-  </div>
-  <p>
-    Select two or more Ideas in the list above. The new Idea inherits their
-    Problems, unanswered Questions and Assumptions. The selected Ideas stay as a
-    record that can no longer change. Other and Graduated Ideas can’t be merged.
-  </p>
-  <p class="alx-meta" role="status">
-    {{ originals().length }} {{ originals().length === 1 ? 'Idea' : 'Ideas' }}
-    selected
-  </p>
-  @if (originals().length > 0) {
-    <ul aria-label="Selected Ideas">
-      @for (original of originals(); track original.id) {
-        <li>{{ original.title }}</li>
-      }
-    </ul>
+@let from = origin();
+<div class="head">
+  <a
+    class="alx-button back"
+    [routerLink]="from === null ? '/ideas' : ['/ideas', from.id]"
+  >
+    <alx-icon name="arrow-back" />
+    @if (from === null) {
+      Ideas
+    } @else {
+      <span class="alx-visually-hidden">Back to the Idea: </span>
+      <span class="back-to">{{ from.title }}</span>
+    }
+  </a>
+  @if (state() === 'loading' || state() === 'loaded') {
+    <h1 #heading alxPageFocus>Merge Ideas</h1>
+    <p class="alx-muted">Several Ideas become one new Spark.</p>
+    @if (leftOutNotice(); as notice) {
+      <p role="status" class="alx-info">{{ notice }}</p>
+    }
   }
-  <form [formRoot]="form">
-    <alx-title-field
-      hint="A new one, because the merged Ideas keep theirs."
-      [field]="form.title"
-    />
-    <alx-core-statement-field [field]="form.coreStatement" />
-    <mat-form-field>
-      <mat-label>Idea Type</mat-label>
-      <mat-select [formField]="form.ideaType">
-        @for (ideaType of ideaTypes; track ideaType) {
-          <mat-option [value]="ideaType">{{
-            ideaTypeLabels[ideaType]
-          }}</mat-option>
-        }
-      </mat-select>
-      @for (error of form.ideaType().errors(); track error.kind) {
-        <mat-error>{{ error.message }}</mat-error>
-      }
-    </mat-form-field>
-    @if (form().touched()) {
-      @for (error of form().errors(); track error.kind) {
-        <p role="alert" class="alx-error">{{ error.message }}</p>
-      }
-    }
-    <div class="alx-actions">
+</div>
+@switch (state()) {
+  @case ('gone') {
+    <section class="alx-surface alx-notice">
+      <h1 alxPageFocus>This Merge is gone</h1>
+      <p>One of its Ideas may have been deleted.</p>
+      <a class="alx-button" routerLink="/proposals">Open Proposals</a>
+    </section>
+  }
+  @case ('not-loaded') {
+    <section class="alx-surface alx-notice" role="alert">
+      <h1 alxPageFocus>This Merge could not be loaded</h1>
+      <p>Alexandria can’t be reached right now. Nothing is lost.</p>
       <button
-        matButton="filled"
-        type="submit"
-        disabledInteractive
-        [disabled]="form().submitting()"
-      >
-        Merge into a new Spark
-      </button>
-      <button
-        matButton
         type="button"
-        disabledInteractive
-        [disabled]="form().submitting()"
-        (click)="cancelled.emit()"
+        class="alx-button alx-button-filled"
+        (click)="load()"
       >
-        Cancel
+        Try again
       </button>
+    </section>
+  }
+  @case ('loading') {
+    <div class="columns" aria-busy="true">
+      <p role="status" class="alx-visually-hidden">Loading</p>
+      <span class="placeholders">
+        <span class="alx-placeholder"></span>
+        <span class="alx-placeholder"></span>
+      </span>
+      <span class="alx-placeholder card"></span>
     </div>
-    @switch (refusal()) {
-      @case ('conflict') {
-        <p role="alert" class="alx-error">
-          One of these Ideas changed in the meantime, so nothing was merged.
-          Check the selected Ideas and merge them again.
-        </p>
-      }
-      @case ('failed') {
-        <p role="alert" class="alx-error">
-          The Ideas were not merged. Check the selected Ideas and try again.
-        </p>
-      }
+  }
+  @case ('loaded') {
+    <form class="columns" [formRoot]="form">
+      <section aria-labelledby="originals-heading">
+        <h2 id="originals-heading">
+          @switch (originals().length) {
+            @case (0) {
+              Ideas to merge
+            }
+            @case (1) {
+              1 Idea to merge
+            }
+            @default {
+              {{ originals().length }} Ideas to merge
+            }
+          }
+        </h2>
+        <ul aria-labelledby="originals-heading">
+          @for (original of originals(); track original.id) {
+            <li>
+              <alx-merge-original
+                [idea]="original"
+                [ideaCountByProblem]="ideaCountByProblem()"
+                (leftOut)="leaveOut(original)"
+                (coreStatementUsed)="useCoreStatement(original)"
+              />
+            </li>
+          }
+        </ul>
+        <div class="add">
+          <h3>
+            {{
+              originals().length < 2
+                ? 'Which Ideas belong with it?'
+                : 'Add another Idea'
+            }}
+          </h3>
+          <alx-merge-picker
+            [ideas]="allIdeas()"
+            [originals]="originals()"
+            [error]="tooFewError()"
+            [announcement]="announcement()"
+            (chosen)="add($event)"
+          />
+        </div>
+      </section>
+      <section aria-label="New Spark" class="spark">
+        <div class="ground">
+          <alx-building
+            form="brick"
+            state="dashed"
+            [ideaType]="form.ideaType().value() ?? defaultIdeaType"
+          />
+          <p>
+            <b>New Spark</b>
+            <span class="brick">starts as a Brick</span>
+          </p>
+        </div>
+        <div class="content">
+          <div class="fields">
+            <alx-title-field
+              hint="A new one, because the merged Ideas keep theirs."
+              [field]="form.title"
+            />
+            <alx-core-statement-field [field]="form.coreStatement" />
+            @let ideaType = form.ideaType();
+            @let ideaTypeInvalid = ideaType.touched() && ideaType.invalid();
+            <fieldset
+              role="radiogroup"
+              aria-required="true"
+              aria-describedby="merge-idea-type-hint"
+              [attr.aria-invalid]="ideaTypeInvalid"
+            >
+              <legend>Idea Type</legend>
+              <div class="types">
+                @for (choice of ideaTypes; track choice) {
+                  <label class="alx-choice">
+                    <input
+                      type="radio"
+                      [alxRadioChoice]="choice"
+                      [formField]="form.ideaType"
+                    />
+                    <span
+                      class="alx-swatch"
+                      [class]="'alx-swatch-' + choice"
+                    ></span>
+                    {{ ideaTypeLabels[choice] }}
+                  </label>
+                }
+              </div>
+              <div id="merge-idea-type-hint" class="hint">
+                @if (ideaTypeInvalid) {
+                  @for (error of ideaType.errors(); track error.kind) {
+                    <p role="alert" class="alx-field-error">
+                      {{ error.message }}
+                    </p>
+                  }
+                } @else if (ideaType.value() === null) {
+                  @if (originals().length > 1) {
+                    <p role="status">
+                      These Ideas have different types. Choose one.
+                    </p>
+                  }
+                }
+              </div>
+            </fieldset>
+          </div>
+          <ul aria-label="It starts with" class="totals">
+            @for (total of totals(); track $index) {
+              <li [class.none]="total.count === 0">
+                <b>{{ total.count }}</b> {{ total.noun }}
+                @if (total.detail !== null) {
+                  <span class="detail">{{ total.detail }}</span>
+                }
+              </li>
+            }
+          </ul>
+        </div>
+        <div class="actions" alxClearOfMessage>
+          @if (refusal(); as refusal) {
+            <div role="alert" class="alx-failure">
+              <alx-icon name="warning" />
+              @switch (refusal.kind) {
+                @case ('failed') {
+                  <p>
+                    Alexandria could not be reached, so nothing was saved. What
+                    you wrote is still here.
+                  </p>
+                }
+                @case ('overtaken') {
+                  <p>
+                    @if (refusal.leftOut.length > 0) {
+                      {{ describeLeftOut(refusal.leftOut) }}, so nothing was
+                      merged.
+                      @if (refusal.changed.length > 0) {
+                        {{ changeSentence() }} as well.
+                      }
+                    } @else {
+                      {{ changeSentence() }} while you had this open, so nothing
+                      was merged.
+                    }
+                    What you wrote is still here.
+                  </p>
+                  @if (listedChanges().length > 0) {
+                    <ul aria-label="What changed" class="changes">
+                      @for (change of listedChanges(); track $index) {
+                        <li>{{ change }}</li>
+                      }
+                    </ul>
+                  }
+                  @if (refusal.changed.length > 0) {
+                    <button
+                      type="button"
+                      class="alx-button"
+                      (click)="loadNewVersion()"
+                    >
+                      Load the new version
+                    </button>
+                  }
+                }
+              }
+            </div>
+          }
+          <div class="buttons">
+            <button
+              #mergeButton
+              type="submit"
+              class="alx-button alx-button-filled"
+              [attr.aria-disabled]="merging() || null"
+            >
+              @if (merging()) {
+                Merging …
+              } @else if (originals().length > 1) {
+                Merge {{ originals().length }} Ideas …
+              } @else {
+                Merge Ideas …
+              }
+            </button>
+            <button
+              type="button"
+              class="alx-button"
+              [attr.aria-disabled]="merging() || null"
+              (click)="cancel()"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      </section>
+    </form>
+  }
+}
+<ng-template #consequences>
+  <ul aria-label="Ideas that will be frozen" class="frozen">
+    @for (original of originals(); track original.id) {
+      @let building = original | ideaBuilding;
+      <li>
+        <alx-building
+          [form]="building.form"
+          [ideaType]="building.ideaType"
+          [state]="building.state"
+        />
+        <b>{{ original.title }}</b>
+        <span class="detail">{{ original.stage | stageLabel }}</span>
+      </li>
     }
-  </form>
-</section>
+  </ul>
+  @let stale = staleProposals();
+  @if (stale.length > 0) {
+    <div class="stale">
+      <p class="stale-heading">
+        <alx-icon name="warning" [size]="16" />
+        <b>{{
+          stale.length === 1
+            ? 'Another open Proposal turns stale'
+            : stale.length + ' other open Proposals turn stale'
+        }}</b>
+      </p>
+      <p>{{ stale.length === 1 ? 'It' : 'They' }} can no longer be decided:</p>
+      <ul aria-label="Proposals that turn stale">
+        @for (proposal of stale; track proposal.id) {
+          <li>
+            {{ proposal.text }}
+            <span class="detail">by {{ proposal.agentName }}</span>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+  <p><b class="final">A Merge can’t be undone.</b></p>
+</ng-template>

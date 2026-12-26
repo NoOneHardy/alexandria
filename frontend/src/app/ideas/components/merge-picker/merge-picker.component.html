@@ -14,7 +14,9 @@
   />
 </div>
 @if (error(); as message) {
-  <p id="merge-picker-error" role="alert" class="error">{{ message }}</p>
+  <p id="merge-picker-error" role="alert" class="alx-field-error">
+    {{ message }}
+  </p>
 }
 <p role="status" class="alx-visually-hidden">{{ status() }}</p>
 <div class="offers">

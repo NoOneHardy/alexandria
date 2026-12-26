@@ -27,12 +27,3 @@
     </p>
   }
 </div>
-@if (mergeSelection(); as selection) {
-  <label class="alx-option">
-    <input
-      type="checkbox"
-      [attr.aria-label]="'Select to merge: ' + shown.title"
-      [formField]="selection"
-    />
-  </label>
-}

@@ -69,12 +69,6 @@ alx-building {
   white-space: nowrap;
 }
 
-// Above the link that covers the row.
-.alx-option {
-  position: relative;
-  flex: none;
-}
-
 @media (width <= 760px) {
   :host {
     padding: 5px 4px;

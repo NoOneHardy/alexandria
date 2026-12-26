@@ -148,10 +148,6 @@ figcaption {
   color: var(--alx-text-muted);
 }
 
-.merge {
-  margin-block-start: 32px;
-}
-
 @media (width <= 1080px) {
   .first-use {
     grid-template-columns: 300px minmax(0, 1fr);

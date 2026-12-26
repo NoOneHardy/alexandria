@@ -199,6 +199,9 @@ $-type-roles: (
   --alx-building-panel: light-dark(#e6efe9, #292929);
   --alx-building-size: 40px;
 
+  // Follows from the width, unless a screen rounds it to whole pixels.
+  --alx-building-height: auto;
+
   // How wide the lines of an outlined Building are, on a drawing 120 wide, and
   // the display of its door, which a plainer outline leaves out.
   --alx-building-outline-width: 1.6;
@@ -347,6 +350,15 @@ $-type-roles: (
   --alx-label-small: #{$-semibold} 0.875rem/1.5 var(--alx-font);
   --alx-field-label: var(--alx-label-small);
   --alx-field-gap: 8px;
+
+  // How far the hint or the error stands below that gap. Of a text area that
+  // grows with its text: how high it is at least and at most, the space below
+  // it, and whether a person can resize it as well.
+  --alx-field-note-gap: 0px;
+  --alx-growing-min-height: 70px;
+  --alx-growing-max-height: 240px;
+  --alx-growing-space-below: 0px;
+  --alx-growing-resize: none;
 
   // The title of a sheet, smaller on the phone, and that of a dialog that shows
   // an Idea. Any other dialog has the title of a section.

@@ -5,7 +5,6 @@ import {
 } from '@angular/common/http/testing'
 import type {Signal, WritableSignal} from '@angular/core'
 import {TestBed} from '@angular/core/testing'
-import type {FieldTree} from '@angular/forms/signals'
 import {provideRouter} from '@angular/router'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
@@ -43,9 +42,6 @@ interface IdeaList {
   filteredProblem: Signal<{id: string; title: string | null} | null>
   onlyFilteredByProblem: Signal<boolean>
   problemName: Signal<string>
-  mergeSelectionForm: FieldTree<Record<string, boolean>>
-  originals: Signal<Idea[]>
-  cancelMerge: () => void
   proposalNotes: Signal<ReadonlyMap<string, string>>
   openProposalsLoadFailed: Signal<boolean>
   openProposalsLoading: Signal<boolean>
@@ -117,45 +113,6 @@ describe('IdeaListComponent', () => {
     }
     await loading
   }
-
-  function select(...ideas: Idea[]): void {
-    for (const {id} of ideas) {
-      list.mergeSelectionForm[id]?.().value.set(true)
-    }
-  }
-
-  it('offers only Ideas that can be merged', async () => {
-    await reload([
-      KETTLE,
-      TEAPOT,
-      buildIdea({id: 'other', ideaType: 'other', stage: null}),
-      buildIdea({id: 'graduated', stage: 'graduated'}),
-      buildIdea({id: 'merged', mergedIntoTitle: 'Warm tea set'})
-    ])
-
-    expect(Object.keys(list.mergeSelectionForm().value())).toEqual([
-      KETTLE.id,
-      TEAPOT.id
-    ])
-  })
-
-  it('keeps the selection over a reload, at the current versions and without Ideas that are gone', async () => {
-    select(KETTLE, TEAPOT)
-    expect(list.originals()).toEqual([KETTLE, TEAPOT])
-
-    const changedKettle = {...KETTLE, version: 2}
-    await reload([changedKettle])
-
-    expect(list.originals()).toEqual([changedKettle])
-  })
-
-  it('clears the selection when the Merge is cancelled', () => {
-    select(KETTLE, TEAPOT)
-
-    list.cancelMerge()
-
-    expect(list.originals()).toEqual([])
-  })
 
   it('notes the open Proposals at the Ideas they concern', async () => {
     flushResponse(http.expectOne('/api/proposals?state=open'), [

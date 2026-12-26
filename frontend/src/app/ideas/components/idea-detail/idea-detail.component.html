@@ -84,6 +84,21 @@
               }
               <hr />
             }
+            @if (mergeable()) {
+              <button
+                cdkMenuItem
+                type="button"
+                class="alx-menu-entry"
+                (cdkMenuItemTriggered)="openMerge()"
+              >
+                <alx-icon name="merge" />
+                {{
+                  hasOwnMerge()
+                    ? 'Continue the Merge'
+                    : 'Merge with other Ideas'
+                }}
+              </button>
+            }
             <button
               cdkMenuItem
               type="button"
@@ -194,7 +209,7 @@
         </form>
       }
       @if (isMergedOriginal()) {
-        <p class="merged">
+        <p class="alx-info merged">
           @if (mergedInto(); as newIdea) {
             Merged into
             <a [routerLink]="['/ideas', newIdea.id]">{{ newIdea.title }}</a>.
@@ -226,6 +241,16 @@
             }
           </ul>
         </div>
+      }
+      @for (merge of unfinishedMerges(); track merge.startIdeaId) {
+        <p class="alx-info unfinished-merge">
+          You have an unfinished Merge of {{ merge.titles }}.
+          <a
+            [routerLink]="['/ideas', merge.startIdeaId, 'merge']"
+            [queryParams]="{from: merge.from}"
+            >Continue<span class="alx-visually-hidden"> the Merge</span></a
+          >
+        </p>
       }
       <alx-idea-proposals
         [readOnly]="!editable"

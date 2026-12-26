@@ -605,6 +605,20 @@
     }
   }
 
+  // A note in the text of a page, such as why an Idea can't be changed.
+  .alx-info {
+    margin-block-start: 16px;
+    padding: 12px 14px;
+    border-radius: var(--alx-shape-control);
+    background: var(--alx-hover);
+  }
+
+  // The error of a field that no alx-field shows, such as a choice.
+  .alx-field-error {
+    color: var(--alx-error);
+    font: var(--alx-hint-error);
+  }
+
   // An error message as plain text.
   .alx-error {
     color: var(--mat-sys-error);
