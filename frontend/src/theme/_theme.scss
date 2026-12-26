@@ -236,6 +236,9 @@ $-type-roles: (
   // Lets the end of a shortened document fade out.
   --alx-fade-out: linear-gradient(#000 calc(100% - 56px), rgb(0 0 0 / 20%));
 
+  // The same for a list that scrolls, whose end stands clear of it.
+  --alx-fade-out-list: linear-gradient(#000 calc(100% - 36px), transparent);
+
   // What dims the page behind a dialog or a sheet.
   --alx-backdrop: rgb(0 0 0 / 46.7%);
   --alx-font: #{$-family};

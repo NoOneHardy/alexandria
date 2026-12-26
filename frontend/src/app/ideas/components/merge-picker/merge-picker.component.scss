@@ -1,0 +1,133 @@
+:host {
+  display: block;
+}
+
+// Its error stands below it in red, and its border stays as it is.
+.alx-control[aria-invalid='true'] {
+  border-color: var(--alx-field-line);
+}
+
+.error {
+  margin-block-start: 7px;
+  color: var(--alx-error);
+  font: var(--alx-hint-error);
+}
+
+// Its end fades out, so that it shows that more follows.
+.offers {
+  max-block-size: 340px;
+  margin-block-start: 8px;
+  padding: 4px 2px 30px;
+  overflow: auto;
+  mask-image: var(--alx-fade-out-list);
+}
+
+h4 {
+  margin: 0 0 8px;
+  padding: 8px 8px 4px;
+  color: var(--alx-text-muted);
+  font: var(--alx-label);
+
+  span {
+    font: var(--alx-body);
+  }
+}
+
+button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 48px;
+  padding: 6px 10px 6px 8px;
+  border: 0;
+  border-radius: var(--alx-shape-control);
+  background: none;
+  color: var(--alx-text);
+  font: var(--alx-body);
+  text-align: start;
+  cursor: pointer;
+
+  --alx-building-size: 34px;
+
+  &:hover,
+  &.marked {
+    background: var(--alx-hover);
+  }
+
+  &:focus-visible {
+    outline-offset: -2px;
+    background: var(--alx-hover);
+  }
+
+  > alx-icon {
+    color: var(--alx-primary);
+  }
+}
+
+// The marked row gives way once the arrow keys move through the list.
+.offers:has(button:focus) .marked:not(:focus, :hover) {
+  background: none;
+}
+
+[aria-disabled='true'] {
+  color: var(--alx-text-muted);
+  cursor: not-allowed;
+
+  &:hover {
+    background: none;
+  }
+
+  alx-building {
+    filter: grayscale(1);
+    opacity: 0.6;
+  }
+
+  .title {
+    font: var(--alx-title-refused);
+  }
+}
+
+.text {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.title {
+  display: block;
+  font: var(--alx-title-row);
+  overflow-wrap: anywhere;
+}
+
+.note {
+  display: block;
+  color: var(--alx-text-muted);
+  font: var(--alx-hint);
+}
+
+.core-statement {
+  display: block;
+  overflow: hidden;
+  color: var(--alx-text-muted);
+  font: var(--alx-supporting);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+mark {
+  border-radius: var(--alx-shape-mark);
+  background: var(--alx-primary-tint);
+  color: var(--alx-text);
+}
+
+kbd {
+  display: none;
+  color: var(--alx-text-muted);
+  font: var(--alx-message-key);
+}
+
+.offers:not(:has(button:focus)) .marked kbd,
+button:focus kbd {
+  display: inline;
+}

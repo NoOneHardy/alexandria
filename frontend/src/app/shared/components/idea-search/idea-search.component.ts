@@ -14,10 +14,10 @@ import {
 import {form, FormField} from '@angular/forms/signals'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {ideaMatchesSearch} from '@alexandria/common/idea-matches-search'
-import {textMatchesSearch} from '@alexandria/common/text-matches-search'
 import {FieldControlDirective} from '../../directives/field-control.directive'
 import type {LikelyIdea} from '../../models/likely-idea'
 import {IdeaBuildingPipe} from '../../pipes/idea-building.pipe'
+import {sortFoundIdeas} from '../../services/sort-found-ideas'
 import {BuildingComponent} from '../building/building.component'
 import {FieldComponent} from '../field/field.component'
 
@@ -97,11 +97,9 @@ export class IdeaSearchComponent {
     const [refused, open] = splitBy(this.allRows(), (row) => row.refused)
     // With none left to choose, the reasons are all there is to show.
     if (search === '') return open.length > 0 ? open : refused
-    const [inTitle, elsewhere] = splitBy(open, ({idea}) =>
-      textMatchesSearch([idea.title], search)
-    )
-    return [...inTitle, ...elsewhere, ...refused].filter(({idea}) =>
-      ideaMatchesSearch(idea, search)
+    return sortFoundIdeas(
+      this.allRows().filter(({idea}) => ideaMatchesSearch(idea, search)),
+      search
     )
   })
 
