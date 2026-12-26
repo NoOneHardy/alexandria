@@ -24,8 +24,8 @@ test('a person sees no error on an untouched form, and every error once they sub
   await logInAndOpenIdeas(page)
   const form = await openCapture(page)
   const errors = [
-    page.getByText('Name the Idea in a few words.', {exact: true}),
-    page.getByText('Write what the Idea is.', {exact: true}),
+    page.getByText('Give the Idea a Title.', {exact: true}),
+    page.getByText('Say in a sentence what it is.', {exact: true}),
     page.getByText('Choose an Idea Type.', {exact: true})
   ]
   for (const error of errors) await expect(error).toBeHidden()
@@ -35,26 +35,42 @@ test('a person sees no error on an untouched form, and every error once they sub
   for (const error of errors) await expect(error).toBeVisible()
 })
 
-test('a person sees outlined fields on the Ideas and the Problems pages', async ({
+test('a person with a screen reader is told about the error and the count of a field', async ({
   page
 }) => {
-  const outlined = /mat-form-field-appearance-outline/
   await logInAndOpenIdeas(page)
   const form = await openCapture(page)
-  await expect(
-    page.locator('mat-form-field', {
-      has: page.getByLabel('Title', {exact: true})
-    })
-  ).toHaveClass(outlined)
-  await form.getByRole('button', {name: 'Cancel', exact: true}).click()
+  const title = form.getByLabel('Title', {exact: true})
+  await expect(title).toHaveAccessibleDescription('')
+  await expect(title).toHaveAttribute('aria-invalid', 'false')
 
-  await page.getByRole('link', {name: 'Problems', exact: true}).click()
-  await page.getByRole('button', {name: 'Add a Problem', exact: true}).click()
+  await title.fill('x'.repeat(61))
+  await expect(title).toHaveAccessibleDescription('61 / 60')
+  await title.press('Tab')
+
+  await expect(title).toHaveAccessibleDescription(
+    'Shorten it to 60 characters. 61 / 60'
+  )
+  await expect(title).toHaveAttribute('aria-invalid', 'true')
   await expect(
-    page.locator('mat-form-field', {
-      has: page.getByLabel('Problem statement', {exact: true})
+    form.getByRole('alert').getByText('Shorten it to 60 characters.', {
+      exact: true
     })
-  ).toHaveClass(outlined)
+  ).toBeVisible()
+})
+
+test('a person sees the count of a field only once the text comes close to its limit', async ({
+  page
+}) => {
+  await logInAndOpenIdeas(page)
+  const form = await openCapture(page)
+  const title = form.getByLabel('Title', {exact: true})
+
+  await title.fill('x'.repeat(43))
+  await expect(form.getByText('43 / 60', {exact: true})).toBeVisible()
+
+  await title.fill('x'.repeat(42))
+  await expect(form.getByText('42 / 60', {exact: true})).toBeHidden()
 })
 
 test('a person has the spaces around a Title left out of its count and limit', async ({
@@ -64,16 +80,14 @@ test('a person has the spaces around a Title left out of its count and limit', a
   await openCapture(page)
   const title = page.getByLabel('Title', {exact: true})
 
-  await title.fill(`  ${KETTLE_TITLE}  `)
-  await expect(
-    page.getByText(`${String(KETTLE_TITLE.length)} / 60`, {exact: true})
-  ).toBeVisible()
+  await title.fill(`  ${'x'.repeat(50)}  `)
+  await expect(page.getByText('50 / 60', {exact: true})).toBeVisible()
 
   await title.fill(` ${'x'.repeat(60)} `)
   await title.blur()
   await expect(page.getByText('60 / 60', {exact: true})).toBeVisible()
   await expect(
-    page.getByText('Keep it to 60 characters or fewer.', {exact: true})
+    page.getByText('Shorten it to 60 characters.', {exact: true})
   ).toBeHidden()
 })
 

@@ -411,6 +411,9 @@
   // A form that stands open where its result will stand, such as the answer
   // below its Question.
   .alx-open-form {
+    --alx-field-label: var(--alx-label-small);
+    --alx-field-gap: 8px;
+
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -418,7 +421,7 @@
     padding: 14px;
     border: 1px solid var(--mat-sys-outline-variant);
     margin-block: 8px;
-    border-radius: var(--alx-shape-control);
+    border-radius: var(--alx-shape-menu);
     background: var(--alx-surface-inset);
   }
 
@@ -476,6 +479,10 @@
         max-block-size: none;
         margin-block-start: 28px;
       }
+
+      .mat-mdc-dialog-surface {
+        border-width: 1px 0 0;
+      }
     }
 
     // A phone held sideways, or strong zoom: the sheet takes all there is.
@@ -491,6 +498,9 @@
   // The form in an alx-sheet: alx-sheet-header, alx-sheet-body, which scrolls,
   // and alx-sheet-actions, which stay in sight.
   .alx-sheet-form {
+    --alx-field-label: var(--alx-label);
+    --alx-field-gap: 6px;
+
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
@@ -517,9 +527,9 @@
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
     min-block-size: 0;
-    padding: 18px 24px;
+    padding: 18px 24px 8px;
     overflow-y: auto;
     overscroll-behavior: contain;
 
@@ -528,7 +538,8 @@
     }
 
     @media (width <= 760px) {
-      padding: 14px 18px;
+      gap: 10px;
+      padding: 12px 18px 6px;
     }
 
     @container alx-sheet (block-size <= 340px) {

@@ -123,7 +123,7 @@ test('a person edits a proposed Core Statement and approves it with the keyboard
   ).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(
-    proposal.getByText('Write what the Idea is.', {exact: true})
+    proposal.getByText('Say in a sentence what it is.', {exact: true})
   ).toBeVisible()
   await tabUntilFocused(page, editedStatement, {backwards: true})
   await page.keyboard.type(edited)

@@ -20,7 +20,10 @@
     </ul>
   }
   <form [formRoot]="form">
-    <alx-title-field [field]="form.title" />
+    <alx-title-field
+      hint="A new one, because the merged Ideas keep theirs."
+      [field]="form.title"
+    />
     <alx-core-statement-field [field]="form.coreStatement" />
     <mat-form-field>
       <mat-label>Idea Type</mat-label>

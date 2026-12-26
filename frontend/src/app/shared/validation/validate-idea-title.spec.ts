@@ -15,7 +15,7 @@ describe('validateIdeaTitle', () => {
   })
 
   it('refuses text of only spaces', () => {
-    expect(validate('   ')).toEqual(['Name the Idea in a few words.'])
+    expect(validate('   ')).toEqual(['Give the Idea a Title.'])
   })
 
   it(`accepts ${String(TITLE_MAX_LENGTH)} characters with spaces around them`, () => {
@@ -24,7 +24,7 @@ describe('validateIdeaTitle', () => {
 
   it(`refuses text over ${String(TITLE_MAX_LENGTH)} characters`, () => {
     expect(validate('x'.repeat(TITLE_MAX_LENGTH + 1))).toEqual([
-      `Keep it to ${String(TITLE_MAX_LENGTH)} characters or fewer.`
+      `Shorten it to ${String(TITLE_MAX_LENGTH)} characters.`
     ])
   })
 })

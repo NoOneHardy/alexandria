@@ -27,8 +27,8 @@ describe('captureIdeaFormSchema', () => {
 
   it('applies the Title and Core Statement rules', () => {
     expect(validate({title: ' ', coreStatement: ''})).toEqual([
-      'Name the Idea in a few words.',
-      'Write what the Idea is.'
+      'Give the Idea a Title.',
+      'Say in a sentence what it is.'
     ])
   })
 

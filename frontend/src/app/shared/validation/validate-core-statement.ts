@@ -5,7 +5,7 @@ import {validateText} from './validate-text'
 
 export function validateCoreStatement(path: SchemaPath<string>): void {
   validateText(path, coreStatementSchema, {
-    empty: 'Write what the Idea is.',
-    tooLong: `Keep it to ${String(CORE_STATEMENT_MAX_LENGTH)} characters or fewer.`
+    empty: 'Say in a sentence what it is.',
+    tooLong: `Shorten it to ${String(CORE_STATEMENT_MAX_LENGTH)} characters.`
   })
 }

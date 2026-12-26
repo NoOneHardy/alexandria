@@ -63,12 +63,12 @@ test('a person is told when a rewritten Core Statement is blank or too long', as
   await coreStatement.fill('   ')
   await page.getByRole('button', {name: 'Rewrite', exact: true}).click()
   await expect(
-    page.getByText('Write what the Idea is.', {exact: true})
+    page.getByText('Say in a sentence what it is.', {exact: true})
   ).toBeVisible()
 
   await coreStatement.fill('x'.repeat(501))
   await expect(
-    page.getByText('Keep it to 500 characters or fewer.', {exact: true})
+    page.getByText('Shorten it to 500 characters.', {exact: true})
   ).toBeVisible()
 
   await page.getByRole('button', {name: 'Cancel', exact: true}).click()

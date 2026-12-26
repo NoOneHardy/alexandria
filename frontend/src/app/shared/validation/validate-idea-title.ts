@@ -5,7 +5,7 @@ import {validateText} from './validate-text'
 
 export function validateIdeaTitle(path: SchemaPath<string>): void {
   validateText(path, titleSchema, {
-    empty: 'Name the Idea in a few words.',
-    tooLong: `Keep it to ${String(TITLE_MAX_LENGTH)} characters or fewer.`
+    empty: 'Give the Idea a Title.',
+    tooLong: `Shorten it to ${String(TITLE_MAX_LENGTH)} characters.`
   })
 }

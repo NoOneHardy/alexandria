@@ -17,7 +17,7 @@ describe('validateCoreStatement', () => {
   })
 
   it('refuses text of only spaces', () => {
-    expect(validate('   ')).toEqual(['Write what the Idea is.'])
+    expect(validate('   ')).toEqual(['Say in a sentence what it is.'])
   })
 
   it(`accepts ${String(CORE_STATEMENT_MAX_LENGTH)} characters with spaces around them`, () => {
@@ -26,7 +26,7 @@ describe('validateCoreStatement', () => {
 
   it(`refuses text over ${String(CORE_STATEMENT_MAX_LENGTH)} characters`, () => {
     expect(validate('x'.repeat(CORE_STATEMENT_MAX_LENGTH + 1))).toEqual([
-      `Keep it to ${String(CORE_STATEMENT_MAX_LENGTH)} characters or fewer.`
+      `Shorten it to ${String(CORE_STATEMENT_MAX_LENGTH)} characters.`
     ])
   })
 })

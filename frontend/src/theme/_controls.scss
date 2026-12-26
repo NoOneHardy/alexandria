@@ -192,11 +192,269 @@
     color: var(--alx-error);
   }
 
-  // The second line of an entry.
-  .alx-menu-hint {
+  // The second line of a menu entry, of a match in a search and of an option.
+  .alx-menu-hint,
+  .alx-match-note,
+  .alx-option-hint {
     display: block;
     color: var(--alx-text-muted);
     font: var(--alx-hint);
+  }
+
+  // What is filled in: an input, a text area or a select. In an alx-field,
+  // alxFieldControl sets it.
+  .alx-control {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-block-size: 44px;
+    margin: 0;
+    padding: 9px 12px;
+    border: 1px solid var(--alx-field-line);
+    border-radius: var(--alx-shape-control);
+    background: var(--alx-surface);
+    color: var(--alx-text);
+    font: var(--alx-body);
+
+    &::placeholder {
+      color: var(--alx-text-muted);
+      opacity: 1;
+    }
+
+    &[aria-invalid='true'] {
+      border-color: var(--alx-error);
+    }
+  }
+
+  textarea.alx-control {
+    resize: vertical;
+  }
+
+  // A text area that grows with its text, as in a sheet.
+  textarea.alx-control-growing {
+    min-block-size: 70px;
+    max-block-size: 240px;
+
+    @supports (field-sizing: content) {
+      field-sizing: content;
+      resize: none;
+    }
+
+    @media (height <= 460px) {
+      min-block-size: 46px;
+    }
+  }
+
+  // The search above a list: an alx-icon and an alx-control that carries its
+  // name in aria-label.
+  .alx-search {
+    position: relative;
+    min-inline-size: 0;
+
+    alx-icon {
+      position: absolute;
+      inset-block-start: 13px;
+      inset-inline-start: 12px;
+      color: var(--alx-text-muted);
+    }
+
+    .alx-control {
+      padding-inline-start: 40px;
+    }
+  }
+
+  // A select that filters a list, with alx-filter-on once it does. On the phone
+  // the filters share a row.
+  .alx-control.alx-filter {
+    inline-size: auto;
+    max-inline-size: 150px;
+    min-block-size: var(--alx-target);
+    color: var(--alx-text-muted);
+
+    @media (width <= 760px) {
+      flex: 1 1 40%;
+      min-inline-size: 0;
+      max-inline-size: none;
+    }
+  }
+
+  .alx-control.alx-filter-on {
+    border-color: var(--alx-primary);
+    color: var(--alx-primary);
+  }
+
+  // A search in a form for something to choose, above its alx-matches.
+  .alx-form-search {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  // The rows to choose from below a search in a form, and what stands there
+  // when nothing matches.
+  .alx-matches {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    max-block-size: 282px;
+    overflow-y: auto;
+  }
+
+  .alx-match {
+    display: block;
+    box-sizing: border-box;
+    inline-size: 100%;
+    padding: 9px 10px;
+    border: 0;
+    border-radius: var(--alx-shape-control);
+    background: none;
+    color: var(--alx-text);
+    font: var(--alx-body);
+    text-align: start;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+
+    &:hover {
+      background: var(--alx-hover);
+    }
+
+    // The list would cut off an outline around it.
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+
+    &[aria-disabled='true'] {
+      background: none;
+      color: var(--alx-text-muted);
+      cursor: default;
+    }
+  }
+
+  .alx-match-title {
+    font: var(--alx-label);
+  }
+
+  .alx-no-match {
+    color: var(--alx-text-muted);
+    font: var(--alx-hint);
+  }
+
+  // A checkbox or radio button with its text: a label around the input and a
+  // span. An alx-option-hint in the span is its second line.
+  .alx-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    box-sizing: border-box;
+    min-block-size: var(--alx-target);
+    padding: 8px 0;
+
+    input {
+      flex: none;
+      inline-size: 18px;
+      block-size: 18px;
+      margin: 2px 0 0;
+      accent-color: var(--alx-primary);
+    }
+  }
+
+  // A checkbox that stands alone in a form reads like the label of a field.
+  .alx-option-single {
+    font: var(--alx-label-small);
+  }
+
+  // A radio button shown as a button, such as an Idea Type with its swatch: a
+  // label around the input, which lies unseen over all of it.
+  label.alx-choice {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+    min-block-size: 44px;
+    padding: 8px 14px 8px 12px;
+    border: 1px solid var(--alx-field-line);
+    border-radius: var(--alx-shape-control);
+    background: var(--alx-surface);
+    font: var(--alx-button);
+    cursor: pointer;
+
+    input {
+      position: absolute;
+      inset: 0;
+      inline-size: 100%;
+      block-size: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    &:hover {
+      border-color: var(--alx-primary);
+    }
+
+    &:has(:checked) {
+      border-color: var(--alx-primary);
+      background: var(--alx-primary-tint);
+      box-shadow: inset 0 0 0 1px var(--alx-primary);
+    }
+
+    &:has(:focus-visible) {
+      outline: 2px solid var(--alx-primary);
+      outline-offset: 2px;
+    }
+
+    @media (width <= 760px) {
+      gap: 7px;
+      padding: 8px 11px 8px 10px;
+    }
+  }
+
+  // Their fieldset says when none was chosen.
+  fieldset[aria-invalid='true'] label.alx-choice {
+    border-color: var(--alx-error);
+  }
+
+  // A choice with a drawing or an explanation, such as the Scale: a button
+  // with aria-pressed.
+  .alx-pick {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-sizing: border-box;
+    padding: 14px;
+    border: 1px solid var(--alx-field-line);
+    border-radius: var(--alx-shape-pick);
+    background: var(--alx-surface);
+    color: var(--alx-text);
+    font: var(--alx-body);
+    text-align: start;
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--alx-primary);
+    }
+
+    &[aria-pressed='true'] {
+      border-color: var(--alx-primary);
+      box-shadow: inset 0 0 0 1px var(--alx-primary);
+    }
+  }
+
+  // A small switch between a few views or states: a button with aria-pressed.
+  .alx-switch {
+    min-block-size: 36px;
+    padding: 6px 14px;
+    border: 0;
+    border-radius: var(--alx-shape-control);
+    background: none;
+    color: var(--alx-text-muted);
+    font: var(--alx-button);
+    cursor: pointer;
+
+    &[aria-pressed='true'] {
+      background: var(--alx-hover);
+      color: var(--alx-text);
+    }
   }
 
   // A radio button shown as a tile with a hint under its label, like the

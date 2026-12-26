@@ -1,5 +1,9 @@
 import type {ComparedScreen} from './compared-screen.ts'
 import {accountMenuScreen} from './screens/account-menu.ts'
+import {captureFieldErrorsScreen} from './screens/capture-field-errors.ts'
+import {captureFieldsScreen} from './screens/capture-fields.ts'
+import {captureIdeaSearchScreen} from './screens/capture-idea-search.ts'
+import {captureProblemSearchScreen} from './screens/capture-problem-search.ts'
 import {headerScreen} from './screens/header.ts'
 import {ideaQuestionFormScreen} from './screens/idea-question-form.ts'
 import {ideaScreen} from './screens/idea.ts'
@@ -18,5 +22,9 @@ export const COMPARED_SCREENS: readonly ComparedScreen[] = [
   ideaQuestionFormScreen,
   readyIdeaScreen,
   problemsScreen,
-  problemScreen
+  problemScreen,
+  captureFieldsScreen,
+  captureFieldErrorsScreen,
+  captureProblemSearchScreen,
+  captureIdeaSearchScreen
 ]

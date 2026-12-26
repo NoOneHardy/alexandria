@@ -412,22 +412,18 @@ test('a person sees how much of the Problem Title they used and is told when it 
   await page.goto('/problems')
   await page.getByRole('button', {name: 'Add a Problem', exact: true}).click()
 
-  await page.getByLabel('Title', {exact: true}).fill(KETTLE_PROBLEM_TITLE)
-  await expect(
-    page.getByText(`${String(KETTLE_PROBLEM_TITLE.length)} / 60`, {
-      exact: true
-    })
-  ).toBeVisible()
+  await page.getByLabel('Title', {exact: true}).fill('x'.repeat(50))
+  await expect(page.getByText('50 / 60', {exact: true})).toBeVisible()
 
   await page.getByLabel('Title', {exact: true}).fill('   ')
   await page.getByRole('button', {name: 'Add Problem', exact: true}).click()
   await expect(
-    page.getByText('Name the Problem in a few words.', {exact: true})
+    page.getByText('Give the Problem a Title.', {exact: true})
   ).toBeVisible()
 
   await page.getByLabel('Title', {exact: true}).fill('x'.repeat(61))
   await expect(
-    page.getByText('Keep it to 60 characters or fewer.', {exact: true})
+    page.getByText('Shorten it to 60 characters.', {exact: true})
   ).toBeVisible()
 })
 
