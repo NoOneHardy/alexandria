@@ -1,4 +1,5 @@
 import type {ComparedScreen} from './compared-screen.ts'
+import {needsYouScreens} from './screens/needs-you-screens.ts'
 import {accountMenuScreen} from './screens/account-menu.ts'
 import {addProblemScreen} from './screens/add-problem.ts'
 import {addProblemSimilarScreen} from './screens/add-problem-similar.ts'
@@ -150,6 +151,7 @@ export const COMPARED_SCREENS: readonly ComparedScreen[] = [
   ideasNotLoadedScreen,
   ideasProposalsNotLoadedScreen,
   ideasFirstUseScreen,
+  ...needsYouScreens,
   ideaScreen,
   ideaQuestionFormScreen,
   ideaProblemsRowScreen,

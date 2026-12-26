@@ -38,7 +38,8 @@ export const ideasMarkedScreen: ComparedScreen = {
       app: '.tiles .reason',
       prototype: '.tiles .k-question',
       below: 'window',
-      leftToIssue: 503
+      // Where it stands depends on the Ideas before it.
+      leaveOut: ['width', 'height', 'distance from the left', 'space above']
     },
     {
       name: 'Line for a Merge to decide',

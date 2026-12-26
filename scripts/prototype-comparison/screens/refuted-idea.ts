@@ -109,13 +109,13 @@ export const refutedIdeaScreen: ComparedScreen = {
     {
       name: 'Missing requirement',
       below: 'Panel with the Buildings',
-      app: '.gates .missing',
+      app: '.gates .alx-requirement',
       prototype: '.gates .todo'
     },
     {
       name: 'Arrow of a missing requirement',
       alongside: 'Missing requirement',
-      app: '.gates .missing svg',
+      app: '.gates .alx-requirement svg',
       prototype: '.gates .todo svg'
     }
   ]
