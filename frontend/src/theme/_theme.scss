@@ -4,11 +4,13 @@
 @use 'theme-colors';
 
 $-family: string.unquote("'Figtree Variable', system-ui, sans-serif");
+$-code-family: string.unquote('ui-monospace, Menlo, Consolas, monospace');
 $-regular: 400;
 $-semibold: 600;
 $-bold: 700;
 $-title-page-weight: 720;
 $-button-weight: 550;
+$-heading-weight: 650;
 $-message-action-weight: 650;
 $-group-menu-weight: 650;
 $-next-stage-weight: 500;
@@ -179,7 +181,7 @@ $-type-roles: (
     rgb(14 14 14 / 75%)
   );
   --alx-building-door: light-dark(#3c342b, #1b1713);
-  --alx-building-trunk: light-dark(#3c342b, #94806a);
+  --alx-building-trunk: light-dark(#3c342b, #1b1713);
   --alx-building-line: light-dark(#4d5650, #a3aba6);
   --alx-building-ground: light-dark(#9aa39d, #666);
   --alx-building-outline: light-dark(#6d7871, #9aa39d);
@@ -219,6 +221,9 @@ $-type-roles: (
   --alx-shadow-floating: 0 10px 30px
     light-dark(rgb(23 34 27 / 13.3%), rgb(0 0 0 / 66.7%));
 
+  // Lets the end of a shortened document fade out.
+  --alx-fade-out: linear-gradient(#000 calc(100% - 56px), rgb(0 0 0 / 20%));
+
   // What dims the page behind a dialog or a sheet.
   --alx-backdrop: rgb(0 0 0 / 46.7%);
   --alx-font: #{$-family};
@@ -234,8 +239,8 @@ $-type-roles: (
   --alx-title-lead-card: #{$-bold} 28px/1.2 var(--alx-font);
   --alx-lead-card-text: #{$-regular} 1rem/1.5 var(--alx-font);
 
-  // Below a Building drawing in that card: the stage, the stage it can become,
-  // and the form of the Building.
+  // Below a Building drawing: the stage, the stage it can become, and the form
+  // of the Building.
   --alx-stage: #{$-bold} 1rem/1.3 var(--alx-font);
   --alx-next-stage: #{$-next-stage-weight} 1rem/1.3 var(--alx-font);
   --alx-building-form: #{$-regular} 0.8125rem/1.3 var(--alx-font);
@@ -263,6 +268,32 @@ $-type-roles: (
 
   // What is pressed in the line of a hint or an error.
   --alx-hint-action: #{$-button-weight} 0.8125rem/1.5 var(--alx-font);
+
+  // On an Idea's page: the heading of a half and of the Hand-off Brief once it
+  // is Graduated, of a Proposal and of a warning, a proposed Core Statement, the
+  // reason for it, and the link to where the work continues with its host.
+  --alx-title-half: #{$-heading-weight} 1rem/1.5 var(--alx-font);
+  --alx-title-document: #{$-heading-weight} 18px/1.5 var(--alx-font);
+  --alx-title-proposal: #{$-heading-weight} 15px/1.5 var(--alx-font);
+  --alx-title-warning: #{$-bold} 15px/1.5 var(--alx-font);
+  --alx-changes: #{$-regular} 17px/1.6 var(--alx-font);
+  --alx-reason: #{$-regular} 15px/1.5 var(--alx-font);
+  --alx-graduation-link: #{$-regular} 18px/1.35 var(--alx-font);
+  --alx-graduation-host: #{$-heading-weight} 18px/1.35 var(--alx-font);
+
+  // On the plate below a Building.
+  --alx-building-address: #{$-semibold} 0.8125rem/1.4 var(--alx-font);
+
+  // In a document such as the Hand-off Brief: its headings from the first level
+  // down, and code.
+  --alx-document-title: #{$-heading-weight} 21px/1.3 var(--alx-font);
+  --alx-document-section: #{$-heading-weight} 17px/1.3 var(--alx-font);
+  --alx-document-part: #{$-semibold} 1rem/1.3 var(--alx-font);
+  --alx-code: #{$-regular} 0.875rem/1.5 #{$-code-family};
+  --alx-code-in-text: #{$-regular} 0.9em/1.5 #{$-code-family};
+
+  // A link that acts within small text.
+  --alx-link-small: #{$-button-weight} 0.875rem/1.5 var(--alx-font);
 
   // The label of a field and how far the field stands below it, in a form that
   // opens on a page. A sheet has its own (_overlays.scss).
@@ -298,12 +329,14 @@ $-type-roles: (
   // The name Alexandria in the header.
   --alx-app-name: #{$-app-name-weight} 21px/1.5 var(--alx-font);
 
-  // Corners: of the swatch of an Idea Type, of small marks such as tags, of a
-  // line of text that is pressed, of controls, of messages, of choices with a
-  // drawing, of menus and open forms, of rows in a list, of dialogs, of sections,
-  // of the most important surface and of the card that leads a page, which is
-  // smaller on the phone.
+  // Corners: of a marked word, of the swatch of an Idea Type, of code in a text,
+  // of small marks such as tags, of a line of text that is pressed, of controls,
+  // of messages, of choices with a drawing, of menus and open forms, of rows in a
+  // list, of dialogs, of sections, of the most important surface and of the card
+  // that leads a page, which is smaller on the phone.
+  --alx-shape-mark: 3px;
   --alx-shape-swatch: 4px;
+  --alx-shape-code: 5px;
   --alx-shape-small: 8px;
   --alx-shape-line: 10px;
   --alx-shape-control: 12px;

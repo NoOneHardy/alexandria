@@ -2,7 +2,15 @@
   display: inline-flex;
 }
 
-svg {
-  margin-inline-end: 8px;
-  vertical-align: -4px;
+.texts {
+  display: inline-grid;
+
+  span {
+    grid-area: 1 / 1;
+    text-align: start;
+  }
+}
+
+.unseen {
+  visibility: hidden;
 }
