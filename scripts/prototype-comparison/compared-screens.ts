@@ -31,6 +31,19 @@ import {historyScreen} from './screens/history.ts'
 import {messageWithActionsScreen} from './screens/message-with-actions.ts'
 import {messageWithUndoScreen} from './screens/message-with-undo.ts'
 import {relatedIdeaScreen} from './screens/related-idea.ts'
+import {captureFailedScreen} from './screens/capture-failed.ts'
+import {captureLinkKindsScreen} from './screens/capture-link-kinds.ts'
+import {captureMoreScreen} from './screens/capture-more.ts'
+import {captureRelatedIdeasScreen} from './screens/capture-related-ideas.ts'
+import {captureRelatedIdeasBelowScreen} from './screens/capture-related-ideas-below.ts'
+import {captureTitleTakenScreen} from './screens/capture-title-taken.ts'
+import {linkedIdeaScreen} from './screens/linked-idea.ts'
+import {captureLowWindowScreen} from './screens/capture-low-window.ts'
+import {captureNoMatchScreen} from './screens/capture-no-match.ts'
+import {captureNotLoadedScreen} from './screens/capture-not-loaded.ts'
+import {captureOtherScreen} from './screens/capture-other.ts'
+import {captureRefusedMatchScreen} from './screens/capture-refused-match.ts'
+import {capturingScreen} from './screens/capturing.ts'
 
 export const COMPARED_SCREENS: readonly ComparedScreen[] = [
   headerScreen,
@@ -64,5 +77,18 @@ export const COMPARED_SCREENS: readonly ComparedScreen[] = [
   historyScreen,
   messageWithActionsScreen,
   messageWithUndoScreen,
-  relatedIdeaScreen
+  relatedIdeaScreen,
+  captureFailedScreen,
+  captureLinkKindsScreen,
+  captureMoreScreen,
+  captureRelatedIdeasScreen,
+  captureRelatedIdeasBelowScreen,
+  captureTitleTakenScreen,
+  linkedIdeaScreen,
+  captureLowWindowScreen,
+  captureNoMatchScreen,
+  captureNotLoadedScreen,
+  captureOtherScreen,
+  captureRefusedMatchScreen,
+  capturingScreen
 ]

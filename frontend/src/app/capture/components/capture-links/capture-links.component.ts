@@ -1,28 +1,26 @@
 import {Component, computed, inject, signal, viewChild} from '@angular/core'
-import {MatIconButton} from '@angular/material/button'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {LINK_RELATIONSHIP_LABELS} from '@alexandria/common/link-relationship-labels'
 import type {LinkType} from '@alexandria/common/link-type-schema'
-import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {IdeaSearchComponent} from '../../../shared/components/idea-search/idea-search.component'
 import {CaptureDraftService} from '../../services/capture-draft.service'
 import {OtherIdeasService} from '../../services/other-ideas.service'
 import {RelatedIdeasService} from '../../services/related-ideas.service'
 import {LinkPickerComponent} from '../link-picker/link-picker.component'
 import {LinkTypeChoiceComponent} from '../link-type-choice/link-type-choice.component'
+import {LinkedRowComponent} from '../linked-row/linked-row.component'
 
 /** The Links a new Idea will have, and the search for another Idea to link. */
 @Component({
   selector: 'alx-capture-links',
   imports: [
-    IconComponent,
     IdeaSearchComponent,
     LinkPickerComponent,
     LinkTypeChoiceComponent,
-    MatIconButton
+    LinkedRowComponent
   ],
   templateUrl: './capture-links.component.html',
-  host: {class: 'alx-entries'}
+  styleUrl: './capture-links.component.scss'
 })
 export class CaptureLinksComponent {
   private readonly drafts = inject(CaptureDraftService)
@@ -38,7 +36,7 @@ export class CaptureLinksComponent {
   protected readonly likely = computed(() =>
     this.related.relatedIdeas().map(({idea, capturedJustNow}) => ({
       ideaId: idea.id,
-      reason: capturedJustNow ? 'Captured just now' : 'Related'
+      reason: capturedJustNow ? 'Captured just now' : 'Similar'
     }))
   )
   protected readonly refusals = computed(

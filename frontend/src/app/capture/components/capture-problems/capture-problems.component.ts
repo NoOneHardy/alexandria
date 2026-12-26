@@ -7,13 +7,12 @@ import {
   viewChild
 } from '@angular/core'
 import type {FieldTree} from '@angular/forms/signals'
-import {MatIconButton} from '@angular/material/button'
 import type {CaptureIdeaDraft} from '@alexandria/common/capture-idea-draft-schema'
 import type {Problem} from '@alexandria/common/problem-schema'
-import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {ProblemSearchComponent} from '../../../shared/components/problem-search/problem-search.component'
 import {ProblemsService} from '../../../shared/services/problems.service'
 import {LinkPickerComponent} from '../link-picker/link-picker.component'
+import {LinkedRowComponent} from '../linked-row/linked-row.component'
 
 type LinkedProblem = CaptureIdeaDraft['problems'][number]
 
@@ -23,15 +22,8 @@ type LinkedProblem = CaptureIdeaDraft['problems'][number]
  */
 @Component({
   selector: 'alx-capture-problems',
-  imports: [
-    IconComponent,
-    LinkPickerComponent,
-    MatIconButton,
-    ProblemSearchComponent
-  ],
-  templateUrl: './capture-problems.component.html',
-  styleUrl: './capture-problems.component.scss',
-  host: {class: 'alx-entries'}
+  imports: [LinkPickerComponent, LinkedRowComponent, ProblemSearchComponent],
+  templateUrl: './capture-problems.component.html'
 })
 export class CaptureProblemsComponent {
   private readonly problems = inject(ProblemsService)

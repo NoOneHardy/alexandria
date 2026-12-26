@@ -1,5 +1,3 @@
-@use '@angular/material' as mat;
-
 header {
   display: flex;
   align-items: center;
@@ -16,95 +14,137 @@ header {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0 8px;
+  gap: 8px;
+}
 
-  // Its height must not push the form down when it appears.
-  button {
-    margin-block: -7px;
+h2 {
+  white-space: nowrap;
+}
+
+// Its height must not push the form down when it appears.
+.jump {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-block-size: 36px;
+  margin: -7px -6px -7px 0;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--alx-shape-line);
+  background: none;
+  color: var(--alx-primary);
+  font: var(--alx-label-small);
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .noun {
+    @media (width <= 380px) {
+      display: none;
+    }
   }
 }
 
 #capture-missing {
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-medium);
+  color: var(--alx-text-muted);
+  font: var(--alx-sheet-missing);
 
-  &.ready {
+  .ready {
     display: flex;
     align-items: center;
     gap: 6px;
-    color: var(--mat-sys-on-primary-container);
-    font: var(--mat-sys-label-medium);
+    color: var(--alx-on-primary-tint);
+    font: var(--alx-sheet-ready);
+  }
+
+  alx-icon {
+    color: var(--alx-primary);
   }
 }
 
-.holder:not(:empty) {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 8px;
-  font: var(--mat-sys-body-medium);
+.title-holder {
+  padding: 0;
+  font: var(--alx-hint-action);
+  text-align: start;
   overflow-wrap: anywhere;
-
-  button {
-    @include mat.button-overrides(
-      (
-        text-horizontal-padding: 0
-      )
-    );
-
-    block-size: auto;
-    min-block-size: var(--alx-target);
-    text-align: start;
-    white-space: normal;
-  }
-
-  span {
-    align-content: center;
-  }
 }
 
-.choices {
+legend {
+  margin-block-end: 6px;
+  font: var(--alx-label);
+}
+
+.choices,
+.scales {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
 
-.choice {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  @media (width <= 760px) {
+    gap: 6px;
+  }
 }
 
 .hint {
   margin-block-start: 6px;
+  color: var(--alx-text-muted);
+  font: var(--alx-hint);
+}
+
+.error {
+  color: var(--alx-error);
+  font: var(--alx-hint-error);
 }
 
 .more {
   display: flex;
-  flex-direction: column;
-  gap: 18px;
+  align-items: center;
+  gap: 10px;
+  inline-size: 100%;
+  min-block-size: 52px;
+  padding: 6px 0;
+  border: 0;
+  border-radius: var(--alx-shape-line);
+  background: none;
+  color: var(--alx-primary);
+  font: var(--alx-body);
+  text-align: start;
+  cursor: pointer;
+
+  &:hover .more-label {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 
-.more-button {
-  @include mat.button-overrides(
-    (
-      text-horizontal-padding: 0
-    )
-  );
+.more-label,
+.scale-label {
+  display: block;
+  font: var(--alx-label);
 }
 
-.more-label {
-  margin-inline-start: 10px;
+.part {
+  padding-block: 10px 8px;
+  border-block-start: 1px solid var(--alx-line);
 }
 
-// Level with the words of the button, after its icon.
-.more-summary {
-  padding-inline-start: 28px;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-medium);
+h3 {
+  font: var(--alx-title-part);
 }
 
 .scales {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
-  gap: 8px;
+  margin-block: 8px;
+
+  > * {
+    flex: 1 1 150px;
+  }
 }

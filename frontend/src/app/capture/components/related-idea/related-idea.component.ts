@@ -10,13 +10,11 @@ import {
   TemplateRef,
   viewChild
 } from '@angular/core'
-import {MatButton} from '@angular/material/button'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {isMergedOriginal} from '@alexandria/common/is-merged-original'
 import type {LinkType} from '@alexandria/common/link-type-schema'
 import {BuildingComponent} from '../../../shared/components/building/building.component'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
-import {LongTextComponent} from '../../../shared/components/long-text/long-text.component'
 import {IdeaBuildingPipe} from '../../../shared/pipes/idea-building.pipe'
 import {IdeasService} from '../../../shared/services/ideas.service'
 import {RoutedDialogService} from '../../../shared/services/routed-dialog.service'
@@ -43,9 +41,7 @@ type ReadIdea = Idea | keyof typeof STATE_HEADINGS
     BuildingComponent,
     IconComponent,
     IdeaBuildingPipe,
-    LinkTypeChoiceComponent,
-    LongTextComponent,
-    MatButton
+    LinkTypeChoiceComponent
   ],
   templateUrl: './related-idea.component.html',
   styleUrl: './related-idea.component.scss'

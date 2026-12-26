@@ -23,9 +23,12 @@
       }
     }
 
-    h2 {
+    h2,
+    h3 {
       letter-spacing: normal;
+    }
 
+    h2 {
       // It takes the focus to be read out, and is no target itself.
       &:focus {
         outline: none;

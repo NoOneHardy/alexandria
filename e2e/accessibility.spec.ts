@@ -42,6 +42,7 @@ import {buildKettle} from './build-kettle.ts'
 import {callMcpTool} from './call-mcp-tool.ts'
 import {captureIdea} from './capture-idea.ts'
 import {chooseFromProblemMenu} from './choose-from-problem-menu.ts'
+import {getAddMore} from './get-add-more.ts'
 import {getCoreStatementProposal} from './get-core-statement-proposal.ts'
 import {getShownProblem} from './get-shown-problem.ts'
 import {connectAgent} from './connect-agent.ts'
@@ -481,7 +482,7 @@ for (const scheme of ['dark', 'light'] as const) {
       await expectNoAxeViolations(page)
 
       await fillCaptureForm(form, {title, coreStatement: idea})
-      await form.getByRole('button', {name: 'Add more', exact: true}).click()
+      await getAddMore(form).click()
       await form
         .getByRole('button', {name: 'Add a Question', exact: true})
         .click()
@@ -492,6 +493,21 @@ for (const scheme of ['dark', 'light'] as const) {
         .click()
       await expect(form.getByLabel('Assumption 1', {exact: true})).toBeFocused()
       await page.keyboard.type(`${KETTLE_ASSUMPTION} ${run}`)
+      await form
+        .getByRole('button', {
+          name: 'Small One person or a small team',
+          exact: true
+        })
+        .click()
+      const secondAssumption = form.getByLabel('Assumption 2', {exact: true})
+      await form
+        .getByRole('button', {name: 'Add another Assumption', exact: true})
+        .click()
+      await secondAssumption.fill('x'.repeat(301))
+      await secondAssumption.press('Tab')
+      await expect(form.getByText('301 / 300', {exact: true})).toBeVisible()
+      await expectNoAxeViolations(page)
+      await secondAssumption.fill('')
       await form
         .getByRole('button', {name: 'Link a Problem', exact: true})
         .click()
@@ -620,7 +636,7 @@ for (const scheme of ['dark', 'light'] as const) {
       await page.goto('/problems')
       await addProblem(page, problem)
       const form = await openCapture(page)
-      const more = form.getByRole('button', {name: 'Add more', exact: true})
+      const more = getAddMore(form)
       const linkProblem = form.getByRole('button', {
         name: 'Link a Problem',
         exact: true
@@ -663,7 +679,9 @@ for (const scheme of ['dark', 'light'] as const) {
         if (route.request().method() === 'POST') await route.fetch()
         await route.abort()
       })
-      await form.getByRole('button', {name: 'Capture', exact: true}).click()
+      await form
+        .getByRole('button', {name: 'Log in and capture', exact: true})
+        .click()
       const tryAgain = form.getByRole('button', {
         name: 'Try again',
         exact: true
@@ -722,7 +740,7 @@ for (const scheme of ['dark', 'light'] as const) {
       ).toBeVisible()
       await expectNoAxeViolations(page)
 
-      await form.getByRole('button', {name: 'Add more', exact: true}).click()
+      await getAddMore(form).click()
       await form
         .getByRole('button', {name: 'Link another Idea', exact: true})
         .click()
@@ -761,9 +779,9 @@ for (const scheme of ['dark', 'light'] as const) {
         await route.abort()
       })
       const form = await openCapture(page)
-      await form.getByRole('button', {name: 'Add more', exact: true}).click()
+      await getAddMore(form).click()
       await expect(
-        form.getByText('Looking for related Ideas …', {exact: true})
+        form.getByText('Looking for similar Ideas …', {exact: true})
       ).toBeVisible()
       await form
         .getByRole('button', {name: 'Link an Idea', exact: true})
@@ -849,7 +867,7 @@ for (const scheme of ['dark', 'light'] as const) {
       await page.route('**/api/ideas', (route) => route.fulfill({json: []}))
       await page.route('**/api/problems', (route) => route.fulfill({json: []}))
       await openCapture(page)
-      await form.getByRole('button', {name: 'Add more', exact: true}).click()
+      await getAddMore(form).click()
       await form
         .getByRole('button', {name: 'Link an Idea', exact: true})
         .click()

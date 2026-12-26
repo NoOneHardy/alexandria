@@ -78,6 +78,12 @@ Three detailed reviews by independent reviewers found one thing Blocking: closin
 
 **Unverified:** a real phone with its keyboard, above all whether "Capture" stays above the keyboard in Safari, a real screen reader, and how smooth the motion is.
 
+## Departures from the prototype
+
+| Screen                                      | Part               | Measure   | Prototype                                 | App                               | Where      | Why                                                       |
+| ------------------------------------------- | ------------------ | --------- | ----------------------------------------- | --------------------------------- | ---------- | --------------------------------------------------------- |
+| capture-idea-search, capture-problem-search | Area of the search | scrolling | the form stays while the field is visible | the whole area scrolls into sight | everywhere | Otherwise the matches can lie out of sight below the edge |
+
 ## For the implementer
 
 This Prototype shows look and behavior; its code is throwaway.

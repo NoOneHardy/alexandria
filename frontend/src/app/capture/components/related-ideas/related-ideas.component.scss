@@ -1,5 +1,20 @@
 section {
   scroll-margin-block-start: 10px;
+
+  &:has(h3) {
+    margin-block-start: 8px;
+  }
+}
+
+// Nothing to show takes no gap of the form either.
+:host(.empty),
+:host(.empty) section {
+  display: contents;
+}
+
+h3 {
+  margin-block-end: 2px;
+  font: var(--alx-title-related);
 }
 
 button {
@@ -14,12 +29,12 @@ button {
   border-radius: var(--alx-shape-control);
   background: none;
   color: inherit;
-  font: var(--mat-sys-body-large);
+  font: var(--alx-body);
   text-align: start;
   cursor: pointer;
 
   &:hover {
-    background: var(--alx-surface-inset);
+    background: var(--alx-hover);
   }
 
   &:focus-visible {
@@ -38,19 +53,30 @@ button {
 }
 
 .title {
-  font: var(--mat-sys-label-large);
+  font: var(--alx-title-row);
   overflow-wrap: anywhere;
 }
 
 .about {
   overflow: hidden;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-medium);
+  color: var(--alx-text-muted);
+  font: var(--alx-supporting);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .link {
+  display: inline-flex;
   flex: none;
+  align-items: center;
   gap: 5px;
+  padding: 3px 9px;
+  border-radius: var(--alx-shape-small);
+  background: var(--alx-primary-tint);
+  color: var(--alx-on-primary-tint);
+  font: var(--alx-link-tag);
+}
+
+.arrow {
+  color: var(--alx-text-muted);
 }

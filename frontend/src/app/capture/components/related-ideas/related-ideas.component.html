@@ -1,10 +1,10 @@
 <section #section [attr.aria-labelledby]="countText() ? 'related-ideas' : null">
   <p role="status" class="alx-visually-hidden">{{ countText() }}</p>
   @if (state() === 'loading') {
-    <p class="alx-meta">Looking for related Ideas …</p>
+    <p class="alx-muted">Looking for similar Ideas …</p>
   } @else if (state() === 'not-loaded') {
-    <p class="alx-meta">
-      The other Ideas can’t be loaded, so related ones are not shown. You can
+    <p class="alx-muted">
+      The other Ideas can’t be loaded, so similar ones are not shown. You can
       still capture.
     </p>
   } @else if (relatedIdeas().length > 0) {
@@ -43,12 +43,12 @@
               </span>
             </span>
             @if (linkType !== null) {
-              <span class="alx-chip link">
+              <span class="link">
                 <alx-icon name="check" [size]="14" />
                 {{ labels[linkType] }}
               </span>
             }
-            <alx-icon name="chevron-right" [size]="18" />
+            <alx-icon name="chevron-right" class="arrow" />
           </button>
         </li>
       }

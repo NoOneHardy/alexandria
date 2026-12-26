@@ -25,7 +25,8 @@ const ENOUGH_IN_SIGHT = 0.6
   selector: 'alx-related-ideas',
   imports: [BuildingComponent, IconComponent, IdeaBuildingPipe],
   templateUrl: './related-ideas.component.html',
-  styleUrl: './related-ideas.component.scss'
+  styleUrl: './related-ideas.component.scss',
+  host: {'[class.empty]': 'empty()'}
 })
 export class RelatedIdeasComponent {
   private readonly document = inject(DOCUMENT)
@@ -47,10 +48,13 @@ export class RelatedIdeasComponent {
     if (count === 0) return ''
     return count === 1 ? '1 related Idea' : `${String(count)} related Ideas`
   })
+  protected readonly empty = computed(
+    () => this.state() === 'loaded' && this.relatedIdeas().length === 0
+  )
   private readonly belowSight = signal(false)
   /** How many there are, while they are below the visible part of the form. */
   readonly countBelow = computed(() =>
-    this.belowSight() ? this.countText() : ''
+    this.belowSight() ? this.relatedIdeas().length : 0
   )
 
   constructor() {

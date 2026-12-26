@@ -1,5 +1,4 @@
-import {Component, input, output} from '@angular/core'
-import {MatButton} from '@angular/material/button'
+import {booleanAttribute, Component, input, output} from '@angular/core'
 import {LINK_RELATIONSHIP_LABELS} from '@alexandria/common/link-relationship-labels'
 import {
   type LinkType,
@@ -19,17 +18,19 @@ const LINK_TYPE_HINTS: Record<LinkType, string> = {
  */
 @Component({
   selector: 'alx-link-type-choice',
-  imports: [MatButton],
   templateUrl: './link-type-choice.component.html',
   styleUrl: './link-type-choice.component.scss',
   host: {
     role: 'group',
+    '[class.compact]': 'compact()',
     '[attr.aria-label]': "'Your new Idea and ' + linkedTitle()"
   }
 })
 export class LinkTypeChoiceComponent {
   readonly linkedTitle = input.required<string>()
   readonly chosen = input.required<LinkType | null>()
+  /** Inside a search, where the choices stand in one of its rows. */
+  readonly compact = input(false, {transform: booleanAttribute})
   readonly pressed = output<LinkType>()
   protected readonly types = linkTypeSchema.options
   protected readonly labels = LINK_RELATIONSHIP_LABELS

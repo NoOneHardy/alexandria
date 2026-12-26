@@ -8,10 +8,13 @@ import {findSheet} from './find-sheet.ts'
 /** A search in the capture form for something to link. */
 export function buildSearchScreen({
   name,
+  design,
   opener,
   label
 }: {
   name: string
+  /** The prototype that counts for what is searched. */
+  design: string
   opener: string
   label: string
 }): ComparedScreen {
@@ -24,7 +27,7 @@ export function buildSearchScreen({
   }
   return {
     name,
-    design: 'capture-an-idea',
+    design,
     appAddress: () => '/ideas',
     prepareApp: async (page) => {
       await openCapture(page)
@@ -38,8 +41,10 @@ export function buildSearchScreen({
         name: 'Area of the search',
         app: '.alx-open-form',
         prototype: '.picker',
-        below: 'Head of the sheet',
-        leftToIssue: 559
+        below: 'window',
+        // How many there are to choose from sets how high it is, and the form
+        // above how far it is scrolled.
+        leaveOut: ['height', 'space above']
       },
       {
         name: 'Label of the search',
@@ -74,6 +79,20 @@ export function buildSearchScreen({
         app: '.alx-matches li:first-child .alx-match-note',
         prototype: '.picks li:first-child small',
         below: 'Title of the first match',
+        leaveOut: ['height']
+      },
+      {
+        name: 'Close',
+        ...findOnBothSides((page) =>
+          findSheet(page).getByRole('button', {name: 'Close', exact: true})
+        ),
+        below: 'List of the matches'
+      },
+      {
+        name: 'List of the matches',
+        app: '.alx-matches',
+        prototype: '.picks',
+        below: 'Search',
         leaveOut: ['height']
       }
     ]

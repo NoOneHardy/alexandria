@@ -16,12 +16,12 @@ export const captureIdeaFormSchema = schema<CaptureIdeaDraft>((draft) => {
   requireIdeaType(draft.ideaType)
   applyEach(draft.questions, (question) => {
     validateText(question.text, questionTextSchema, {
-      tooLong: `Keep each Question to ${String(QUESTION_TEXT_MAX_LENGTH)} characters or fewer.`
+      tooLong: `Shorten it to ${String(QUESTION_TEXT_MAX_LENGTH)} characters.`
     })
   })
   applyEach(draft.assumptions, (assumption) => {
     validateText(assumption.text, assumptionTextSchema, {
-      tooLong: `Keep each Assumption to ${String(ASSUMPTION_TEXT_MAX_LENGTH)} characters or fewer.`
+      tooLong: `Shorten it to ${String(ASSUMPTION_TEXT_MAX_LENGTH)} characters.`
     })
   })
 })

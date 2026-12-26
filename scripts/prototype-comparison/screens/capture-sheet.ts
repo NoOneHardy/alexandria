@@ -5,7 +5,6 @@ import {findOnBothSides} from '../find-on-both-sides.ts'
 
 const getSheet = (page: Page) =>
   page.getByRole('dialog', {name: 'Capture an Idea', exact: true})
-const CAPTURING_ISSUE = 559
 
 /** The sheet of a short task, here for capturing. */
 export const captureSheetScreen: ComparedScreen = {
@@ -78,8 +77,31 @@ export const captureSheetScreen: ComparedScreen = {
       name: 'Line that says what is missing',
       below: 'Title of the sheet',
       app: '#capture-missing',
-      prototype: '.sheet .left',
-      leftToIssue: CAPTURING_ISSUE
+      prototype: '.sheet .left'
+    },
+    {
+      name: 'Bricks',
+      alongside: 'Head of the sheet',
+      app: '.alx-sheet-header alx-spark-bricks svg',
+      prototype: '.bricks > svg'
+    },
+    {
+      name: 'Add more',
+      below: 'Hint of the Idea Type',
+      app: '.more',
+      prototype: '.morebtn'
+    },
+    {
+      name: 'Hint of the Idea Type',
+      below: 'First Idea Type',
+      app: '#capture-idea-type-hint',
+      prototype: '#cap-type-h'
+    },
+    {
+      name: 'First Idea Type',
+      below: 'Head of the sheet',
+      app: '.choices .alx-choice:nth-child(1)',
+      prototype: '.types .chip:nth-child(1)'
     }
   ]
 }

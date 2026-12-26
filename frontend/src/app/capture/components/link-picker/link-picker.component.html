@@ -7,15 +7,13 @@
     (keydown.escape)="closeOnEscape($event)"
   >
     <ng-container [ngTemplateOutlet]="search()" />
-    <div class="alx-actions">
-      <button matButton type="button" (click)="close()">
-        Close the search
-      </button>
+    <div class="alx-dialog-actions">
+      <button type="button" class="alx-button" (click)="close()">Close</button>
     </div>
   </div>
 } @else {
-  <button #opener matButton type="button" (click)="open()">
-    <alx-icon matButtonIcon name="plus" />
+  <button #opener type="button" class="alx-add" (click)="open()">
+    <alx-icon name="plus" />
     {{ openLabel() }}
   </button>
 }

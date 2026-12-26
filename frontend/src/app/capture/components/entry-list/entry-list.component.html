@@ -1,54 +1,39 @@
 @if (entries().length > 0) {
   <ul>
     @for (entry of entries(); track entry; let index = $index) {
-      @let invalid = entry.text().touched() && entry.text().invalid();
-      <li [class.invalid]="invalid">
-        <span class="tag" aria-hidden="true"
-          >{{ prefix() }}{{ index + 1 }}</span
+      <li>
+        <alx-field
+          labelHidden
+          [label]="noun() + ' ' + (index + 1)"
+          [field]="entry.text"
+          [limit]="limit()"
         >
-        <textarea
-          #field
-          [alxAutofocus]="index === addedIndex()"
-          cdkTextareaAutosize
-          cdkAutosizeMinRows="1"
-          [formField]="entry.text"
-          [attr.aria-label]="noun() + ' ' + (index + 1)"
-          [attr.aria-invalid]="invalid"
-          [attr.aria-describedby]="hintId"
-          [placeholder]="placeholder()"
-          (keydown)="addOrRemoveOnKey($event, index)"
-          (input)="joinLines(field)"
-        ></textarea>
-        <button
-          matIconButton
-          type="button"
-          [attr.aria-label]="'Remove ' + noun() + ' ' + (index + 1)"
-          (click)="remove(index)"
-        >
-          <alx-icon name="close" [size]="18" />
-        </button>
+          <textarea
+            #field
+            alxFieldControl
+            class="alx-control-growing"
+            rows="1"
+            [cdkTextareaAutosize]="!growsByItself"
+            [alxAutofocus]="index === addedIndex()"
+            [formField]="entry.text"
+            [placeholder]="placeholder()"
+            (keydown)="addOrRemoveOnKey($event, index)"
+            (input)="joinLines(field)"
+          ></textarea>
+          <button
+            type="button"
+            class="alx-icon-button"
+            [attr.aria-label]="'Remove ' + noun() + ' ' + (index + 1)"
+            (click)="remove(index)"
+          >
+            <alx-icon name="close" />
+          </button>
+        </alx-field>
       </li>
     }
   </ul>
-  <div class="meta">
-    <span
-      [id]="hintId"
-      [class.alx-error]="errorMessage() !== null"
-      aria-live="polite"
-    >
-      @if (errorMessage(); as message) {
-        {{ message }}
-      } @else {
-        Enter starts the next one. Long text wraps and stays one {{ noun() }}.
-      }
-    </span>
-    <span class="count"
-      >{{ entries().length }} added · longest {{ longest() }} /
-      {{ limit() }}</span
-    >
-  </div>
 }
-<button #addButton matButton type="button" class="add" (click)="add()">
-  <alx-icon matButtonIcon name="plus" />
-  Add {{ article() }} {{ noun() }}
+<button #addButton type="button" class="alx-add" (click)="add()">
+  <alx-icon name="plus" />
+  Add {{ entries().length > 0 ? 'another' : article() }} {{ noun() }}
 </button>

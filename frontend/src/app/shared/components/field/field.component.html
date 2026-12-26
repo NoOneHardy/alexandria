@@ -1,16 +1,21 @@
-<label [attr.for]="controlId">{{ label() }}</label>
+<label [attr.for]="controlId" [class.alx-visually-hidden]="labelHidden()">{{
+  label()
+}}</label>
 <ng-content />
 @if (describedBy()) {
   <div class="note" [id]="noteId">
-    @if (invalid()) {
-      <div role="alert" class="error">
-        @for (error of errors(); track error.kind) {
-          <p>{{ error.message }}</p>
-        }
-      </div>
-    } @else {
-      <p>{{ hint() }}</p>
-    }
+    <div class="text" [class.error]="invalid()">
+      @if (invalid()) {
+        <span role="alert">
+          @for (error of errors(); track error.kind) {
+            {{ error.message }}
+          }
+        </span>
+      } @else {
+        <span>{{ hint() }} </span>
+      }
+      <ng-content select="[alxFieldNoteAction]" />
+    </div>
     @if (countShown()) {
       <span class="count" [class.too-long]="tooLong()"
         >{{ length() }} / {{ limit() }}</span

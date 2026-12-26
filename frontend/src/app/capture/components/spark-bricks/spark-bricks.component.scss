@@ -2,20 +2,20 @@
   display: block;
   flex: none;
   inline-size: 70px;
+  block-size: 50px;
 }
 
 svg {
   display: block;
+  inline-size: 100%;
+  block-size: 100%;
   overflow: visible;
 }
 
 .wall,
+.trunk,
 .foliage {
   fill: currentcolor;
-}
-
-.trunk {
-  fill: var(--alx-building-trunk);
 }
 
 path:not(.dashed, .ground) {
@@ -25,13 +25,13 @@ path:not(.dashed, .ground) {
 .dashed {
   fill: var(--alx-building-outline-fill);
   stroke: var(--alx-building-outline);
-  stroke-width: 1.2;
-  stroke-dasharray: 3 2;
+  stroke-width: 1.6;
+  stroke-dasharray: 4 3;
 }
 
 .ground {
   stroke: var(--alx-building-ground);
-  stroke-width: 1.5;
+  stroke-width: 2;
   stroke-linecap: round;
 }
 
@@ -45,5 +45,13 @@ path:not(.dashed, .ground) {
 @media (width <= 760px) {
   :host {
     inline-size: 56px;
+    block-size: 40px;
+  }
+}
+
+@container alx-sheet (block-size <= 460px) {
+  :host {
+    inline-size: 42px;
+    block-size: 30px;
   }
 }

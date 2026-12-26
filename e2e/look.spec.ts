@@ -1,6 +1,7 @@
 import {expect, test} from '@playwright/test'
 import {createAuthorizationRequest} from './create-authorization-request.ts'
 import {expectNoSidewaysScroll} from './expect-no-sideways-scroll.ts'
+import {getAddMore} from './get-add-more.ts'
 import {KETTLE_ASSUMPTION} from './kettle-assumption.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {KETTLE_QUESTION} from './kettle-question.ts'
@@ -132,7 +133,7 @@ test('nothing scrolls sideways on a 320 px wide phone', async ({
 
   await openScreen(page, 'Ideas')
   const form = await openCapture(page)
-  await form.getByRole('button', {name: 'Add more', exact: true}).click()
+  await getAddMore(form).click()
   await page.getByRole('button', {name: 'Add a Question', exact: true}).click()
   await page.getByLabel('Question 1', {exact: true}).fill(KETTLE_QUESTION)
   await page

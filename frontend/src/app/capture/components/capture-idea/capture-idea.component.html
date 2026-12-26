@@ -20,213 +20,208 @@
         <div class="heading">
           <h2 id="capture-heading">Capture an Idea</h2>
           @if (relatedList()?.countBelow(); as count) {
-            <button matButton type="button" (click)="relatedList()?.reveal()">
-              {{ count }}
-              <alx-icon matButtonIcon iconPositionEnd name="chevron-down" />
+            <button
+              type="button"
+              class="jump"
+              (click)="relatedList()?.reveal()"
+            >
+              {{ count }} related
+              <span class="noun">{{ count === 1 ? 'Idea' : 'Ideas' }}</span>
+              <alx-icon name="chevron-down" [size]="16" />
             </button>
           }
         </div>
-        <p id="capture-missing" [class.ready]="missingParts() === ''">
+        <p id="capture-missing">
           @if (missingParts(); as missing) {
             Needs {{ missing }}
           } @else {
-            <alx-icon name="check" [size]="16" />
-            Ready to capture
+            <span class="ready">
+              <alx-icon name="check" [size]="16" />
+              Ready to capture
+            </span>
           }
         </p>
       </div>
     </header>
 
     <div #body class="alx-sheet-body">
-      <div>
-        <alx-title-field
-          [field]="form.title"
-          (focusout)="settleTitle()"
-          (keydown.enter)="goOnToCoreStatement($event)"
-        />
-        <div class="holder" aria-live="polite">
-          @if (titleHolder(); as holder) {
-            @if (!form.title().touched()) {
-              <span>{{ titleTakenMessage }}</span>
-            }
-            <!-- Pressing it must not leave the Title first: the reason above
-            would move, and the press would miss the link. -->
-            <button
-              matButton
-              type="button"
-              (mousedown)="$event.preventDefault()"
-              (click)="openIdea(holder.ideaId)"
-            >
-              {{
-                holder.mergedIntoTitle === null
-                  ? 'Look at it'
-                  : 'Look at “' +
-                    holder.mergedIntoTitle +
-                    '”, which it was merged into'
-              }}
-            </button>
-          }
-        </div>
-      </div>
+      <alx-title-field
+        [field]="form.title"
+        [hint]="titleHolder() === null ? '' : titleTakenMessage"
+        (focusout)="settleTitle()"
+        (keydown.enter)="goOnToCoreStatement($event)"
+      >
+        @if (titleHolder(); as holder) {
+          <!-- Pressing it must not leave the Title first: the error that takes
+          the place of the hint is wider, and the press would miss the link.
+          Enter would go on to the Core Statement. -->
+          <button
+            alxFieldNoteAction
+            type="button"
+            class="alx-link title-holder"
+            (mousedown)="$event.preventDefault()"
+            (keydown.enter)="$event.stopPropagation()"
+            (click)="openIdea(holder.ideaId)"
+          >
+            {{
+              holder.mergedIntoTitle === null
+                ? 'Look at it'
+                : 'Look at “' +
+                  holder.mergedIntoTitle +
+                  '”, which it was merged into'
+            }}
+          </button>
+        }
+      </alx-title-field>
 
       <alx-core-statement-field
         placeholder="What is it, in a sentence or two?"
         [field]="form.coreStatement"
       />
 
-      <fieldset aria-describedby="capture-idea-type-hint">
-        <legend id="capture-idea-type">Idea Type</legend>
-        <mat-radio-group
-          aria-labelledby="capture-idea-type"
-          class="choices"
-          [formField]="form.ideaType"
-        >
-          @for (ideaType of ideaTypes; track ideaType) {
-            <mat-radio-button
-              #ideaTypeButton
-              class="alx-choice"
-              [value]="ideaType"
-            >
-              <span class="choice">
-                <span
-                  class="alx-swatch"
-                  [class]="'alx-swatch-' + ideaType"
-                ></span>
-                {{ ideaTypeLabels[ideaType] }}
-              </span>
-            </mat-radio-button>
+      @let ideaType = form.ideaType();
+      @let ideaTypeInvalid = ideaType.touched() && ideaType.invalid();
+      <fieldset
+        role="radiogroup"
+        aria-required="true"
+        aria-describedby="capture-idea-type-hint"
+        [attr.aria-invalid]="ideaTypeInvalid"
+      >
+        <legend>Idea Type</legend>
+        <div class="choices">
+          @for (choice of ideaTypes; track choice) {
+            <label class="alx-choice">
+              <input
+                type="radio"
+                [alxRadioChoice]="choice"
+                [formField]="form.ideaType"
+              />
+              <span class="alx-swatch" [class]="'alx-swatch-' + choice"></span>
+              {{ ideaTypeLabels[choice] }}
+            </label>
           }
-        </mat-radio-group>
+        </div>
         <div id="capture-idea-type-hint" class="hint">
-          @let ideaType = form.ideaType();
-          @if (ideaType.touched() && ideaType.invalid()) {
+          @if (ideaTypeInvalid) {
             @for (error of ideaType.errors(); track error.kind) {
-              <p role="alert" class="alx-error">{{ error.message }}</p>
+              <p role="alert" class="error">{{ error.message }}</p>
             }
+          } @else if (ideaType.value(); as chosen) {
+            {{ ideaTypeHints[chosen] }}
           } @else {
-            <p class="alx-meta">
-              @if (ideaType.value(); as chosen) {
-                {{ ideaTypeHints[chosen] }}
-              }
-              You can change it later.
-            </p>
+            You can change it later.
           }
         </div>
       </fieldset>
 
       <alx-related-ideas [disabled]="capturing()" [scrollArea]="body" />
 
-      <div class="more">
-        <div>
-          <button
-            matButton
-            type="button"
-            class="more-button"
-            aria-describedby="capture-more-summary"
-            [attr.aria-expanded]="moreOpened()"
-            (click)="moreOpened.set(!moreOpened())"
-          >
-            <alx-icon
-              matButtonIcon
-              [name]="moreOpened() ? 'chevron-down' : 'plus'"
-            />
+      <div>
+        <button
+          type="button"
+          class="more"
+          [attr.aria-expanded]="moreOpened()"
+          (click)="moreOpened.set(!moreOpened())"
+        >
+          <alx-icon [name]="moreOpened() ? 'chevron-down' : 'plus'" />
+          <span>
             <span class="more-label">Add more</span>
-          </button>
-          <p id="capture-more-summary" class="more-summary">
-            {{
+            <span class="alx-option-hint">{{
               moreSummary() || 'Questions, Assumptions, Scale, Problems, Links'
-            }}
-          </p>
-        </div>
+            }}</span>
+          </span>
+        </button>
         @if (moreOpened()) {
-          <fieldset>
-            <legend>Questions</legend>
+          <section class="part">
+            <h3>Questions</h3>
             <alx-entry-list
               noun="Question"
               article="a"
-              prefix="Q"
-              placeholder="What still needs an answer?"
+              placeholder="What is still open?"
               [entries]="form.questions"
               [limit]="questionTextLimit"
             />
-          </fieldset>
-          <fieldset>
-            <legend>Assumptions</legend>
+          </section>
+          <section class="part">
+            <h3>Assumptions</h3>
             <alx-entry-list
               noun="Assumption"
               article="an"
-              prefix="A"
-              placeholder="What are you taking for granted?"
+              placeholder="What do you take for granted?"
               [entries]="form.assumptions"
               [limit]="assumptionTextLimit"
             />
-          </fieldset>
-          <fieldset>
-            <legend id="capture-scale">Scale</legend>
-            <mat-radio-group
-              aria-labelledby="capture-scale"
-              class="scales"
-              [formField]="form.scale"
-            >
+          </section>
+          <section class="part">
+            <h3 id="capture-scale">Scale</h3>
+            <div role="group" aria-labelledby="capture-scale" class="scales">
               @for (scale of scales; track scale) {
-                <mat-radio-button
-                  class="alx-tile"
-                  [value]="scale"
-                  [aria-label]="scaleLabels[scale]"
-                  [aria-describedby]="'capture-scale-' + scale"
+                <button
+                  type="button"
+                  class="alx-choice"
+                  [attr.aria-pressed]="form.scale().value() === scale"
+                  (click)="toggleScale(scale)"
                 >
-                  <span class="alx-tile-label">{{ scaleLabels[scale] }}</span>
-                  <span class="alx-tile-hint" [id]="'capture-scale-' + scale">{{
-                    scaleHints[scale]
-                  }}</span>
-                </mat-radio-button>
+                  <span>
+                    <span class="scale-label">{{ scaleLabels[scale] }}</span>
+                    <span class="alx-option-hint">{{ scaleHints[scale] }}</span>
+                  </span>
+                </button>
               }
-              <mat-radio-button class="alx-tile" [value]="null">
-                <span class="alx-tile-label">Not set yet</span>
-              </mat-radio-button>
-            </mat-radio-group>
-          </fieldset>
-          <fieldset [disabled]="capturing()">
-            <legend>Problems</legend>
-            <alx-capture-problems [field]="form.problems" />
-          </fieldset>
-          <fieldset [disabled]="capturing()">
-            <legend>Links</legend>
-            <alx-capture-links />
-          </fieldset>
+            </div>
+          </section>
+          <section class="part">
+            <h3 id="capture-problems">Problems</h3>
+            <fieldset
+              aria-labelledby="capture-problems"
+              [disabled]="capturing()"
+            >
+              <alx-capture-problems [field]="form.problems" />
+            </fieldset>
+          </section>
+          <section class="part">
+            <h3 id="capture-links">Links</h3>
+            <fieldset aria-labelledby="capture-links" [disabled]="capturing()">
+              <alx-capture-links />
+            </fieldset>
+          </section>
         }
       </div>
     </div>
 
     <footer class="alx-sheet-actions">
       @if (refusal(); as refusal) {
-        <p role="alert" class="alx-error">
-          @switch (refusal.kind) {
-            @case ('failed') {
-              The Idea was not captured. Everything you typed is still here.
+        <div role="alert" class="alx-failure">
+          <alx-icon name="warning" />
+          <p>
+            @switch (refusal.kind) {
+              @case ('failed') {
+                The Idea was not captured, because Alexandria can’t be reached.
+                Everything you typed is still here.
+              }
+              @case ('unanswered') {
+                Alexandria didn’t answer, so the Idea may not be captured.
+                Everything you typed is still here, and trying again never
+                captures it twice.
+              }
+              @case ('logged-out') {
+                The Idea was not captured, because you are logged out.
+                Everything you typed is still here.
+              }
+              @case ('captured-before-change') {
+                “{{ refusal.title }}” was captured the first time, without
+                {{ refusal.withoutLinks ? 'its Links and ' : '' }}what you
+                changed since.
+                <a target="_blank" [href]="'/ideas/' + refusal.ideaId"
+                  >Look at it<span class="alx-visually-hidden">
+                    in a new tab</span
+                  ></a
+                >
+                “Capture” now adds a second Idea.
+              }
             }
-            @case ('unanswered') {
-              Alexandria didn’t answer, so the Idea may not be captured.
-              Everything you typed is still here, and trying again never
-              captures it twice.
-            }
-            @case ('logged-out') {
-              The Idea was not captured, because you were logged out. Everything
-              you typed is still here.
-            }
-            @case ('captured-before-change') {
-              “{{ refusal.title }}” was captured the first time, without
-              {{ refusal.withoutLinks ? 'its Links and ' : '' }}what you changed
-              since.
-              <a target="_blank" [href]="'/ideas/' + refusal.ideaId"
-                >Look at it<span class="alx-visually-hidden">
-                  in a new tab</span
-                ></a
-              >
-              “Capture” now adds a second Idea.
-            }
-          }
-        </p>
+          </p>
+        </div>
       }
       <div class="alx-actions">
         <button type="button" class="alx-button" (click)="close()">
@@ -243,6 +238,8 @@
             refusal()?.kind === 'failed' || refusal()?.kind === 'unanswered'
           ) {
             Try again
+          } @else if (refusal()?.kind === 'logged-out') {
+            Log in and capture
           } @else {
             Capture
           }

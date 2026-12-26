@@ -1,0 +1,14 @@
+<span>
+  <span class="title">{{ title() }}</span>
+  @if (linkLabel(); as label) {
+    <span class="alx-option-hint">{{ label }}</span>
+  }
+</span>
+<button
+  type="button"
+  class="alx-icon-button"
+  [attr.aria-label]="removeLabel()"
+  (click)="removed.emit()"
+>
+  <alx-icon name="close" />
+</button>

@@ -45,9 +45,7 @@ describe('captureIdeaFormSchema', () => {
   it('refuses a Question over the limit', () => {
     expect(
       validate({questions: [{text: 'x'.repeat(QUESTION_TEXT_MAX_LENGTH + 1)}]})
-    ).toEqual([
-      `Keep each Question to ${String(QUESTION_TEXT_MAX_LENGTH)} characters or fewer.`
-    ])
+    ).toEqual([`Shorten it to ${String(QUESTION_TEXT_MAX_LENGTH)} characters.`])
   })
 
   it('refuses an Assumption over the limit', () => {
@@ -56,7 +54,7 @@ describe('captureIdeaFormSchema', () => {
         assumptions: [{text: 'x'.repeat(ASSUMPTION_TEXT_MAX_LENGTH + 1)}]
       })
     ).toEqual([
-      `Keep each Assumption to ${String(ASSUMPTION_TEXT_MAX_LENGTH)} characters or fewer.`
+      `Shorten it to ${String(ASSUMPTION_TEXT_MAX_LENGTH)} characters.`
     ])
   })
 })

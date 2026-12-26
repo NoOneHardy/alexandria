@@ -16,6 +16,11 @@ const fillWrongly = async (page: Page): Promise<void> => {
   await page.getByText('Choose an Idea Type.', {exact: true}).waitFor()
 }
 
+const findError = (field: string, hint: string) => ({
+  app: `${field} .note .text`,
+  prototype: `${hint} .msg`
+})
+
 const findText = (text: string): Pick<ComparedPart, 'app' | 'prototype'> =>
   findOnBothSides((page) => page.getByText(text, {exact: true}))
 
@@ -35,7 +40,7 @@ export const captureFieldErrorsScreen: ComparedScreen = {
     ...buildFieldParts('Title', {below: 'Head of the sheet'}),
     {
       name: 'Error of the Title',
-      ...findText('Shorten it to 60 characters.'),
+      ...findError('alx-title-field', '#cap-title-h'),
       below: 'Title'
     },
     {
@@ -48,6 +53,18 @@ export const captureFieldErrorsScreen: ComparedScreen = {
       name: 'Count of the Core Statement',
       ...findText('377 / 500'),
       below: 'Core Statement'
+    },
+    {
+      name: 'First Idea Type',
+      app: '.choices .alx-choice:nth-child(1)',
+      prototype: '.types .chip:nth-child(1)',
+      below: 'Core Statement'
+    },
+    {
+      name: 'Error of the Idea Type',
+      app: '#capture-idea-type-hint p',
+      prototype: '#cap-type-h',
+      below: 'First Idea Type'
     }
   ]
 }

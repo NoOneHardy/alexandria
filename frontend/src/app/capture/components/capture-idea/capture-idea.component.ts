@@ -1,3 +1,4 @@
+import {LiveAnnouncer} from '@angular/cdk/a11y'
 import {
   afterNextRender,
   Component,
@@ -8,8 +9,7 @@ import {
   inject,
   Injector,
   signal,
-  viewChild,
-  viewChildren
+  viewChild
 } from '@angular/core'
 import {
   apply,
@@ -19,8 +19,6 @@ import {
   readonly,
   type ValidationError
 } from '@angular/forms/signals'
-import {MatButton} from '@angular/material/button'
-import {MatRadioButton, MatRadioGroup} from '@angular/material/radio'
 import {Router, RouterOutlet} from '@angular/router'
 import {ASSUMPTION_TEXT_MAX_LENGTH} from '@alexandria/common/assumption-text-max-length'
 import type {CaptureIdea} from '@alexandria/common/capture-idea-schema'
@@ -31,13 +29,13 @@ import {
   ideaTypeSchema
 } from '@alexandria/common/idea-type-schema'
 import {QUESTION_TEXT_MAX_LENGTH} from '@alexandria/common/question-text-max-length'
-import {SCALE_HINTS} from '@alexandria/common/scale-hints'
 import {SCALE_LABELS} from '@alexandria/common/scale-labels'
-import {scaleSchema} from '@alexandria/common/scale-schema'
+import {type Scale, scaleSchema} from '@alexandria/common/scale-schema'
 import {CoreStatementFieldComponent} from '../../../shared/components/core-statement-field/core-statement-field.component'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {SheetComponent} from '../../../shared/components/sheet/sheet.component'
 import {TitleFieldComponent} from '../../../shared/components/title-field/title-field.component'
+import {RadioChoiceDirective} from '../../../shared/directives/radio-choice.directive'
 import {MessageService} from '../../../shared/services/message.service'
 import {SessionService} from '../../../shared/services/session.service'
 import {SheetService} from '../../../shared/services/sheet.service'
@@ -65,11 +63,17 @@ import {SparkBricksComponent} from '../spark-bricks/spark-bricks.component'
 const TYPING_PAUSE = 700
 
 const IDEA_TYPE_HINTS: Record<IdeaType, string> = {
-  software: 'Apps, tools, services.',
-  'physical-product': 'Things you can hold.',
-  business: 'Ventures and offers.',
-  'creative-work': 'Writing, art, media.',
-  other: 'Stays outside the Lifecycle.'
+  software: 'Something that runs on a computer or phone',
+  'physical-product': 'Something you can hold',
+  business: 'Something people pay for or join',
+  'creative-work': 'Something to look at, read or listen to',
+  other: 'Stays outside the Lifecycle'
+}
+
+// Shorter than those on the page of an Idea, where there is more room.
+const SHORT_SCALE_HINTS: Record<Scale, string> = {
+  small: 'One person or a small team',
+  large: 'More people, money or time'
 }
 
 /**
@@ -86,9 +90,7 @@ const IDEA_TYPE_HINTS: Record<IdeaType, string> = {
     FormField,
     FormRoot,
     IconComponent,
-    MatButton,
-    MatRadioButton,
-    MatRadioGroup,
+    RadioChoiceDirective,
     RelatedIdeasComponent,
     RouterOutlet,
     SheetComponent,
@@ -119,20 +121,18 @@ export class CaptureIdeaComponent {
   private readonly takenTitles = inject(TakenTitleService)
   private readonly sheets = inject(SheetService)
   private readonly injector = inject(Injector)
+  private readonly announcer = inject(LiveAnnouncer)
   protected readonly ideaTypes = ideaTypeSchema.options
   protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
   protected readonly ideaTypeHints = IDEA_TYPE_HINTS
   protected readonly scales = scaleSchema.options
   protected readonly scaleLabels = SCALE_LABELS
-  protected readonly scaleHints = SCALE_HINTS
+  protected readonly scaleHints = SHORT_SCALE_HINTS
   protected readonly questionTextLimit = QUESTION_TEXT_MAX_LENGTH
   protected readonly assumptionTextLimit = ASSUMPTION_TEXT_MAX_LENGTH
   protected readonly titleTakenMessage = IDEA_TITLE_TAKEN_MESSAGE
   private readonly formElement =
     viewChild<ElementRef<HTMLFormElement>>('formElement')
-  private readonly ideaTypeButtons = viewChildren('ideaTypeButton', {
-    read: MatRadioButton
-  })
   protected readonly relatedList = viewChild(RelatedIdeasComponent)
   private closed = false
   // From then on the text is no longer needed, only the Links may be missing.
@@ -213,6 +213,12 @@ export class CaptureIdeaComponent {
         clearTimeout(timer)
       })
     })
+    // As a hint it would only be read out on the way back to the field.
+    effect(() => {
+      if (this.titleHolder() !== null && !this.form.title().touched()) {
+        void this.announcer.announce(IDEA_TITLE_TAKEN_MESSAGE)
+      }
+    })
     inject(DestroyRef).onDestroy(() => {
       this.closed = true
       if (this.session.account() === null) {
@@ -238,6 +244,13 @@ export class CaptureIdeaComponent {
     if (!(event instanceof KeyboardEvent) || event.isComposing) return
     event.preventDefault()
     this.form.coreStatement().focusBoundControl()
+  }
+
+  protected toggleScale(scale: Scale): void {
+    if (this.capturing()) return
+    this.form
+      .scale()
+      .value.update((chosen) => (chosen === scale ? null : scale))
   }
 
   protected submitFromKeyboard(event: Event): void {
@@ -379,12 +392,13 @@ export class CaptureIdeaComponent {
     this.afterRendering(() => {
       const [first] = this.form().errorSummary()
       if (first === undefined) return
-      if (first.fieldTree === this.form.ideaType) {
-        this.ideaTypeButtons()[0]?.focus()
-        return
-      }
       const field = first.fieldTree()
-      if (field === this.form.title() || field === this.form.coreStatement()) {
+      const required = [
+        this.form.title(),
+        this.form.coreStatement(),
+        this.form.ideaType()
+      ]
+      if (required.some((part) => part === field)) {
         field.focusBoundControl()
         return
       }
