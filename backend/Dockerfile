@@ -1,6 +1,6 @@
 # Build context: the repository root.
 
-FROM node:26.14.0-alpine AS deps
+FROM node:26.15.1-alpine AS deps
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN npm install --global "$(node --print "require('./package.json').packageManager")"
@@ -10,7 +10,7 @@ COPY frontend/package.json frontend/
 # --ignore-scripts skips the root `prepare` (lefthook install), which needs git.
 RUN pnpm install --frozen-lockfile --prod --ignore-scripts --filter @alexandria/backend...
 
-FROM node:26.14.0-alpine
+FROM node:26.15.1-alpine
 LABEL org.opencontainers.image.source=https://github.com/NoOneHardy/alexandria
 ENV NODE_ENV=production
 WORKDIR /app
