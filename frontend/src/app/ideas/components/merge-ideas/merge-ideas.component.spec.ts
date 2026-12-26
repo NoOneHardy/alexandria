@@ -17,10 +17,12 @@ import {MessageService} from '../../../shared/services/message.service'
 import {SessionService} from '../../../shared/services/session.service'
 import {buildContribution} from '../../../shared/testing/build-contribution'
 import {buildIdea} from '../../../shared/testing/build-idea'
+import {buildMergeProposal} from '../../../shared/testing/build-merge-proposal'
 import {flushResponse} from '../../../shared/testing/flush-response'
 import {settle} from '../../../shared/testing/settle'
 import type {MergeRefusal} from '../../models/merge-refusal'
 import type {DescribedChanges} from '../../models/described-changes'
+import {buildProposalMergeId} from '../../services/build-proposal-merge-id'
 import {MergeDraftsService} from '../../services/merge-drafts.service'
 import {MergeIdeasComponent} from './merge-ideas.component'
 
@@ -42,6 +44,7 @@ const TEA_SET = {
 interface MergeIdeas {
   form: FieldTree<MergeIdeasDraft>
   state: Signal<string>
+  startedFromOpenProposal: Signal<boolean>
   originals: Signal<Idea[]>
   leftOutNotice: Signal<string | null>
   changes: Signal<DescribedChanges>
@@ -86,6 +89,14 @@ describe('MergeIdeasComponent', () => {
     merge = fixture.componentInstance as unknown as MergeIdeas
     TestBed.tick()
     await answerIdeas(ideas)
+  }
+
+  function openMergeFromProposal(): void {
+    fixture = TestBed.createComponent(MergeIdeasComponent)
+    fixture.componentRef.setInput('proposalId', 'proposal-1')
+    fixture.componentRef.setInput('from', 'proposals')
+    merge = fixture.componentInstance as unknown as MergeIdeas
+    TestBed.tick()
   }
 
   async function answerIdeas(ideas: Idea[]): Promise<void> {
@@ -497,6 +508,48 @@ describe('MergeIdeasComponent', () => {
       ...TEA_SET,
       ideaType: 'business'
     })
+  })
+
+  it.each([
+    {proposals: [buildMergeProposal({id: 'proposal-1'})], open: true},
+    {proposals: [], open: false}
+  ])(
+    'goes on with a Merge started from a Proposal, which is still open: $open',
+    async ({proposals, open}) => {
+      const mergeId = buildProposalMergeId('proposal-1')
+      const draft: MergeIdeasDraft = {
+        ideas: [KETTLE, TEAPOT].map(({id, title}) => ({id, title})),
+        title: 'Tea set',
+        coreStatement: 'Tea things',
+        ideaType: 'business'
+      }
+      drafts.keep(mergeId, draft)
+      openMergeFromProposal()
+      flushResponse(http.expectOne('/api/proposals?state=open'), proposals)
+      await answerIdeas([KETTLE, TEAPOT, SHOP])
+
+      expect(merge.originals()).toEqual([KETTLE, TEAPOT])
+      expect(merge.form().value()).toEqual(draft)
+      expect(merge.startedFromOpenProposal()).toBe(open)
+
+      await merge.cancel()
+      expect(navigate).toHaveBeenLastCalledWith(['/proposals'])
+      await messages.undo()
+      expect(drafts.read(mergeId)).toEqual(draft)
+      expect(navigate).toHaveBeenLastCalledWith(
+        ['/ideas/merge-proposals', 'proposal-1', 'by-hand'],
+        {queryParams: {from: 'proposals'}}
+      )
+    }
+  )
+
+  it('works without the Proposal it was started from, and is gone without a draft', async () => {
+    openMergeFromProposal()
+    flushResponse(http.expectOne('/api/proposals?state=open'), null, 500)
+    await answerIdeas([KETTLE, TEAPOT, SHOP])
+
+    expect(merge.startedFromOpenProposal()).toBe(false)
+    expect(merge.state()).toBe('gone')
   })
 
   it('discards the draft on Cancel and brings it back on Undo', async () => {

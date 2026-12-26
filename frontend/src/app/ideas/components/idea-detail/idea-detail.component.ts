@@ -63,6 +63,7 @@ import {IdeaActionsService} from '../../services/idea-actions.service'
 import {IdeaDecisionsService} from '../../services/idea-decisions.service'
 import {ideaFormsProviders} from '../../services/idea-forms-providers'
 import {IdeaFormsService} from '../../services/idea-forms.service'
+import {buildMergeAddress} from '../../services/build-merge-address'
 import {IdeaWritesService} from '../../services/idea-writes.service'
 import {joinTitles} from '../../../shared/services/join-titles'
 import {listChangedRows} from '../../services/list-changed-rows'
@@ -287,10 +288,10 @@ export class IdeaDetailComponent {
   protected readonly unfinishedMerges = computed(() => {
     const idea = this.idea()
     if (idea === null || !isMergeableIdea(idea)) return []
-    return this.mergeDrafts.listWith(idea.id).map(({startIdeaId, draft}) => ({
-      startIdeaId,
+    return this.mergeDrafts.listWith(idea.id).map(({mergeId, draft}) => ({
+      address: buildMergeAddress(mergeId),
       titles: joinTitles(draft.ideas.map(({title}) => title)),
-      from: startIdeaId === idea.id ? undefined : idea.id
+      from: mergeId === idea.id ? undefined : idea.id
     }))
   })
   // Whether the entry of the menu goes on with a Merge or starts one.

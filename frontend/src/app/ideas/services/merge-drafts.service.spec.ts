@@ -33,7 +33,7 @@ describe('MergeDraftsService', () => {
     TestBed.inject(DraftService).keep('teapot:title', 'Teapot')
 
     expect(drafts.listWith('teapot')).toEqual([
-      {startIdeaId: 'kettle', draft: TEA_SET}
+      {mergeId: 'kettle', draft: TEA_SET}
     ])
     expect(drafts.listWith('cup')).toEqual([])
   })

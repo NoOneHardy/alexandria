@@ -2,7 +2,14 @@
   <alx-merge-way-back [origin]="origin()" />
   @if (state() === 'loading' || state() === 'loaded') {
     <h1 #heading alxPageFocus>Merge Ideas</h1>
-    <p class="alx-muted">Several Ideas become one new Spark.</p>
+    <p class="alx-muted">
+      @if (startedFromOpenProposal()) {
+        Started from a Proposal. Change whatever you like. The Proposal stays
+        open until you merge.
+      } @else {
+        Several Ideas become one new Spark.
+      }
+    </p>
     @if (leftOutNotice(); as notice) {
       <p role="status" class="alx-info">{{ notice }}</p>
     }

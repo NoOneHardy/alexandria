@@ -70,7 +70,7 @@ interface IdeaDetail {
   mergeable: Signal<boolean>
   hasOwnMerge: Signal<boolean>
   unfinishedMerges: Signal<
-    {startIdeaId: string; titles: string; from: string | undefined}[]
+    {address: readonly string[]; titles: string; from: string | undefined}[]
   >
   mergedFrom: Signal<{id: string; title: string; listed: Idea | null}[]>
   refreshFailed: Signal<boolean>
@@ -217,7 +217,7 @@ describe('IdeaDetailComponent', () => {
 
     expect(detail.unfinishedMerges()).toEqual([
       {
-        startIdeaId: TEAPOT.id,
+        address: ['/ideas', TEAPOT.id, 'merge'],
         titles: `${TEAPOT.title} and ${KETTLE.title}`,
         from: KETTLE.id
       }

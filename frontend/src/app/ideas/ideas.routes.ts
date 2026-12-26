@@ -24,6 +24,12 @@ export const ideasRoutes: Routes = [
         title: 'Idea · Alexandria'
       },
       {
+        path: 'merge-proposals/:proposalId/by-hand',
+        component: MergeIdeasComponent,
+        data: {[KEEPS_LIST_SCROLL_POSITION]: true},
+        title: 'Merge Ideas · Alexandria'
+      },
+      {
         path: ':ideaId/merge',
         component: MergeIdeasComponent,
         // It leads back to an Idea, and from there to the list.
