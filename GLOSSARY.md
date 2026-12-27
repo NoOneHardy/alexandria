@@ -146,6 +146,10 @@ _Avoid_: Tile, block
 The edge of the Village where Ideas lie until they are linked to a Problem.
 _Avoid_: Inbox, backlog
 
+**Sign**:
+What names a Neighbourhood or the Brickyard in the Village. It never covers a Building, so it may be small or missing where there is no room. The sign of a Neighbourhood opens its Problem.
+_Avoid_: Label, chip
+
 **Plot**:
 The piece of ground an Idea's Building stands on, whatever the Building's form, given the first time the Village is shown after the Idea arrives in a Neighbourhood or the Brickyard. The Idea keeps its Plot until it leaves, or until moving it saves a Cell or a row of the Brickyard. When a Neighbourhood moves, its Plots move with everything that stands on them.
 _Avoid_: Spot, lot, position
