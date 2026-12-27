@@ -108,6 +108,23 @@ describe('locateBuildingOnScreen', () => {
     expect(onScreen).toBeDefined()
   })
 
+  it('finds a point below what covers the top of a Building', () => {
+    const placed = placeTestBuildings([TEAPOT])
+    const camera = lookFrom(0, 12, 20)
+    const uncovered = locateBuildingOnScreen(TEAPOT, camera, placed)
+    const coveredFrom = uncovered?.y ?? 0
+
+    const onScreen = locateBuildingOnScreen(
+      TEAPOT,
+      camera,
+      placed,
+      ({y}) => y >= coveredFrom
+    )
+
+    expect(onScreen?.y).toBeLessThan(coveredFrom)
+    expect(onScreen && pickAt(onScreen, camera, placed)).toBe(TEAPOT)
+  })
+
   it('finds no point for a Building hidden behind another', () => {
     const placed = placeTestBuildings([KETTLE, BRICK])
     const camera = lookFrom(0, 0.5, 20)
