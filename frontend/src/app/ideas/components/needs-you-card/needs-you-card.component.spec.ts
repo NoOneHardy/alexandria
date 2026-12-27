@@ -24,6 +24,8 @@ import {buildMergeProposal} from '../../../shared/testing/build-merge-proposal'
 import {buildProposal} from '../../../shared/testing/build-proposal'
 import {flushResponse} from '../../../shared/testing/flush-response'
 import {settle} from '../../../shared/testing/settle'
+import type {GrowthStep} from '../../models/growth-step'
+import {GraduationLinkDraftsService} from '../../services/graduation-link-drafts.service'
 import type {MergeDecision} from '../../models/merge-decision'
 import type {NamedNeed} from '../../models/named-need'
 import type {OvertakenProposal} from '../../models/overtaken-proposal'
@@ -72,6 +74,9 @@ interface NeedsYouCard {
   nextStageLacking: Signal<LifecycleStage | null>
   answerQuestion: (answer: string) => Promise<boolean>
   nextStandsBelow: Signal<boolean>
+  justGraduated: Signal<boolean>
+  nextStep: Signal<GrowthStep | null>
+  graduate: (link: string) => Promise<boolean>
   mergeCard: Signal<{decision: MergeDecisionService} | undefined>
   showNext: () => void
   goOnAfterMerge: (
@@ -462,6 +467,90 @@ describe('NeedsYouCardComponent', () => {
           written: {form: 'edit', formKey, text: 'A kinder teapot'}
         }
       ])
+    })
+  })
+
+  describe('Graduating', () => {
+    const LINK = 'https://github.com/example/teapot'
+    const READY: Idea = {...TEAPOT, stage: 'ready', scale: 'small'}
+    const GRADUATED: Idea = {
+      ...READY,
+      stage: 'graduated',
+      graduationLink: LINK,
+      version: 2
+    }
+
+    it('shows what came of it until the person goes on', async () => {
+      await show([KETTLE, READY])
+      card.showNext()
+      TestBed.tick()
+      expect(card.need()).toEqual({kind: 'move', nextStage: 'graduated'})
+      expect(card.justGraduated()).toBe(false)
+
+      const graduating = card.graduate(LINK)
+      flushResponse(http.expectOne('/api/ideas/teapot/graduate'), GRADUATED)
+      expect(await graduating).toBe(true)
+      answerLists([KETTLE, GRADUATED], [])
+      await settle()
+      TestBed.tick()
+
+      expect(card.justGraduated()).toBe(true)
+      expect(writes.grown()).toBe(true)
+      expect(messages.message()).toBeNull()
+      expect(needsYou.next()?.key).toBe('kettle')
+
+      card.showNext()
+      TestBed.tick()
+      expect(card.justGraduated()).toBe(false)
+    })
+
+    it('closes the Undo of the move before, which can no longer be done', async () => {
+      await show([READY])
+      messages.show({
+        text: 'Moved to Ready',
+        undo: {run: () => Promise.resolve(true)}
+      })
+
+      const graduating = card.graduate(LINK)
+      flushResponse(http.expectOne('/api/ideas/teapot/graduate'), GRADUATED)
+      await graduating
+
+      expect(messages.message()).toBeNull()
+    })
+
+    it('shows nothing of the kind for an Idea that Graduated elsewhere', async () => {
+      const proposal = buildProposal({id: 'rewrite', ideaId: 'teapot'})
+      await show([GRADUATED], [proposal])
+
+      expect(card.need()?.kind).toBe('core-statement')
+      expect(card.justGraduated()).toBe(false)
+    })
+
+    it('stays as it is when the Idea did not Graduate', async () => {
+      await show([READY])
+
+      const graduating = card.graduate(LINK)
+      flushResponse(http.expectOne('/api/ideas/teapot/graduate'), null, 500)
+
+      expect(await graduating).toBe(false)
+      expect(card.justGraduated()).toBe(false)
+      expect(card.need()?.kind).toBe('move')
+    })
+
+    it('shares the typed link with the page of the Idea', async () => {
+      TestBed.inject(GraduationLinkDraftsService).keep('teapot', LINK)
+      await show([READY])
+
+      expect(card.nextStep()?.address).toBe('github.com')
+    })
+
+    it('comes back after logging in to the Idea whose Graduation was interrupted, with no other form open', async () => {
+      TestBed.inject(DraftService).keepInterruptedForm('teapot:graduation')
+
+      await show([KETTLE, READY])
+
+      expect(card.name().title).toBe(TEAPOT.title)
+      expect(forms.isAnyOpen()).toBe(false)
     })
   })
 

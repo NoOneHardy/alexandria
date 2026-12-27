@@ -1,0 +1,21 @@
+:host {
+  overflow-wrap: anywhere;
+}
+
+b {
+  font: var(--alx-graduation-link-host, var(--alx-title-half));
+}
+
+a {
+  text-underline-offset: 3px;
+}
+
+// The end of the address stays with its icon.
+.end {
+  white-space: nowrap;
+}
+
+alx-icon {
+  margin-inline-start: 5px;
+  vertical-align: -2px;
+}

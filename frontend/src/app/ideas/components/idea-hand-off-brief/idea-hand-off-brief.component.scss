@@ -46,19 +46,6 @@
   margin-block-start: 4px;
 }
 
-.raw {
-  box-sizing: border-box;
-  max-block-size: 420px;
-  margin: 0;
-  padding: 16px;
-  overflow: auto;
-  border-radius: var(--alx-shape-control);
-  background: var(--alx-surface-inset);
-  font: var(--alx-code);
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-
 .tools {
   gap: 8px;
   margin-block-start: 16px;

@@ -46,29 +46,14 @@
     }
   } @else if (shown.missingRequirements.length === 0) {
     @if (nextStage() === graduatedStage) {
-      <form [formRoot]="graduateForm" class="graduate">
-        <alx-field
-          label="Link to where the work continues"
-          hint="For example a repository, a board or a document."
-          [field]="graduateForm.link"
-        >
-          <input
-            alxFieldControl
-            type="url"
-            placeholder="https://"
-            [formField]="graduateForm.link"
-          />
-        </alx-field>
-        <button
-          type="submit"
-          class="alx-button"
-          [class.alx-button-filled]="leads()"
-          [class.alx-button-main]="leads()"
-          [attr.aria-disabled]="graduateForm().submitting()"
-        >
-          Graduate
-        </button>
-      </form>
+      <alx-graduation-form
+        [idea]="shown"
+        [openProposals]="openProposals()"
+        [leads]="leads()"
+        [graduate]="graduate()"
+        (looseEndOpened)="looseEndOpened.emit($event)"
+      />
+      <p class="alx-muted-small staying">{{ shown | stayingParts }}</p>
     } @else if (nextStage(); as next) {
       <alx-save-refusal [formKey]="nextStageKey()" />
       <button

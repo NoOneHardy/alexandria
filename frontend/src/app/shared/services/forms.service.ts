@@ -184,7 +184,8 @@ export class FormsService {
     const formKey = this.drafts.readInterruptedForm()
     if (formKey === null || !this.ownsForm(formKey)) return null
     this.drafts.forgetInterruptedForm()
-    return formKey
+    // What has the key of a button stands open by itself.
+    return this.isForm(formKey) ? formKey : null
   }
 
   /** Whether the key names a form of the record shown. */

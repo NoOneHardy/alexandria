@@ -1,0 +1,38 @@
+:host,
+.said {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.said {
+  justify-items: start;
+}
+
+h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--alx-primary);
+  font: var(--alx-title-proposal);
+  letter-spacing: normal;
+}
+
+.alx-actions {
+  gap: 8px;
+}
+
+.blocked {
+  color: var(--alx-error);
+  font: var(--alx-hint-error);
+
+  // Without a text it takes no place, but is there for a screen reader.
+  &:empty {
+    position: absolute;
+  }
+}
+
+alx-raw-markdown {
+  --alx-raw-markdown-height: 240px;
+  --alx-raw-markdown-padding: 12px;
+}

@@ -26,16 +26,14 @@
         }
       }
     </figcaption>
-    @if (current.address; as address) {
-      <p class="alx-address-plate">
-        <span class="alx-visually-hidden">Address: </span
-        ><bdi>{{ address }}</bdi>
-      </p>
-    }
+    <ng-container
+      [ngTemplateOutlet]="plate"
+      [ngTemplateOutletContext]="{address: current.address}"
+    />
   </figure>
   @if (next(); as next) {
     <alx-icon class="arrow" [size]="22" name="arrow" />
-    <figure class="next">
+    <figure class="next" [class.addressed]="next.address !== undefined">
       <div class="outlines" [class.pair]="next.forms.length > 1">
         @for (form of next.forms; track form) {
           <alx-building
@@ -58,6 +56,19 @@
           }
         </p>
       </figcaption>
+      <ng-container
+        [ngTemplateOutlet]="plate"
+        [ngTemplateOutletContext]="{address: next.address}"
+      />
     </figure>
   }
 </div>
+
+<ng-template #plate let-address="address">
+  @if (address !== undefined) {
+    <p class="alx-address-plate" [class.alx-address-missing]="address === null">
+      <span class="alx-visually-hidden">Address: </span
+      ><bdi>{{ address ?? 'No link yet' }}</bdi>
+    </p>
+  }
+</ng-template>

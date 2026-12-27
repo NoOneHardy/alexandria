@@ -1,0 +1,32 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+form {
+  --alx-field-label: var(--alx-label);
+  --alx-field-gap: 6px;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+
+  > button {
+    justify-self: start;
+  }
+
+  // Without a refusal or a loose end they would leave a gap.
+  > :is(alx-save-refusal, alx-loose-ends):empty {
+    display: none;
+  }
+}
+
+:host(:not(.in-card)) alx-loose-ends {
+  margin-block-start: 2px;
+}
+
+:host(.in-card) form {
+  --alx-loose-ends-gap: 4px;
+
+  max-inline-size: 560px;
+}

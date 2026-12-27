@@ -1,6 +1,4 @@
 @let building = idea() | ideaBuilding;
-@let link = graduationLink();
-@let host = link | linkHost;
 <section aria-labelledby="graduation-heading">
   <h2 id="graduation-heading">What went along</h2>
   <div class="card">
@@ -11,23 +9,12 @@
         [ideaType]="building.ideaType"
         [state]="building.state"
         [label]="building.label"
-        [address]="host"
+        [address]="graduationLink() | linkHost"
       />
       <div class="where">
         <p class="supporting">The work continues at</p>
         <p class="link">
-          <a
-            target="_blank"
-            rel="noopener noreferrer"
-            [href]="link"
-            [title]="link"
-            ><b>{{ host }}</b
-            ><wbr />{{ shownPath().slice(0, -endLength)
-            }}<span class="end"
-              >{{ shownPath().slice(-endLength)
-              }}<alx-icon name="external" [size]="16" /></span
-            ><span class="alx-visually-hidden"> (opens in a new tab)</span></a
-          >
+          <alx-graduation-link [link]="graduationLink()" />
         </p>
         <p #currentStage tabindex="-1" class="supporting graduated">
           <span class="alx-visually-hidden">Current stage: </span>Graduated

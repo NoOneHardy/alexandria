@@ -3,6 +3,7 @@ import {
   afterNextRender,
   Component,
   computed,
+  DestroyRef,
   effect,
   type ElementRef,
   inject,
@@ -73,6 +74,9 @@ import {OvertakenProposalsService} from '../../services/overtaken-proposals.serv
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
 import {MenuTriggerDirective} from '../../../shared/directives/menu-trigger.directive'
 import {IdeaVisitsService} from '../../services/idea-visits.service'
+import {GraduatedMessageService} from '../../services/graduated-message.service'
+import type {IdeaPlace} from '../../models/idea-place'
+import {findNextStage} from '../../../shared/services/find-next-stage'
 import {IdeasService} from '../../../shared/services/ideas.service'
 import {ProposalsService} from '../../../shared/services/proposals.service'
 import {validateCoreStatement} from '../../../shared/validation/validate-core-statement'
@@ -183,6 +187,8 @@ export class IdeaDetailComponent {
   private readonly route = inject(ActivatedRoute)
   private readonly injector = inject(Injector)
   private readonly lostFocus = inject(LostFocusService)
+  private readonly destroyRef = inject(DestroyRef)
+  private readonly graduatedMessage = inject(GraduatedMessageService)
   readonly ideaId = input.required<string>()
   /** The id of the Problem whose street led here, from `?problem=` in the address. */
   readonly problem = input<string>()
@@ -243,6 +249,8 @@ export class IdeaDetailComponent {
   private readonly ideaTypeChoices =
     viewChildren<ElementRef<HTMLInputElement>>('ideaTypeChoice')
   protected readonly proposalsPanel = viewChild(IdeaProposalsComponent)
+  private readonly briefRow = viewChild<SummaryRowComponent>('briefRow')
+  private readonly questionsRow = viewChild<SummaryRowComponent>('questionsRow')
   private readonly assumptionsRow =
     viewChild<SummaryRowComponent>('assumptionsRow')
   private readonly assumptionsPanel = viewChild(IdeaAssumptionsComponent)
@@ -302,6 +310,16 @@ export class IdeaDetailComponent {
   protected readonly hasGraduated = computed(
     () => this.idea()?.stage === graduated
   )
+  // What is loose on it, Refuted Assumptions included, then stands beside the
+  // link for Graduating.
+  protected readonly canGraduate = computed(() => {
+    const idea = this.idea()
+    return (
+      idea !== null &&
+      findNextStage(idea) === graduated &&
+      idea.missingRequirements.length === 0
+    )
+  })
   protected readonly mergedInto = computed(
     () =>
       this.idea()?.links.find(
@@ -423,7 +441,7 @@ export class IdeaDetailComponent {
       if (loadNumber !== this.latestLoadNumber) return
       if (this.idea() === null) {
         this.openRows.set(listRowsToOpen(idea))
-        this.openRowOfAddress()
+        this.openPlaceOfAddress()
         this.newRows.set(listChangedRows(this.visits.listChangesByAgents(idea)))
         this.reopenInterruptedForm()
       }
@@ -488,12 +506,12 @@ export class IdeaDetailComponent {
     this.messages.show({text: 'The Idea is up to date'})
   }
 
-  // The page that led here may name the row it is about, as the Problem does
+  // The page that led here may name the place it is about, as the Problem does
   // that can't be deleted while this Idea is linked to it.
-  private openRowOfAddress(): void {
+  private openPlaceOfAddress(): void {
     const {fragment} = this.route.snapshot
     const row = this.forms.findRow(this.forms.buildKey(fragment ?? ''))
-    if (row !== null) this.setRowOpen(row, true)
+    if (row !== null) this.leadTo(row)
   }
 
   protected setRowOpen(row: IdeaRow, open: boolean): void {
@@ -668,12 +686,13 @@ export class IdeaDetailComponent {
   }
 
   protected readonly graduate = async (link: string): Promise<boolean> => {
-    const hasGraduated = await this.writes.changeStage((idea) =>
-      this.ideas.graduate(idea, link)
-    )
-    // Its open Merge Proposals turned stale.
-    if (hasGraduated) void this.refreshAfterSave()
-    return hasGraduated
+    const ideaId = this.ideaId()
+    if (!(await this.actions.graduate(link))) return false
+    void this.graduatedMessage.show(() => {
+      const idea = this.idea()
+      return this.destroyRef.destroyed || idea?.id !== ideaId ? null : idea
+    })
+    return true
   }
 
   protected async revive(idea: Idea): Promise<void> {
@@ -691,11 +710,26 @@ export class IdeaDetailComponent {
     )
   }
 
-  protected showAssumptions(): void {
-    this.setRowOpen('assumptions', true)
+  // Opens the place and moves the focus there.
+  protected leadTo(place: IdeaPlace): void {
+    if (place !== 'proposal') this.setRowOpen(place, true)
     afterNextRender(
       () => {
-        this.assumptionsRow()?.focusTitle()
+        switch (place) {
+          case 'proposal':
+            this.proposalsPanel()?.focusFirst()
+            break
+          case 'questions':
+            this.questionsRow()?.focusTitle()
+            break
+          case 'assumptions':
+            this.assumptionsRow()?.focusTitle()
+            break
+          case 'hand-off-brief':
+            // It may be longer than the window.
+            this.briefRow()?.focusTitle('start')
+            break
+        }
       },
       {injector: this.injector}
     )

@@ -14,6 +14,30 @@ describe('validateGraduationLink', () => {
     expect(validate('https://github.com/example/tea-kettle')).toEqual([])
   })
 
+  it.each(['http://nas/wiki', 'github.com/example/tea-kettle'])(
+    'accepts %s, as it will be saved',
+    (link) => {
+      expect(validate(link)).toEqual([])
+    }
+  )
+
+  it.each(['https://', 'http://?', 'https://exa mple.com'])(
+    'says that “%s” is only a part of a link',
+    (link) => {
+      expect(validate(link)).toEqual([
+        'This link isn’t complete. Copy it again from the address bar.'
+      ])
+    }
+  )
+
+  it('counts the “https://” it adds towards the length', () => {
+    expect(
+      validate('github.com/'.padEnd(GRADUATION_LINK_MAX_LENGTH, 'x'))
+    ).toEqual([
+      `Keep the link to ${String(GRADUATION_LINK_MAX_LENGTH)} characters or fewer.`
+    ])
+  })
+
   it('refuses text of only spaces', () => {
     expect(validate('   ')).toEqual([
       'Give the link to where the work continues.'

@@ -28,6 +28,8 @@ export class NeedsYouService {
   private readonly writableOpening = signal(false)
   /** While the page was opened and it isn't known yet what needs the person. */
   readonly opening = this.writableOpening.asReadonly()
+  // What the person asked for on another page, to lead with once this one opens.
+  private requestedKey: string | null = null
   private readonly writableOpened = signal(false)
   /** Whether it was ever known what needs the person. */
   readonly opened = this.writableOpened.asReadonly()
@@ -184,14 +186,25 @@ export class NeedsYouService {
     this.leadKey.set(ideaId)
   }
 
+  /** Lets the page lead with this entry when it is opened next. */
+  leadWith(key: string): void {
+    this.requestedKey = key
+  }
+
   private fixOrder(): void {
-    const lead = this.opened() ? this.leadKey() : this.findInterruptedKey()
+    const requested = this.requestedKey
+    this.requestedKey = null
+    // Its text waits for the person, also if the Idea needs nobody by now.
+    const interrupted =
+      requested === null && !this.opened() ? this.findInterruptedKey() : null
+    const lead =
+      requested ?? interrupted ?? (this.opened() ? this.leadKey() : null)
     const previousOrder = this.order()
     this.writableOpenedAt.set(Date.now())
     this.order.set(this.sortedEntries().map(({key}) => key))
     const stays =
       lead !== null &&
-      (!this.opened() || this.entries().some(({key}) => key === lead))
+      (interrupted !== null || this.entries().some(({key}) => key === lead))
     this.leadKey.set(
       stays ? lead : (this.findEntryAfter(lead, previousOrder)?.key ?? null)
     )

@@ -46,7 +46,9 @@
             (closed)="decisions.closeOvertaken(overtaken)"
           />
         } @empty {
-          @if (need(); as need) {
+          @if (justGraduated()) {
+            <alx-graduated-result [idea]="idea" />
+          } @else if (need(); as need) {
             @switch (need.kind) {
               @case ('core-statement') {
                 @if (onPhone()) {
@@ -122,14 +124,31 @@
                 @if (nextStage(); as nextStage) {
                   @if (nextStage === graduatedStage) {
                     <h2>Ready to graduate</h2>
-                    <p class="alx-muted">
-                      You need a link to where the work continues.
-                    </p>
-                    <a
-                      class="alx-button alx-button-filled"
-                      [routerLink]="name().address"
-                      >Graduate …</a
-                    >
+                    <!-- A loop over the one Idea, so that the next Ready Idea
+                       gets a form of its own. -->
+                    @for (ready of [idea]; track ready.id) {
+                      <alx-graduation-form
+                        [idea]="ready"
+                        [openProposals]="needsYou.openProposals()"
+                        [leads]="true"
+                        [inCard]="true"
+                        [graduate]="graduate"
+                        (looseEndOpened)="openPlace($event)"
+                      >
+                        <p class="alx-muted-small brief-place">
+                          The
+                          <a
+                            fragment="hand-off-brief"
+                            [routerLink]="name().address"
+                            >Hand-off Brief</a
+                          >
+                          is on the Idea if you need it to start the work.
+                        </p>
+                        <p class="alx-muted-small">
+                          {{ ready | stayingParts }}
+                        </p>
+                      </alx-graduation-form>
+                    }
                   } @else {
                     <h2>Nothing is missing for {{ stageLabels[nextStage] }}</h2>
                     <alx-save-refusal [formKey]="nextStageKey()" />

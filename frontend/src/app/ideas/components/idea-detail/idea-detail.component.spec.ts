@@ -1,3 +1,4 @@
+import {Clipboard} from '@angular/cdk/clipboard'
 import {Dialog} from '@angular/cdk/dialog'
 import {provideHttpClient} from '@angular/common/http'
 import {
@@ -32,8 +33,12 @@ import {ProblemsService} from '../../../shared/services/problems.service'
 import {MessageService} from '../../../shared/services/message.service'
 import {settle} from '../../../shared/testing/settle'
 import type {IdeaRow} from '../../../shared/models/idea-row'
+import type {IdeaPlace} from '../../models/idea-place'
 import type {OvertakenProposal} from '../../models/overtaken-proposal'
 import type {SaveRefusal} from '../../../shared/models/save-refusal'
+import {IdeaListViewService} from '../../../shared/services/idea-list-view.service'
+import {GraduationLinkDraftsService} from '../../services/graduation-link-drafts.service'
+import {NeedsYouService} from '../../services/needs-you.service'
 import {MergeDraftsService} from '../../services/merge-drafts.service'
 import {IdeaFormsService} from '../../services/idea-forms.service'
 import {buildContribution} from '../../../shared/testing/build-contribution'
@@ -69,6 +74,8 @@ interface IdeaDetail {
   grown: Signal<boolean>
   mergeable: Signal<boolean>
   hasOwnMerge: Signal<boolean>
+  canGraduate: Signal<boolean>
+  leadTo: (place: IdeaPlace) => void
   unfinishedMerges: Signal<
     {address: readonly string[]; titles: string; from: string | undefined}[]
   >
@@ -1412,6 +1419,168 @@ describe('IdeaDetailComponent', () => {
     expect(await graduating).toBe(true)
     await answerLoad(graduated, [])
     expect(detail.proposals()).toEqual([])
+  })
+
+  describe('Graduating', () => {
+    const LINK = 'https://github.com/example/kettle'
+    const READY: Idea = {...KETTLE, stage: 'ready', scale: 'small'}
+    const GRADUATED: Idea = {
+      ...READY,
+      stage: 'graduated',
+      graduationLink: LINK,
+      handOffBrief: '# Kettle',
+      version: 2
+    }
+
+    beforeEach(async () => {
+      sessionStorage.clear()
+      TestBed.inject(GraduationLinkDraftsService).keep(KETTLE.id, LINK)
+      await answerLoad(READY)
+    })
+
+    async function graduate(ideas: Idea[]): Promise<void> {
+      const graduating = detail.graduate(LINK)
+      flushResponse(http.expectOne('/api/ideas/kettle/graduate'), GRADUATED)
+      expect(await graduating).toBe(true)
+      await answerLoad(GRADUATED, [], ideas)
+      flushResponse(http.expectOne('/api/proposals?state=open'), [])
+      await settle()
+    }
+
+    it('lets the Building grow, forgets the typed link and offers the brief and the next Idea', async () => {
+      await graduate([GRADUATED, TEAPOT])
+
+      expect(detail.grown()).toBe(true)
+      expect(TestBed.inject(GraduationLinkDraftsService).read(KETTLE.id)).toBe(
+        ''
+      )
+      expect(messages.message()?.text).toBe('Graduated')
+      expect(messages.message()?.undo).toBeUndefined()
+      expect(messages.message()?.actions?.map(({label}) => label)).toEqual([
+        'Copy as Markdown',
+        'Next Idea'
+      ])
+    })
+
+    it('leads the start page with the next Idea, also when the list was filtered', async () => {
+      const navigate = vi
+        .spyOn(TestBed.inject(Router), 'navigate')
+        .mockResolvedValue(true)
+      const view = TestBed.inject(IdeaListViewService)
+      view.filter.update((filter) => ({...filter, search: 'cup'}))
+      const leading = vi.spyOn(TestBed.inject(NeedsYouService), 'leadWith')
+      await graduate([GRADUATED, TEAPOT])
+
+      messages.message()?.actions?.at(-1)?.run()
+
+      expect(leading).toHaveBeenCalledWith(TEAPOT.id)
+      expect(navigate).toHaveBeenCalledWith(['/ideas'])
+      expect(view.isFiltered()).toBe(false)
+    })
+
+    it.each([
+      {works: true, text: 'Copied as Markdown'},
+      {
+        works: false,
+        text: 'Copying is blocked. Use “Show the Markdown” below.'
+      }
+    ])(
+      'copies the Hand-off Brief from the message: $text',
+      async ({works, text}) => {
+        const copy = vi
+          .spyOn(TestBed.inject(Clipboard), 'copy')
+          .mockReturnValue(works)
+        await graduate([GRADUATED])
+        expect(messages.message()?.actions).toHaveLength(1)
+
+        messages.message()?.actions?.[0]?.run()
+
+        expect(copy).toHaveBeenCalledWith('# Kettle')
+        expect(messages.message()?.text).toBe(text)
+      }
+    )
+
+    it('says beside the link that the Idea did not Graduate, and keeps the link', async () => {
+      const graduating = detail.graduate(LINK)
+      flushResponse(http.expectOne('/api/ideas/kettle/graduate'), null, 500)
+
+      expect(await graduating).toBe(false)
+      expect(forms.findRefusal(forms.buildGraduationKey())?.kind).toBe('failed')
+      expect(forms.findRefusal(null)).toBeNull()
+      expect(TestBed.inject(GraduationLinkDraftsService).read(KETTLE.id)).toBe(
+        LINK
+      )
+      expect(messages.message()).toBeNull()
+    })
+
+    it('remembers the Idea whose Graduation the end of the session interrupted', async () => {
+      const graduating = detail.graduate(LINK)
+      flushResponse(http.expectOne('/api/ideas/kettle/graduate'), null, 401)
+      await graduating
+
+      expect(TestBed.inject(DraftService).readInterruptedForm()).toBe(
+        forms.buildGraduationKey()
+      )
+    })
+
+    it('leaves what is Refuted to the loose ends once nothing else is missing', async () => {
+      expect(detail.canGraduate()).toBe(true)
+
+      goTo(TEAPOT)
+      await answerLoad({
+        ...READY,
+        id: TEAPOT.id,
+        missingRequirements: ['problem']
+      })
+      expect(detail.canGraduate()).toBe(false)
+
+      goTo(CUP)
+      await answerLoad({...CUP, stage: 'explored', missingRequirements: []})
+      expect(detail.canGraduate()).toBe(false)
+    })
+
+    it('opens the row that a loose end leads to', () => {
+      expect(detail.openRows().has('questions')).toBe(false)
+
+      detail.leadTo('questions')
+
+      expect(detail.openRows().has('questions')).toBe(true)
+    })
+
+    it('says nothing once the person left the Idea', async () => {
+      const graduating = detail.graduate(LINK)
+      flushResponse(http.expectOne('/api/ideas/kettle/graduate'), GRADUATED)
+      await graduating
+      const proposals = http.expectOne('/api/proposals?state=open')
+      goTo(TEAPOT)
+      flushResponse(proposals, [])
+      await settle()
+
+      expect(messages.message()).toBeNull()
+    })
+
+    it('starts at the top of the list with the next Idea', async () => {
+      vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true)
+      const view = TestBed.inject(IdeaListViewService)
+      view.rememberScrollPosition(400)
+      await graduate([GRADUATED, TEAPOT])
+
+      messages.message()?.actions?.at(-1)?.run()
+
+      expect(view.takeScrollPosition()).toBe(0)
+    })
+
+    it('says nothing on the next Idea', async () => {
+      const graduating = detail.graduate(LINK)
+      const request = http.expectOne('/api/ideas/kettle/graduate')
+      goTo(TEAPOT)
+      await answerLoad(TEAPOT)
+      flushResponse(request, GRADUATED)
+
+      expect(await graduating).toBe(false)
+      expect(messages.message()).toBeNull()
+      http.expectNone('/api/proposals?state=open')
+    })
   })
 
   it('reads the Proposals again after the Idea was retyped to Other, which turns its Merge Proposals stale', async () => {

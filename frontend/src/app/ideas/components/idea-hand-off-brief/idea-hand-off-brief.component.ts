@@ -23,6 +23,7 @@ import {listChangesSinceGraduation} from '../../services/list-changes-since-grad
 import {parseMarkdown} from '../../services/parse-markdown'
 import {readInlineText} from '../../services/read-inline-text'
 import {shortenMarkdown} from '../../services/shorten-markdown'
+import {RawMarkdownComponent} from '../raw-markdown/raw-markdown.component'
 import {MarkdownBlocksComponent} from '../markdown-blocks/markdown-blocks.component'
 
 type BriefVersion = 'agent' | 'generated'
@@ -41,7 +42,8 @@ const changeList = new Intl.ListFormat('en', {type: 'conjunction'})
     DayLabelPipe,
     CopyButtonComponent,
     IconComponent,
-    MarkdownBlocksComponent
+    MarkdownBlocksComponent,
+    RawMarkdownComponent
   ],
   templateUrl: './idea-hand-off-brief.component.html',
   styleUrl: './idea-hand-off-brief.component.scss'
@@ -55,8 +57,7 @@ export class IdeaHandOffBriefComponent {
   /** The History is wanted; the button that asked gets the focus back. */
   readonly historyRequested = output<HTMLElement>()
   private readonly injector = inject(Injector)
-  private readonly rawMarkdown =
-    viewChild<ElementRef<HTMLPreElement>>('rawMarkdown')
+  private readonly rawMarkdown = viewChild(RawMarkdownComponent)
   private readonly historyOpener =
     viewChild<ElementRef<HTMLButtonElement>>('historyOpener')
   private readonly showAllButton =
@@ -155,15 +156,9 @@ export class IdeaHandOffBriefComponent {
     this.copyBlocked.set(outcome === 'failed')
     if (outcome === 'copied') return
     this.showsMarkdown.set(true)
-    afterNextRender(
-      () => {
-        const element = this.rawMarkdown()?.nativeElement
-        if (element === undefined) return
-        element.focus()
-        element.ownerDocument.getSelection()?.selectAllChildren(element)
-      },
-      {injector: this.injector}
-    )
+    afterNextRender(() => this.rawMarkdown()?.select(), {
+      injector: this.injector
+    })
   }
 
   private focusOnceRendered(

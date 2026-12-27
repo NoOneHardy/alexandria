@@ -40,13 +40,7 @@
   </p>
 }
 @if (showsMarkdown()) {
-  <pre
-    #rawMarkdown
-    class="raw"
-    tabindex="0"
-    role="group"
-    aria-label="Hand-off Brief as Markdown"
-    >{{ markdown() }}</pre>
+  <alx-raw-markdown [markdown]="markdown()" />
 } @else {
   <alx-markdown-blocks
     [class.fades]="isLong() && !shownWhole()"

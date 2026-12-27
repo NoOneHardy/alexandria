@@ -1,0 +1,59 @@
+<h2 tabindex="-1" cdkFocusInitial [id]="titleId">
+  Graduate “{{ request.title }}”?
+</h2>
+@if (looseEnds !== '') {
+  <p class="loose-ends">
+    <alx-icon name="warning" [size]="16" />
+    <span>With {{ looseEnds }}.</span>
+  </p>
+}
+<p class="alx-muted">The work continues at</p>
+<p class="link"><alx-graduation-link [link]="request.link" [full]="true" /></p>
+<p id="graduation-final">This can’t be undone:</p>
+<ul class="final" aria-labelledby="graduation-final">
+  <li>The link and the stage can’t change any more, nor can the Idea Type.</li>
+  <li>The Hand-off Brief is kept as it is now.</li>
+  <li>The Idea can’t be shelved or merged.</li>
+</ul>
+@if (staleMerges.length > 0) {
+  <div class="alx-stale">
+    <p class="alx-stale-heading">
+      <alx-icon name="warning" [size]="16" />
+      <b>{{
+        staleMerges.length === 1
+          ? 'This Merge Proposal turns stale'
+          : 'These ' + staleMerges.length + ' Merge Proposals turn stale'
+      }}</b>
+    </p>
+    @for (merge of staleMerges; track merge.id) {
+      <p>
+        {{ merge.titles }}, proposed by {{ merge.agentName }}.
+        @if (staleMerges.length === 1) {
+          It can no longer be decided.
+        }
+      </p>
+    }
+    @if (staleMerges.length > 1) {
+      <p>They can no longer be decided.</p>
+    }
+  </div>
+}
+<div class="alx-dialog-actions" [class.above-more]="hasMoreBelow()">
+  <button
+    type="button"
+    class="alx-button alx-button-filled"
+    [attr.aria-disabled]="graduating() || null"
+    (click)="graduate()"
+  >
+    {{ graduating() ? 'Graduating …' : 'Graduate for good' }}
+  </button>
+  <button
+    type="button"
+    class="alx-button"
+    [attr.aria-disabled]="graduating() || null"
+    (click)="cancel()"
+  >
+    Not yet
+  </button>
+</div>
+<div #end class="end"></div>

@@ -48,9 +48,9 @@ figcaption {
 .alx-address-plate {
   --alx-building-plate-width: 170px;
 
-  inline-size: fit-content;
+  display: inline-block;
   box-sizing: border-box;
-  margin: 8px auto 0;
+  margin-block: 8px 0;
 }
 
 .stage {
@@ -136,6 +136,13 @@ figcaption {
   .arrow {
     margin-block-end: 40px;
   }
+}
+
+// The card of the stage is narrow, so a long address may reach over its Building.
+:host(:not(.in-card)) .alx-address-plate {
+  --alx-building-plate-width: 152px;
+
+  margin-inline: -24px;
 }
 
 // On the left side of the card, as high as what stands beside it. The two forms
@@ -234,7 +241,8 @@ figcaption {
       grid-template-columns: auto minmax(0, 1fr);
       gap: 8px;
 
-      .now {
+      .now,
+      .outlines {
         grid-row: 1 / 3;
       }
 

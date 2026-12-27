@@ -7,7 +7,6 @@ import {buildIdea} from '../../../shared/testing/build-idea'
 import {IdeaGraduationComponent} from './idea-graduation.component'
 
 interface IdeaGraduation {
-  shownPath: Signal<string>
   graduation: Signal<Contribution | undefined>
 }
 
@@ -25,14 +24,6 @@ function showGraduation(
 }
 
 describe('IdeaGraduationComponent', () => {
-  it.each([
-    ['https://example.com/', ''],
-    ['https://example.com/kettle?tab=1#top', '/kettle?tab=1#top'],
-    [`https://example.com/${'k'.repeat(1900)}`, `/${'k'.repeat(29)} …`]
-  ])('shows what follows the host of %s, shortened', (link, shownPath) => {
-    expect(showGraduation(link).shownPath()).toBe(shownPath)
-  })
-
   it('finds the change that Graduated the Idea', () => {
     const graduated = buildContribution({kind: 'graduated', body: 'link'})
 

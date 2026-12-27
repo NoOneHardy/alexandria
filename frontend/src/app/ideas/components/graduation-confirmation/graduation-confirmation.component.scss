@@ -1,0 +1,95 @@
+:host {
+  display: block;
+}
+
+p {
+  margin-block-start: 8px;
+}
+
+.loose-ends {
+  display: flex;
+  gap: 7px;
+  margin-block-end: 12px;
+  font: var(--alx-button);
+
+  alx-icon {
+    flex: none;
+    margin-block-start: 4px;
+    color: var(--alx-warning);
+  }
+}
+
+.link {
+  margin: 4px 0 12px;
+  padding: 12px 14px;
+  border-radius: var(--alx-shape-control);
+  background: var(--alx-surface-inset);
+}
+
+.final {
+  display: grid;
+  gap: 3px;
+  margin: 4px 0 14px;
+
+  li {
+    position: relative;
+    padding-inline-start: 16px;
+
+    &::before {
+      position: absolute;
+      inset-inline-start: 0;
+      color: var(--alx-text-muted);
+      content: '–';
+    }
+  }
+}
+
+.alx-stale p {
+  margin-block-start: 2px;
+}
+
+.alx-stale .alx-stale-heading {
+  margin: 0;
+}
+
+.alx-dialog-actions {
+  margin-block-start: 16px;
+  transition: box-shadow 0.15s;
+}
+
+// What tells whether there is more to scroll to takes no room.
+.end {
+  block-size: 1px;
+  margin-block-start: -1px;
+}
+
+// The buttons stay in sight while the rest scrolls behind them.
+@media (width <= 760px) {
+  .alx-dialog-actions {
+    position: sticky;
+    inset-block-end: 0;
+    flex-wrap: nowrap;
+    margin: 12px -18px 0;
+    padding: 12px 18px 16px;
+    background: var(--alx-surface);
+  }
+
+  .alx-button {
+    flex: 1;
+    padding-inline: 10px;
+    white-space: nowrap;
+  }
+}
+
+@media (width > 760px) and (height <= 700px) {
+  .alx-dialog-actions {
+    position: sticky;
+    inset-block-end: 0;
+    padding: 12px 0;
+    background: var(--alx-surface);
+  }
+}
+
+.above-more {
+  box-shadow: var(--alx-shadow-above-more);
+}

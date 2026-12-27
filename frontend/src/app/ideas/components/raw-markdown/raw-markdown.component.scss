@@ -1,0 +1,18 @@
+// How high it may be and the space inside are set by what shows it.
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+pre {
+  box-sizing: border-box;
+  max-block-size: var(--alx-raw-markdown-height, 420px);
+  margin: 0;
+  padding: var(--alx-raw-markdown-padding, 16px);
+  overflow: auto;
+  border-radius: var(--alx-shape-control);
+  background: var(--alx-surface-inset);
+  font: var(--alx-code);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}

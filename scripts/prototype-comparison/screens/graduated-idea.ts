@@ -29,14 +29,15 @@ export const graduatedIdeaScreen: ComparedScreen = {
       below: 'Core Statement',
       app: 'alx-core-statement-proposal article',
       prototype: '.proposal',
-      leaveOut: ['height']
+      // On the phone the longer name of the prototype's Agent wraps.
+      leaveOut: ['height', 'space inside top']
     },
     {
       name: 'Button that opens the Proposal',
       alongside: 'Closed Proposal',
       app: 'alx-core-statement-proposal button',
       prototype: '.proposal button',
-      leaveOut: ['width', 'height', 'space beside the icon']
+      leaveOut: ['width', 'height', 'space beside the icon', 'space inside top']
     },
     {
       name: 'Arrow of the closed Proposal',

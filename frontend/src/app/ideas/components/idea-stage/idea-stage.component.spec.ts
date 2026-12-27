@@ -1,6 +1,5 @@
 import type {Signal} from '@angular/core'
 import {type ComponentFixture, TestBed} from '@angular/core/testing'
-import {type FieldTree, submit} from '@angular/forms/signals'
 import type {BuildingForm} from '@alexandria/common/building-form-schema'
 import type {Idea} from '@alexandria/common/idea-schema'
 import type {IdeaStage} from '@alexandria/common/idea-stage-schema'
@@ -8,11 +7,11 @@ import type {LifecycleStage} from '@alexandria/common/lifecycle-stage-schema'
 import type {StageRequirement} from '@alexandria/common/stage-requirement-schema'
 import {beforeEach, describe, expect, it} from 'vitest'
 import {buildIdea} from '../../../shared/testing/build-idea'
+import {GraduationLinkDraftsService} from '../../services/graduation-link-drafts.service'
 import {ideaFormsProviders} from '../../services/idea-forms-providers'
 import type {GrowthStep} from '../../models/growth-step'
 import {IdeaStageComponent} from './idea-stage.component'
 
-const GRADUATION_LINK = 'https://example.com/kettle'
 const BLOCKING_QUESTION = {
   id: 'question-1',
   text: 'Who shares a kettle?',
@@ -26,27 +25,21 @@ interface IdeaStagePanel {
   nextStep: Signal<GrowthStep | null>
   currentStep: Signal<GrowthStep>
   gates: Signal<{requirement: StageRequirement; met: boolean; label: string}[]>
-  graduateForm: FieldTree<{link: string}>
 }
 
 describe('IdeaStageComponent', () => {
   let fixture: ComponentFixture<IdeaStageComponent>
   let panel: IdeaStagePanel
-  let graduationLinks: string[]
-  let saveSucceeds: boolean
 
   beforeEach(() => {
-    graduationLinks = []
-    saveSucceeds = true
+    sessionStorage.clear()
     TestBed.configureTestingModule({providers: [ideaFormsProviders]})
     fixture = TestBed.createComponent(IdeaStageComponent)
     fixture.componentRef.setInput('readOnly', false)
     fixture.componentRef.setInput('grown', false)
     fixture.componentRef.setInput('leads', true)
-    fixture.componentRef.setInput('graduate', (link: string) => {
-      graduationLinks.push(link)
-      return Promise.resolve(saveSucceeds)
-    })
+    fixture.componentRef.setInput('openProposals', [])
+    fixture.componentRef.setInput('graduate', () => Promise.resolve(true))
     panel = fixture.componentInstance as unknown as IdeaStagePanel
   })
 
@@ -210,23 +203,18 @@ describe('IdeaStageComponent', () => {
     expect(panel.gates()).toEqual([])
   })
 
-  it('graduates with the trimmed link and empties the form', async () => {
+  it('shows the site of the typed link as the address of the next Building, once nothing else is missing', () => {
+    const drafts = TestBed.inject(GraduationLinkDraftsService)
     showIdea({stage: 'ready'})
-    panel.graduateForm.link().value.set(` ${GRADUATION_LINK} `)
+    expect(panel.nextStep()?.address).toBeNull()
 
-    await submit(panel.graduateForm)
+    drafts.keep('kettle', 'github.com/example')
+    expect(panel.nextStep()?.address).toBe('github.com')
 
-    expect(graduationLinks).toEqual([GRADUATION_LINK])
-    expect(panel.graduateForm.link().value()).toBe('')
-  })
+    showIdea({stage: 'ready', missingRequirements: ['problem']})
+    expect(panel.nextStep()?.address).toBeUndefined()
 
-  it('keeps the link when the Idea did not graduate', async () => {
-    saveSucceeds = false
-    showIdea({stage: 'ready'})
-    panel.graduateForm.link().value.set(GRADUATION_LINK)
-
-    await submit(panel.graduateForm)
-
-    expect(panel.graduateForm.link().value()).toBe(GRADUATION_LINK)
+    showIdea({stage: 'shaped'})
+    expect(panel.nextStep()?.address).toBeUndefined()
   })
 })

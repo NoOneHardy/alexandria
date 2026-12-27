@@ -235,20 +235,18 @@ export const needsYouScreens: readonly ComparedScreen[] = [
       {
         name: 'Link to where the work continues',
         ...findOnBothSides('.lead input, alx-needs-you-card input'),
-        below: 'Heading of the decision',
-        leftToIssue: 513
+        below: 'Heading of the decision'
       },
       {
-        name: 'What goes along and what stays',
-        ...findOnBothSides('.lead .goes'),
-        below: 'Heading of the decision',
-        leftToIssue: 513
+        name: 'Where the Hand-off Brief is',
+        app: '.brief-place',
+        prototype: '.lead .goes',
+        below: 'Link to where the work continues'
       },
       {
         name: 'Address of the next Building',
         ...findOnBothSides('.next .alx-address-plate, .lead .plate'),
-        alongside: 'Panel with the Buildings',
-        leftToIssue: 513
+        alongside: 'Panel with the Buildings'
       }
     ]
   ),

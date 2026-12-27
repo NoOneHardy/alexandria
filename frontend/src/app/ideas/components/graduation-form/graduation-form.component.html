@@ -1,0 +1,32 @@
+<form [formRoot]="graduationForm">
+  <alx-field
+    label="Link to where the work continues"
+    hint="For example a repository, a board or a document."
+    [field]="graduationForm.link"
+  >
+    <input
+      #field
+      alxFieldControl
+      type="url"
+      autocomplete="off"
+      placeholder="https://"
+      [formField]="graduationForm.link"
+    />
+  </alx-field>
+  <alx-save-refusal [formKey]="formKey()" [keepsText]="true" />
+  <alx-loose-ends
+    [looseEnds]="looseEnds()"
+    [shownTexts]="shownTexts()"
+    (opened)="looseEndOpened.emit($event)"
+  />
+  <ng-content />
+  <button
+    alxClearOfMessage
+    type="submit"
+    class="alx-button"
+    [class.alx-button-filled]="leads()"
+    [attr.aria-disabled]="checking() || null"
+  >
+    Graduate …
+  </button>
+</form>

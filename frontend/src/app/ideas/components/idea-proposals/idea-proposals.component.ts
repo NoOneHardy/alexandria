@@ -61,4 +61,9 @@ export class IdeaProposalsComponent {
       this.mergeProposals().length > 0 ||
       this.shownCoreStatementProposals().some((proposal) => proposal.shown())
   )
+
+  /** Leads to the first new Core Statement from elsewhere. */
+  focusFirst(): void {
+    this.shownCoreStatementProposals()[0]?.focusHeading()
+  }
 }

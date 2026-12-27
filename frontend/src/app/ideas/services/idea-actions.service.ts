@@ -10,6 +10,9 @@ import type {Scale} from '@alexandria/common/scale-schema'
 import {STAGE_LABELS} from '@alexandria/common/stage-labels'
 import {MessageService} from '../../shared/services/message.service'
 import {SCALE_LABELS} from '@alexandria/common/scale-labels'
+import {DraftService} from '../../shared/services/draft.service'
+import {SessionService} from '../../shared/services/session.service'
+import {GraduationLinkDraftsService} from './graduation-link-drafts.service'
 import {IdeaFormsService} from './idea-forms.service'
 import type {QuestionAnswer} from '../models/question-answer'
 import {IdeasService} from '../../shared/services/ideas.service'
@@ -24,6 +27,9 @@ export class IdeaActionsService {
   private readonly messages = inject(MessageService)
   private readonly forms = inject(IdeaFormsService)
   private readonly writes = inject(IdeaWritesService)
+  private readonly graduationLinks = inject(GraduationLinkDraftsService)
+  private readonly drafts = inject(DraftService)
+  private readonly session = inject(SessionService)
 
   readonly rewriteCoreStatement = async (
     coreStatement: string
@@ -129,6 +135,28 @@ export class IdeaActionsService {
     this.writes.showWithUndo(idea, 'Shelved', () =>
       this.writes.changeStage((shelved) => this.ideas.revive(shelved))
     )
+  }
+
+  /** Resolves to whether the Idea Graduated. If not, its link stays. */
+  readonly graduate = async (link: string): Promise<boolean> => {
+    const ideaId = this.writes.ideaId()
+    const formKey = this.forms.buildGraduationKey()
+    const graduated = await this.forms.sendFrom(formKey, () =>
+      this.writes.changeStage((idea) => this.ideas.graduate(idea, link))
+    )
+    if (!graduated) {
+      // The login page is on its way: the person comes back to this Idea.
+      if (this.session.account() === null) {
+        this.drafts.keepInterruptedForm(formKey)
+      }
+      return false
+    }
+    this.graduationLinks.discard(ideaId)
+    // The Undo of an earlier change can no longer be done.
+    this.messages.dismiss()
+    // Its open Merge Proposals turned stale.
+    void this.writes.view.refreshAfterSave()
+    return true
   }
 
   readonly chooseScale = async (idea: Idea, scale: Scale): Promise<void> => {

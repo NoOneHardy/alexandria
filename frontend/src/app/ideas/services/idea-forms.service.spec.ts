@@ -19,11 +19,12 @@ describe('IdeaFormsService', () => {
     forms = TestBed.inject(IdeaFormsService)
   })
 
-  it('shows a refusal beside the button for the next stage or the approval, and not at the top as well', () => {
+  it('shows a refusal beside the button for the next stage or the approval, or the link for Graduating, and not at the top as well', () => {
     forms.startOverFor('kettle')
     const places = [
       forms.buildNextStageKey(),
-      forms.buildApprovalKey('proposal-1')
+      forms.buildApprovalKey('proposal-1'),
+      forms.buildGraduationKey()
     ]
     for (const place of places) {
       const refusal = buildRefusal(place)
