@@ -3,8 +3,6 @@ import type {ComparedScreen} from '../compared-screen.ts'
 import {findOnBothSides} from '../find-on-both-sides.ts'
 import {buildIdeaParts} from './build-idea-parts.ts'
 
-const GRADUATING_ISSUE = 513
-
 /** A Ready Idea, with the Hand-off Brief open. */
 export const readyIdeaScreen: ComparedScreen = {
   name: 'ready-idea',
@@ -31,52 +29,46 @@ export const readyIdeaScreen: ComparedScreen = {
       'Icon of History': {leaveOut: ['distance from the left']},
       // On the phone the taller card stands above it.
       'First row': {
-        leaveOut: ['height', 'space inside left', 'space inside top'],
-        leftToIssue: GRADUATING_ISSUE
+        leaveOut: ['height', 'space inside left', 'space inside top']
       }
     }),
     {
       name: 'Address of the next Building',
       alongside: 'Panel with the Buildings',
-      ...findOnBothSides('.growth .plate'),
-      leftToIssue: GRADUATING_ISSUE
+      ...findOnBothSides('.growth .alx-address-plate, .growth .plate')
     },
     {
       name: 'Label of the link',
       below: 'Panel with the Buildings',
-      app: '.graduate label',
-      prototype: '.lfi label',
-      leftToIssue: GRADUATING_ISSUE
+      app: 'alx-graduation-form label',
+      prototype: '.lfi label'
     },
     {
       name: 'Field for the link',
       below: 'Label of the link',
-      // Without the hint below it.
-      app: '.graduate input',
-      prototype: '.lfi input',
-      leftToIssue: GRADUATING_ISSUE
+      app: 'alx-graduation-form input',
+      prototype: '.lfi input'
     },
     {
       name: 'Hint of the link',
       below: 'Field for the link',
-      app: (page) => page.getByText('For example a repository'),
-      prototype: '.lfi .hint',
-      leftToIssue: GRADUATING_ISSUE
+      app: 'alx-graduation-form .note',
+      prototype: '.lfi .hint'
     },
     {
-      name: 'Graduate',
+      name: 'Graduate …',
       below: 'Field for the link',
       ...findOnBothSides((page) =>
-        page.getByRole('button', {name: 'Graduate'})
-      ),
-      leftToIssue: GRADUATING_ISSUE
+        page.getByRole('button', {name: 'Graduate …', exact: true})
+      )
     },
     {
       name: 'What stays behind',
-      below: 'Graduate',
-      app: (page) => page.getByText('stay here on the'),
+      below: 'Graduate …',
+      app: '.staying',
       prototype: '.stays',
-      leftToIssue: GRADUATING_ISSUE
+      // The Ideas differ in their Notes and Links.
+      leaveOut: ['width']
     },
     {
       name: 'Heading in the Hand-off Brief',

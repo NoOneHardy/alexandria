@@ -54,6 +54,7 @@ import {problemsNotLoadedScreen} from './screens/problems-not-loaded.ts'
 import {problemsFirstUseScreen} from './screens/problems-first-use.ts'
 import {problemsNoResultScreen} from './screens/problems-no-result.ts'
 import {problemsOutsideGroupScreen} from './screens/problems-outside-group.ts'
+import {graduatingScreens} from './screens/graduating-screens.ts'
 import {readyIdeaScreen} from './screens/ready-idea.ts'
 import {captureSheetScreen} from './screens/capture-sheet.ts'
 import {closedHandOffBriefScreen} from './screens/closed-hand-off-brief.ts'
@@ -186,6 +187,7 @@ export const COMPARED_SCREENS: readonly ComparedScreen[] = [
   ideaLinksRowScreen,
   ideaLinkFormScreen,
   readyIdeaScreen,
+  ...graduatingScreens,
   ideaTitleFormScreen,
   ideaCoreStatementFormScreen,
   ideaTypeFormScreen,
