@@ -68,6 +68,12 @@ A detailed review by an independent reviewer found nothing Blocking, five Major 
 
 **Unverified:** a real phone, pinching, text-only enlargement, how smooth the motion is, and the cars, because the sample Village has no busy road.
 
+## Departures from the prototype
+
+| Screen  | Part                              | Measure               | Prototype                                  | App                             | Where | Why                                                                              |
+| ------- | --------------------------------- | --------------------- | ------------------------------------------ | ------------------------------- | ----- | -------------------------------------------------------------------------------- |
+| village | Wide Village on an upright screen | direction of the view | from the side, so that it fills the height | from the front, as on a desktop | phone | The Buildings face the front. From the side, one doesn't see what they look like |
+
 ## For the implementer
 
 This Prototype shows look and behavior; its code is throwaway.

@@ -1,7 +1,6 @@
 import {type Box3, MOUSE, type PerspectiveCamera, TOUCH, Vector3} from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import type {ViewFrame} from '../models/view-frame'
-import {chooseViewDirection} from './choose-view-direction'
 import {frameVillage} from './frame-village'
 
 // Close enough for a few Buildings to fill the view.
@@ -9,6 +8,9 @@ const CLOSEST_DISTANCE = 8
 const FURTHEST_PER_WHOLE_DISTANCE = 1.15
 // A Village of a few Buildings would otherwise fill the screen with them.
 const CLOSEST_WHOLE_DISTANCE = 30
+// The Buildings face this way, so every screen shows them from the front. On an
+// upright one, a wide Village leaves space above and below.
+const TOWARDS_CAMERA = new Vector3(0, 1.25, 1).normalize()
 
 // Moves the camera over the Village like over a map: dragging moves it,
 // scrolling and pinching zoom, and nothing turns it.
@@ -36,16 +38,17 @@ export function createMapControls(
         new Vector3(x, max.y, z)
       ])
     )
-    const direction = chooseViewDirection(
-      {x: max.x - min.x, z: max.z - min.z},
-      frame.viewport
+    const {position, target} = frameVillage(
+      corners,
+      TOWARDS_CAMERA,
+      camera,
+      frame
     )
-    const {position, target} = frameVillage(corners, direction, camera, frame)
     const distance = Math.max(
       position.distanceTo(target),
       CLOSEST_WHOLE_DISTANCE
     )
-    position.copy(target).addScaledVector(direction.normalize(), distance)
+    position.copy(target).addScaledVector(TOWARDS_CAMERA, distance)
     return {position, target}
   }
 

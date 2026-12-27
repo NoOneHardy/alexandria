@@ -8,6 +8,10 @@ const FRAME = {
   padding: {left: 40, right: 70, top: 40, bottom: 36}
 }
 const SMALLER_FRAME = {...FRAME, viewport: {width: 600, height: 600}}
+const PHONE_FRAME = {
+  viewport: {width: 390, height: 760},
+  padding: {left: 12, right: 12, top: 60, bottom: 12}
+}
 
 const CANVAS_SIZE = {width: 1200, height: 600}
 const MIDDLE = {clientX: 600, clientY: 300}
@@ -99,10 +103,16 @@ describe('createMapControls', () => {
     }
   })
 
-  it('shows the whole Village', () => {
-    const {controls, listCornersOnScreen, onChange} = openTrackedControls()
+  it.each([
+    ['desktop', FRAME],
+    ['phone', PHONE_FRAME]
+  ])('shows the whole Village on a %s', (_screen, frame) => {
+    const {camera, controls, listCornersOnScreen, onChange} =
+      openTrackedControls()
+    camera.aspect = frame.viewport.width / frame.viewport.height
+    camera.updateProjectionMatrix()
 
-    controls.fitTo(FRAME)
+    controls.fitTo(frame)
     controls.setVillage(VILLAGE)
 
     for (const corner of listCornersOnScreen()) {
@@ -110,6 +120,20 @@ describe('createMapControls', () => {
       expect(Math.abs(corner.y)).toBeLessThanOrEqual(1)
     }
     expect(onChange).toHaveBeenCalled()
+  })
+
+  it.each([
+    ['desktop', FRAME],
+    ['phone', PHONE_FRAME]
+  ])('looks at a wide Village from the front on a %s', (_screen, frame) => {
+    const {controls, readDirection} = openTrackedControls()
+
+    controls.fitTo(frame)
+    controls.setVillage(VILLAGE)
+
+    const towardsCamera = readDirection()
+    expect(towardsCamera.x).toBeCloseTo(0)
+    expect(towardsCamera.z).toBeGreaterThan(0.5)
   })
 
   it('stays far enough from a Village of one Building to show it small', () => {
