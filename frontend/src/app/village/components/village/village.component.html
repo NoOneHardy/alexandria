@@ -61,13 +61,14 @@
         [needs]="needs()"
         [selectedIdeaId]="selected()?.idea?.id ?? null"
         [card]="card()"
+        [note]="note()"
         (buildingPressed)="select($event)"
         (groundPressed)="closeCard()"
       />
     }
     <div role="status">
       @if (goneTitle(); as title) {
-        <div class="note">
+        <div #note class="note">
           <p>“{{ title }}” was deleted, so its Building is gone.</p>
           <button
             class="alx-icon-button"
@@ -79,7 +80,7 @@
           </button>
         </div>
       } @else if (proposals.loadFailed()) {
-        <div class="note">
+        <div #note class="note">
           <p>
             The Proposals could not be loaded, so Ideas with one are not marked.
           </p>

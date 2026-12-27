@@ -3,6 +3,7 @@ import {chooseForIdea} from './choose-for-idea.ts'
 import {type Page, expect, test} from '@playwright/test'
 import type {RoadStage} from '../common/src/road-stage-schema.ts'
 import {TITLE_MAX_LENGTH} from '../common/src/title-max-length.ts'
+import {getVillageSign} from './get-village-sign.ts'
 import {hoverVillageBuilding} from './hover-village-building.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
@@ -15,7 +16,6 @@ import {logInThroughFake} from './log-in.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {openIdeaFromVillage} from './open-idea-from-village.ts'
 import {openVillageWithOnlyBuilding} from './open-village-with-only-building.ts'
-import {openVillageWithParkedCars} from './open-village-with-parked-cars.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {serveVillage} from './serve-village.ts'
 import {trackVillageDrawing} from './track-village-drawing.ts'
@@ -188,7 +188,7 @@ test('a Village dragged as far as it goes stays in sight', async ({page}) => {
   ).toBeVisible()
 })
 
-test('a person finds the Ideas that address a Problem in its named Neighbourhood', async ({
+test('a person finds the Ideas that address a Problem through the sign of its Neighbourhood', async ({
   page
 }) => {
   const run = randomSuffix()
@@ -199,14 +199,11 @@ test('a person finds the Ideas that address a Problem in its named Neighbourhood
     problem
   })
 
-  await openVillageWithParkedCars(page)
+  // In the crowded Village all tests share, a sign may find no room.
+  const ideaId = new URL(page.url()).pathname.split('/').at(-1) ?? ''
+  await openVillageWithOnlyBuilding(page, ideaId)
 
-  const name = page.getByText(problem, {exact: true})
-  await expect(name).toBeVisible()
-
-  await name.hover()
-  await expect(name).toHaveCSS('text-decoration-line', 'underline')
-  await name.click()
+  await getVillageSign(page, problem).click()
 
   await expect(page).toHaveURL(/\/problems\/[^/]+$/)
   await expect(

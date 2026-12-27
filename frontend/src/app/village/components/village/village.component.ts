@@ -63,6 +63,8 @@ export class VillageComponent {
     ElementRef<HTMLElement>
   >(VillageCardComponent, {read: ElementRef})
   protected readonly card = computed(() => this.cardElement()?.nativeElement)
+  private readonly noteElement = viewChild<ElementRef<HTMLElement>>('note')
+  protected readonly note = computed(() => this.noteElement()?.nativeElement)
   protected readonly plan = signal<VillagePlan | undefined>(undefined)
   private readonly loadedAt = signal(Date.now())
   private readonly loadFailed = signal(false)

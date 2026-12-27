@@ -1,0 +1,14 @@
+@for (sign of signs(); track sign.problemId) {
+  <!-- Without a link, the sign of the Brickyard only names it. -->
+  <a
+    #sign
+    class="sign"
+    tabindex="-1"
+    [routerLink]="
+      sign.problemId === null ? null : ['/problems', sign.problemId]
+    "
+  >
+    <alx-icon class="icon" name="signpost" [size]="16" />
+    <span class="name">{{ sign.title }}</span>
+  </a>
+}
