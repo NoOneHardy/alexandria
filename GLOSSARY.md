@@ -111,7 +111,7 @@ _Avoid_: To-do, inbox, attention
 ## Village
 
 **Village**:
-A picture of the collection to wander through, which shows every Idea as a Building whose form reflects how far the Idea has matured. Merged originals are left out, so their Bricks count only once, in the new Idea.
+A picture of the collection to wander through, which shows every Idea as a Building whose form reflects how far the Idea has matured. Merged originals are left out, so their Bricks count only once, in the new Idea. The Timeline also shows it as it was on an earlier day.
 _Avoid_: Town, city, map
 
 **Building**:
@@ -145,6 +145,10 @@ _Avoid_: Tile, block
 **Brickyard**:
 The edge of the Village where Ideas lie until they are linked to a Problem.
 _Avoid_: Inbox, backlog
+
+**Timeline**:
+What shows the Village on any day since its first change with a date, or replays them all. On an earlier day each Building has the form its Idea had led to by then, on the Plot it has today.
+_Avoid_: History, calendar
 
 **Sign**:
 What names a Neighbourhood or the Brickyard in the Village. It never covers a Building, so it may be small or missing where there is no room. The sign of a Neighbourhood opens its Problem.

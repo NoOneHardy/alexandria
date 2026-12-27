@@ -10,12 +10,14 @@ const WIDEST_CARD_BESIDE_PER_WIDTH = 0.6
 /**
  * How much of the canvas its buttons and the card leave free. The styles alone
  * say where they lie: the buttons as a row along the top, or as a column at the
- * left or the right edge, and the card at the right or the bottom edge.
+ * left or the right edge, the card at the right or the bottom edge, and the
+ * timeline along the bottom edge.
  */
 export function readViewFrame(
   canvas: HTMLCanvasElement,
   tools: HTMLElement,
-  card: HTMLElement | undefined
+  card: HTMLElement | undefined,
+  timeline: HTMLElement | undefined
 ): ViewFrame {
   const canvasBounds = canvas.getBoundingClientRect()
   const toolBounds = tools.getBoundingClientRect()
@@ -33,6 +35,12 @@ export function readViewFrame(
   } else {
     padding.right =
       canvasBounds.right - toolBounds.left + GAP_BESIDE_CONTROLS_PX
+  }
+  const timelineBounds = timeline?.getBoundingClientRect()
+  // On little height the card takes its place.
+  if (timelineBounds !== undefined && timelineBounds.height > 0) {
+    padding.bottom =
+      canvasBounds.bottom - timelineBounds.top + GAP_BESIDE_CONTROLS_PX
   }
   if (card !== undefined) {
     const cardBounds = card.getBoundingClientRect()

@@ -6,6 +6,7 @@ import {serveVillage} from '../../../e2e/serve-village.ts'
 import type {ComparedPart} from '../compared-part.ts'
 import type {ComparedScreen} from '../compared-screen.ts'
 import type {Measure} from '../measure.ts'
+import {buildIdeaWithPast} from './build-idea-with-past.ts'
 
 const PROBLEM = 'Thirsty plants'
 const BRICKYARD = 'Brickyard'
@@ -20,13 +21,15 @@ const getPrototypeSign = (page: Page, title: string) =>
   page.locator('.sgn').filter({hasText: title})
 
 const openVillage = async (page: Page): Promise<void> => {
-  await serveVillage(page, {
-    neighbourhoods: [HOME],
-    buildings: [
-      buildVillageBuilding({position: {x: 0, z: -9}}),
-      buildVillageBuilding({ideaId: 'drip', homeProblemId: HOME.problemId})
-    ]
-  })
+  const buildings = [
+    buildVillageBuilding({position: {x: 0, z: -9}}),
+    buildVillageBuilding({ideaId: 'drip', homeProblemId: HOME.problemId})
+  ]
+  await serveVillage(
+    page,
+    {neighbourhoods: [HOME], buildings},
+    buildings.map(buildIdeaWithPast)
+  )
   await page.goto('/village')
   await getVillageSign(page, PROBLEM).waitFor()
 }
@@ -88,7 +91,12 @@ export const villageSignScreens: readonly ComparedScreen[] = [
     design: 'village',
     appAddress: () => '/ideas',
     prepareApp: async (page) => {
-      await serveVillage(page, buildCrowdedVillage(PROBLEM))
+      const village = buildCrowdedVillage(PROBLEM)
+      await serveVillage(
+        page,
+        village,
+        village.buildings.map(buildIdeaWithPast)
+      )
       await page.goto('/village')
       await getVillageSign(page, PROBLEM).locator('svg').waitFor()
     },

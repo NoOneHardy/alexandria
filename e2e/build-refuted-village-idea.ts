@@ -1,5 +1,6 @@
 import type {Building} from '../common/src/building-schema.ts'
 import type {Idea} from '../common/src/idea-schema.ts'
+import {buildVillageContribution} from './build-village-contribution.ts'
 import {buildVillageIdea} from './build-village-idea.ts'
 import {KETTLE_ASSUMPTION} from './kettle-assumption.ts'
 
@@ -19,21 +20,11 @@ export function buildRefutedVillageIdea(
       }
     ],
     contributions: [
-      {
+      buildVillageContribution({
         kind: 'assumption-state-changed',
         body: 'refuted',
-        questionId: null,
-        assumptionId,
-        linkRelationship: null,
-        note: null,
-        previousBody: null,
-        decidedProposal: null,
-        accountId: 'account',
-        accountName: 'Ada Lovelace',
-        agentClientId: null,
-        agentName: null,
-        createdAt: new Date().toISOString()
-      }
+        assumptionId
+      })
     ],
     ...idea
   })

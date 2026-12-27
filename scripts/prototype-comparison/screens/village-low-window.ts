@@ -1,6 +1,8 @@
 import type {Page} from '@playwright/test'
 import type {ComparedScreen} from '../compared-screen.ts'
+import {buildTimelineParts} from './build-timeline-parts.ts'
 import {buildVillageControlParts} from './build-village-control-parts.ts'
+import {openGrownVillage} from './open-grown-village.ts'
 
 const HELD_SIDEWAYS = {
   desktop: {width: 844, height: 390},
@@ -19,9 +21,12 @@ const showLowWindow = async (
 export const villageLowWindowScreen: ComparedScreen = {
   name: 'village-low-window',
   design: 'village',
-  appAddress: () => '/village',
-  prepareApp: showLowWindow,
+  appAddress: () => '/ideas',
+  prepareApp: async (page, size) => {
+    await openGrownVillage(page)
+    await showLowWindow(page, size)
+  },
   prototypeAddress: '#/village',
   preparePrototype: showLowWindow,
-  parts: buildVillageControlParts()
+  parts: [...buildVillageControlParts(), ...buildTimelineParts('today')]
 }

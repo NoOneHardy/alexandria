@@ -65,6 +65,14 @@ describe('listenForPresses', () => {
     expect(onPress).not.toHaveBeenCalled()
   })
 
+  it('keeps the click that follows a tap from what the tap has opened under the finger', () => {
+    const lifted = new Event('touchend', {cancelable: true})
+
+    canvas.dispatchEvent(lifted)
+
+    expect(lifted.defaultPrevented).toBe(true)
+  })
+
   it('hovers with a mouse that is not pressed, until it leaves', () => {
     movePointer('pointermove', 100)
     expect(onHover).toHaveBeenLastCalledWith(new Vector2(100, 0))

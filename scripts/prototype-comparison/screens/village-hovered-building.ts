@@ -3,6 +3,7 @@ import {hoverVillageBuilding} from '../../../e2e/hover-village-building.ts'
 import {serveVillage} from '../../../e2e/serve-village.ts'
 import type {ComparedScreen} from '../compared-screen.ts'
 import type {Measure} from '../measure.ts'
+import {buildIdeaWithPast} from './build-idea-with-past.ts'
 
 interface PrototypeTestHook {
   __at: (ideaId: string) => {x: number; y: number}
@@ -24,7 +25,9 @@ export const villageHoveredBuildingScreen: ComparedScreen = {
   design: 'village',
   appAddress: () => '/ideas',
   prepareApp: async (page) => {
-    await serveVillage(page, {buildings: [BUILDING]})
+    await serveVillage(page, {buildings: [BUILDING]}, [
+      buildIdeaWithPast(BUILDING)
+    ])
     await page.goto('/village')
     await hoverVillageBuilding(page, BUILDING.ideaId)
     await page.locator('.hover-text').waitFor()

@@ -1,12 +1,9 @@
-import type {Idea} from '@alexandria/common/idea-schema'
+import type {Idea} from './idea-schema.ts'
 import {
   type LifecycleStage,
   lifecycleStageSchema
-} from '@alexandria/common/lifecycle-stage-schema'
-import {
-  type RoadStage,
-  roadStageSchema
-} from '@alexandria/common/road-stage-schema'
+} from './lifecycle-stage-schema.ts'
+import {type RoadStage, roadStageSchema} from './road-stage-schema.ts'
 
 const IDEAS_PER_IMPROVEMENT = 5
 
@@ -21,7 +18,9 @@ const IMPROVEMENTS_FROM_BEST: {
   {stage: explored, roadStage: 'gravel'}
 ]
 
-export function chooseRoadStage(ideas: Pick<Idea, 'stage'>[]): RoadStage {
+export function chooseRoadStage(
+  ideas: readonly Pick<Idea, 'stage'>[]
+): RoadStage {
   const improvement = IMPROVEMENTS_FROM_BEST.find(
     ({stage}) => countIdeasFrom(stage, ideas) >= IDEAS_PER_IMPROVEMENT
   )
@@ -30,7 +29,7 @@ export function chooseRoadStage(ideas: Pick<Idea, 'stage'>[]): RoadStage {
 
 function countIdeasFrom(
   firstStage: LifecycleStage,
-  ideas: Pick<Idea, 'stage'>[]
+  ideas: readonly Pick<Idea, 'stage'>[]
 ): number {
   const stages = lifecycleStageSchema.options
   const countedStages = new Set<Idea['stage']>(

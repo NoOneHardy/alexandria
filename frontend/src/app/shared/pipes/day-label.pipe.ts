@@ -1,13 +1,8 @@
 import {formatDate} from '@angular/common'
 import {Pipe, type PipeTransform} from '@angular/core'
-import {DAY_MS} from '../services/day-ms'
+import {countDaysSinceEpoch} from '../services/count-days-since-epoch'
 
 const COUNTED_DAYS_MAX = 13
-
-// In UTC every day has 24 hours, also when the clocks change here.
-function countDaysSinceEpoch(time: Date): number {
-  return Date.UTC(time.getFullYear(), time.getMonth(), time.getDate()) / DAY_MS
-}
 
 /**
  * The day of a change as a person says it: counted while recent, then its date,

@@ -475,6 +475,15 @@
     }
   }
 
+  // Above the timeline of the Village.
+  body:has(.alx-fills-screen alx-village-timeline) alx-message {
+    inset-block-end: 158px;
+
+    @media (width <= 760px) {
+      inset-block-end: 166px;
+    }
+  }
+
   // And on a Graduated Idea, whose Hand-off Brief starts low on the screen.
   @media (width <= 760px) {
     body:has(alx-idea-graduation.graduation) alx-message {

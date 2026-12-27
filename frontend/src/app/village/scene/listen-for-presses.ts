@@ -58,6 +58,15 @@ export function listenForPresses(
     },
     options
   )
+  // The browser sends a click after a tap. By then the card of the Building may
+  // lie under the finger, and the click would open the Idea.
+  canvas.addEventListener(
+    'touchend',
+    (event) => {
+      event.preventDefault()
+    },
+    {...options, passive: false}
+  )
   canvas.addEventListener('pointercancel', forgetPointer, options)
   canvas.addEventListener('pointerleave', forgetPointer, options)
   return () => {

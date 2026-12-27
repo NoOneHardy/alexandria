@@ -20,7 +20,7 @@ import type {Idea} from '@alexandria/common/idea-schema'
 import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
 import type {VillagePlan} from '@alexandria/common/village-plan-schema'
 import {
-  type Box3,
+  Box3,
   Color,
   DirectionalLight,
   HemisphereLight,
@@ -91,8 +91,11 @@ const UNFRAMED_GROUND_MARGIN = 2.5
   styleUrl: './village-scene.component.scss'
 })
 export class VillageSceneComponent {
+  /** The Village of today, which the view is framed for on every day. */
   readonly plan = input.required<VillagePlan>()
-  /** Every Idea with a Building, by its id. */
+  /** What of it stands on the chosen day. */
+  readonly shownPlan = input.required<VillagePlan>()
+  /** The Ideas as they were on that day, by their ids. */
   readonly ideas = input.required<ReadonlyMap<string, Idea>>()
   /** Why Ideas need the person, by their ids. Their Buildings carry a pin. */
   readonly needs = input.required<ReadonlyMap<string, IdeaNeed>>()
@@ -101,6 +104,8 @@ export class VillageSceneComponent {
   readonly card = input.required<HTMLElement | undefined>()
   /** A note that lies over the Village, which the signs stay clear of. */
   readonly note = input.required<HTMLElement | undefined>()
+  /** The timeline, which the Village and its signs stay clear of. */
+  readonly timeline = input.required<HTMLElement | undefined>()
   readonly buildingPressed = output<Building>()
   readonly groundPressed = output()
   private readonly theme = inject(ThemeService)
@@ -113,7 +118,7 @@ export class VillageSceneComponent {
     return building && this.ideas().get(building.ideaId)
   })
   protected readonly pinnedBuildings = computed(() =>
-    this.plan().buildings.filter(({ideaId}) => this.needs().has(ideaId))
+    this.shownPlan().buildings.filter(({ideaId}) => this.needs().has(ideaId))
   )
   private readonly canvas =
     viewChild.required<ElementRef<HTMLCanvasElement>>('canvas')
@@ -137,6 +142,9 @@ export class VillageSceneComponent {
   private heights: ReadonlyMap<Building, number> = new Map()
   private boxes: ReadonlyMap<Building, Box3> = new Map()
   private pins: Pin[] = []
+  private framedPlan: VillagePlan | undefined
+  private longestShadow = 0
+  private villageBounds = new Box3()
   // The one the scene shows as selected, once its card stands beside it.
   private shownIdeaId: string | null = null
   private readonly ground = createGround((token) => this.readColour(token))
@@ -235,7 +243,7 @@ export class VillageSceneComponent {
         renderer.dispose()
       })
       this.paintInThemeColours()
-      this.buildVillage(this.plan())
+      this.buildVillage(this.plan(), this.shownPlan())
       this.showLastView()
       void fonts.ready.then(() => {
         if (!destroyRef.destroyed) this.signs().measureAgain()
@@ -243,18 +251,20 @@ export class VillageSceneComponent {
     })
     effect(() => {
       const plan = this.plan()
+      const shownPlan = this.shownPlan()
       if (this.renderer === undefined) return
       untracked(() => {
-        this.buildVillage(plan)
+        this.buildVillage(plan, shownPlan)
       })
     })
     // The signs, the pins, the card and the note change in the template after
     // the plan, so the first two are placed once it has rendered them all.
     afterRenderEffect(() => {
-      this.plan()
+      this.shownPlan()
       this.pinElements()
       this.card()
       this.note()
+      this.timeline()
       untracked(() => {
         this.placePins()
         this.placeSigns()
@@ -271,27 +281,41 @@ export class VillageSceneComponent {
     })
   }
 
-  private buildVillage(plan: VillagePlan): void {
+  private buildVillage(plan: VillagePlan, shownPlan: VillagePlan): void {
     this.hideHoverText()
-    this.roadDecorations.place(plan)
-    this.cars.place(plan)
-    this.buildings.place(plan.buildings)
+    const isNewVillage = plan !== this.framedPlan
+    if (isNewVillage) this.prepareForVillage(plan)
+    this.ground.lay(plan, this.longestShadow, shownPlan)
+    // The whole Village was placed to be measured.
+    if (!isNewVillage || shownPlan !== plan) {
+      this.buildings.place(shownPlan.buildings)
+    }
+    this.roadDecorations.place(shownPlan)
+    this.cars.place(shownPlan)
     this.measureBuildings()
     this.placeSelectionRing()
+    if (isNewVillage) {
+      this.fitToCanvas()
+      this.controls?.setVillage(this.villageBounds)
+    } else this.requestRender()
+    this.driveOrParkCars()
+  }
+
+  // Places the whole Village to fit the light and the bounds of the view to it,
+  // so that neither changes while the days go by.
+  private prepareForVillage(plan: VillagePlan): void {
+    this.framedPlan = plan
+    this.buildings.place(plan.buildings)
     const tallestHeight = this.buildings.measureTallestHeight()
-    const groundBounds = this.ground.lay(
-      plan,
+    this.longestShadow =
       (tallestHeight * Math.hypot(SUN_DIRECTION.x, SUN_DIRECTION.z)) /
-        SUN_DIRECTION.y
-    )
+      SUN_DIRECTION.y
+    const groundBounds = this.ground.lay(plan, this.longestShadow)
     const centre = groundBounds.getCenter(new Vector3()).setY(0)
     const size = groundBounds.getSize(new Vector3())
     this.aimSun(centre, Math.max(size.x, size.z, tallestHeight * 1.4))
-    this.fitToCanvas()
-    groundBounds.expandByScalar(-UNFRAMED_GROUND_MARGIN)
-    groundBounds.max.setY(tallestHeight)
-    this.controls?.setVillage(groundBounds)
-    this.driveOrParkCars()
+    this.villageBounds = groundBounds.expandByScalar(-UNFRAMED_GROUND_MARGIN)
+    this.villageBounds.max.setY(tallestHeight)
   }
 
   getFirstControl(): HTMLElement {
@@ -330,7 +354,9 @@ export class VillageSceneComponent {
 
   private findSelectedBuilding(): Building | undefined {
     const ideaId = this.selectedIdeaId()
-    return this.plan().buildings.find((building) => building.ideaId === ideaId)
+    return this.shownPlan().buildings.find(
+      (building) => building.ideaId === ideaId
+    )
   }
 
   private placeSelectionRing(): void {
@@ -455,7 +481,7 @@ export class VillageSceneComponent {
   }
 
   private locateBuilding(ideaId: string): {x: number; y: number} | null {
-    const building = this.plan().buildings.find(
+    const building = this.shownPlan().buildings.find(
       (candidate) => candidate.ideaId === ideaId
     )
     // A model that is still loading may come to stand in front of the point.
@@ -496,7 +522,8 @@ export class VillageSceneComponent {
     return readViewFrame(
       this.canvas().nativeElement,
       this.tools().nativeElement,
-      this.card()
+      this.card(),
+      this.timeline()
     )
   }
 
@@ -543,7 +570,12 @@ export class VillageSceneComponent {
 
   private placeSigns(): void {
     const canvasBounds = this.canvas().nativeElement.getBoundingClientRect()
-    const covers = [this.tools().nativeElement, this.card(), this.note()]
+    const covers = [
+      this.tools().nativeElement,
+      this.card(),
+      this.note(),
+      this.timeline()
+    ]
       .filter((cover) => cover !== undefined)
       .map((cover) => {
         const {left, top, width, height} = cover.getBoundingClientRect()
