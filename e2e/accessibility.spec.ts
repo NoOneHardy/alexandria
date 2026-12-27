@@ -81,6 +81,8 @@ import {logInAndProposeMerge} from './log-in-and-propose-merge.ts'
 import {logInAndProposeOnTwoIdeas} from './log-in-and-propose-on-two-ideas.ts'
 import {buildVillageBuilding} from './build-village-building.ts'
 import {buildVillageIdea} from './build-village-idea.ts'
+import {buildGrownVillageIdea} from './build-grown-village-idea.ts'
+import {getVillageTimeline} from './get-village-timeline.ts'
 import {buildRefutedVillageIdea} from './build-refuted-village-idea.ts'
 import {selectVillageBuilding} from './select-village-building.ts'
 import {holdBackFailingVillage} from './hold-back-failing-village.ts'
@@ -2010,6 +2012,31 @@ for (const scheme of ['dark', 'light'] as const) {
           {exact: true}
         )
       ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('the timeline of the Village passes the accessibility scan, today and in the past, with a card and on the phone', async ({
+      page
+    }) => {
+      const kettle = buildVillageBuilding()
+      await serveVillage(page, {buildings: [kettle]}, [
+        buildGrownVillageIdea(kettle, {captured: 20, explored: 10})
+      ])
+      await logInAndOpenIdeas(page)
+      await page.goto('/village')
+      const timeline = getVillageTimeline(page)
+      await expect(timeline.getByText('needs you', {exact: true})).toBeVisible()
+      await expectNoAxeViolations(page)
+
+      await selectVillageBuilding(page, kettle)
+      await timeline
+        .getByRole('slider', {name: 'Date', exact: true})
+        .press('ArrowLeft')
+      await expect(
+        timeline.getByRole('button', {name: 'Back to today', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.setViewportSize({width: 390, height: 844})
       await expectNoAxeViolations(page)
     })
 

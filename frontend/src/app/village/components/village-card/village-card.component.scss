@@ -99,9 +99,10 @@
 
 @media (width <= 760px) {
   :host {
-    inset: auto 10px 10px;
+    position: static;
     gap: 5px 8px;
     width: auto;
+    min-height: 0;
     padding: 12px 16px 14px;
   }
 
@@ -135,6 +136,7 @@
 // With little height, such as on a phone held sideways.
 @media (width >= 480px) and (height <= 520px) {
   :host {
+    position: absolute;
     inset: 10px 10px auto auto;
     width: 280px;
   }

@@ -55,16 +55,20 @@
       in the navigation.
     </p>
     @if (plan(); as plan) {
-      <alx-village-scene
-        [plan]="plan"
-        [ideas]="ideas()"
-        [needs]="needs()"
-        [selectedIdeaId]="selected()?.idea?.id ?? null"
-        [card]="card()"
-        [note]="note()"
-        (buildingPressed)="select($event)"
-        (groundPressed)="closeCard()"
-      />
+      @if (shown(); as shown) {
+        <alx-village-scene
+          [plan]="plan"
+          [shownPlan]="shown.plan"
+          [ideas]="shown.ideas"
+          [needs]="shownNeeds()"
+          [selectedIdeaId]="selected()?.idea?.id ?? null"
+          [card]="card()"
+          [note]="note()"
+          [timeline]="timelineBar()"
+          (buildingPressed)="select($event)"
+          (groundPressed)="closeCard()"
+        />
+      }
     }
     <div role="status">
       @if (goneTitle(); as title) {
@@ -95,13 +99,23 @@
         </div>
       }
     </div>
-    @if (selected(); as selected) {
-      <alx-village-card
-        [idea]="selected.idea"
-        [neighbourhood]="selected.neighbourhood"
-        [need]="selected.need"
-        (closed)="closeCard()"
-      />
-    }
+    <div class="low" [class.with-card]="selected() !== undefined">
+      @if (selected(); as selected) {
+        <alx-village-card
+          [idea]="selected.idea"
+          [ideaThen]="selected.ideaThen"
+          [neighbourhood]="selected.neighbourhood"
+          [need]="selected.need"
+          (closed)="closeCard()"
+        />
+      }
+      @if (timeline(); as timeline) {
+        <alx-village-timeline
+          [timeline]="timeline"
+          [(day)]="day"
+          [explainsPin]="showsPin()"
+        />
+      }
+    </div>
   }
 }

@@ -297,6 +297,13 @@ $-type-roles: (
   --alx-village-note: #{$-regular} 1rem/1.35 var(--alx-font);
   --alx-village-note-action: #{$-button-weight} 1rem/1.35 var(--alx-font);
 
+  // On the timeline of the Village: the date, the last change up to it, the way
+  // back to today and the months.
+  --alx-village-date: #{$-value-weight} 1rem/1.5 var(--alx-font);
+  --alx-village-last-change: #{$-regular} 0.875rem/1.5 var(--alx-font);
+  --alx-village-back-to-today: #{$-button-weight} 0.875rem/1.5 var(--alx-font);
+  --alx-village-month: #{$-regular} 0.75rem/1.5 var(--alx-font);
+
   // The Title of an opened Problem.
   --alx-title-problem: #{$-title-page-weight} 28px/1.15 var(--alx-font);
 
@@ -484,6 +491,9 @@ $-type-roles: (
     --alx-title-outside: #{$-bold} 25px/1.2 var(--alx-font);
     --alx-title-village-card: #{$-bold} 19px/1.25 var(--alx-font);
     --alx-village-sign-name: #{$-semibold} 0.75rem/20px var(--alx-font);
+    --alx-village-last-change: #{$-regular} 0.8125rem/1.5 var(--alx-font);
+    --alx-village-back-to-today: #{$-button-weight} 0.9375rem/1.5
+      var(--alx-font);
     --alx-title-permissions: #{$-bold} 18px/1.3 var(--alx-font);
     --alx-permissions-lead: #{$-regular} 15px/1.5 var(--alx-font);
     --alx-answer-warning: #{$-button-weight} 0.875rem/1.5 var(--alx-font);

@@ -15,12 +15,15 @@ import type {VillagePlan} from '@alexandria/common/village-plan-schema'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 import type {IdeaNeed} from '../../../shared/models/idea-need'
 import {IdeasService} from '../../../shared/services/ideas.service'
+import {countDaysSinceEpoch} from '../../../shared/services/count-days-since-epoch'
 import {DAY_MS} from '../../../shared/services/day-ms'
 import {buildContribution} from '../../../shared/testing/build-contribution'
 import {buildIdea} from '../../../shared/testing/build-idea'
 import {buildProposal} from '../../../shared/testing/build-proposal'
 import {flushResponse} from '../../../shared/testing/flush-response'
 import {settle} from '../../../shared/testing/settle'
+import type {VillageDay} from '../../models/village-day'
+import type {VillageTimeline} from '../../models/village-timeline'
 import type {VillageState} from '../../models/village-state'
 import {VillageVisitService} from '../../services/village-visit.service'
 import {buildTestBuilding} from '../../testing/build-test-building'
@@ -66,9 +69,15 @@ interface Village {
   state: Signal<VillageState>
   plan: Signal<VillagePlan | undefined>
   needs: Signal<ReadonlyMap<string, IdeaNeed>>
+  day: Signal<number | null>
+  timeline: Signal<VillageTimeline | null>
+  shown: Signal<VillageDay | undefined>
+  shownNeeds: Signal<ReadonlyMap<string, IdeaNeed>>
+  showsPin: Signal<boolean>
   selected: Signal<
     | {
         idea: Idea
+        ideaThen: Idea | undefined
         neighbourhood: Neighbourhood | undefined
         need: IdeaNeed | undefined
       }
@@ -339,6 +348,136 @@ describe('VillageComponent', () => {
 
     expect(village.selected()).toBeUndefined()
     expect(village.goneTitle()).toBeNull()
+  })
+
+  describe('on a day in the past', () => {
+    const TODAY = countDaysSinceEpoch(new Date())
+    const OLD_KETTLE = buildIdea({
+      ...KETTLE,
+      stage: 'explored',
+      contributions: [
+        buildChangeDaysAgo(20, 'captured', 'Tea stays warm'),
+        buildChangeDaysAgo(5, 'stage-changed', 'explored')
+      ]
+    })
+    const NEW_TEAPOT = buildIdea({
+      ...TEAPOT,
+      contributions: [buildChangeDaysAgo(10, 'captured', 'Tea for two')]
+    })
+    const IDEAS = [OLD_KETTLE, NEW_TEAPOT]
+
+    function buildChangeDaysAgo(
+      daysAgo: number,
+      kind: 'captured' | 'stage-changed',
+      body: string
+    ) {
+      const date = new Date()
+      date.setDate(date.getDate() - daysAgo)
+      return buildContribution({kind, body, createdAt: date.toISOString()})
+    }
+
+    async function openVillageOn(day: number) {
+      const opened = await openLoadedVillage({ideas: IDEAS})
+      TestBed.inject(VillageVisitService).day.set(day)
+      return opened
+    }
+
+    it('shows what stood then, without pins, and today again', async () => {
+      const {village} = await openVillageOn(TODAY - 15)
+
+      expect(village.timeline()?.firstDay).toBe(TODAY - 20)
+      expect(village.shown()?.plan.buildings).toEqual([
+        {...KETTLE_BUILDING, form: 'brick'}
+      ])
+      expect(village.shownNeeds().size).toBe(0)
+      expect(village.showsPin()).toBe(false)
+
+      TestBed.inject(VillageVisitService).day.set(null)
+
+      expect(village.shown()?.plan).toEqual(PLAN)
+      expect([...village.shownNeeds().keys()]).toEqual(['teapot'])
+      expect(village.showsPin()).toBe(true)
+    })
+
+    it('shows the first day as it was from its own changes on', async () => {
+      const {village} = await openVillageOn(TODAY - 20)
+
+      expect(village.shown()?.plan.buildings).toEqual([
+        {...KETTLE_BUILDING, form: 'brick'}
+      ])
+    })
+
+    it('builds nothing anew for a day on which nothing changed', async () => {
+      const {village} = await openVillageOn(TODAY - 15)
+      const before = village.shown()
+
+      TestBed.inject(VillageVisitService).day.set(TODAY - 14)
+
+      expect(village.shown()).toBe(before)
+    })
+
+    it('has no card while the selected Building does not stand yet, and keeps the selection', async () => {
+      const {village} = await openVillageOn(TODAY)
+      village.select(TEAPOT_BUILDING)
+      const {day} = TestBed.inject(VillageVisitService)
+
+      day.set(TODAY - 15)
+      expect(village.selected()).toBeUndefined()
+      village.closeCard()
+      village.closeCardOnEscape(new KeyboardEvent('keydown'))
+
+      day.set(TODAY - 9)
+      expect(village.selected()).toMatchObject({
+        idea: NEW_TEAPOT,
+        ideaThen: {stage: 'spark'},
+        need: undefined
+      })
+    })
+
+    it('keeps the date and the selection for the next visit', async () => {
+      const {village, http} = await openVillageOn(TODAY - 15)
+      TestBed.inject(VillageVisitService).selected.set({
+        ideaId: 'teapot',
+        title: TEAPOT.title
+      })
+
+      const loading = village.load()
+      await answer(http, {ideas: IDEAS})
+      await loading
+
+      expect(village.day()).toBe(TODAY - 15)
+      expect(village.goneTitle()).toBeNull()
+      expect(TestBed.inject(VillageVisitService).selected()).not.toBeNull()
+    })
+
+    it.each([
+      ['the first Building that still stands', TODAY - 15, IDEAS, TODAY - 10],
+      ['today without a timeline', TODAY - 15, [KETTLE, TEAPOT], null]
+    ])(
+      'goes to %s when the date is no longer on the timeline',
+      async (_where, day, ideas, expected) => {
+        const {village, http} = await openVillageOn(day)
+
+        const loading = village.load()
+        await answer(http, {
+          plan: {...PLAN, buildings: [TEAPOT_BUILDING]},
+          ideas: [...ideas]
+        })
+        await loading
+
+        expect(village.day()).toBe(expected)
+      }
+    )
+
+    it('is on today once an Idea is captured over the Village', async () => {
+      const {village} = await openVillageOn(TODAY - 15)
+      TestBed.tick()
+
+      TestBed.inject(IdeasService).acknowledgeCapture('mug')
+      TestBed.tick()
+
+      expect(village.day()).toBeNull()
+    })
   })
 
   it('closes the card on Escape, but not before what lies over the Village', async () => {

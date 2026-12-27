@@ -32,6 +32,37 @@ describe('createGround', () => {
     expect(drawn.max.z).toBeCloseTo(28)
   })
 
+  it('stays as large on a day when less of the Village stands, with the paths of that day', () => {
+    const ground = createGround(() => new Color())
+    const whole = ground.lay(PLAN_WITH_PATH, 6)
+    const [groundBefore] = readMeshes(ground)
+    const sizeBefore = new Box3().setFromObject(groundBefore ?? new Mesh())
+
+    const bounds = ground.lay(PLAN_WITH_PATH, 6, EMPTY_PLAN)
+
+    expect(bounds).toEqual(whole)
+    const [groundMesh, ...paths] = readMeshes(ground)
+    expect(new Box3().setFromObject(groundMesh ?? new Mesh())).toEqual(
+      sizeBefore
+    )
+    expect(paths).toEqual([])
+  })
+
+  it('has the roads of the shown day', () => {
+    const ground = createGround(
+      (token) => new Color(token === '--alx-village-gravel' ? 'grey' : 'tan')
+    )
+
+    ground.lay({...PLAN_WITH_PATH, roadStage: 'busy-road'}, 0, {
+      ...PLAN_WITH_PATH,
+      roadStage: 'gravel'
+    })
+
+    expect(readMeshes(ground).at(-1)?.material).toMatchObject({
+      color: new Color('grey')
+    })
+  })
+
   it('lays bare ground around the centre of an empty Village', () => {
     const ground = createGround(() => new Color())
 

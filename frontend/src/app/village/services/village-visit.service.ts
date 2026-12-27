@@ -6,5 +6,7 @@ import type {MapView} from '../models/map-view'
 @Injectable({providedIn: 'root'})
 export class VillageVisitService {
   readonly selected = signal<Pick<Building, 'ideaId' | 'title'> | null>(null)
+  /** The day in the past the Village is shown on, or null for today. */
+  readonly day = signal<number | null>(null)
   view: MapView | undefined
 }

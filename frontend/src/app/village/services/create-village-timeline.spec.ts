@@ -1,9 +1,9 @@
 import {describe, expect, it} from 'vitest'
-import {countDaysSinceEpoch} from '../../shared/services/count-days-since-epoch'
 import {buildContribution} from '../../shared/testing/build-contribution'
 import {buildIdea} from '../../shared/testing/build-idea'
 import {buildTestBuilding} from '../testing/build-test-building'
 import {buildTestPlan} from '../testing/build-test-plan'
+import {countDayOf} from '../testing/count-day-of'
 import {createVillageTimeline} from './create-village-timeline'
 
 const NOW = new Date(2026, 11, 22, 9)
@@ -14,10 +14,6 @@ const CAPTURED = {kind: 'captured', body: 'Tea stays warm'} as const
 
 function atNoon(month: number, date: number): string {
   return new Date(2026, month - 1, date, 12).toISOString()
-}
-
-function dayOf(month: number, date: number): number {
-  return countDaysSinceEpoch(new Date(2026, month - 1, date))
 }
 
 function buildKettle(contributions: Parameters<typeof buildContribution>[0][]) {
@@ -45,6 +41,7 @@ describe('createVillageTimeline', () => {
       {kind: 'note', body: 'It sings', createdAt: atNoon(12, 2)},
       {kind: 'stage-changed', body: 'explored', createdAt: atNoon(12, 3)},
       {kind: 'stage-changed', body: 'shelved', createdAt: atNoon(12, 4)},
+      {kind: 'scale-set', body: 'large', createdAt: atNoon(12, 5)},
       {
         kind: 'graduated',
         body: 'https://example.com',
@@ -53,13 +50,14 @@ describe('createVillageTimeline', () => {
     ])
 
     expect(timeline).toEqual({
-      firstDay: dayOf(12, 1),
-      today: dayOf(12, 22),
+      firstDay: countDayOf(12, 1),
+      today: countDayOf(12, 22),
+      changedDays: [1, 3, 4, 5, 6].map((date) => countDayOf(12, date)),
       changes: [
-        {day: dayOf(12, 1), text: 'Kettle was captured'},
-        {day: dayOf(12, 3), text: 'Kettle became Explored'},
-        {day: dayOf(12, 4), text: 'Kettle was shelved'},
-        {day: dayOf(12, 6), text: 'Kettle became Graduated'}
+        {day: countDayOf(12, 1), text: 'Kettle was captured'},
+        {day: countDayOf(12, 3), text: 'Kettle became Explored'},
+        {day: countDayOf(12, 4), text: 'Kettle was shelved'},
+        {day: countDayOf(12, 6), text: 'Kettle became Graduated'}
       ]
     })
   })
@@ -107,7 +105,7 @@ describe('createVillageTimeline', () => {
     ])
 
     expect(timeline?.changes).toEqual([
-      {day: dayOf(12, 1), text: 'Kettle came from a Merge'}
+      {day: countDayOf(12, 1), text: 'Kettle came from a Merge'}
     ])
   })
 
@@ -138,7 +136,7 @@ describe('createVillageTimeline', () => {
     ])
 
     expect(timeline).toMatchObject({
-      firstDay: dayOf(12, 3),
+      firstDay: countDayOf(12, 3),
       changes: [{text: 'Kettle became Explored'}]
     })
   })

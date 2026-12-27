@@ -1,0 +1,47 @@
+<button
+  class="alx-icon-button play"
+  type="button"
+  [attr.aria-label]="isPlaying() ? 'Pause' : 'Watch the Village grow'"
+  (click)="playOrPause()"
+>
+  <alx-icon [name]="isPlaying() ? 'pause' : 'play'" [size]="22" />
+</button>
+<div class="line">
+  <p class="day">
+    <b class="date">{{ dateLabel() }}</b>
+    <span class="last-change">{{ lastChange() }}</span>
+    @if (explainsPin()) {
+      <span class="key"
+        ><span class="pin" aria-hidden="true"></span>needs you</span
+      >
+    }
+    @if (day() !== null) {
+      <button class="alx-link" type="button" (click)="goBackToToday()">
+        Back to today
+      </button>
+    }
+  </p>
+  <div class="track">
+    <div class="dots" aria-hidden="true">
+      @for (share of changeDots(); track share) {
+        <!-- eslint-disable-next-line @angular-eslint/template/no-inline-styles -- each day has a place of its own on the timeline -->
+        <span [style.left.%]="share * 100"></span>
+      }
+    </div>
+    <input
+      #slider
+      type="range"
+      step="1"
+      aria-label="Date"
+      [formField]="dayField"
+      [attr.aria-valuetext]="dateLabel() + '. ' + lastChange()"
+      (input)="goTo(slider.valueAsNumber)"
+    />
+  </div>
+  <div class="months" aria-hidden="true">
+    @for (month of months(); track month.share) {
+      <!-- eslint-disable-next-line @angular-eslint/template/no-inline-styles -- each month has a place of its own on the timeline -->
+      <span [style.left.%]="month.share * 100">{{ month.label }}</span>
+    }
+  </div>
+</div>

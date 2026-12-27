@@ -40,19 +40,24 @@ export function createGround(readColour: ReadColour) {
   return {
     group,
     // Every pixel of the ground costs a look at the shadows, so it reaches only
-    // as far as the longest shadow falls.
-    lay(plan: VillagePlan, longestShadow: number): Box3 {
+    // as far as the longest shadow falls. On a day when less of the Village
+    // stands, it stays as large.
+    lay(
+      village: VillagePlan,
+      longestShadow: number,
+      shown: VillagePlan = village
+    ): Box3 {
       clear()
-      roadStage = plan.roadStage
+      roadStage = shown.roadStage
       paintPaths()
-      const bounds = measureGround(plan)
+      const bounds = measureGround(village)
       const size = bounds.getSize(new Vector3()).addScalar(longestShadow * 2)
       const ground = new Mesh(
         new PlaneGeometry(size.x, size.z).rotateX(-Math.PI / 2),
         groundMaterial
       )
       bounds.getCenter(ground.position).setY(0)
-      const paths = plan.paths.map(
+      const paths = shown.paths.map(
         (segment) =>
           new Mesh(buildPath(segment, ROAD_WIDTHS[roadStage]), pathMaterial)
       )

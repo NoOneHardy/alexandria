@@ -9,10 +9,10 @@
   <alx-icon name="close" [size]="20" />
 </button>
 <p class="facts">
-  <!-- Without a stage, the Idea Type alone says it all. -->
-  @if (idea.stage !== null) {
+  @if (stage(); as stage) {
     <span
-      ><span class="stage">{{ idea | stageOrType }}</span></span
+      ><span class="stage">{{ stage.shown }}</span
+      >{{ stage.today === null ? '' : ', ' + stage.today + ' today' }}</span
     >
   }
   <span class="type">

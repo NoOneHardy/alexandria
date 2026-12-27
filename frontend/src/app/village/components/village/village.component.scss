@@ -69,6 +69,44 @@ alx-village-scene {
   white-space: nowrap;
 }
 
+// On the phone the card stands above the timeline, at the bottom edge. Anywhere
+// else each has a place of its own.
+.low {
+  display: contents;
+}
+
+@media (width <= 760px) {
+  .low {
+    position: absolute;
+    z-index: 2;
+    inset: auto 0 0;
+    display: flex;
+    box-sizing: border-box;
+    flex-direction: column;
+    gap: 8px;
+    max-height: calc(100% - 10px);
+    padding: 0 10px 10px;
+    pointer-events: none;
+
+    > * {
+      pointer-events: auto;
+    }
+  }
+}
+
+// With little height, the card takes the place of the timeline.
+@media (height <= 520px) {
+  .with-card alx-village-timeline {
+    display: none;
+  }
+}
+
+@media (width >= 480px) and (height <= 520px) {
+  .low {
+    display: contents;
+  }
+}
+
 .skyline {
   position: absolute;
   bottom: 30%;

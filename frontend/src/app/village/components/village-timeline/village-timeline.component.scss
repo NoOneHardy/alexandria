@@ -1,0 +1,173 @@
+:host {
+  position: absolute;
+  z-index: 1;
+  bottom: 20px;
+  left: 50%;
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 12px;
+  width: min(720px, calc(100% - 200px));
+  padding: 10px 20px 8px 10px;
+  translate: -50% 0;
+  border-radius: var(--alx-shape-menu);
+  background: var(--alx-surface);
+  box-shadow: var(--alx-shadow-floating);
+}
+
+.play {
+  inline-size: 44px;
+  block-size: 44px;
+  color: var(--alx-primary);
+}
+
+.line {
+  flex: 1;
+  min-width: 0;
+}
+
+.day {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  white-space: nowrap;
+}
+
+.date {
+  font: var(--alx-village-date);
+}
+
+.last-change,
+.key {
+  color: var(--alx-text-muted);
+  font: var(--alx-village-last-change);
+}
+
+.last-change {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// Explains the pins on the Buildings.
+.key {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+}
+
+.pin {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  margin-right: 3px;
+  rotate: -45deg;
+  border-radius: 50% 50% 50% 0;
+  background: var(--alx-primary);
+}
+
+.alx-link {
+  // Taller than its text, away from the slider right below it, so that both are
+  // easy to press.
+  margin: -3px 0 0 auto;
+  padding: 3px 0 0;
+  font: var(--alx-village-back-to-today);
+}
+
+.track {
+  position: relative;
+  height: 28px;
+}
+
+input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  border-radius: var(--alx-shape-control);
+  background: none;
+  color: inherit;
+  font: var(--alx-body);
+  accent-color: var(--alx-primary);
+  cursor: pointer;
+}
+
+// Below the days on which something changed. The thumb of the slider keeps its
+// middle this far from both ends.
+.dots {
+  position: absolute;
+  right: 8px;
+  bottom: -1px;
+  left: 8px;
+  height: 5px;
+
+  span {
+    position: absolute;
+    bottom: 0;
+    width: 4px;
+    height: 4px;
+    margin-left: -2px;
+    border-radius: 50%;
+    background: var(--alx-field-line);
+  }
+}
+
+.months {
+  position: relative;
+  height: 18px;
+  margin: 2px 8px 0;
+  color: var(--alx-text-muted);
+  font: var(--alx-village-month);
+
+  span {
+    position: absolute;
+    translate: -50% 0;
+  }
+}
+
+@media (width <= 1080px) and (width > 760px) {
+  :host {
+    left: 24px;
+    width: calc(100% - 110px);
+    translate: none;
+  }
+}
+
+@media (width <= 760px) {
+  :host {
+    position: static;
+    flex: none;
+    gap: 6px;
+    width: 100%;
+    padding: 8px 16px 6px 6px;
+    translate: none;
+  }
+
+  .day {
+    flex-wrap: wrap;
+    gap: 0 8px;
+  }
+
+  .last-change {
+    flex: 1 0 100%;
+    order: 3;
+  }
+
+  .key {
+    order: 2;
+  }
+}
+
+// With little height, such as on a phone held sideways.
+@media (width >= 480px) and (height <= 520px) {
+  :host {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    left: 10px;
+    width: auto;
+    translate: none;
+  }
+}
