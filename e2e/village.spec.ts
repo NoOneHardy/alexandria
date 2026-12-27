@@ -14,6 +14,7 @@ import {buildVillageBuilding} from './build-village-building.ts'
 import {holdBackFailingVillage} from './hold-back-failing-village.ts'
 import {logInThroughFake} from './log-in.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
+import {openIdeaFromVillage} from './open-idea-from-village.ts'
 import {openVillageWithParkedCars} from './open-village-with-parked-cars.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {serveVillage} from './serve-village.ts'
@@ -215,7 +216,7 @@ test('a person finds the Ideas that address a Problem in its named Neighbourhood
   ).toBeVisible()
 })
 
-test('a person hovers a Building to identify its Idea and clicks it to open the Idea', async ({
+test('a person hovers a Building to identify its Idea, and opens the Idea from its card', async ({
   page
 }) => {
   const run = randomSuffix()
@@ -225,9 +226,9 @@ test('a person hovers a Building to identify its Idea and clicks it to open the 
 
   await openVillageWithParkedCars(page)
   await expect(page.locator('canvas[aria-hidden="true"]')).toBeVisible()
-  const building = await hoverVillageBuilding(page, ideaId)
+  await hoverVillageBuilding(page, ideaId)
   const hoverTitle = page.getByText(title, {exact: true})
-  const hoverDetails = page.getByText('Software · Spark', {exact: true})
+  const hoverDetails = page.getByText('Spark, Software', {exact: true})
   await expect(hoverTitle).toHaveCSS('font-weight', '600')
   await expect(hoverDetails).toHaveCSS('font-weight', '400')
   const titleBox = await hoverTitle.boundingBox()
@@ -236,9 +237,8 @@ test('a person hovers a Building to identify its Idea and clicks it to open the 
     (titleBox?.y ?? Infinity) + (titleBox?.height ?? 0)
   )
   await expect(page.getByText(statement, {exact: true})).toHaveCount(0)
-  await page.mouse.click(building.x, building.y)
+  await openIdeaFromVillage(page, {ideaId, title})
 
-  await expect(page).toHaveURL(`/ideas/${ideaId}`)
   await expect(
     page.getByRole('heading', {name: title, exact: true})
   ).toBeVisible()
@@ -258,13 +258,13 @@ test('a stage change and a new Title, wrapped if it is long, show on the Buildin
   const ideaId = new URL(page.url()).pathname.split('/').at(-1) ?? ''
 
   await openVillageWithParkedCars(page)
-  const building = await hoverVillageBuilding(page, ideaId)
+  await hoverVillageBuilding(page, ideaId)
   await expect(page.getByText(title, {exact: true})).toBeVisible()
   await expect(
-    page.getByText('Software · Explored', {exact: true})
+    page.getByText('Explored, Software', {exact: true})
   ).toBeVisible()
   await expect(page.getByText(statement, {exact: true})).toHaveCount(0)
-  await page.mouse.click(building.x, building.y)
+  await openIdeaFromVillage(page, {ideaId, title})
   await chooseMoveBackOrShelve(page, 'Move back to Spark')
   await expect(
     page.getByText('Current stage: Spark', {exact: true})
@@ -279,9 +279,14 @@ test('a stage change and a new Title, wrapped if it is long, show on the Buildin
 
   await openVillageWithParkedCars(page)
   await hoverVillageBuilding(page, ideaId)
-  const hoverTitle = page.getByText(longWord, {exact: true})
+  // Its card is still open and names it too.
+  const hoverTitle = page
+    .locator('.hover-text')
+    .getByText(longWord, {exact: true})
   await expect(hoverTitle).toBeVisible()
-  await expect(page.getByText('Software · Spark', {exact: true})).toBeVisible()
+  await expect(
+    page.getByText('Spark, Software. Can move to Explored', {exact: true})
+  ).toBeVisible()
   await expect(page.getByText(statement, {exact: true})).toHaveCount(0)
   expect(
     await hoverTitle.evaluate(
@@ -318,16 +323,14 @@ test('a person can hover and click trees, a statue and a lamp post alike, also b
       .getByRole('navigation', {name: 'Main', exact: true})
       .getByRole('link', {name: 'Village', exact: true})
       .click()
-    const building = await hoverVillageBuilding(page, ideaId)
+    await hoverVillageBuilding(page, ideaId)
     await expect(page.getByText(title, {exact: true})).toBeVisible()
     const {draws} = await countDraws()
     await expect
       .poll(async () => (await countDraws()).draws)
       .toBeGreaterThan(draws)
     await expect(page.getByText(title, {exact: true})).toBeVisible()
-    await page.mouse.click(building.x, building.y)
-
-    await expect(page).toHaveURL(`/ideas/${ideaId}`)
+    await openIdeaFromVillage(page, {ideaId, title})
   }
 })
 

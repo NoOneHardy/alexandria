@@ -1,6 +1,7 @@
 import {expect, type Page, test} from '@playwright/test'
 import {attachBuildingSet} from './attach-building-set.ts'
 import {hoverVillageBuilding} from './hover-village-building.ts'
+import {openIdeaFromVillage} from './open-idea-from-village.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
@@ -39,13 +40,14 @@ test('a person finds the Building an Agent made for an Idea in the Village and o
 
   await openVillageWithParkedCars(page)
   // Until the model has loaded, the Idea has no Building to hover.
-  const building = await hoverVillageBuilding(page, ideaId)
+  await hoverVillageBuilding(page, ideaId)
   await expect(page.getByText(title, {exact: true})).toBeVisible()
-  await expect(page.getByText('Software · Ready', {exact: true})).toBeVisible()
+  await expect(
+    page.getByText('Ready, Software. Can graduate', {exact: true})
+  ).toBeVisible()
   expect(answers).toContain(200)
-  await page.mouse.click(building.x, building.y)
+  await openIdeaFromVillage(page, {ideaId, title})
 
-  await expect(page).toHaveURL(`/ideas/${ideaId}`)
   expect(errors).toEqual([])
 })
 
@@ -56,11 +58,7 @@ test('an Idea whose building model cannot be loaded stands in its default form',
   await page.route(MODEL_URL, (route) => route.abort())
 
   await openVillageWithParkedCars(page)
-  const building = await hoverVillageBuilding(page, ideaId)
-  await expect(page.getByText(title, {exact: true})).toBeVisible()
-  await page.mouse.click(building.x, building.y)
-
-  await expect(page).toHaveURL(`/ideas/${ideaId}`)
+  await openIdeaFromVillage(page, {ideaId, title})
 })
 
 test('leaving a Village with a Custom Building Set frees what it was drawn with', async ({

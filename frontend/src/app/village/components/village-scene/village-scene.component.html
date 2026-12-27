@@ -1,5 +1,17 @@
 <div class="village">
   <canvas #canvas aria-hidden="true"></canvas>
+  <!-- They only mark Buildings, and a press on one goes to the canvas. -->
+  <div class="pins" aria-hidden="true">
+    @for (building of pinnedBuildings(); track building.ideaId) {
+      <svg #pin class="pin" viewBox="0 0 96 120">
+        <path
+          class="pin-body"
+          d="M48 114C40 92 10 76 10 46a38 38 0 0 1 76 0c0 30-30 46-38 68Z"
+        />
+        <circle class="pin-eye" cx="48" cy="46" r="13" />
+      </svg>
+    }
+  </div>
   <!-- The list of Ideas and the Problem pages lead to the same places for a
   screen reader or a keyboard, so the names stay out of both. -->
   <div class="names" aria-hidden="true">
@@ -20,13 +32,22 @@
     #hoverTextBox
     class="hover-text"
     aria-hidden="true"
-    [hidden]="hoveredBuilding() === undefined"
+    [hidden]="hoveredIdea() === undefined"
   >
-    <p class="hover-title">{{ hoveredBuilding()?.title }}</p>
-    <p>{{ hoveredBuilding()?.hoverDetails }}</p>
+    @if (hoveredIdea(); as idea) {
+      @let need = needs().get(idea.id);
+      <p class="hover-title">{{ idea.title }}</p>
+      <!-- Without a stage, the Idea Type stands in its place. -->
+      <p>
+        {{ idea | stageOrType
+        }}{{ idea.stage === null ? '' : ', ' + ideaTypeLabels[idea.ideaType]
+        }}{{ need ? '. ' + (need | ideaNeedText) : '' }}
+      </p>
+    }
   </div>
   <div #tools class="tools" role="group" aria-label="View">
     <button
+      #firstTool
       class="alx-icon-button"
       type="button"
       aria-label="Zoom in"

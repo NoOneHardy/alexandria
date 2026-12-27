@@ -4,15 +4,20 @@ import {
   type ElementRef,
   afterNextRender,
   afterRenderEffect,
+  computed,
   effect,
   inject,
   input,
+  output,
   signal,
+  untracked,
   viewChild,
   viewChildren
 } from '@angular/core'
-import {Router, RouterLink} from '@angular/router'
+import {RouterLink} from '@angular/router'
 import type {Building} from '@alexandria/common/building-schema'
+import type {Idea} from '@alexandria/common/idea-schema'
+import {IDEA_TYPE_LABELS} from '@alexandria/common/idea-type-labels'
 import type {VillagePlan} from '@alexandria/common/village-plan-schema'
 import {
   Color,
@@ -20,27 +25,39 @@ import {
   HemisphereLight,
   PCFShadowMap,
   PerspectiveCamera,
-  Raycaster,
   Scene,
-  Vector2,
+  type Vector2,
   Vector3,
   WebGLRenderer
 } from 'three'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
+import type {IdeaNeed} from '../../../shared/models/idea-need'
+import {IdeaNeedTextPipe} from '../../../shared/pipes/idea-need-text.pipe'
+import {StageOrTypePipe} from '../../../shared/pipes/stage-or-type.pipe'
 import {ThemeService} from '../../../shared/services/theme.service'
 import {createBuildings} from '../../scene/create-buildings'
 import {createCars} from '../../scene/create-cars'
 import {createGround} from '../../scene/create-ground'
 import {createMapControls} from '../../scene/create-map-controls'
 import {createRoadDecorations} from '../../scene/create-road-decorations'
+import {convertToCanvas} from '../../scene/convert-to-canvas'
+import {createSelectionRing} from '../../scene/create-selection-ring'
+import {listenForPresses} from '../../scene/listen-for-presses'
 import {locateBuildingOnScreen} from '../../scene/locate-building-on-screen'
-import {pickBuilding} from '../../scene/pick-building'
+import {measureBuildingHeights} from '../../scene/measure-building-heights'
+import {pickPin} from '../../scene/pick-pin'
+import {pickOnCanvas} from '../../scene/pick-on-canvas'
+import {PRESS_TOLERANCE_PX} from '../../scene/press-tolerance'
+import {placePins} from '../../scene/place-pins'
+import {readViewFrame} from '../../scene/read-view-frame'
 import {VILLAGE_LIGHT} from '../../scene/village-light'
+import type {Pin} from '../../models/pin'
+import type {PressReach} from '../../models/press-reach'
+import type {StandingBuilding} from '../../models/standing-building'
 import type {ViewFrame} from '../../models/view-frame'
+import {VillageVisitService} from '../../services/village-visit.service'
 import {VillageService} from '../../services/village.service'
 
-// A press that moves further than this is a drag of the camera, not a click.
-const CLICK_TOLERANCE_PX = 4
 // Playwright reads where each Building is on screen through this hook,
 // because the canvas has no element to click per Building.
 const LOCATE_BUILDING_HOOK = 'locateVillageBuilding'
@@ -50,54 +67,68 @@ const LONGEST_FRAME_SECONDS = 0.1
 // What one press of a zoom button does to the camera's distance.
 const CLOSER_DISTANCE_FACTOR = 0.7
 const FURTHER_DISTANCE_FACTOR = 1.43
-// How much of the canvas's width the whole Village keeps clear at each edge.
-const EDGE_MARGIN_PER_WIDTH = 0.03
-const WIDEST_EDGE_MARGIN_PX = 40
-const GAP_BESIDE_TOOLS_PX = 8
 // From the ground towards the sun.
 const SUN_DIRECTION = new Vector3(-0.6, 0.85, 0.45)
 // How much of the ground around the outermost Buildings and roads may lie
 // outside the view of the whole Village.
 const UNFRAMED_GROUND_MARGIN = 2.5
-
 // Renders only when the plan, the theme or the camera changes, and continuously
 // while cars are driving, outside change detection. The camera's
 // three.js events never set a signal, so moving it runs no change detection;
 // the pointer sets one only when it moves onto another Building.
 @Component({
   selector: 'alx-village-scene',
-  imports: [IconComponent, RouterLink],
+  imports: [IconComponent, IdeaNeedTextPipe, RouterLink, StageOrTypePipe],
   templateUrl: './village-scene.component.html',
   styleUrl: './village-scene.component.scss'
 })
 export class VillageSceneComponent {
   readonly plan = input.required<VillagePlan>()
+  /** Every Idea with a Building, by its id. */
+  readonly ideas = input.required<ReadonlyMap<string, Idea>>()
+  /** Why Ideas need the person, by their ids. Their Buildings carry a pin. */
+  readonly needs = input.required<ReadonlyMap<string, IdeaNeed>>()
+  readonly selectedIdeaId = input.required<string | null>()
+  /** The card of the selected Idea, which the Building stays clear of. */
+  readonly card = input.required<HTMLElement | undefined>()
+  readonly buildingPressed = output<Building>()
+  readonly groundPressed = output()
   private readonly theme = inject(ThemeService)
-  private readonly router = inject(Router)
   private readonly villageService = inject(VillageService)
-  protected readonly hoveredBuilding = signal<Building | undefined>(undefined)
+  private readonly visit = inject(VillageVisitService)
+  protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
+  private readonly hoveredBuilding = signal<Building | undefined>(undefined)
+  protected readonly hoveredIdea = computed(() => {
+    const building = this.hoveredBuilding()
+    return building && this.ideas().get(building.ideaId)
+  })
+  protected readonly pinnedBuildings = computed(() =>
+    this.plan().buildings.filter(({ideaId}) => this.needs().has(ideaId))
+  )
   private readonly canvas =
     viewChild.required<ElementRef<HTMLCanvasElement>>('canvas')
   private readonly colourProbe =
     viewChild.required<ElementRef<HTMLElement>>('colourProbe')
   private readonly tools = viewChild.required<ElementRef<HTMLElement>>('tools')
+  private readonly firstTool =
+    viewChild.required<ElementRef<HTMLElement>>('firstTool')
   private readonly hoverTextBox =
     viewChild.required<ElementRef<HTMLElement>>('hoverTextBox')
   private readonly neighbourhoodNames =
     viewChildren<ElementRef<HTMLElement>>('neighbourhoodName')
+  private readonly pinElements = viewChildren<ElementRef<SVGElement>>('pin')
   private readonly scene = new Scene()
   private readonly camera = new PerspectiveCamera(32, 1, 0.1, 900)
   private readonly sun = new DirectionalLight()
   private readonly sky = new HemisphereLight()
   private renderer: WebGLRenderer | undefined
   private controls: ReturnType<typeof createMapControls> | undefined
-  private readonly raycaster = new Raycaster()
   private requestedRender: number | undefined
   private pointerAt: Vector2 | undefined
-  // Where the one pointer that may still click went down. A second pointer, as
-  // in a pinch, turns the press into a camera gesture.
-  private pressedAt: Vector2 | undefined
-  private pressedPointers = 0
+  private heights: ReadonlyMap<Building, number> = new Map()
+  private pins: Pin[] = []
+  // The one the scene shows as selected, once its card stands beside it.
+  private shownIdeaId: string | null = null
   private readonly ground = createGround((token) => this.readColour(token))
   private readonly roadDecorations = createRoadDecorations((token) =>
     this.readColour(token)
@@ -107,9 +138,13 @@ export class VillageSceneComponent {
     readColour: (token) => this.readColour(token),
     readModelFile: (modelHash) => this.villageService.readModelFile(modelHash),
     onLateArrival: () => {
+      this.measureHeights()
       this.requestRender()
     }
   })
+  private readonly selectionRing = createSelectionRing((token) =>
+    this.readColour(token)
+  )
   private readonly reducedMotion = window.matchMedia(
     '(prefers-reduced-motion: reduce)'
   )
@@ -123,7 +158,7 @@ export class VillageSceneComponent {
       renderer.shadowMap.enabled = true
       renderer.shadowMap.type = PCFShadowMap
       this.renderer = renderer
-      this.controls = createMapControls(
+      const controls = createMapControls(
         this.camera,
         canvas,
         () => {
@@ -131,6 +166,7 @@ export class VillageSceneComponent {
         },
         () => this.reducedMotion.matches
       )
+      this.controls = controls
       this.sun.castShadow = true
       this.sun.shadow.mapSize.set(2048, 2048)
       this.sun.shadow.bias = -0.0004
@@ -142,13 +178,24 @@ export class VillageSceneComponent {
         this.ground.group,
         this.roadDecorations.group,
         this.cars.group,
-        this.buildings.group
+        this.buildings.group,
+        this.selectionRing.mesh
       )
       const resizeObserver = new ResizeObserver(() => {
         this.fitToCanvas()
       })
       resizeObserver.observe(canvas)
-      const stopPicking = this.listenForPicks(canvas)
+      const stopListening = listenForPresses(canvas, {
+        onHover: (point) => {
+          this.pointerAt = point
+          this.hoverBuildingUnderPointer()
+        },
+        onPress: (point, reach) => {
+          const building = this.pickBuildingAt(point, reach)
+          if (building === undefined) this.groundPressed.emit()
+          else this.buildingPressed.emit(building)
+        }
+      })
       const driveOrParkCars = (): void => {
         this.driveOrParkCars()
       }
@@ -158,33 +205,44 @@ export class VillageSceneComponent {
       )
       destroyRef.onDestroy(() => {
         Reflect.deleteProperty(window, LOCATE_BUILDING_HOOK)
-        stopPicking()
+        stopListening()
         this.reducedMotion.removeEventListener('change', driveOrParkCars)
         renderer.setAnimationLoop(null)
         if (this.requestedRender !== undefined) {
           cancelAnimationFrame(this.requestedRender)
         }
         resizeObserver.disconnect()
-        this.controls?.dispose()
+        this.visit.view = controls.readView()
+        controls.dispose()
         this.ground.dispose()
         this.roadDecorations.dispose()
         this.cars.dispose()
         this.buildings.dispose()
+        this.selectionRing.dispose()
         this.sun.dispose()
         renderer.dispose()
       })
       this.paintInThemeColours()
       this.buildVillage(this.plan())
+      this.showLastView()
     })
     effect(() => {
       const plan = this.plan()
-      if (this.renderer !== undefined) this.buildVillage(plan)
+      if (this.renderer === undefined) return
+      untracked(() => {
+        this.buildVillage(plan)
+      })
     })
-    // The names change in the template after the plan, so they are placed once
-    // the template has rendered them.
+    // The names and pins change in the template after the plan, so they are
+    // placed once the template has rendered them.
     afterRenderEffect(() => {
       this.neighbourhoodNames()
+      this.pinElements()
       this.placeNeighbourhoodNames()
+      this.placePins()
+    })
+    afterRenderEffect(() => {
+      this.showSelection(this.selectedIdeaId(), this.card())
     })
     effect(() => {
       this.theme.mode()
@@ -199,6 +257,8 @@ export class VillageSceneComponent {
     this.roadDecorations.place(plan)
     this.cars.place(plan)
     this.buildings.place(plan.buildings)
+    this.measureHeights()
+    this.placeSelectionRing()
     const tallestHeight = this.buildings.measureTallestHeight()
     const groundBounds = this.ground.lay(
       plan,
@@ -215,8 +275,67 @@ export class VillageSceneComponent {
     this.driveOrParkCars()
   }
 
+  getFirstControl(): HTMLElement {
+    return this.firstTool().nativeElement
+  }
+
+  private showLastView(): void {
+    const {view} = this.visit
+    if (view === undefined) return
+    this.controls?.showView(view)
+    this.shownIdeaId = this.selectedIdeaId()
+    // Its Building may be gone since.
+    if (this.shownIdeaId === null) this.controls?.moveBack(this.readFrame())
+  }
+
+  // The card comes and goes in the template after the selection has changed.
+  private showSelection(
+    ideaId: string | null,
+    card: HTMLElement | undefined
+  ): void {
+    const cardIsSettled = (ideaId === null) === (card === undefined)
+    if (this.controls === undefined || !cardIsSettled) return
+    if (ideaId === this.shownIdeaId) return
+    this.shownIdeaId = ideaId
+    this.placeSelectionRing()
+    this.requestRender()
+    const building = this.findSelectedBuilding()
+    if (building === undefined) this.controls.moveBack(this.readFrame())
+    else {
+      this.controls.moveIntoSight(
+        this.measureStanding(building),
+        this.readFrame()
+      )
+    }
+  }
+
+  private findSelectedBuilding(): Building | undefined {
+    const ideaId = this.selectedIdeaId()
+    return this.plan().buildings.find((building) => building.ideaId === ideaId)
+  }
+
+  private placeSelectionRing(): void {
+    this.selectionRing.lieAround(this.findSelectedBuilding()?.position)
+  }
+
+  private measureHeights(): void {
+    this.heights = measureBuildingHeights(this.buildings.getPlacedBuildings())
+  }
+
+  private measureStanding(building: Building): StandingBuilding {
+    const {x, z} = building.position
+    return {
+      foot: new Vector3(x, 0, z),
+      top: new Vector3(x, this.heights.get(building) ?? 0, z)
+    }
+  }
+
   protected zoomIn(): void {
-    this.controls?.zoom(CLOSER_DISTANCE_FACTOR)
+    const building = this.findSelectedBuilding()
+    this.controls?.zoom(
+      CLOSER_DISTANCE_FACTOR,
+      building && this.measureStanding(building).foot
+    )
   }
 
   protected zoomOut(): void {
@@ -224,6 +343,7 @@ export class VillageSceneComponent {
   }
 
   protected showWhole(): void {
+    this.controls?.fitTo(this.readFrame())
     this.controls?.showWhole()
   }
 
@@ -237,7 +357,7 @@ export class VillageSceneComponent {
       const seconds = (time - (previousTime ?? time)) / 1000
       previousTime = time
       this.cars.drive(Math.min(seconds, LONGEST_FRAME_SECONDS))
-      // The camera stands still, so the Neighbourhood names need no new places.
+      // The camera stands still, so the names and pins need no new places.
       this.renderer?.render(this.scene, this.camera)
     })
   }
@@ -261,6 +381,7 @@ export class VillageSceneComponent {
     this.roadDecorations.paint()
     this.cars.paint()
     this.buildings.paint()
+    this.selectionRing.paint()
     this.sun.intensity = light.sunIntensity
     this.sky.intensity = light.skyIntensity
     this.sun.color = this.readColour('--alx-village-sunlight')
@@ -268,86 +389,43 @@ export class VillageSceneComponent {
     this.sky.groundColor = this.readColour('--alx-village-groundlight')
   }
 
-  private listenForPicks(canvas: HTMLCanvasElement): () => void {
-    const abort = new AbortController()
-    const options = {signal: abort.signal}
-    const forgetPointer = (): void => {
-      this.pointerAt = undefined
-      this.pressedAt = undefined
-      this.pressedPointers = 0
+  private hoverBuildingUnderPointer(): void {
+    const building =
+      this.pointerAt &&
+      this.pickBuildingAt(this.pointerAt, PRESS_TOLERANCE_PX.mouse)
+    if (this.pointerAt === undefined || building === undefined) {
       this.hideHoverText()
-    }
-    canvas.addEventListener(
-      'pointerdown',
-      (event) => {
-        this.pressedPointers++
-        const clicking = this.pressedPointers === 1 && event.button === 0
-        this.pressedAt = clicking ? readOffset(event) : undefined
-        this.hideHoverText()
-      },
-      options
-    )
-    canvas.addEventListener(
-      'pointermove',
-      (event) => {
-        this.pointerAt = readOffset(event)
-        if (this.pressedPointers === 0) this.hoverBuildingUnderPointer()
-      },
-      options
-    )
-    canvas.addEventListener(
-      'pointerup',
-      (event) => {
-        const pressedAt = this.pressedAt
-        this.pressedAt = undefined
-        this.pressedPointers = Math.max(0, this.pressedPointers - 1)
-        this.pointerAt = readOffset(event)
-        const clicked =
-          pressedAt !== undefined &&
-          pressedAt.distanceTo(this.pointerAt) <= CLICK_TOLERANCE_PX
-        const building = this.hoverBuildingUnderPointer()
-        if (clicked && building !== undefined) {
-          void this.router.navigate(['/ideas', building.ideaId])
-        }
-      },
-      options
-    )
-    canvas.addEventListener('pointercancel', forgetPointer, options)
-    canvas.addEventListener('pointerleave', forgetPointer, options)
-    return () => {
-      abort.abort()
-    }
+    } else this.showHoverText(building, this.pointerAt)
   }
 
-  private hoverBuildingUnderPointer(): Building | undefined {
-    if (this.pointerAt === undefined || this.pressedPointers > 0) {
-      this.hideHoverText()
-      return undefined
-    }
-    const building = this.pickBuildingAt(this.pointerAt)
-    if (building === undefined) this.hideHoverText()
-    else this.showHoverText(building, this.pointerAt)
-    return building
+  private pickBuildingAt(
+    point: Vector2,
+    reach: PressReach
+  ): Building | undefined {
+    return pickOnCanvas(
+      point,
+      {
+        pins: this.pins,
+        placed: this.buildings.getPlacedBuildings(),
+        heights: this.heights,
+        camera: this.camera,
+        viewport: this.readViewport()
+      },
+      reach
+    )
   }
 
-  private pickBuildingAt({x, y}: Vector2): Building | undefined {
-    const canvas = this.canvas().nativeElement
-    this.raycaster.setFromCamera(
-      new Vector2(
-        (x / canvas.clientWidth) * 2 - 1,
-        1 - (y / canvas.clientHeight) * 2
-      ),
-      this.camera
-    )
-    return pickBuilding(this.raycaster, this.buildings.getPlacedBuildings())
+  private readViewport(): ViewFrame['viewport'] {
+    const {clientWidth, clientHeight} = this.canvas().nativeElement
+    return {width: clientWidth, height: clientHeight}
   }
 
   private showHoverText(building: Building, {x, y}: Vector2): void {
     const canvas = this.canvas().nativeElement
     canvas.style.cursor = 'pointer'
     this.hoveredBuilding.set(building)
-    const across = x > canvas.clientWidth / 2 ? 'calc(-100% - 12px)' : '12px'
-    const down = y > canvas.clientHeight / 2 ? 'calc(-100% - 12px)' : '12px'
+    const across = x > canvas.clientWidth / 2 ? 'calc(-100% - 12px)' : '14px'
+    const down = y > canvas.clientHeight / 2 ? 'calc(-100% - 12px)' : '14px'
     this.hoverTextBox().nativeElement.style.transform = `translate(${String(x)}px, ${String(y)}px) translate(${across}, ${down})`
   }
 
@@ -356,22 +434,41 @@ export class VillageSceneComponent {
     this.hoveredBuilding.set(undefined)
   }
 
-  private locateBuilding(ideaId: string): {x: number; y: number} | null {
+  // Where only the pin of another Building lies over it, the point is covered.
+  private locateBuilding(
+    ideaId: string
+  ): {x: number; y: number; covered: boolean} | null {
     const building = this.plan().buildings.find(
       (candidate) => candidate.ideaId === ideaId
     )
     // A model that is still loading may come to stand in front of the point.
     if (building === undefined || this.buildings.awaitsSetModels()) return null
-    const onScreen = locateBuildingOnScreen(
+    // The camera may have moved since the last frame.
+    if (this.requestedRender !== undefined) this.render()
+    const placed = this.buildings.getPlacedBuildings()
+    const viewport = this.readViewport()
+    const uncovered = locateBuildingOnScreen(
       building,
       this.camera,
-      this.buildings.getPlacedBuildings()
+      placed,
+      (point) => {
+        const pinned = pickPin(
+          convertToCanvas(point, viewport),
+          this.pins,
+          PRESS_TOLERANCE_PX.touch.besidePin
+        )
+        return pinned !== undefined && pinned !== building
+      }
     )
+    const onScreen =
+      uncovered ?? locateBuildingOnScreen(building, this.camera, placed)
     if (onScreen === undefined) return null
     const bounds = this.canvas().nativeElement.getBoundingClientRect()
+    const {x, y} = convertToCanvas(onScreen, viewport)
     return {
-      x: bounds.left + ((onScreen.x + 1) / 2) * bounds.width,
-      y: bounds.top + ((1 - onScreen.y) / 2) * bounds.height
+      x: bounds.left + x,
+      y: bounds.top + y,
+      covered: uncovered === undefined
     }
   }
 
@@ -381,9 +478,16 @@ export class VillageSceneComponent {
     this.renderer?.setSize(canvas.clientWidth, canvas.clientHeight, false)
     this.camera.aspect = canvas.clientWidth / canvas.clientHeight
     this.camera.updateProjectionMatrix()
-    const tools = this.tools().nativeElement
-    this.controls?.fitTo(readFrame(canvas, tools))
+    this.controls?.fitTo(this.readFrame())
     this.render()
+  }
+
+  private readFrame(): ViewFrame {
+    return readViewFrame(
+      this.canvas().nativeElement,
+      this.tools().nativeElement,
+      this.card()
+    )
   }
 
   // A drag or a pinch changes the camera several times between two frames,
@@ -402,10 +506,33 @@ export class VillageSceneComponent {
     }
     this.renderer?.render(this.scene, this.camera)
     this.placeNeighbourhoodNames()
+    this.placePins()
+  }
+
+  private placePins(): void {
+    const pinned = this.pinnedBuildings()
+    this.pins = placePins(
+      pinned,
+      this.heights,
+      this.camera,
+      this.readViewport()
+    )
+    this.pinElements().forEach(({nativeElement: {style}}, index) => {
+      const place = this.pins.findIndex(
+        ({building}) => building === pinned[index]
+      )
+      const pin = this.pins[place]
+      style.visibility = pin === undefined ? 'hidden' : 'visible'
+      if (pin === undefined) return
+      style.width = `${String(pin.width)}px`
+      style.height = `${String(pin.height)}px`
+      style.zIndex = String(place)
+      style.transform = `translate(${String(pin.left)}px, ${String(pin.top)}px)`
+    })
   }
 
   private placeNeighbourhoodNames(): void {
-    const canvas = this.canvas().nativeElement
+    const viewport = this.readViewport()
     const {neighbourhoods} = this.plan()
     this.neighbourhoodNames().forEach(({nativeElement}, index) => {
       const position = neighbourhoods[index]?.position
@@ -414,9 +541,8 @@ export class VillageSceneComponent {
         this.camera
       )
       nativeElement.hidden = onScreen.z > 1
-      const left = ((onScreen.x + 1) / 2) * canvas.clientWidth
-      const top = ((1 - onScreen.y) / 2) * canvas.clientHeight
-      nativeElement.style.transform = `translate(${String(left)}px, ${String(top)}px) translate(-50%, -50%)`
+      const {x, y} = convertToCanvas(onScreen, viewport)
+      nativeElement.style.transform = `translate(${String(x)}px, ${String(y)}px) translate(-50%, -50%)`
     })
   }
 
@@ -427,33 +553,4 @@ export class VillageSceneComponent {
     probe.style.color = `var(${token})`
     return new Color(getComputedStyle(probe).color)
   }
-}
-
-// The whole Village stays clear of the buttons. The styles alone say where they
-// lie: as a row along the top, or as a column at the left or the right edge.
-function readFrame(canvas: HTMLCanvasElement, tools: HTMLElement): ViewFrame {
-  const canvasBounds = canvas.getBoundingClientRect()
-  const toolBounds = tools.getBoundingClientRect()
-  const margin = Math.min(
-    canvasBounds.width * EDGE_MARGIN_PER_WIDTH,
-    WIDEST_EDGE_MARGIN_PX
-  )
-  const padding = {left: margin, right: margin, top: margin, bottom: margin}
-  const spaceLeft = toolBounds.left - canvasBounds.left
-  const spaceRight = canvasBounds.right - toolBounds.right
-  if (toolBounds.width > toolBounds.height) {
-    padding.top = toolBounds.bottom - canvasBounds.top + GAP_BESIDE_TOOLS_PX
-  } else if (spaceLeft < spaceRight) {
-    padding.left = toolBounds.right - canvasBounds.left + GAP_BESIDE_TOOLS_PX
-  } else {
-    padding.right = canvasBounds.right - toolBounds.left + GAP_BESIDE_TOOLS_PX
-  }
-  return {
-    viewport: {width: canvas.clientWidth, height: canvas.clientHeight},
-    padding
-  }
-}
-
-function readOffset({offsetX, offsetY}: PointerEvent): Vector2 {
-  return new Vector2(offsetX, offsetY)
 }

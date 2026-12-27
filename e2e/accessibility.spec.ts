@@ -80,6 +80,9 @@ import {logInAndOpenProposedIdea} from './log-in-and-open-proposed-idea.ts'
 import {logInAndProposeMerge} from './log-in-and-propose-merge.ts'
 import {logInAndProposeOnTwoIdeas} from './log-in-and-propose-on-two-ideas.ts'
 import {buildVillageBuilding} from './build-village-building.ts'
+import {buildVillageIdea} from './build-village-idea.ts'
+import {buildRefutedVillageIdea} from './build-refuted-village-idea.ts'
+import {selectVillageBuilding} from './select-village-building.ts'
 import {holdBackFailingVillage} from './hold-back-failing-village.ts'
 import {logInThroughFake} from './log-in.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
@@ -1952,6 +1955,61 @@ for (const scheme of ['dark', 'light'] as const) {
       await page.setViewportSize({width: 390, height: 844})
       await expectNoAxeViolations(page)
       await page.setViewportSize({width: 844, height: 390})
+      await expectNoAxeViolations(page)
+    })
+
+    test('the card of a Building and the notes on the Village pass the accessibility scan', async ({
+      page
+    }) => {
+      const home = {
+        problemId: 'cold-tea',
+        title: KETTLE_PROBLEM_TITLE,
+        position: {x: 0, z: 0}
+      }
+      const refuted = buildVillageBuilding({
+        ideaId: 'refuted',
+        title: `Refuted ${KETTLE_TITLE}`,
+        homeProblemId: home.problemId
+      })
+      const movable = buildVillageBuilding({
+        ideaId: 'movable',
+        title: `Movable ${KETTLE_TITLE}`,
+        position: {x: 4, z: 0}
+      })
+      const village = {neighbourhoods: [home], buildings: [refuted, movable]}
+      await serveVillage(page, village, [
+        buildRefutedVillageIdea(refuted),
+        buildVillageIdea(movable, {missingRequirements: []})
+      ])
+      await page.route('**/api/proposals*', (route) =>
+        route.fulfill({status: 503, json: {}})
+      )
+      await logInAndOpenIdeas(page)
+      await page.goto('/village')
+      await expect(
+        page.getByText(
+          'The Proposals could not be loaded, so Ideas with one are not marked.',
+          {exact: true}
+        )
+      ).toBeVisible()
+      for (const building of [refuted, movable]) {
+        await selectVillageBuilding(page, building)
+        await expectNoAxeViolations(page)
+      }
+      await page.setViewportSize({width: 390, height: 844})
+      await expectNoAxeViolations(page)
+      await page.setViewportSize({width: 844, height: 390})
+      await expectNoAxeViolations(page)
+
+      await openScreen(page, 'Problems')
+      await serveVillage(page, {...village, buildings: [refuted]})
+      await openScreen(page, 'Village')
+      await expect(
+        page.getByText(
+          `“${movable.title}” was deleted, so its Building is gone.`,
+          {exact: true}
+        )
+      ).toBeVisible()
       await expectNoAxeViolations(page)
     })
 

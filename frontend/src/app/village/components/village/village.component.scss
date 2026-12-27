@@ -38,6 +38,37 @@ alx-village-scene {
   }
 }
 
+// Beside the card, what the person should know about the Village.
+.note {
+  position: absolute;
+  z-index: 1;
+  top: 16px;
+  left: 24px;
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 12px;
+  max-width: min(460px, calc(100% - 400px));
+  padding: 8px 10px 8px 16px;
+  border-radius: var(--alx-shape-message);
+  background: var(--alx-surface);
+  box-shadow: var(--alx-shadow-floating);
+  font: var(--alx-village-note);
+  overflow-wrap: anywhere;
+
+  @media (width <= 760px) {
+    top: 62px;
+    right: 10px;
+    left: 10px;
+    max-width: none;
+  }
+}
+
+.retry {
+  font: var(--alx-village-note-action);
+  white-space: nowrap;
+}
+
 .skyline {
   position: absolute;
   bottom: 30%;
