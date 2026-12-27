@@ -40,6 +40,7 @@ import {
 import {
   BuildingModelNotFoundError,
   BuildingSetNotAllowedError,
+  BuildingSetNotFoundError,
   BuildingSetRefusedError,
   BuildingSetsBusyError
 } from '../village/index.ts'
@@ -147,6 +148,9 @@ function mapErrorToProblem(
   }
   if (error instanceof BuildingSetNotAllowedError) {
     return createProblem(409, 'Building set not allowed', error.message)
+  }
+  if (error instanceof BuildingSetNotFoundError) {
+    return createProblem(404, 'Building set not found', error.message)
   }
   if (error instanceof BuildingModelNotFoundError) {
     return createProblem(404, 'Building model not found', error.message)

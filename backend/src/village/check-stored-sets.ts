@@ -35,7 +35,7 @@ export async function checkStoredSets({
       signal.throwIfAborted()
       await refuseUnreadableModels(models, log)
       signal.throwIfAborted()
-      // The set may have been replaced meanwhile.
+      // The set may have been replaced or removed meanwhile.
       db.update(customBuildingSets)
         .set({modelHashes: hashBuildingModels(models)})
         .where(

@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto'
 import {existsSync, mkdirSync, readdirSync, writeFileSync} from 'node:fs'
 import {dirname, join} from 'node:path'
+import {accountSchema} from '@alexandria/common/account-schema'
 import {type Idea, ideaSchema} from '@alexandria/common/idea-schema'
 import type {LifecycleStage} from '@alexandria/common/lifecycle-stage-schema'
 import type {Client} from '@modelcontextprotocol/client'
@@ -11,6 +12,7 @@ import {connectAgent} from '../auth/authorization-server/testing/connect-agent.t
 import {logInThroughFake} from '../auth/testing/log-in-through-fake.ts'
 import {readSessionCookie} from '../auth/testing/read-session-cookie.ts'
 import {advanceIdeaOverHttp} from '../ideas/testing/advance-idea-over-http.ts'
+import {buildContribution} from '../ideas/testing/build-contribution.ts'
 import {deleteIdeaOverHttp} from '../ideas/testing/delete-idea-over-http.ts'
 import {getIdeaOverMcp} from '../ideas/testing/get-idea-over-mcp.ts'
 import {KETTLE_STATEMENT} from '../ideas/testing/kettle-statement.ts'
@@ -35,6 +37,7 @@ import {listStoredModels} from './testing/list-stored-models.ts'
 import {readBuildingSetOverHttp} from './testing/read-building-set-over-http.ts'
 import {readVillagePlanOverHttp} from './testing/read-village-plan-over-http.ts'
 import {REBUILT_KETTLE_BUILDING_SET} from './testing/rebuilt-kettle-building-set.ts'
+import {removeBuildingSetOverHttp} from './testing/remove-building-set-over-http.ts'
 
 let databaseFile: ReturnType<typeof makeDatabaseFile>
 let buildingSetsPath: string
@@ -319,6 +322,153 @@ describe('the Building of an Idea with a Custom Building Set', () => {
     }, 15_000)
     expect((await readBuildingOf(replaced))?.modelHash).toBeNull()
   }, 30_000)
+})
+
+describe('removing the Custom Building Set of an Idea', () => {
+  it('takes the set and its files away, and those of other Ideas stay', async () => {
+    const idea = await saveIdeaWithBuildingSet()
+    const kept = await saveIdeaWithBuildingSet()
+
+    const response = await removeBuildingSetOverHttp(app, cookies, idea)
+
+    expect(response.statusCode).toBe(200)
+    expect(ideaSchema.parse(response.json()).version).toBe(idea.version + 1)
+    expect(await readBuildingSetOverHttp(app, cookies, idea.id)).toBeNull()
+    expect(existsSync(join(buildingSetsPath, idea.id))).toBe(false)
+    expect(await readBuildingSetOverHttp(app, cookies, kept.id)).toEqual({
+      agentName: 'Claude'
+    })
+    expect(listStoredModels(buildingSetsPath, kept.id)).toEqual([
+      KETTLE_BUILDING_SET
+    ])
+  })
+
+  it('is a Contribution of the person', async () => {
+    const me = accountSchema.parse(
+      (await app.inject({method: 'GET', url: '/api/me', cookies})).json()
+    )
+    const idea = await saveIdeaWithBuildingSet()
+
+    const response = await removeBuildingSetOverHttp(app, cookies, idea)
+
+    expect(ideaSchema.parse(response.json()).contributions).toEqual([
+      ...idea.contributions,
+      buildContribution({
+        kind: 'building-set-changed',
+        body: 'removed',
+        accountId: me.id,
+        agentClientId: null
+      })
+    ])
+  })
+
+  it.each([
+    ['shaped', 'hut'],
+    ['ready', 'house'],
+    ['graduated', 'mansion']
+  ] as const)('gives a %s Idea its default form back', async (stage, form) => {
+    const idea = await saveIdeaWithBuildingSetAt(stage)
+
+    await removeBuildingSetOverHttp(app, cookies, idea)
+
+    expect(await readBuildingOf(idea)).toMatchObject({form, modelHash: null})
+  })
+
+  it('works while the Idea is of type Other', async () => {
+    const retyped = ideaSchema.parse(
+      (
+        await setIdeaTypeOverHttp(
+          app,
+          cookies,
+          await saveIdeaWithBuildingSet(),
+          'other'
+        )
+      ).json()
+    )
+
+    const response = await removeBuildingSetOverHttp(app, cookies, retyped)
+
+    expect(response.statusCode).toBe(200)
+    expect(await readBuildingSetOverHttp(app, cookies, retyped.id)).toBeNull()
+  })
+
+  it('lets an Agent hand in a new set afterwards', async () => {
+    const removed = ideaSchema.parse(
+      (
+        await removeBuildingSetOverHttp(
+          app,
+          cookies,
+          await saveIdeaWithBuildingSet()
+        )
+      ).json()
+    )
+
+    const attached = await attachBuildingSetOverMcp(
+      mcp,
+      removed,
+      REBUILT_KETTLE_BUILDING_SET
+    )
+
+    expect(attached.contributions.at(-1)?.body).toBe('attached')
+    expect(listStoredModels(buildingSetsPath, removed.id)).toEqual([
+      REBUILT_KETTLE_BUILDING_SET
+    ])
+  })
+
+  it('is refused for a stale version and leaves the set as it was', async () => {
+    const idea = await saveIdeaWithBuildingSet()
+
+    const response = await removeBuildingSetOverHttp(app, cookies, {
+      id: idea.id,
+      version: idea.version - 1
+    })
+
+    expectRefusal(response, 409, 'Version conflict')
+    expect(await getIdeaOverMcp(mcp, idea.id)).toEqual(idea)
+    expect(await readBuildingSetOverHttp(app, cookies, idea.id)).toEqual({
+      agentName: 'Claude'
+    })
+    expect(listStoredModels(buildingSetsPath, idea.id)).toEqual([
+      KETTLE_BUILDING_SET
+    ])
+  })
+
+  it('is refused for an Idea without a set and changes nothing', async () => {
+    const idea = await saveIdeaOverMcp(mcp, KETTLE_STATEMENT)
+
+    const response = await removeBuildingSetOverHttp(app, cookies, idea)
+
+    expectRefusal(response, 404, 'Building set not found')
+    expect(await getIdeaOverMcp(mcp, idea.id)).toEqual(idea)
+  })
+
+  it('is refused for a merged original, which keeps its set', async () => {
+    const original = await saveIdeaWithBuildingSet()
+    await mergeIdeasOverHttp(app, cookies, [
+      original,
+      await saveIdeaOverMcp(mcp, KETTLE_STATEMENT)
+    ])
+    const merged = await getIdeaOverMcp(mcp, original.id)
+
+    const response = await removeBuildingSetOverHttp(app, cookies, merged)
+
+    expectRefusal(response, 409, 'Idea merged')
+    expect(await readBuildingSetOverHttp(app, cookies, original.id)).toEqual({
+      agentName: 'Claude'
+    })
+    expect(listStoredModels(buildingSetsPath, original.id)).toEqual([
+      KETTLE_BUILDING_SET
+    ])
+  })
+
+  it('is refused for an unknown Idea', async () => {
+    const response = await removeBuildingSetOverHttp(app, cookies, {
+      id: 'no-such-idea',
+      version: 1
+    })
+
+    expectRefusal(response, 404, 'Idea not found')
+  })
 })
 
 describe('the files of a Custom Building Set', () => {

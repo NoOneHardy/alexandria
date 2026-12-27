@@ -1,7 +1,10 @@
 import {Pipe, type PipeTransform} from '@angular/core'
 import {ASSUMPTION_STATE_LABELS} from '@alexandria/common/assumption-state-labels'
 import {assumptionStateSchema} from '@alexandria/common/assumption-state-schema'
-import {buildingSetChangeSchema} from '@alexandria/common/building-set-change-schema'
+import {
+  type BuildingSetChange,
+  buildingSetChangeSchema
+} from '@alexandria/common/building-set-change-schema'
 import {contributionKindSchema} from '@alexandria/common/contribution-kind-schema'
 import type {Contribution} from '@alexandria/common/contribution-schema'
 import type {DecidedMergeProposal} from '@alexandria/common/decided-merge-proposal-schema'
@@ -17,6 +20,11 @@ import {scaleSchema} from '@alexandria/common/scale-schema'
 import {STAGE_LABELS} from '@alexandria/common/stage-labels'
 import {findLabel} from '../services/find-label'
 
+const BUILDING_SET_CHANGE_SUMMARIES: Record<BuildingSetChange, string> = {
+  attached: 'Handed in a Custom Building Set',
+  replaced: 'Replaced the Custom Building Set',
+  removed: 'Removed the Custom Building Set'
+}
 const titleList = new Intl.ListFormat('en', {type: 'conjunction'})
 
 function requireMergeProposal(
@@ -143,9 +151,11 @@ export class ContributionSummaryPipe implements PipeTransform {
           ? 'Attached a Hand-off Brief'
           : 'Replaced the Hand-off Brief'
       case contributionKindSchema.enum['building-set-changed']:
-        return body === buildingSetChangeSchema.enum.replaced
-          ? 'Replaced the Custom Building Set'
-          : 'Handed in a Custom Building Set'
+        return findLabel(
+          buildingSetChangeSchema,
+          BUILDING_SET_CHANGE_SUMMARIES,
+          body
+        )
     }
   }
 }
