@@ -3,6 +3,7 @@ import type {Idea} from '../../../common/src/idea-schema.ts'
 import type {IdeaType} from '../../../common/src/idea-type-schema.ts'
 import {buildRefutedVillageIdea} from '../../../e2e/build-refuted-village-idea.ts'
 import {buildVillageBuilding} from '../../../e2e/build-village-building.ts'
+import {buildVillageContribution} from '../../../e2e/build-village-contribution.ts'
 import {buildVillageIdea} from '../../../e2e/build-village-idea.ts'
 import {getVillageCard} from '../../../e2e/get-village-card.ts'
 import {selectVillageBuilding} from '../../../e2e/select-village-building.ts'
@@ -104,6 +105,9 @@ async function selectInApp(
   })
   const buildIdea =
     isRefuted === true ? buildRefutedVillageIdea : buildVillageIdea
+  const shown = buildIdea(building, idea)
+  // An older change gives the Village its timeline.
+  const captured = buildVillageContribution({kind: 'captured', body: title}, 30)
   await serveVillage(
     page,
     {
@@ -113,7 +117,7 @@ async function selectInApp(
           ? []
           : [{problemId, title: problem, position: {x: 0, z: 0}}]
     },
-    [buildIdea(building, idea)]
+    [{...shown, contributions: [captured, ...shown.contributions]}]
   )
   await page.goto('/village')
   await selectVillageBuilding(page, building)

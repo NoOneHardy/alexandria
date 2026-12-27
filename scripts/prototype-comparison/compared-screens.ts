@@ -139,6 +139,7 @@ import {villageHoveredBuildingScreen} from './screens/village-hovered-building.t
 import {villageLowWindowScreen} from './screens/village-low-window.ts'
 import {villageNarrowWindowScreen} from './screens/village-narrow-window.ts'
 import {villageSignScreens} from './screens/village-sign-screens.ts'
+import {villageTimelineScreens} from './screens/village-timeline-screens.ts'
 import {villageScreen} from './screens/village.ts'
 import {problemTitleFormScreen} from './screens/problem-title-form.ts'
 import {problemStatementFormScreen} from './screens/problem-statement-form.ts'
@@ -299,6 +300,7 @@ export const COMPARED_SCREENS: readonly ComparedScreen[] = [
   villageNarrowWindowScreen,
   villageHoveredBuildingScreen,
   ...villageCardScreens,
+  ...villageTimelineScreens,
   ...villageSignScreens,
   ...villageNoteScreens,
   villageLoadingScreen,

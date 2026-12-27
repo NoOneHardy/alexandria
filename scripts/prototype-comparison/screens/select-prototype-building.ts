@@ -16,9 +16,8 @@ export async function selectPrototypeBuilding(
   {ideaId, title}: {ideaId: string; title: string}
 ): Promise<void> {
   await page.waitForFunction(() => '__at' in window)
-  // Its signs would lie over the Buildings, and its timeline, which #520 builds,
-  // moves the card up on the phone.
-  await page.addStyleTag({content: '.vsigns, .vtime { display: none }'})
+  // Its signs would lie over the Buildings.
+  await page.addStyleTag({content: '.vsigns { display: none }'})
   const {x, y} = await page.evaluate(
     (sought) => {
       const hook = window as unknown as PrototypeTestHook

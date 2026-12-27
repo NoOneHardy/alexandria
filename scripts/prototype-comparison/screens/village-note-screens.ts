@@ -5,6 +5,7 @@ import {serveVillage} from '../../../e2e/serve-village.ts'
 import type {ComparedPart} from '../compared-part.ts'
 import type {ComparedScreen} from '../compared-screen.ts'
 import {findOnBothSides} from '../find-on-both-sides.ts'
+import {buildIdeaWithPast} from './build-idea-with-past.ts'
 import {selectPrototypeBuilding} from './select-prototype-building.ts'
 import {showPrototypeState} from './show-prototype-state.ts'
 
@@ -28,6 +29,9 @@ export const villageNoteScreens: readonly ComparedScreen[] = [
     design: 'village',
     appAddress: () => '/ideas',
     prepareApp: async (page) => {
+      await serveVillage(page, {buildings: [STAYING]}, [
+        buildIdeaWithPast(STAYING)
+      ])
       await page.route('**/api/proposals*', (route) => route.abort())
       await page.goto('/village')
       await page.locator('.note').waitFor()
@@ -60,12 +64,18 @@ export const villageNoteScreens: readonly ComparedScreen[] = [
     appAddress: () => '/ideas',
     prepareApp: async (page) => {
       const deleted = buildVillageBuilding(DELETED)
-      await serveVillage(page, {buildings: [deleted, STAYING]})
+      await serveVillage(
+        page,
+        {buildings: [deleted, STAYING]},
+        [deleted, STAYING].map(buildIdeaWithPast)
+      )
       await page.goto('/village')
       await selectVillageBuilding(page, deleted)
       await openScreen(page, 'Problems')
       await page.waitForURL('/problems')
-      await serveVillage(page, {buildings: [STAYING]})
+      await serveVillage(page, {buildings: [STAYING]}, [
+        buildIdeaWithPast(STAYING)
+      ])
       await openScreen(page, 'Village')
       await page.locator('.note').waitFor()
     },
