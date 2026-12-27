@@ -3,14 +3,13 @@ import {type PerspectiveCamera, Vector3} from 'three'
 import type {Pin} from '../models/pin'
 import type {ViewFrame} from '../models/view-frame'
 import {convertToCanvas} from './convert-to-canvas'
+import {UNKNOWN_BUILDING_SIZE} from './unknown-building-size'
 
 const WIDTH_PX = 22
 const WIDTH_ON_NARROW_CANVAS_PX = 16
 const NARROW_CANVAS_PX = 700
 const HEIGHT_PER_WIDTH = 1.25
 const GAP_ABOVE_BUILDING = 0.2
-// How high a Building is taken to be whose model is still loading.
-const UNKNOWN_HEIGHT = 1
 
 /** Pins that stand on their Buildings, those further away first. */
 export function placePins(
@@ -27,7 +26,8 @@ export function placePins(
       building,
       tip: new Vector3(
         building.position.x,
-        (heights.get(building) ?? UNKNOWN_HEIGHT) + GAP_ABOVE_BUILDING,
+        (heights.get(building) ?? UNKNOWN_BUILDING_SIZE.height) +
+          GAP_ABOVE_BUILDING,
         building.position.z
       ).project(camera)
     }))

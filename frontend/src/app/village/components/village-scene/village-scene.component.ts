@@ -42,9 +42,10 @@ import {createMapControls} from '../../scene/create-map-controls'
 import {createRoadDecorations} from '../../scene/create-road-decorations'
 import {convertToCanvas} from '../../scene/convert-to-canvas'
 import {createSelectionRing} from '../../scene/create-selection-ring'
+import {listBuildingHeights} from '../../scene/list-building-heights'
 import {listenForPresses} from '../../scene/listen-for-presses'
 import {locateBuildingOnScreen} from '../../scene/locate-building-on-screen'
-import {measureBuildingHeights} from '../../scene/measure-building-heights'
+import {measureBuildingBoxes} from '../../scene/measure-building-boxes'
 import {pickPin} from '../../scene/pick-pin'
 import {pickOnCanvas} from '../../scene/pick-on-canvas'
 import {PRESS_TOLERANCE_PX} from '../../scene/press-tolerance'
@@ -319,7 +320,9 @@ export class VillageSceneComponent {
   }
 
   private measureHeights(): void {
-    this.heights = measureBuildingHeights(this.buildings.getPlacedBuildings())
+    this.heights = listBuildingHeights(
+      measureBuildingBoxes(this.buildings.getPlacedBuildings())
+    )
   }
 
   private measureStanding(building: Building): StandingBuilding {

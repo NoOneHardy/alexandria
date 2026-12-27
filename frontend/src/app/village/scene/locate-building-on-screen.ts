@@ -1,7 +1,7 @@
 import type {Building} from '@alexandria/common/building-schema'
 import {type Camera, Raycaster, Vector2, Vector3} from 'three'
 import type {PlacedBuildings} from '../models/placed-buildings'
-import {measureBuildingHeights} from './measure-building-heights'
+import {measureBuildingBoxes} from './measure-building-boxes'
 import {pickBuilding} from './pick-building'
 
 const SAMPLED_HEIGHTS = 8
@@ -14,7 +14,7 @@ export function locateBuildingOnScreen(
   placed: PlacedBuildings,
   isCovered: (point: Vector2) => boolean = () => false
 ): Vector2 | undefined {
-  const height = measureBuildingHeights(placed).get(building) ?? 0
+  const height = measureBuildingBoxes(placed).get(building)?.max.y ?? 0
   const raycaster = new Raycaster()
   for (let step = 1; step <= SAMPLED_HEIGHTS; step++) {
     const onScreen = new Vector3(

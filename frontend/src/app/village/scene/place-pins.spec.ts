@@ -26,6 +26,13 @@ describe('placePins', () => {
     expect(high?.top).toBeLessThan((low?.top ?? 0) - 20)
   })
 
+  it('stands a pin above the ground while the model of its Building is loading', () => {
+    const place = (heights: Map<typeof NEAR, number>) =>
+      placePins([NEAR], heights, lookDownOnVillage(), DESKTOP)[0]
+
+    expect(place(new Map())?.top).toBe(place(new Map([[NEAR, 1]]))?.top)
+  })
+
   it('lets the pin of a nearer Building lie over one further away', () => {
     const pins = placePins([NEAR, FAR], new Map(), lookDownOnVillage(), DESKTOP)
 
