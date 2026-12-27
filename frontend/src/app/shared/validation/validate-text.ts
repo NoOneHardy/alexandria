@@ -11,7 +11,8 @@ interface TextSchema {
 interface TextMessages {
   empty?: string
   tooLong: string
-  malformed?: string
+  /** One message, or how to choose it for the trimmed text. */
+  malformed?: string | ((text: string) => string)
 }
 
 /**
@@ -33,13 +34,14 @@ export function validateText(
     }
     const result = schema.safeParse(text)
     if (result.success) return undefined
-    return result.error.issues.some(({code}) => code === 'too_big')
-      ? {kind: 'tooLong', message: messages.tooLong}
-      : {
-          kind: 'malformed',
-          ...(messages.malformed === undefined
-            ? {}
-            : {message: messages.malformed})
-        }
+    if (result.error.issues.some(({code}) => code === 'too_big')) {
+      return {kind: 'tooLong', message: messages.tooLong}
+    }
+    const {malformed} = messages
+    if (malformed === undefined) return {kind: 'malformed'}
+    return {
+      kind: 'malformed',
+      message: typeof malformed === 'string' ? malformed : malformed(text)
+    }
   })
 }
