@@ -6,7 +6,8 @@ import {hoverVillageBuilding} from './hover-village-building.ts'
 import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
 import {logInAndCaptureIdeaForVillage} from './log-in-and-capture-idea-for-village.ts'
 import {openNewIdea} from './open-new-idea.ts'
-import {openVillageWithParkedCars} from './open-village-with-parked-cars.ts'
+import {openIdeaFromVillage} from './open-idea-from-village.ts'
+import {openVillageWithOnlyBuilding} from './open-village-with-only-building.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {SECOND_KETTLE_STATEMENT} from './second-kettle-statement.ts'
@@ -106,15 +107,11 @@ test('a person finds a Shelved Idea in the Village and opens it from its overgro
     page.getByText('Current stage: Shelved', {exact: true})
   ).toBeVisible()
 
-  await openVillageWithParkedCars(page)
-  const building = await hoverVillageBuilding(page, ideaId)
+  await openVillageWithOnlyBuilding(page, ideaId)
+  await hoverVillageBuilding(page, ideaId)
   await expect(page.getByText(title, {exact: true})).toBeVisible()
-  await expect(
-    page.getByText('Software · Shelved from Spark', {exact: true})
-  ).toBeVisible()
-  await page.mouse.click(building.x, building.y)
-
-  await expect(page).toHaveURL(`/ideas/${ideaId}`)
+  await expect(page.getByText('Shelved, Software', {exact: true})).toBeVisible()
+  await openIdeaFromVillage(page, {ideaId, title})
 })
 
 test('the focus moves to the new stage when an Idea is shelved and revived', async ({

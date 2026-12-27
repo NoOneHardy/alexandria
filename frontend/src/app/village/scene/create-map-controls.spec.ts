@@ -1,5 +1,6 @@
-import {Box3, PerspectiveCamera, Vector3} from 'three'
+import {Box3, PerspectiveCamera, type Vector2, Vector3} from 'three'
 import {afterEach, describe, expect, it, vi} from 'vitest'
+import {convertToCanvas} from './convert-to-canvas'
 import {createMapControls} from './create-map-controls'
 
 const VILLAGE = new Box3(new Vector3(-30, 0, -10), new Vector3(30, 6, 10))
@@ -13,10 +14,14 @@ const PHONE_FRAME = {
   padding: {left: 12, right: 12, top: 60, bottom: 12}
 }
 
+// Stands under a card at the right edge.
+const COVERED = {foot: new Vector3(28, 0, 0), top: new Vector3(28, 2, 0)}
+const FRAME_BESIDE_CARD = {...FRAME, padding: {...FRAME.padding, right: 356}}
+
 const CANVAS_SIZE = {width: 1200, height: 600}
 const MIDDLE = {clientX: 600, clientY: 300}
 
-function openControls() {
+function openControls(prefersReducedMotion = true) {
   const camera = new PerspectiveCamera(32, 2, 0.1, 900)
   const onChange = vi.fn<() => void>()
   const canvas = document.createElement('canvas')
@@ -32,7 +37,12 @@ function openControls() {
     releasePointerCapture: {value: () => undefined}
   })
   document.body.append(canvas)
-  const controls = createMapControls(camera, canvas, onChange)
+  const controls = createMapControls(
+    camera,
+    canvas,
+    onChange,
+    () => prefersReducedMotion
+  )
   // Where the camera looks at the ground.
   const readTarget = (): Vector3 => {
     const direction = camera.getWorldDirection(new Vector3())
@@ -50,6 +60,10 @@ function openControls() {
         new Vector3(x, 0, z).project(camera)
       )
     )
+  }
+  const locateInPixels = (point: Vector3): Vector2 => {
+    camera.updateMatrixWorld()
+    return convertToCanvas(point.clone().project(camera), CANVAS_SIZE)
   }
   const movePointer = (
     type: 'pointerdown' | 'pointermove' | 'pointerup',
@@ -75,6 +89,7 @@ function openControls() {
     measureDistance,
     readDirection,
     listCornersOnScreen,
+    locateInPixels,
     movePointer,
     drag
   }
@@ -83,20 +98,21 @@ function openControls() {
 describe('createMapControls', () => {
   const opened: ReturnType<typeof openControls>[] = []
 
-  function openTrackedControls() {
-    const tracked = openControls()
+  function openTrackedControls(prefersReducedMotion = true) {
+    const tracked = openControls(prefersReducedMotion)
     opened.push(tracked)
     return tracked
   }
 
-  function openWholeVillage() {
-    const tracked = openTrackedControls()
+  function openWholeVillage(prefersReducedMotion = true) {
+    const tracked = openTrackedControls(prefersReducedMotion)
     tracked.controls.fitTo(FRAME)
     tracked.controls.setVillage(VILLAGE)
     return tracked
   }
 
   afterEach(() => {
+    vi.useRealTimers()
     for (const {controls, canvas} of opened.splice(0)) {
       controls.dispose()
       canvas.remove()
@@ -341,6 +357,265 @@ describe('createMapControls', () => {
     controls.fitTo(SMALLER_FRAME)
     for (let press = 0; press < 30; press++) controls.zoom(1.43)
 
+    expect(measureDistance()).toBeGreaterThan(whole * 1.5)
+  })
+
+  it('zooms in towards a point, and out from the middle of the view', () => {
+    const {controls, readTarget} = openWholeVillage()
+    const building = new Vector3(20, 0, 5)
+    const wayBefore = readTarget().distanceTo(building)
+
+    controls.zoom(0.7, building)
+
+    expect(readTarget().distanceTo(building)).toBeCloseTo(wayBefore * 0.4)
+    const target = readTarget()
+
+    controls.zoom(1.43, building)
+
+    expect(readTarget().distanceTo(target)).toBeCloseTo(0)
+  })
+
+  it('keeps a part of the Village in view when its Buildings change', () => {
+    const {controls, measureDistance, readTarget} = openWholeVillage()
+    controls.zoom(0.5)
+    const distance = measureDistance()
+    const target = readTarget()
+
+    controls.setVillage(VILLAGE.clone().expandByScalar(5))
+
+    expect(measureDistance()).toBeCloseTo(distance)
+    expect(readTarget().distanceTo(target)).toBeCloseTo(0)
+  })
+
+  it('stays where it is for a Building that stands clear', () => {
+    const {camera, controls} = openWholeVillage()
+    const position = camera.position.clone()
+
+    controls.moveIntoSight(
+      {foot: new Vector3(0, 0, 0), top: new Vector3(0, 2, 0)},
+      FRAME_BESIDE_CARD
+    )
+
+    expect(camera.position.distanceTo(position)).toBe(0)
+  })
+
+  it('moves a covered Building into sight, and back to the whole Village', () => {
+    const {camera, controls, locateInPixels, measureDistance} =
+      openWholeVillage()
+    const position = camera.position.clone()
+
+    controls.moveIntoSight(COVERED, FRAME_BESIDE_CARD)
+
+    expect(locateInPixels(COVERED.foot).x).toBeLessThan(1200 - 356)
+
+    controls.moveBack(FRAME)
+
+    expect(camera.position.distanceTo(position)).toBeCloseTo(0)
+    const whole = measureDistance()
+    controls.fitTo(SMALLER_FRAME)
+    expect(measureDistance()).toBeGreaterThan(whole * 1.5)
+  })
+
+  it('moves back to where it was before the first of several Buildings', () => {
+    const {camera, controls} = openWholeVillage()
+    controls.zoom(0.5)
+    const position = camera.position.clone()
+    controls.moveIntoSight(COVERED, FRAME_BESIDE_CARD)
+
+    controls.moveIntoSight(
+      {foot: new Vector3(-29, 0, 9), top: new Vector3(-29, 2, 9)},
+      FRAME_BESIDE_CARD
+    )
+    controls.moveBack(FRAME)
+
+    expect(camera.position.distanceTo(position)).toBeCloseTo(0)
+  })
+
+  it('stays where the person has moved it since', () => {
+    const {camera, controls, drag} = openWholeVillage()
+    controls.zoom(0.5)
+    controls.moveIntoSight(COVERED, FRAME_BESIDE_CARD)
+    drag({pointerType: 'mouse', button: 0})
+    const position = camera.position.clone()
+
+    controls.moveBack(FRAME)
+
+    expect(camera.position.distanceTo(position)).toBe(0)
+  })
+
+  it('stays where a button has zoomed since', () => {
+    const {camera, controls} = openWholeVillage()
+    controls.zoom(0.5)
+    controls.moveIntoSight(COVERED, FRAME_BESIDE_CARD)
+    controls.zoom(0.7)
+    const position = camera.position.clone()
+
+    controls.moveBack(FRAME)
+
+    expect(camera.position.distanceTo(position)).toBe(0)
+  })
+
+  it('does not jump under a small drag after a Building at the edge was moved into sight', () => {
+    const {camera, controls, drag} = openWholeVillage()
+    controls.moveIntoSight(
+      {foot: new Vector3(60, 0, 0), top: new Vector3(60, 2, 0)},
+      FRAME_BESIDE_CARD
+    )
+    const {x} = camera.position
+
+    drag({pointerType: 'mouse', button: 0})
+
+    // Dragging 150 px to the right moves the camera left by about as much as
+    // the Building beside the card shifts, not back into the Village.
+    expect(x - camera.position.x).toBeLessThan(12)
+  })
+
+  it('moves back also after a press that slipped a little', () => {
+    const {camera, controls, movePointer} = openWholeVillage()
+    controls.zoom(0.5)
+    const position = camera.position.clone()
+    controls.moveIntoSight(COVERED, FRAME_BESIDE_CARD)
+    const mouse = {pointerType: 'mouse', button: 0}
+    const slipped = {clientX: MIDDLE.clientX + 3, clientY: MIDDLE.clientY}
+    movePointer('pointerdown', MIDDLE, mouse)
+    movePointer('pointermove', slipped, mouse)
+    movePointer('pointerup', slipped, mouse)
+
+    controls.moveBack(FRAME)
+
+    expect(camera.position.distanceTo(position)).toBeCloseTo(0)
+  })
+
+  it('shows the view of the last visit again, and still moves back from it', () => {
+    const first = openWholeVillage()
+    first.controls.zoom(0.5)
+    const before = first.camera.position.clone()
+    first.controls.moveIntoSight(COVERED, FRAME_BESIDE_CARD)
+    const view = first.controls.readView()
+
+    const next = openWholeVillage()
+    next.controls.showView(view)
+
+    expect(next.camera.position.distanceTo(first.camera.position)).toBeCloseTo(
+      0
+    )
+
+    next.controls.moveBack(FRAME)
+
+    expect(next.camera.position.distanceTo(before)).toBeCloseTo(0)
+  })
+
+  it('shows the whole Village again when the last visit did, also on another screen', () => {
+    const {controls} = openWholeVillage()
+    const view = controls.readView()
+    const next = openTrackedControls()
+    next.controls.fitTo(SMALLER_FRAME)
+    next.controls.setVillage(VILLAGE)
+    const whole = next.measureDistance()
+
+    next.controls.showView(view)
+
+    expect(next.measureDistance()).toBeCloseTo(whole)
+  })
+
+  it('comes back to exactly the same view of the whole Village, whatever lies over it now', () => {
+    const first = openWholeVillage()
+    const view = first.controls.readView()
+    const next = openTrackedControls()
+    next.controls.fitTo(FRAME_BESIDE_CARD)
+    next.controls.setVillage(VILLAGE)
+
+    next.controls.showView(view)
+    next.controls.fitTo(FRAME_BESIDE_CARD)
+
+    expect(next.camera.position.distanceTo(first.camera.position)).toBeCloseTo(
+      0
+    )
+  })
+
+  it('shows the whole Village again when it has grown since the last visit', () => {
+    const first = openWholeVillage()
+    const view = first.controls.readView()
+    const next = openTrackedControls()
+    next.controls.fitTo(FRAME)
+    next.controls.setVillage(VILLAGE.clone().expandByScalar(20))
+    const whole = next.measureDistance()
+
+    next.controls.showView(view)
+
+    expect(next.measureDistance()).toBeCloseTo(whole)
+    expect(whole).toBeGreaterThan(first.measureDistance())
+  })
+
+  it('glides to a covered Building, and a press on the way stops it', () => {
+    vi.useFakeTimers()
+    const {camera, controls, locateInPixels, movePointer} =
+      openWholeVillage(false)
+    const position = camera.position.clone()
+    const mouse = {pointerType: 'mouse', button: 0}
+
+    controls.moveIntoSight(COVERED, FRAME_BESIDE_CARD)
+
+    expect(camera.position.distanceTo(position)).toBeCloseTo(0)
+    vi.advanceTimersByTime(200)
+    expect(camera.position.distanceTo(position)).toBeGreaterThan(0)
+    movePointer('pointerdown', MIDDLE, mouse)
+    const stopped = camera.position.clone()
+    vi.advanceTimersByTime(1000)
+    expect(camera.position.distanceTo(stopped)).toBe(0)
+    expect(locateInPixels(COVERED.foot).x).toBeGreaterThan(1200 - 356 - 49)
+    movePointer('pointerup', MIDDLE, mouse)
+
+    controls.moveIntoSight(COVERED, FRAME_BESIDE_CARD)
+    vi.advanceTimersByTime(1000)
+
+    expect(locateInPixels(COVERED.foot).x).toBeLessThan(1200 - 356 - 49)
+  })
+
+  it('remembers where it glides to, not where it is on the way', () => {
+    vi.useFakeTimers()
+    const {camera, controls} = openWholeVillage(false)
+    controls.moveIntoSight(COVERED, FRAME_BESIDE_CARD)
+    const {position} = controls.readView()
+
+    expect(camera.position.distanceTo(position)).toBeGreaterThan(1)
+    vi.advanceTimersByTime(1000)
+    expect(camera.position.distanceTo(position)).toBeCloseTo(0)
+  })
+
+  it('still knows the way back after a press has stopped it on the way', () => {
+    vi.useFakeTimers()
+    const {camera, controls, movePointer} = openWholeVillage(false)
+    controls.zoom(0.5)
+    const position = camera.position.clone()
+    const mouse = {pointerType: 'mouse', button: 0}
+    controls.moveIntoSight(COVERED, FRAME_BESIDE_CARD)
+    vi.advanceTimersByTime(1000)
+
+    controls.moveBack(FRAME)
+    vi.advanceTimersByTime(100)
+    movePointer('pointerdown', MIDDLE, mouse)
+    movePointer('pointerup', MIDDLE, mouse)
+    controls.moveIntoSight(COVERED, FRAME_BESIDE_CARD)
+    vi.advanceTimersByTime(1000)
+    controls.moveBack(FRAME)
+    vi.advanceTimersByTime(1000)
+
+    expect(camera.position.distanceTo(position)).toBeCloseTo(0)
+  })
+
+  it('knows on the way back to the whole Village that it shows it, and follows the screen', () => {
+    vi.useFakeTimers()
+    const {controls, measureDistance} = openWholeVillage(false)
+    const whole = measureDistance()
+    controls.moveIntoSight(COVERED, FRAME_BESIDE_CARD)
+    vi.advanceTimersByTime(1000)
+
+    controls.moveBack(FRAME)
+    vi.advanceTimersByTime(100)
+
+    expect(controls.readView().showsWhole).toBe(true)
+    controls.fitTo(SMALLER_FRAME)
     expect(measureDistance()).toBeGreaterThan(whole * 1.5)
   })
 })

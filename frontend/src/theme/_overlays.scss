@@ -468,7 +468,7 @@
     }
   }
 
-  // Closer to the edge on the Village, which has nothing docked there.
+  // Closer to the edge on the Village, whose own surfaces lie on its scene.
   @media (width <= 760px) {
     body:has(.alx-fills-screen) alx-message {
       inset-block-end: 50px;

@@ -1,6 +1,6 @@
 import {computed, inject, Injectable, linkedSignal, signal} from '@angular/core'
 import type {Idea} from '@alexandria/common/idea-schema'
-import type {Proposal} from '@alexandria/common/proposal-schema'
+import {createOpenProposalsLoader} from '../../shared/services/create-open-proposals-loader'
 import {DraftService} from '../../shared/services/draft.service'
 import {listIdeaNeeds} from '../../shared/services/list-idea-needs'
 import {IdeasService} from '../../shared/services/ideas.service'
@@ -17,14 +17,15 @@ import {listNeedsYouEntries} from './list-needs-you-entries'
 @Injectable({providedIn: 'root'})
 export class NeedsYouService {
   private readonly ideas = inject(IdeasService)
-  private readonly proposals = inject(ProposalsService)
   private readonly drafts = inject(DraftService)
-  private readonly writableOpenProposals = signal<Proposal[]>([])
-  readonly openProposals = this.writableOpenProposals.asReadonly()
-  private readonly writableProposalsLoadFailed = signal(false)
-  readonly proposalsLoadFailed = this.writableProposalsLoadFailed.asReadonly()
-  private readonly writableProposalsLoading = signal(false)
-  readonly proposalsLoading = this.writableProposalsLoading.asReadonly()
+  private readonly proposalsLoader = createOpenProposalsLoader(
+    inject(ProposalsService)
+  )
+  readonly openProposals = this.proposalsLoader.openProposals
+  readonly proposalsLoadFailed = this.proposalsLoader.loadFailed
+  readonly proposalsLoading = this.proposalsLoader.loading
+  /** Resolves to whether they could be loaded. */
+  readonly loadProposals = this.proposalsLoader.load
   private readonly writableOpening = signal(false)
   /** While the page was opened and it isn't known yet what needs the person. */
   readonly opening = this.writableOpening.asReadonly()
@@ -34,7 +35,6 @@ export class NeedsYouService {
   /** Whether it was ever known what needs the person. */
   readonly opened = this.writableOpened.asReadonly()
   private latestOpening = 0
-  private latestProposalsLoad = 0
   // The 14 days of a Refuted Assumption are counted once per opening as well.
   private readonly writableOpenedAt = signal(Date.now())
   readonly openedAt = this.writableOpenedAt.asReadonly()
@@ -142,29 +142,6 @@ export class NeedsYouService {
       if (!proposalsLoaded) throw new Error('The Proposals could not be loaded')
     } finally {
       this.awaitedKey = null
-    }
-  }
-
-  /** Resolves to whether they could be loaded. */
-  async loadProposals(): Promise<boolean> {
-    const load = ++this.latestProposalsLoad
-    this.writableProposalsLoading.set(true)
-    try {
-      const openProposals = await this.proposals.listOpen()
-      if (load !== this.latestProposalsLoad) return true
-      this.writableOpenProposals.set(openProposals)
-      this.writableProposalsLoadFailed.set(false)
-      return true
-    } catch {
-      if (load !== this.latestProposalsLoad) return false
-      // The ones known before may have been decided since.
-      this.writableOpenProposals.set([])
-      this.writableProposalsLoadFailed.set(true)
-      return false
-    } finally {
-      if (load === this.latestProposalsLoad) {
-        this.writableProposalsLoading.set(false)
-      }
     }
   }
 

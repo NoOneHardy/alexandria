@@ -15,7 +15,7 @@
       <button
         class="alx-button alx-button-filled"
         type="button"
-        (click)="loadPlan()"
+        (click)="load()"
       >
         Try again
       </button>
@@ -55,7 +55,52 @@
       in the navigation.
     </p>
     @if (plan(); as plan) {
-      <alx-village-scene [plan]="plan" />
+      <alx-village-scene
+        [plan]="plan"
+        [ideas]="ideas()"
+        [needs]="needs()"
+        [selectedIdeaId]="selected()?.idea?.id ?? null"
+        [card]="card()"
+        (buildingPressed)="select($event)"
+        (groundPressed)="closeCard()"
+      />
+    }
+    <div role="status">
+      @if (goneTitle(); as title) {
+        <div class="note">
+          <p>“{{ title }}” was deleted, so its Building is gone.</p>
+          <button
+            class="alx-icon-button"
+            type="button"
+            aria-label="Close"
+            (click)="closeGoneNote()"
+          >
+            <alx-icon name="close" />
+          </button>
+        </div>
+      } @else if (proposals.loadFailed()) {
+        <div class="note">
+          <p>
+            The Proposals could not be loaded, so Ideas with one are not marked.
+          </p>
+          <button
+            class="alx-link retry"
+            type="button"
+            [attr.aria-disabled]="proposals.loading() || null"
+            (click)="retryProposals()"
+          >
+            Try again
+          </button>
+        </div>
+      }
+    </div>
+    @if (selected(); as selected) {
+      <alx-village-card
+        [idea]="selected.idea"
+        [neighbourhood]="selected.neighbourhood"
+        [need]="selected.need"
+        (closed)="closeCard()"
+      />
     }
   }
 }

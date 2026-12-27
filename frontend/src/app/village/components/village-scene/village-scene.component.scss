@@ -60,6 +60,33 @@ canvas {
   }
 }
 
+// The camera's events must reach the canvas through the pins.
+.pins {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  pointer-events: none;
+}
+
+// The body's outline sets it apart from the Building behind it.
+.pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+
+.pin-body {
+  fill: var(--alx-primary);
+  stroke: var(--alx-surface);
+  stroke-width: 7;
+}
+
+.pin-eye {
+  fill: var(--alx-on-primary);
+}
+
 // The camera's events must reach the canvas between the names; a name itself
 // is a link.
 .names {

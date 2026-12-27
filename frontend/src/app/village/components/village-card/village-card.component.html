@@ -1,0 +1,44 @@
+@let idea = this.idea();
+<h2 class="title">{{ idea.title }}</h2>
+<button
+  class="alx-icon-button close"
+  type="button"
+  aria-label="Close"
+  (click)="closed.emit()"
+>
+  <alx-icon name="close" [size]="20" />
+</button>
+<p class="facts">
+  <!-- Without a stage, the Idea Type alone says it all. -->
+  @if (idea.stage !== null) {
+    <span
+      ><span class="stage">{{ idea | stageOrType }}</span></span
+    >
+  }
+  <span class="type">
+    <span [class]="'alx-swatch alx-swatch-' + idea.ideaType"></span>
+    {{ ideaTypeLabels[idea.ideaType] }}
+  </span>
+</p>
+<p class="home">
+  <alx-icon name="signpost" />
+  @if (neighbourhood(); as neighbourhood) {
+    <a [routerLink]="['/problems', neighbourhood.problemId]">{{
+      neighbourhood.title
+    }}</a>
+  } @else {
+    In the Brickyard, no Problem yet
+  }
+</p>
+@if (need(); as need) {
+  <p class="need" [class.refuted]="need.kind === 'refuted'">
+    <span class="pin" aria-hidden="true"></span>
+    {{ need | ideaNeedText }}
+  </p>
+}
+<a
+  class="alx-button alx-button-filled open"
+  [routerLink]="['/ideas', idea.id]"
+  [queryParams]="ideaQuery"
+  >Open the Idea</a
+>
