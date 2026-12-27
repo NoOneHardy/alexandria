@@ -140,6 +140,13 @@ export class IdeasService {
     ).customBuildingSet
   }
 
+  removeBuildingSet({id, version}: IdeaVersion): Promise<WriteOutcome<Idea>> {
+    return this.versionedWrite.send(
+      this.http.delete(`/api/ideas/${id}/building-set`, {params: {version}}),
+      (body) => ideaSchema.parse(body)
+    )
+  }
+
   async rename(
     {id, version}: IdeaVersion,
     title: string

@@ -2,6 +2,10 @@ import {getWayBack} from './get-way-back.ts'
 import {expect, test} from '@playwright/test'
 import {attachBuildingSet} from './attach-building-set.ts'
 import {captureIdea} from './capture-idea.ts'
+import {chooseForIdea} from './choose-for-idea.ts'
+import {getMessage} from './get-message.ts'
+import {openHistory} from './open-history.ts'
+import {openNewIdea} from './open-new-idea.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
@@ -41,7 +45,60 @@ test('a person sees that an Idea has a Custom Building Set, which Agent built it
   await expectInHistory(page, 'Replaced the Custom Building Set')
 })
 
-test('a merged original shows its Custom Building Set and leaves the section out without one', async ({
+test('a person removes the Custom Building Set of an Idea, also while it is of type Other, and finds the removal in the History', async ({
+  page
+}) => {
+  await openNewIdea(page, randomSuffix())
+  await attachBuildingSet(page)
+  await chooseForIdea(page, 'Change the Idea Type')
+  await page.getByRole('radio', {name: 'Other', exact: true}).check()
+  await page
+    .getByRole('button', {name: 'Change Idea Type', exact: true})
+    .click()
+  await expect(getMessage(page, 'Idea Type is now Other')).toBeVisible()
+  const more = page.getByRole('button', {
+    name: 'More for this Idea',
+    exact: true
+  })
+  const confirmation = page.getByRole('dialog', {
+    name: 'Remove the Custom Building Set?',
+    exact: true
+  })
+
+  await chooseForIdea(page, 'Remove the Custom Building Set …')
+  await confirmation.getByRole('button', {name: 'Keep it', exact: true}).click()
+  await expect(more).toBeFocused()
+
+  await chooseForIdea(page, 'Remove the Custom Building Set …')
+  await confirmation
+    .getByRole('button', {name: 'Remove for good', exact: true})
+    .click()
+
+  await expect(getMessage(page, 'Custom Building Set removed')).toBeVisible()
+  await expect(more).toBeFocused()
+  const buildingSet = page.getByRole('region', {
+    name: 'Custom Building Set',
+    exact: true
+  })
+  await expect(buildingSet).toHaveCount(0)
+  const history = await openHistory(page)
+  await expect(
+    history
+      .getByRole('listitem')
+      .filter({
+        has: page.getByText('Removed the Custom Building Set', {exact: true})
+      })
+      .getByText('You', {exact: true})
+  ).toBeVisible()
+
+  await page.reload()
+  await expect(
+    page.getByRole('button', {name: 'Links', exact: true})
+  ).toBeVisible()
+  await expect(buildingSet).toHaveCount(0)
+})
+
+test('a merged original shows its Custom Building Set without a way to remove it, and leaves the section out without one', async ({
   page
 }) => {
   const run = randomSuffix()
@@ -76,6 +133,11 @@ test('a merged original shows its Custom Building Set and leaves the section out
       {exact: true}
     )
   ).toBeVisible()
+  await page
+    .getByRole('button', {name: 'More for this Idea', exact: true})
+    .click()
+  await expect(page.getByRole('menuitem')).toHaveText([/^\s*Delete …\s*$/])
+  await page.keyboard.press('Escape')
 
   await page.goBack()
   await originals.getByRole('link', {name: teapot, exact: true}).click()
