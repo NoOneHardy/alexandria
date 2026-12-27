@@ -1,0 +1,45 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+  font: var(--alx-inherited);
+}
+
+:host:empty {
+  display: none;
+}
+
+h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--alx-warning);
+  font: var(--alx-title-part);
+  letter-spacing: normal;
+}
+
+ul {
+  display: grid;
+  gap: var(--alx-loose-ends-gap, 8px);
+  margin-block-start: 6px;
+}
+
+.alx-link {
+  padding: 2px 0;
+  color: var(--alx-text);
+  font: var(--alx-inherited-more);
+  text-align: start;
+}
+
+.note {
+  color: var(--alx-text-muted);
+  font: var(--alx-hint);
+}
+
+.text {
+  overflow-wrap: anywhere;
+
+  &::before {
+    color: var(--alx-text-muted);
+    content: '– ';
+  }
+}

@@ -9,6 +9,9 @@ export interface GrowthStep {
   state: BuildingState
   /** Says in words what the drawing shows, unless the stage says enough. */
   label?: string
-  /** Where the work on a Graduated Idea continues, on a plate below. */
-  address?: string
+  /**
+   * Where the work on the Idea continues, on a plate below. Null while there is
+   * no link yet, without which the Idea can't Graduate.
+   */
+  address?: string | null
 }

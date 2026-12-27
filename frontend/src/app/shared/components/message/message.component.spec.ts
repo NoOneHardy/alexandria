@@ -1,4 +1,5 @@
 import {Dialog} from '@angular/cdk/dialog'
+import type {Signal} from '@angular/core'
 import {type ComponentFixture, TestBed} from '@angular/core/testing'
 import {provideRouter} from '@angular/router'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
@@ -9,6 +10,7 @@ import {MessageComponent} from './message.component'
 interface MessageBar {
   undoFromKeyboard: (event: KeyboardEvent) => void
   holdOrRelease: (event: Event) => void
+  offersSeveral: Signal<boolean>
   takeAction: (run: () => void) => void
 }
 
@@ -109,6 +111,15 @@ describe('MessageComponent', () => {
 
     expect(open).toHaveBeenCalledOnce()
     expect(messages.message()).toBeNull()
+  })
+
+  it('puts the actions on a line of their own only when there are several', () => {
+    const action = {label: 'Next Idea', run: vi.fn()}
+    messages.show({text: 'Graduated', actions: [action]})
+    expect(bar.offersSeveral()).toBe(false)
+
+    messages.show({text: 'Graduated', actions: [action, action]})
+    expect(bar.offersSeveral()).toBe(true)
   })
 
   describe('while the message has the focus or the pointer', () => {

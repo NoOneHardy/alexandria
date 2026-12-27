@@ -1,0 +1,28 @@
+@if (looseEnds().length > 0) {
+  <h3>
+    <alx-icon name="warning" [size]="16" />
+    Worth a second look
+  </h3>
+  <ul>
+    @for (looseEnd of looseEnds(); track looseEnd.title) {
+      <li>
+        <button
+          type="button"
+          class="alx-link"
+          (click)="opened.emit(looseEnd.place)"
+        >
+          {{ looseEnd.title }}
+        </button>
+        <p class="note">{{ looseEnd.consequence }}</p>
+        @for (text of looseEnd.texts.slice(0, shownTexts()); track $index) {
+          <p class="text">{{ text }}</p>
+        }
+        @if (looseEnd.texts.length > shownTexts()) {
+          <p class="note">
+            and {{ looseEnd.texts.length - shownTexts() }} more
+          </p>
+        }
+      </li>
+    }
+  </ul>
+}

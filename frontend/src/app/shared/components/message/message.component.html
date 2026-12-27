@@ -1,5 +1,5 @@
 @if (messages.message(); as message) {
-  <div #bar class="bar" [class.with-actions]="message.actions !== undefined">
+  <div #bar class="bar" [class.with-actions]="offersSeveral()">
     <span class="text">{{ message.text }}</span>
     @if (message.undo; as undo) {
       <button

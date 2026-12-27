@@ -162,6 +162,20 @@ test('a person takes an Idea from the list through every stage and back to the l
   )
   await page.keyboard.type(KETTLE_REPOSITORY_LINK)
   await page.keyboard.press('Enter')
+  const confirmation = page.getByRole('dialog', {
+    name: `Graduate “${title}”?`,
+    exact: true
+  })
+  await expect(confirmation).toBeVisible()
+  await tabUntilFocused(
+    page,
+    confirmation.getByRole('button', {name: 'Graduate for good', exact: true})
+  )
+  // It ignores presses in the first half second.
+  await expect(async () => {
+    await page.keyboard.press('Enter')
+    await expect(confirmation).toBeHidden({timeout: 200})
+  }).toPass()
   await expect(getCurrentStage('Graduated today')).toBeFocused()
   const brief = page.getByRole('region', {name: 'Hand-off Brief', exact: true})
   await tabUntilFocused(

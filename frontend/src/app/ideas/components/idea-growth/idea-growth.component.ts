@@ -1,3 +1,4 @@
+import {NgTemplateOutlet} from '@angular/common'
 import {Component, type ElementRef, input, viewChild} from '@angular/core'
 import type {IdeaType} from '@alexandria/common/idea-type-schema'
 import {BuildingComponent} from '../../../shared/components/building/building.component'
@@ -8,7 +9,7 @@ import {BUILDING_FORM_LABELS} from './building-form-labels'
 /** The Building an Idea is now and the one it becomes next. */
 @Component({
   selector: 'alx-idea-growth',
-  imports: [BuildingComponent, IconComponent],
+  imports: [BuildingComponent, IconComponent, NgTemplateOutlet],
   templateUrl: './idea-growth.component.html',
   styleUrl: './idea-growth.component.scss',
   host: {'[class.in-card]': 'inCard()'}

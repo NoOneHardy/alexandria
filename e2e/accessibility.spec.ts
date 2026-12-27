@@ -49,6 +49,9 @@ import {getIdeaGroup} from './get-idea-group.ts'
 import {getIdeaGroupMenu} from './get-idea-group-menu.ts'
 import {serveOnlyIdeasTitled} from './serve-only-ideas-titled.ts'
 import {KETTLE_ASSUMPTION} from './kettle-assumption.ts'
+import {graduateForGood} from './graduate-for-good.ts'
+import {serveLooseEnds} from './serve-loose-ends.ts'
+import {startGraduating} from './start-graduating.ts'
 import {blockCopying} from './block-copying.ts'
 import {LONG_KETTLE_HAND_OFF_BRIEF} from './long-kettle-hand-off-brief.ts'
 import {renameShownIdea} from './rename-shown-idea.ts'
@@ -2174,7 +2177,7 @@ for (const scheme of ['dark', 'light'] as const) {
         .getByRole('button', {name: 'Move to Ready', exact: true})
         .click()
       await expect(
-        card.getByRole('link', {name: 'Graduate …', exact: true})
+        card.getByRole('button', {name: 'Graduate …', exact: true})
       ).toBeVisible()
     })
 
@@ -2350,10 +2353,10 @@ for (const scheme of ['dark', 'light'] as const) {
       served.splice(0, 2, ready)
       await page.reload()
       await expect(
-        page.getByRole('link', {name: 'Graduate …', exact: true})
+        page.getByRole('button', {name: 'Graduate …', exact: true})
       ).toBeVisible()
       await expectNoAxeViolations(page)
-      await page.getByRole('link', {name: 'Graduate …', exact: true}).click()
+      await page.getByRole('link', {name: ready, exact: true}).first().click()
       await proposeCoreStatement(page, {
         coreStatement: `${KETTLE_STATEMENT}, always ${run}`,
         reason: KETTLE_PROPOSAL_REASON
@@ -3053,18 +3056,119 @@ for (const scheme of ['dark', 'light'] as const) {
         page.getByRole('region', {name: 'Hand-off Brief', exact: true})
       ).toBeVisible()
       await expectNoAxeViolations(page)
-      await page
-        .getByRole('textbox', {
-          name: 'Link to where the work continues',
+      await page.getByRole('button', {name: 'Graduate …', exact: true}).click()
+      await expect(
+        page.getByText('Give the link to where the work continues.', {
           exact: true
         })
-        .fill(KETTLE_REPOSITORY_LINK)
-      await page.getByRole('button', {name: 'Graduate', exact: true}).click()
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await serveLooseEnds(page)
+      await page.reload()
+      await expect(
+        page.getByRole('heading', {name: 'Worth a second look', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await startGraduating(page, KETTLE_REPOSITORY_LINK)
+      await expect(
+        page.getByText('This Merge Proposal turns stale', {exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.unroute('**/api/ideas/*/proposals')
+      await page.unroute('**/api/ideas/*')
+      await page.route('**/api/ideas/*/graduate', (route) => route.abort())
+      await graduateForGood(page)
+      await expect(page.getByRole('alert')).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.unroute('**/api/ideas/*/graduate')
+      await page.route('**/api/ideas/*/graduate', (route) =>
+        route.fulfill({
+          status: 409,
+          contentType: 'application/problem+json',
+          json: {type: 'about:blank', title: 'Version conflict', status: 409}
+        })
+      )
+      await startGraduating(page, KETTLE_REPOSITORY_LINK)
+      await graduateForGood(page)
+      await expect(
+        page.getByRole('button', {name: 'Load the new version', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.unroute('**/api/ideas/*/graduate')
+      let letGraduate = (): void => undefined
+      await page.route('**/api/ideas/*/graduate', async (route) => {
+        await new Promise<void>((resolve) => {
+          letGraduate = resolve
+        })
+        await route.continue()
+      })
+      await serveLooseEnds(page, {merges: 2})
+      const confirmation = await startGraduating(page, KETTLE_REPOSITORY_LINK)
+      await expect(
+        confirmation.getByText('These 2 Merge Proposals turn stale', {
+          exact: true
+        })
+      ).toBeVisible()
+      await expect(async () => {
+        await confirmation
+          .getByRole('button', {name: 'Graduate for good', exact: true})
+          .click({timeout: 200})
+        await expect(
+          confirmation.getByRole('button', {name: 'Graduating …', exact: true})
+        ).toBeVisible({timeout: 200})
+      }).toPass()
+      await expectNoAxeViolations(page)
+      await page.unroute('**/api/ideas/*')
+      await page.unroute('**/api/ideas/*/proposals')
+      letGraduate()
       await expect(
         page.getByText('Current stage: Graduated today', {exact: true})
       ).toBeVisible()
       await expect(
         page.getByRole('region', {name: 'Hand-off Brief', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('the card passes the accessibility scan before and after an Idea Graduated in it, also when copying is blocked', async ({
+      page
+    }) => {
+      const run = randomSuffix()
+      const title = `${KETTLE_TITLE} ${run}`
+      await logInAndCaptureReadyIdea(page, {
+        title,
+        idea: `${KETTLE_STATEMENT} ${run}`,
+        problem: `${KETTLE_PROBLEM_TITLE} ${run}`
+      })
+      await askQuestion(page, KETTLE_QUESTION)
+      await serveOnlyIdeasTitled(page, [title])
+      await page.goto('/ideas')
+      const card = getNeedsYouCard(page, title)
+      await expect(
+        card.getByRole('heading', {name: 'Worth a second look', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.route('**/api/ideas/*/graduate', (route) => route.abort())
+      await startGraduating(page, KETTLE_REPOSITORY_LINK)
+      await graduateForGood(page)
+      await expect(card.getByRole('alert')).toBeVisible()
+      await expectNoAxeViolations(page)
+      await page.unroute('**/api/ideas/*/graduate')
+      await startGraduating(page, KETTLE_REPOSITORY_LINK)
+      await graduateForGood(page)
+      await expect(
+        card.getByRole('heading', {name: 'Graduated', exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+      await blockCopying(page)
+      await card
+        .getByRole('button', {name: 'Copy as Markdown', exact: true})
+        .click()
+      await expect(
+        card.getByRole('group', {
+          name: 'Hand-off Brief as Markdown',
+          exact: true
+        })
       ).toBeVisible()
       await expectNoAxeViolations(page)
     })

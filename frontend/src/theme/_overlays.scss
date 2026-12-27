@@ -80,6 +80,18 @@
     }
   }
 
+  // On top of alx-dialog: the one that Graduates an Idea. On the phone its
+  // buttons reach the edges.
+  .alx-dialog-graduation.cdk-overlay-pane {
+    inline-size: min(520px, 100vw - 38px);
+
+    @media (width <= 760px) {
+      > .cdk-dialog-container {
+        padding: 18px 18px 0;
+      }
+    }
+  }
+
   // On top of alx-dialog: the one that deletes a Problem.
   .alx-dialog-problem.cdk-overlay-pane > .cdk-dialog-container {
     border-radius: var(--alx-shape-section);
@@ -460,6 +472,13 @@
   @media (width <= 760px) {
     body:has(.alx-fills-screen) alx-message {
       inset-block-end: 50px;
+    }
+  }
+
+  // And on a Graduated Idea, whose Hand-off Brief starts low on the screen.
+  @media (width <= 760px) {
+    body:has(alx-idea-graduation.graduation) alx-message {
+      inset-block-end: 12px;
     }
   }
 

@@ -402,4 +402,59 @@ describe('NeedsYouService', () => {
     expect(needsYou.opened()).toBe(false)
     expect(needsYou.opening()).toBe(false)
   })
+
+  it('leads with the entry asked for on another page when it opens next, and only then', async () => {
+    needsYou.leadWith('pot')
+    await open([CUP, POT, TRAY])
+    expect(needsYou.lead()?.key).toBe('pot')
+
+    needsYou.showNext()
+    await open([CUP, POT, TRAY])
+    expect(needsYou.lead()?.key).toBe('tray')
+
+    needsYou.leadWith('cup')
+    await open([CUP, POT, TRAY])
+    expect(needsYou.lead()?.key).toBe('cup')
+  })
+
+  it('leads with the first entry when the one asked for needs nobody any more', async () => {
+    needsYou.leadWith(QUIET.id)
+    await open([CUP, QUIET, POT])
+
+    expect(needsYou.lead()?.key).toBe('cup')
+  })
+
+  it('leads with the entry asked for rather than one whose save was interrupted', async () => {
+    TestBed.inject(DraftService).keepInterruptedForm('tray:title')
+    needsYou.leadWith('pot')
+    await open([CUP, POT, TRAY])
+
+    expect(needsYou.lead()?.key).toBe('pot')
+  })
+
+  it('leads with the first entry when the one asked for needs nobody, also with an interrupted save', async () => {
+    TestBed.inject(DraftService).keepInterruptedForm('tray:title')
+    needsYou.leadWith(QUIET.id)
+    await open([CUP, QUIET, TRAY])
+
+    expect(needsYou.lead()?.key).toBe('cup')
+  })
+
+  it('goes back to an interrupted save only when it opens for the first time', async () => {
+    await open([CUP, POT, TRAY])
+    TestBed.inject(DraftService).keepInterruptedForm('tray:title')
+    await open([CUP, POT, TRAY])
+
+    expect(needsYou.lead()?.key).toBe('cup')
+  })
+
+  it('leads with the first entry although another page knew only some of the Ideas', async () => {
+    const loading = TestBed.inject(IdeasService).load()
+    flushResponse(http.expectOne('/api/ideas'), [POT])
+    await loading
+    expect(needsYou.lead()?.key).toBe('pot')
+    await open([CUP, POT])
+
+    expect(needsYou.lead()?.key).toBe('cup')
+  })
 })

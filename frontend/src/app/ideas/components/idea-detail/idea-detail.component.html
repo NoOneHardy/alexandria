@@ -253,12 +253,12 @@
         [useWrittenText]="useWrittenText"
         (overtakenClosed)="closeOvertaken($event)"
       />
-      @if (editable && !hasGraduated()) {
+      @if (editable && !hasGraduated() && !canGraduate()) {
         <alx-idea-refuted-assumptions
           [idea]="idea"
           [openProposals]="proposals()"
           (stateRequested)="openAssumptionState($event)"
-          (listRequested)="showAssumptions()"
+          (listRequested)="leadTo('assumptions')"
         />
       }
     </div>
@@ -279,7 +279,9 @@
         [readOnly]="isMergedOriginal()"
         [grown]="grown()"
         [leads]="proposals().length === 0"
+        [openProposals]="proposals()"
         [graduate]="graduate"
+        (looseEndOpened)="leadTo($event)"
         (moved)="moveTo(idea, $event)"
         (shelved)="shelve(idea)"
         (revived)="revive(idea)"
@@ -295,6 +297,7 @@
       <div class="alx-summary-rows">
         @if (idea.handOffBrief !== null && !hasGraduated()) {
           <alx-summary-row
+            #briefRow
             title="Hand-off Brief"
             [longTitle]="true"
             [summary]="idea | ideaRowSummary: 'hand-off-brief'"
@@ -345,6 +348,7 @@
         </alx-summary-row>
 
         <alx-summary-row
+          #questionsRow
           title="Questions"
           [summary]="idea | ideaRowSummary: 'questions'"
           [isNew]="newRows().has('questions')"

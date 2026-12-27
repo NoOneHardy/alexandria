@@ -5,11 +5,10 @@ import {
   inject,
   input,
   output,
-  signal,
   viewChild
 } from '@angular/core'
-import {form, FormField, FormRoot} from '@angular/forms/signals'
 import type {Idea} from '@alexandria/common/idea-schema'
+import type {Proposal} from '@alexandria/common/proposal-schema'
 import {ideaStageSchema} from '@alexandria/common/idea-stage-schema'
 import {isMovableStage} from '@alexandria/common/is-movable-stage'
 import {
@@ -18,14 +17,15 @@ import {
 } from '@alexandria/common/lifecycle-stage-schema'
 import {listStageRequirements} from '@alexandria/common/list-stage-requirements'
 import type {StageRequirement} from '@alexandria/common/stage-requirement-schema'
-import {FieldComponent} from '../../../shared/components/field/field.component'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {ClearOfMessageDirective} from '../../../shared/directives/clear-of-message.directive'
-import {FieldControlDirective} from '../../../shared/directives/field-control.directive'
 import {MenuTriggerDirective} from '../../../shared/directives/menu-trigger.directive'
 import {findNextStage} from '../../../shared/services/find-next-stage'
 import {StageLabelPipe} from '../../pipes/stage-label.pipe'
-import {validateGraduationLink} from '../../validation/validate-graduation-link'
+import {StayingPartsPipe} from '../../pipes/staying-parts.pipe'
+import type {LooseEnd} from '../../models/loose-end'
+import {GraduationLinkDraftsService} from '../../services/graduation-link-drafts.service'
+import {GraduationFormComponent} from '../graduation-form/graduation-form.component'
 import {buildCurrentStep} from '../../services/build-current-step'
 import {buildNextStep} from '../../services/build-next-step'
 import {IdeaFormsService} from '../../services/idea-forms.service'
@@ -59,15 +59,13 @@ interface Gate {
     CdkMenu,
     CdkMenuItem,
     ClearOfMessageDirective,
-    FieldComponent,
-    FieldControlDirective,
-    FormField,
-    FormRoot,
+    GraduationFormComponent,
     IconComponent,
     IdeaGrowthComponent,
     SaveRefusalComponent,
     MenuTriggerDirective,
-    StageLabelPipe
+    StageLabelPipe,
+    StayingPartsPipe
   ],
   templateUrl: './idea-stage.component.html',
   styleUrl: './idea-stage.component.scss'
@@ -82,12 +80,15 @@ export class IdeaStageComponent {
    * Proposal waits, whose "Approve" is then the one filled button.
    */
   readonly leads = input.required<boolean>()
+  readonly openProposals = input.required<readonly Proposal[]>()
   readonly graduate = input.required<(link: string) => Promise<boolean>>()
   readonly moved = output<LifecycleStage>()
   readonly shelved = output()
   readonly revived = output()
   /** A missing requirement was pressed: its form is wanted. */
   readonly requirementOpened = output<StageRequirement>()
+  /** A loose end was pressed: the page leads to it. */
+  readonly looseEndOpened = output<LooseEnd['place']>()
   protected readonly shelvedStage = ideaStageSchema.enum.shelved
   protected readonly graduatedStage = graduated
   private readonly growth = viewChild(IdeaGrowthComponent)
@@ -98,6 +99,7 @@ export class IdeaStageComponent {
       : null
   })
   private readonly forms = inject(IdeaFormsService)
+  private readonly graduationLinks = inject(GraduationLinkDraftsService)
   protected readonly nextStageKey = computed(() =>
     this.forms.buildNextStageKey()
   )
@@ -113,7 +115,10 @@ export class IdeaStageComponent {
   protected readonly currentStep = computed(() => buildCurrentStep(this.idea()))
   protected readonly nextStep = computed(() => {
     const nextStage = this.nextStage()
-    return nextStage === null ? null : buildNextStep(this.idea(), nextStage)
+    const idea = this.idea()
+    return nextStage === null
+      ? null
+      : buildNextStep(idea, nextStage, this.graduationLinks.read(idea.id))
   })
   protected readonly gates = computed((): Gate[] => {
     const nextStage = this.nextStage()
@@ -135,22 +140,6 @@ export class IdeaStageComponent {
       }
     })
   })
-  protected readonly graduateForm = form(
-    signal({link: ''}),
-    (graduation) => {
-      validateGraduationLink(graduation.link)
-    },
-    {
-      submission: {
-        action: async (graduation) => {
-          if (await this.graduate()(graduation.link().value().trim())) {
-            graduation().reset({link: ''})
-          }
-        }
-      }
-    }
-  )
-
   // The button that changed the stage may leave with the old stage, so focus
   // moves to the new stage, which a screen reader then reads out.
   focusCurrentStage(): void {

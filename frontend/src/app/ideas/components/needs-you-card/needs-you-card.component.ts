@@ -7,6 +7,7 @@ import {
   type ElementRef,
   inject,
   Injector,
+  signal,
   untracked,
   viewChild
 } from '@angular/core'
@@ -36,6 +37,7 @@ import {ScreenSizeService} from '../../../shared/services/screen-size.service'
 import {validateCoreStatement} from '../../../shared/validation/validate-core-statement'
 import {FormOpenerDirective} from '../../../shared/directives/form-opener.directive'
 import {buildMergeProposalAddress} from '../../../shared/services/build-merge-proposal-address'
+import type {IdeaPlace} from '../../models/idea-place'
 import type {MergeDecision} from '../../models/merge-decision'
 import type {NeedsYouEntry} from '../../models/needs-you-entry'
 import {DayLabelPipe} from '../../../shared/pipes/day-label.pipe'
@@ -45,6 +47,7 @@ import {buildNextStep} from '../../services/build-next-step'
 import {IdeaActionsService} from '../../services/idea-actions.service'
 import {IdeaDecisionsService} from '../../services/idea-decisions.service'
 import {ideaFormsProviders} from '../../services/idea-forms-providers'
+import {GraduationLinkDraftsService} from '../../services/graduation-link-drafts.service'
 import {IdeaFormsService} from '../../services/idea-forms.service'
 import {IdeaWritesService} from '../../services/idea-writes.service'
 import {NeedsYouService} from '../../services/needs-you.service'
@@ -53,6 +56,9 @@ import {validateQuestionAnswer} from '../../validation/validate-question-answer'
 import {CoreStatementProposalComponent} from '../core-statement-proposal/core-statement-proposal.component'
 import {DraftFormComponent} from '../../../shared/components/draft-form/draft-form.component'
 import {LostFocusService} from '../../../shared/services/lost-focus.service'
+import {StayingPartsPipe} from '../../pipes/staying-parts.pipe'
+import {GraduatedResultComponent} from '../graduated-result/graduated-result.component'
+import {GraduationFormComponent} from '../graduation-form/graduation-form.component'
 import {IdeaRefreshFailureComponent} from '../idea-refresh-failure/idea-refresh-failure.component'
 import {MergeGrowthComponent} from '../merge-growth/merge-growth.component'
 import {NeedsYouMergeComponent} from '../needs-you-merge/needs-you-merge.component'
@@ -63,6 +69,7 @@ import {SaveRefusalComponent} from '../../../shared/components/save-refusal/save
 import {OvertakenProposalComponent} from '../overtaken-proposal/overtaken-proposal.component'
 
 const {'core-statement-rewrite': rewrite} = proposalKindSchema.enum
+const {graduated} = lifecycleStageSchema.enum
 const TITLE_ID = 'needs-you-title'
 
 /**
@@ -83,12 +90,15 @@ const TITLE_ID = 'needs-you-title'
     FormOpenerDirective,
     IconComponent,
     DraftFormComponent,
+    GraduatedResultComponent,
+    GraduationFormComponent,
     IdeaGrowthComponent,
     IdeaNeedTextPipe,
     SaveRefusalComponent,
     OvertakenProposalComponent,
     PageFocusDirective,
-    RouterLink
+    RouterLink,
+    StayingPartsPipe
   ],
   templateUrl: './needs-you-card.component.html',
   styleUrl: './needs-you-card.component.scss',
@@ -112,10 +122,12 @@ export class NeedsYouCardComponent {
   private readonly injector = inject(Injector)
   private readonly destroyRef = inject(DestroyRef)
   private readonly lostFocus = inject(LostFocusService)
+  private readonly graduationLinks = inject(GraduationLinkDraftsService)
+  private readonly graduatedId = signal<string | null>(null)
   protected readonly onPhone = inject(ScreenSizeService).onPhone
   protected readonly titleId = TITLE_ID
   protected readonly stageLabels = STAGE_LABELS
-  protected readonly graduatedStage = lifecycleStageSchema.enum.graduated
+  protected readonly graduatedStage = graduated
   protected readonly rethinkingDays = RETHINKING_DAYS
   protected readonly answerLimit = QUESTION_ANSWER_MAX_LENGTH
   protected readonly coreStatementLimit = CORE_STATEMENT_MAX_LENGTH
@@ -150,7 +162,7 @@ export class NeedsYouCardComponent {
     const nextStage = this.nextStage()
     return idea === null || nextStage === null
       ? null
-      : buildNextStep(idea, nextStage)
+      : buildNextStep(idea, nextStage, this.graduationLinks.read(idea.id))
   })
   protected readonly blockingQuestion = computed(() => {
     const idea = this.writes.idea()
@@ -186,6 +198,11 @@ export class NeedsYouCardComponent {
       ? this.nextStage()
       : null
   )
+  /** Whether the Idea just Graduated in the card. */
+  protected readonly justGraduated = computed(() => {
+    const idea = this.writes.idea()
+    return idea?.stage === graduated && idea.id === this.graduatedId()
+  })
   /** On the phone "Next" stands beside the one button there is, or below. */
   protected readonly nextStandsBelow = computed(
     () =>
@@ -298,6 +315,17 @@ export class NeedsYouCardComponent {
     coreStatement: string
   ): Promise<boolean> =>
     this.saveInPlace(() => this.actions.rewriteCoreStatement(coreStatement))
+
+  protected readonly graduate = async (link: string): Promise<boolean> => {
+    const ideaId = this.writes.ideaId()
+    if (!(await this.actions.graduate(link))) return false
+    this.graduatedId.set(ideaId)
+    return true
+  }
+
+  protected openPlace(place: IdeaPlace): void {
+    void this.router.navigate([...this.name().address], {fragment: place})
+  }
 
   protected async refreshAfterSave(): Promise<void> {
     this.forms.clearRefusal()

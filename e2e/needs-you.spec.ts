@@ -369,7 +369,7 @@ test('a proposed Merge that was overtaken leads from the card to the merge view,
   ).toHaveValue(`Mine ${run}`)
 })
 
-test('a Ready Idea leads to its page to Graduate, and the start page goes on after an Idea that was dealt with there', async ({
+test('the start page goes on after an Idea that was dealt with there', async ({
   page
 }) => {
   const run = randomSuffix()
@@ -397,9 +397,8 @@ test('a Ready Idea leads to its page to Graduate, and the start page goes on aft
   await getWayBack(page).click()
 
   const card = getNeedsYouCard(page, ready)
-  await card.getByRole('link', {name: 'Graduate …', exact: true}).click()
   await expect(
-    page.getByRole('textbox', {
+    card.getByRole('textbox', {
       name: 'Link to where the work continues',
       exact: true
     })

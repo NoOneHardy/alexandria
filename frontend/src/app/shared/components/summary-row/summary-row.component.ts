@@ -38,10 +38,10 @@ export class SummaryRowComponent {
   private readonly button =
     viewChild.required<ElementRef<HTMLButtonElement>>('button')
 
-  /** Leads to the row from elsewhere on the page. */
-  focusTitle(): void {
+  /** Leads to the row from elsewhere: into the middle, or to its start when it may be long. */
+  focusTitle(block: 'center' | 'start' = 'center'): void {
     const button = this.button().nativeElement
-    button.scrollIntoView({block: 'center'})
+    button.scrollIntoView({block})
     button.focus({preventScroll: true})
   }
 }

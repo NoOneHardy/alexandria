@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
-import {buildMergeProposal} from '../../shared/testing/build-merge-proposal'
-import {buildProposal} from '../../shared/testing/build-proposal'
+import {buildMergeProposal} from '../testing/build-merge-proposal'
+import {buildProposal} from '../testing/build-proposal'
 import {listMergesOf} from './list-merges-of'
 
 describe('listMergesOf', () => {

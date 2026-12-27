@@ -1,7 +1,6 @@
 import {inject, Injectable, signal} from '@angular/core'
 import {DraftService} from '../../shared/services/draft.service'
-
-const GRADUATION_KEY_PART = 'graduation'
+import {GRADUATION_KEY_PART} from './graduation-key-part'
 
 /**
  * The link typed for an Idea that has not Graduated yet. The card of the start

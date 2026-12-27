@@ -326,7 +326,7 @@ Icons are drawn as lines on a 24 px grid: 1.9 wide, with round ends and corners,
 - Its actions are underlined in weight 650, at least 40 px tall with 10 px at each side. Their focus outline has the message's own text color.
 - On the phone, it has 14 px at the left, 2 px between its parts and 8 px at each side of an action.
 - With two actions it has 8 px 8 px 8 px 18 px inside. On the phone it has 8 px 48 px 8 px 18 px, the button that closes it stands in the top right corner, and the actions stand below the text, 14 px apart.
-- It keeps clear of what is docked below it: on the phone it stands 12 px from the edge in the dialog that graduates, and on the Village 50 px, or above the timeline with 158 px on the desktop and 166 px on the phone.
+- It keeps clear of what is docked below it: on the phone it stands 12 px from the edge on the page of a Graduated Idea, and on the Village 50 px, or above the timeline with 158 px on the desktop and 166 px on the phone.
 - What failed stands where it was started: on the surface color with a 1.5 px outline in the error color, 12 px corners and 10 px 14 px inside, with its icon in the error color. A warning looks the same in rust.
 
 ### Rows, panels and tags

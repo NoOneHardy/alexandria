@@ -1,0 +1,28 @@
+<div role="status" class="said">
+  <h2>
+    <alx-icon name="check" />
+    Graduated
+  </h2>
+  @if (idea().graduationLink; as link) {
+    <p>The work continues at <alx-graduation-link [link]="link" /></p>
+  }
+  <p class="alx-muted">The Hand-off Brief is kept on the Idea.</p>
+</div>
+<div class="alx-actions">
+  <alx-copy-button
+    label="Copy as Markdown"
+    appearance="filled"
+    [text]="markdown()"
+    [failureShownElsewhere]="true"
+    (copyAttempted)="showCopyOutcome($event)"
+  />
+  <span role="status" class="blocked">
+    @if (copyBlocked()) {
+      Copying is blocked. The Markdown is selected, so you can copy it yourself.
+    }
+  </span>
+  <a class="alx-button" [routerLink]="['/ideas', idea().id]">Open the Idea</a>
+</div>
+@if (copyBlocked()) {
+  <alx-raw-markdown [markdown]="markdown()" />
+}

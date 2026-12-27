@@ -35,12 +35,8 @@ section {
   }
 }
 
-.graduate {
-  --alx-field-label: var(--alx-label);
-  --alx-field-gap: 6px;
-
-  display: grid;
-  gap: 12px;
+alx-graduation-form {
+  margin-block-start: 4px;
 }
 
 @media (width <= 760px) {

@@ -95,6 +95,12 @@ export class CoreStatementProposalComponent {
     })
   }
 
+  focusHeading(): void {
+    const heading = this.heading()?.nativeElement
+    heading?.scrollIntoView({block: 'center'})
+    heading?.focus({preventScroll: true})
+  }
+
   protected approve(): void {
     void this.approveProposal()({proposalId: this.proposal().id})
   }

@@ -12,11 +12,13 @@ const {'core-statement-rewrite': rewrite} = proposalKindSchema.enum
 
 /**
  * What is still open on an Idea that could Graduate. Nothing of it stops the
- * Graduation. A Merge Proposal is none: it turns stale instead.
+ * Graduation. A Merge Proposal is none: it turns stale instead. The Questions
+ * asked while the person had the Idea open come first.
  */
 export function listLooseEnds(
   idea: Pick<Idea, 'id' | 'questions' | 'assumptions'>,
-  openProposals: readonly Proposal[]
+  openProposals: readonly Proposal[],
+  newQuestionIds: ReadonlySet<string> = new Set()
 ): LooseEnd[] {
   const unanswered = idea.questions.filter(({answer}) => answer === null)
   return [
@@ -24,8 +26,10 @@ export function listLooseEnds(
     ...listTexts(
       'questions',
       'unanswered Question',
-      // The newest first: an Agent may have asked it while the Idea was open.
-      unanswered.toReversed(),
+      [
+        ...unanswered.filter(({id}) => newQuestionIds.has(id)),
+        ...unanswered.filter(({id}) => !newQuestionIds.has(id))
+      ],
       'Left out of the Hand-off Brief.'
     ),
     ...listTexts(

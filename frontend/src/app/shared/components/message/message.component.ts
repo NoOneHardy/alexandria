@@ -2,6 +2,7 @@ import {Dialog} from '@angular/cdk/dialog'
 import {
   afterRenderEffect,
   Component,
+  computed,
   DOCUMENT,
   ElementRef,
   inject,
@@ -24,8 +25,7 @@ const GAP_ABOVE_MESSAGE = 12
   host: {
     role: 'status',
     '[class.alx-message-shown]': 'messages.message() !== null',
-    '[class.alx-message-with-actions]':
-      'messages.message()?.actions !== undefined',
+    '[class.alx-message-with-actions]': 'offersSeveral()',
     '(document:keydown)': 'undoFromKeyboard($event)',
     '(mouseenter)': 'holdOrRelease($event)',
     '(mouseleave)': 'holdOrRelease($event)',
@@ -35,6 +35,10 @@ const GAP_ABOVE_MESSAGE = 12
 })
 export class MessageComponent {
   protected readonly messages = inject(MessageService)
+  // A single action has room beside the text, also on the phone.
+  protected readonly offersSeveral = computed(
+    () => (this.messages.message()?.actions?.length ?? 0) > 1
+  )
   private readonly dialog = inject(Dialog)
   private readonly document = inject(DOCUMENT)
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef)

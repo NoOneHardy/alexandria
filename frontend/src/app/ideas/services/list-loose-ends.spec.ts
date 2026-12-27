@@ -81,20 +81,26 @@ describe('listLooseEnds', () => {
     ])
   })
 
-  it('lists the newest Question first, so that one asked meanwhile is seen', () => {
+  it('lists a Question asked meanwhile first, and the others as they were asked', () => {
     const [questions] = listLooseEnds(
       {
         ...KETTLE,
         questions: [
           buildQuestion('The first?', null),
           buildQuestion('Answered?', 'Yes'),
-          buildQuestion('The newest?', null)
+          buildQuestion('The second?', null),
+          buildQuestion('Meanwhile?', null)
         ]
       },
-      []
+      [],
+      new Set(['Meanwhile?'])
     )
 
-    expect(questions?.texts).toEqual(['The newest?', 'The first?'])
+    expect(questions?.texts).toEqual([
+      'Meanwhile?',
+      'The first?',
+      'The second?'
+    ])
   })
 
   it('counts several new Core Statements as one', () => {
