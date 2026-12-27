@@ -123,9 +123,14 @@ export class VillageSceneComponent {
       renderer.shadowMap.enabled = true
       renderer.shadowMap.type = PCFShadowMap
       this.renderer = renderer
-      this.controls = createMapControls(this.camera, canvas, () => {
-        this.requestRender()
-      })
+      this.controls = createMapControls(
+        this.camera,
+        canvas,
+        () => {
+          this.requestRender()
+        },
+        () => this.reducedMotion.matches
+      )
       this.sun.castShadow = true
       this.sun.shadow.mapSize.set(2048, 2048)
       this.sun.shadow.bias = -0.0004
