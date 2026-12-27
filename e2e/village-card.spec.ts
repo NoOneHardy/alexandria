@@ -62,7 +62,7 @@ test('a person presses a Building, opens its Problem and its Idea from the card,
   await expect(page).toHaveURL(/\/problems\/[^/]+$/)
   await page.goBack()
   await expect(card).toBeVisible()
-  expect(await hoverVillageBuilding(page, ideaId)).toEqual(seen)
+  expect(await hoverVillageBuilding(page, ideaId)).toEqual(expectAt(seen))
 
   await card.getByRole('link', {name: 'Open the Idea', exact: true}).click()
   await expect(
@@ -74,7 +74,7 @@ test('a person presses a Building, opens its Problem and its Idea from the card,
     .click()
   await expect(page).toHaveURL('/village')
   await expect(card).toBeVisible()
-  expect(await hoverVillageBuilding(page, ideaId)).toEqual(seen)
+  expect(await hoverVillageBuilding(page, ideaId)).toEqual(expectAt(seen))
 
   await card.getByRole('button', {name: 'Close', exact: true}).press('Enter')
   await expect(card).toBeHidden()
@@ -112,7 +112,7 @@ for (const {way, close} of [
 
     const middleCard = await selectVillageBuilding(page, MIDDLE)
     expect(await hoverVillageBuilding(page, MIDDLE.ideaId)).toEqual(
-      before.middle
+      expectAt(before.middle)
     )
     await close(page)
     await expect(middleCard).toBeHidden()
@@ -302,8 +302,15 @@ test('an Idea captured over the Village stands there as its Brick, and the view 
   await expect(form).toBeHidden()
   await hoverVillageBuilding(page, brick.ideaId)
   await expect(page.getByText(title, {exact: true}).first()).toBeVisible()
-  expect(await hoverVillageBuilding(page, MIDDLE.ideaId)).toEqual(before)
+  expect(await hoverVillageBuilding(page, MIDDLE.ideaId)).toEqual(
+    expectAt(before)
+  )
 })
+
+// The same view may put a Building a rounding error away from where it stood.
+function expectAt({x, y}: {x: number; y: number}) {
+  return {x: expect.closeTo(x), y: expect.closeTo(y)}
+}
 
 async function openInventedVillage(
   page: Page,
