@@ -131,6 +131,8 @@ import {ideaNotesRowScreen} from './screens/idea-notes-row.ts'
 import {ideaLinksRowScreen} from './screens/idea-links-row.ts'
 import {ideaLinkFormScreen} from './screens/idea-link-form.ts'
 import {historyWithOlderScreen} from './screens/history-with-older.ts'
+import {villageCardScreens} from './screens/village-card-screens.ts'
+import {villageNoteScreens} from './screens/village-note-screens.ts'
 import {villageLoadingScreen} from './screens/village-loading.ts'
 import {villageMessageScreens} from './screens/village-message-screens.ts'
 import {villageHoveredBuildingScreen} from './screens/village-hovered-building.ts'
@@ -295,6 +297,8 @@ export const COMPARED_SCREENS: readonly ComparedScreen[] = [
   villageLowWindowScreen,
   villageNarrowWindowScreen,
   villageHoveredBuildingScreen,
+  ...villageCardScreens,
+  ...villageNoteScreens,
   villageLoadingScreen,
   ...villageMessageScreens
 ]
