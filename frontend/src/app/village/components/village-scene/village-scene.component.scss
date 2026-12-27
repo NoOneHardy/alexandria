@@ -87,34 +87,7 @@ canvas {
   fill: var(--alx-on-primary);
 }
 
-// The camera's events must reach the canvas between the names; a name itself
-// is a link.
-.names {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.name {
-  position: absolute;
-  top: 0;
-  left: 0;
-  max-width: 220px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-decoration: none;
-  pointer-events: auto;
-  will-change: transform;
-
-  &:hover {
-    background: var(--alx-primary);
-    color: var(--alx-on-primary);
-    text-decoration: underline;
-  }
-}
-
-// Over the buttons, where the two meet.
+// Over the buttons and a solid sign, where they meet.
 .hover-text {
   position: absolute;
   z-index: 1;

@@ -273,18 +273,6 @@
     }
   }
 
-  // A short label on the primary colour.
-  .alx-chip {
-    display: inline-flex;
-    align-items: center;
-    height: 28px;
-    padding: 0 12px;
-    border-radius: var(--alx-shape-small);
-    background: var(--mat-sys-primary-container);
-    color: var(--mat-sys-on-primary-container);
-    font: var(--mat-sys-label-medium);
-  }
-
   // The card that leads a page, such as the invitation to capture the first
   // Idea. The component lays out what is in it.
   .alx-lead-card,

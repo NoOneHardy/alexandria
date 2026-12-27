@@ -1,0 +1,77 @@
+// The camera's events must reach the canvas between the signs.
+:host {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sign {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: 200px;
+  padding: 3px 9px;
+  border-radius: var(--alx-shape-sign);
+  background: var(--alx-village-sign);
+  color: var(--alx-text);
+  font: var(--alx-village-sign-name);
+  text-decoration: none;
+  pointer-events: auto;
+  transition:
+    background 0.15s,
+    box-shadow 0.15s;
+  will-change: transform;
+
+  @media (width <= 760px) {
+    max-width: 132px;
+    padding: 2px 7px;
+  }
+}
+
+.icon {
+  display: none;
+}
+
+.name {
+  display: block;
+  overflow: hidden;
+  opacity: 0.72;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.small {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: var(--alx-village-small-sign);
+
+  .icon {
+    display: flex;
+  }
+
+  .name {
+    display: none;
+  }
+}
+
+// Over the buttons, where the two meet.
+.solid {
+  z-index: 1;
+  max-width: 280px;
+  background: var(--alx-surface);
+  box-shadow: var(--alx-shadow-floating);
+
+  .name {
+    opacity: 1;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  &[href] .name {
+    color: var(--alx-primary);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}

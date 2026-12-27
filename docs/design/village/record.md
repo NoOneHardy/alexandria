@@ -70,10 +70,12 @@ A detailed review by an independent reviewer found nothing Blocking, five Major 
 
 ## Departures from the prototype
 
-| Screen                                 | Part                              | Measure               | Prototype                                                | App                             | Where      | Why                                                                              |
-| -------------------------------------- | --------------------------------- | --------------------- | -------------------------------------------------------- | ------------------------------- | ---------- | -------------------------------------------------------------------------------- |
-| village                                | Wide Village on an upright screen | direction of the view | from the side, so that it fills the height               | from the front, as on a desktop | phone      | The Buildings face the front. From the side, one doesn't see what they look like |
-| village-card, village-hovered-building | Stage of an Other-type Idea       | wording               | "Other" in place of the stage and again as the Idea Type | "Other" once                    | everywhere | It has no stage, so the prototype says the same word twice                       |
+| Screen                                 | Part                                 | Measure               | Prototype                                                | App                                | Where      | Why                                                                              |
+| -------------------------------------- | ------------------------------------ | --------------------- | -------------------------------------------------------- | ---------------------------------- | ---------- | -------------------------------------------------------------------------------- |
+| village                                | Wide Village on an upright screen    | direction of the view | from the side, so that it fills the height               | from the front, as on a desktop    | phone      | The Buildings face the front. From the side, one doesn't see what they look like |
+| village-card, village-hovered-building | Stage of an Other-type Idea          | wording               | "Other" in place of the stage and again as the Idea Type | "Other" once                       | everywhere | It has no stage, so the prototype says the same word twice                       |
+| village-solid-sign                     | Solid sign while the map moves       | place                 | stays at its old place on the screen                     | moves along with its Neighbourhood | everywhere | It would drift away from what it names                                           |
+| village-solid-sign                     | Solid sign at the top or bottom edge | place                 | is cut off                                               | stays wholly on the Village        | everywhere | It has to show the whole name                                                    |
 
 ## For the implementer
 
