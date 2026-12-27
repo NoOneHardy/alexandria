@@ -77,6 +77,7 @@ import {IdeaVisitsService} from '../../services/idea-visits.service'
 import {GraduatedMessageService} from '../../services/graduated-message.service'
 import type {IdeaPlace} from '../../models/idea-place'
 import {findNextStage} from '../../../shared/services/find-next-stage'
+import {FROM_VILLAGE} from '../../../shared/services/from-village'
 import {IdeasService} from '../../../shared/services/ideas.service'
 import {ProposalsService} from '../../../shared/services/proposals.service'
 import {validateCoreStatement} from '../../../shared/validation/validate-core-statement'
@@ -192,6 +193,9 @@ export class IdeaDetailComponent {
   readonly ideaId = input.required<string>()
   /** The id of the Problem whose street led here, from `?problem=` in the address. */
   readonly problem = input<string>()
+  /** The other screen that led here, when it isn't the list. */
+  readonly from = input<string>()
+  protected readonly fromVillage = FROM_VILLAGE
   protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
   protected readonly ideaTypeHints = IDEA_TYPE_HINTS
   protected readonly stageLabels = STAGE_LABELS

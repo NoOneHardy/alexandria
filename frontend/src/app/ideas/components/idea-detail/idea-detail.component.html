@@ -26,6 +26,11 @@
       <span class="alx-visually-hidden">Back to the Problem: </span>
       <span class="back-to">{{ problem.title }}</span>
     </a>
+  } @else if (from() === fromVillage) {
+    <a class="alx-button alx-button-back back" routerLink="/village">
+      <alx-icon name="arrow-back" />
+      Village
+    </a>
   } @else {
     <a class="alx-button alx-button-back back" routerLink="/ideas">
       <alx-icon name="arrow-back" />
