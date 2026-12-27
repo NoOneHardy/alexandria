@@ -3,7 +3,6 @@ import {chooseForIdea} from './choose-for-idea.ts'
 import {type Page, expect, test} from '@playwright/test'
 import type {RoadStage} from '../common/src/road-stage-schema.ts'
 import {TITLE_MAX_LENGTH} from '../common/src/title-max-length.ts'
-import {villagePlanSchema} from '../common/src/village-plan-schema.ts'
 import {hoverVillageBuilding} from './hover-village-building.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
@@ -15,6 +14,7 @@ import {holdBackFailingVillage} from './hold-back-failing-village.ts'
 import {logInThroughFake} from './log-in.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {openIdeaFromVillage} from './open-idea-from-village.ts'
+import {openVillageWithOnlyBuilding} from './open-village-with-only-building.ts'
 import {openVillageWithParkedCars} from './open-village-with-parked-cars.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {serveVillage} from './serve-village.ts'
@@ -224,7 +224,7 @@ test('a person hovers a Building to identify its Idea, and opens the Idea from i
   const statement = `${KETTLE_STATEMENT} ${run}`
   const ideaId = await logInAndCaptureIdeaForVillage(page, title, statement)
 
-  await openVillageWithParkedCars(page)
+  await openVillageWithOnlyBuilding(page, ideaId)
   await expect(page.locator('canvas[aria-hidden="true"]')).toBeVisible()
   await hoverVillageBuilding(page, ideaId)
   const hoverTitle = page.getByText(title, {exact: true})
@@ -257,7 +257,7 @@ test('a stage change and a new Title, wrapped if it is long, show on the Buildin
   })
   const ideaId = new URL(page.url()).pathname.split('/').at(-1) ?? ''
 
-  await openVillageWithParkedCars(page)
+  await openVillageWithOnlyBuilding(page, ideaId)
   await hoverVillageBuilding(page, ideaId)
   await expect(page.getByText(title, {exact: true})).toBeVisible()
   await expect(
@@ -277,7 +277,7 @@ test('a stage change and a new Title, wrapped if it is long, show on the Buildin
     page.getByRole('heading', {level: 1, name: longWord, exact: true})
   ).toBeVisible()
 
-  await openVillageWithParkedCars(page)
+  await openVillageWithOnlyBuilding(page, ideaId)
   await hoverVillageBuilding(page, ideaId)
   // Its card is still open and names it too.
   const hoverTitle = page
@@ -421,15 +421,12 @@ test('leaving a Village with decorated roads and cars frees the geometries and m
     `${KETTLE_TITLE} ${run}`,
     `${KETTLE_STATEMENT} ${run}`
   )
-  await page.route('**/api/village', async (route) => {
-    const response = await route.fetch()
-    const plan = villagePlanSchema.parse(await response.json())
-    const paths = [{from: {x: 0, z: 0}, to: {x: 0, z: -9}}]
-    await route.fulfill({json: {...plan, paths, roadStage: 'busy-road'}})
-  })
   const navigation = page.getByRole('navigation', {name: 'Main', exact: true})
 
-  await openVillageWithParkedCars(page)
+  await openVillageWithOnlyBuilding(page, ideaId, {
+    paths: [{from: {x: 0, z: 0}, to: {x: 0, z: -9}}],
+    roadStage: 'busy-road'
+  })
   await hoverVillageBuilding(page, ideaId)
   const drawn = await countWebGlResources()
   expect(drawn?.geometryBuffers).toBeGreaterThan(0)

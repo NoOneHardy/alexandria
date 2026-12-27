@@ -13,7 +13,7 @@ import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts
 import {logInThroughFake} from './log-in.ts'
 import {openCapture} from './open-capture.ts'
 import {openScreen} from './open-screen.ts'
-import {openVillageWithParkedCars} from './open-village-with-parked-cars.ts'
+import {openVillageWithOnlyBuilding} from './open-village-with-only-building.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {selectVillageBuilding} from './select-village-building.ts'
 import {serveVillage} from './serve-village.ts'
@@ -45,7 +45,7 @@ test('a person presses a Building, opens its Problem and its Idea from the card,
     problem
   })
   const ideaId = new URL(page.url()).pathname.split('/').at(-1) ?? ''
-  await openVillageWithParkedCars(page)
+  await openVillageWithOnlyBuilding(page, ideaId)
   await page.getByRole('button', {name: 'Zoom in', exact: true}).click()
   await page.getByRole('button', {name: 'Zoom out', exact: true}).click()
 

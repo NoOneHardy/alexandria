@@ -434,10 +434,7 @@ export class VillageSceneComponent {
     this.hoveredBuilding.set(undefined)
   }
 
-  // Where only the pin of another Building lies over it, the point is covered.
-  private locateBuilding(
-    ideaId: string
-  ): {x: number; y: number; covered: boolean} | null {
+  private locateBuilding(ideaId: string): {x: number; y: number} | null {
     const building = this.plan().buildings.find(
       (candidate) => candidate.ideaId === ideaId
     )
@@ -445,12 +442,11 @@ export class VillageSceneComponent {
     if (building === undefined || this.buildings.awaitsSetModels()) return null
     // The camera may have moved since the last frame.
     if (this.requestedRender !== undefined) this.render()
-    const placed = this.buildings.getPlacedBuildings()
     const viewport = this.readViewport()
-    const uncovered = locateBuildingOnScreen(
+    const onScreen = locateBuildingOnScreen(
       building,
       this.camera,
-      placed,
+      this.buildings.getPlacedBuildings(),
       (point) => {
         const pinned = pickPin(
           convertToCanvas(point, viewport),
@@ -460,16 +456,10 @@ export class VillageSceneComponent {
         return pinned !== undefined && pinned !== building
       }
     )
-    const onScreen =
-      uncovered ?? locateBuildingOnScreen(building, this.camera, placed)
     if (onScreen === undefined) return null
     const bounds = this.canvas().nativeElement.getBoundingClientRect()
     const {x, y} = convertToCanvas(onScreen, viewport)
-    return {
-      x: bounds.left + x,
-      y: bounds.top + y,
-      covered: uncovered === undefined
-    }
+    return {x: bounds.left + x, y: bounds.top + y}
   }
 
   private fitToCanvas(): void {
