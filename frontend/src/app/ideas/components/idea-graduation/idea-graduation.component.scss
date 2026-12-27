@@ -44,23 +44,10 @@ alx-building {
 }
 
 .link {
+  --alx-graduation-link-host: var(--alx-graduation-host);
+
   margin-block-end: 4px;
-  overflow-wrap: anywhere;
   font: var(--alx-graduation-link);
-
-  b {
-    font: var(--alx-graduation-host);
-  }
-
-  alx-icon {
-    margin-inline-start: 5px;
-    vertical-align: -2px;
-  }
-}
-
-// The end of the address stays with its icon.
-.end {
-  white-space: nowrap;
 }
 
 .graduated:focus {

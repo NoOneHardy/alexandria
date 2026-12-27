@@ -1,0 +1,10 @@
+<a
+  target="_blank"
+  rel="noopener noreferrer"
+  [href]="link()"
+  [attr.title]="full() ? null : link()"
+  ><b>{{ host() }}</b
+  ><wbr />{{ start()
+  }}<span class="end">{{ end() }}<alx-icon name="external" [size]="16" /></span
+  ><span class="alx-visually-hidden"> (opens in a new tab)</span></a
+>
