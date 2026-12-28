@@ -69,6 +69,8 @@ import {getCoreStatementProposal} from './get-core-statement-proposal.ts'
 import {getShownProblem} from './get-shown-problem.ts'
 import {connectAgent} from './connect-agent.ts'
 import {KETTLE_NOTE} from './kettle-note.ts'
+import {getApproveMergeButton} from './get-approve-merge-button.ts'
+import {getListedMergeProposal} from './get-listed-merge-proposal.ts'
 import {readIdeaId} from './read-idea-id.ts'
 import {KETTLE_REPOSITORY_LINK} from './kettle-repository-link.ts'
 import {logInAndCaptureIdeaWithAgentBrief} from './log-in-and-capture-idea-with-agent-brief.ts'
@@ -1683,10 +1685,7 @@ test('a proposed Merge on its Idea, its texts, its rejection and what stops its 
   await expectNoAxeViolations(page)
 
   await decide.click()
-  const approve = page.getByRole('button', {
-    name: 'Approve Merge …',
-    exact: true
-  })
+  const approve = getApproveMergeButton(page)
   await expect(approve).toBeVisible()
   await expectNoAxeViolations(page)
   await page.setViewportSize({width: 390, height: 844})
@@ -1847,11 +1846,8 @@ test('a Merge by hand started from a Proposal, a Merge that overtakes an edited 
     .getByRole('textbox', {name: 'Title', exact: true})
     .fill(`My tray ${run}`)
   await page.goto('/proposals')
-  await page
-    .getByRole('link')
-    .filter({has: page.getByText(`Merge into “${merged}”`, {exact: true})})
-    .click()
-  await page.getByRole('button', {name: 'Approve Merge …', exact: true}).click()
+  await getListedMergeProposal(page, merged).click()
+  await getApproveMergeButton(page).click()
   await expect(
     page.getByText(
       'You have an unfinished edit on it. The text stays, and you can use it in a Merge of your own.',
@@ -2318,10 +2314,7 @@ test('the card with Proposals of both kinds, a Ready Idea and nothing to do pass
   const served = [kettle, teapot]
   await serveOnlyIdeasTitled(page, served)
   await page.goto('/ideas')
-  const approve = page.getByRole('button', {
-    name: 'Approve Merge …',
-    exact: true
-  })
+  const approve = getApproveMergeButton(page)
   await expect(approve).toBeVisible()
   await expectNoAxeViolations(page)
   await page.getByRole('button', {name: 'Reject …', exact: true}).click()
