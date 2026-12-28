@@ -1,4 +1,4 @@
-// The prototypes' icons, drawn on a 24px grid.
+// The app's icons, drawn on a 24px grid.
 export const ICON_PATHS = {
   account:
     'M17.925 20.056a6 6 0 0 0-11.851.001M8 11a4 4 0 1 0 8 0a4 4 0 1 0-8 0M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0',
