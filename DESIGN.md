@@ -18,6 +18,18 @@ colors:
   warning: '#A14A12'
   error: '#B3261E'
   building-panel: '#E6EFE9'
+  building-roof: '#4D5650'
+  building-trim: '#FBF3E4'
+  building-trim-line: '#B8B2A4'
+  building-window: '#FFFFFFD9'
+  building-door: '#3C342B'
+  building-trunk: '#3C342B'
+  building-trunk-on-page: '#3C342B'
+  building-line: '#4D5650'
+  building-ground: '#9AA39D'
+  building-outline: '#6D7871'
+  building-outline-fill: '#FFFFFF88'
+  building-street: '#AAB5AD'
   type-software: '#3F7FAE'
   type-physical-product: '#2F8A63'
   type-business: '#A86F14'
@@ -39,6 +51,18 @@ colors:
   dark-warning: '#F0A875'
   dark-error: '#FF9D94'
   dark-building-panel: '#292929'
+  dark-building-roof: '#8C948F'
+  dark-building-trim: '#D9D2C4'
+  dark-building-trim-line: '#777777'
+  dark-building-window: '#0E0E0EBF'
+  dark-building-door: '#1B1713'
+  dark-building-trunk: '#1B1713'
+  dark-building-trunk-on-page: '#94806A'
+  dark-building-line: '#A3ABA6'
+  dark-building-ground: '#666666'
+  dark-building-outline: '#9AA39D'
+  dark-building-outline-fill: '#00000033'
+  dark-building-street: '#555555'
   dark-type-software: '#6EA9D4'
   dark-type-physical-product: '#5FB990'
   dark-type-business: '#D9A650'
@@ -202,10 +226,16 @@ Figtree is the only typeface, regular for reading and semibold for what someone 
 
 Screen titles are set a little tighter: -0.02em at 34 px, -0.015em at 28 px.
 
+The name Alexandria is set tighter by 0.02em, by 0.01em outside the app. Counts and times that stand below each other use figures of equal width.
+
+A Core Statement on an Idea's page is 19 px (17 px on the phone), at most 62 characters wide and 8 px below its title. In a dialog and in a proposed Spark it is 17 px, and 6 px below the title there. A proposed Spark in the leading card has it in 16 px, 4 px below.
+
 ## Layout
 
-- Content is at most 1240 px wide, with 24 px at each side. It starts 4 px below the header.
-- The phone ends at 760 px. There, content has 16 px at each side and starts right below the header.
+- Content is at most 1240 px wide, with 24 px at each side. It starts 4 px below the header and ends 90 px above the bottom of the page.
+- The phone ends at 760 px. There, content has 16 px at each side, starts right below the header and ends 40 px above the bottom, with 120 px more while a message shows and 190 px more while one with two actions does.
+- Up to 1080 px, the desktop gets tighter: columns stand 24 px apart instead of 40 px, side columns are narrower, such as 320 px for the card on an Idea's page and 300 px for the drawing in the leading card, and the list of Ideas has two columns instead of three.
+- On the desktop, the raised card beside a long column stays in sight, 16 px from the top. On an Idea's page it does so only in a window at least 720 px high, so that its last buttons are never out of reach.
 - The Village is the one screen without the 1240 px limit: its scene fills everything below the header, and controls lie on it as small raised surfaces.
 - What needs a decision comes first, with its action right there.
 - Groups are buttons with counts above the list, so nobody scrolls past one group to reach another. On the phone they are a menu with the same counts. Two groups that fit side by side stay buttons on the phone.
@@ -242,6 +272,7 @@ These are the values of the prototypes. "Line" and "field line" are the colors o
 | Main action inside a form | the button's                                      | Like the button, with border and text in primary, like "Add and link" while capturing, where the filled button is the form's own                     |
 | Quiet button              | at least 40 px tall, 8 px 16 px                   | No surface and no border, muted text                                                                                                                 |
 | Bare button               | the button's, with 8 px at each side              | No surface and no border, primary, underlined under the pointer. It stands beside other buttons, like "Show the Markdown"                            |
+| Link back                 | the button's, with nothing at the left            | No surface and no border, primary, after its arrow. On the phone, a name that is too long for one line is shortened with "…"                         |
 | Icon button               | 40 × 40 px                                        | No surface, muted icon, 12 px corners. Hover color and text color under the pointer                                                                  |
 | Link that acts            | 6 px above and below                              | Primary, weight 550, underlined 3 px below the text                                                                                                  |
 | "Add …" line              | at least 40 px tall, 6 px 10 px 6 px 0            | Primary, weight 550, 8 px after its icon, underlined under the pointer                                                                               |
@@ -253,11 +284,11 @@ These are the values of the prototypes. "Line" and "field line" are the colors o
 - On the phone, groups that stay buttons stand 2 px apart and have 6 px 10 px inside and 15 px text.
 - Groups stand 4 px apart, 10 px below what is above them and 4 px above the list. Groups of another kind stand 22 px apart.
 - "Capture" and the arrow beside it are one button in two parts: 12 px corners only at the outside and one line between them. The arrow's part is at least 40 px wide, 36 px on the phone.
-- On the phone, the final action of a long view is docked at the bottom edge: a button at least 48 px tall and as wide as the window, on the surface color with 10 px 16 px around it and a 1 px line above.
+- On the phone, the final action of a long view is docked at the bottom edge: a button at least 48 px tall and as wide as the window, on the surface color with 10 px 16 px around it and a 1 px line above. Where several buttons are docked, as for a Merge, they stay 40 px tall, with 15 px text, 10 px at each side and 6 px between them.
 - "Skip to content" appears with the focus, 12 px from the top left corner: the surface color, 8 px corners, 10 px 14 px inside.
 - A control that no prototype shows is at least 40 px tall.
 - A button that is saving is dimmed to 65% and says so ("Saving …").
-- The screens outside the app have buttons of their own: at least 44 px tall, 8 px 18 px, weight 600, 10 px to the icon and between buttons. Their border turns to the text color under the pointer.
+- The screens outside the app have buttons of their own: at least 44 px tall, 8 px 18 px, weight 600, 10 px to the icon. They stand 12 px apart, and 10 px where they wrap. Their border turns to the text color under the pointer.
 - What has the keyboard's focus has a 2 px outline in primary, 2 px away from it, in both modes.
 
 ### Icons
@@ -312,6 +343,8 @@ Icons are drawn as lines on a 24 px grid: 1.9 wide, with round ends and corners,
 | Foot with buttons     | 10 px 24 px 18 px, the buttons at the right | 6 px 18 px 12 px, the main action as wide as there is room |
 
 - The head has the building panel color and a title of 20 px (18 px on the phone) in weight 700. A 1 px line stands above the foot. Only the content scrolls. In a window up to 460 px high the sheet fills the window with square corners, and up to 340 px all three scroll together.
+- The drawing in the head is 70 × 50 px (56 × 40 px on the phone, 42 × 30 px in a window up to 460 px high), 16 px before the title. On the phone, "Cancel" has no surface and no border.
+- What a form already holds, such as the Problem it was opened for or an unfinished one, stands on the primary tint with 12 px corners and 14 px at the left.
 - The page behind it is dimmed like behind a dialog. On the phone the sheet rises 40 px within 0.22 s.
 - What is still missing stands below the title in 14 px (13.5 px on the phone), muted. Once nothing is, it says so in weight 600 after a check. What lies out of sight, such as related Ideas, is a link at the right of the title in 14 px and weight 600.
 - "Add more" is one button as wide as the content, at least 52 px tall: its icon, then its name in weight 600 above what it holds in 13 px. Each part below it starts with a 1 px line, 10 px above its heading of 15 px in weight 600, and ends 8 px below its content.
@@ -323,18 +356,21 @@ Icons are drawn as lines on a 24 px grid: 1.9 wide, with round ends and corners,
 ### Messages
 
 - A message lies at the bottom in the middle, 24 px from the edge (80 px on the phone), at most 560 px wide, 640 px with two actions. It has the text color with the page's color on it, 14 px corners, 6 px 8 px 6 px 18 px inside, 6 px between its parts and the floating shadow. It rises 8 px within 0.2 s.
+- The key for Undo stands behind it in 12.5 px at 75%, not on the phone.
 - Its actions are underlined in weight 650, at least 40 px tall with 10 px at each side. Their focus outline has the message's own text color.
 - On the phone, it has 14 px at the left, 2 px between its parts and 8 px at each side of an action.
 - With two actions it has 8 px 8 px 8 px 18 px inside. On the phone it has 8 px 48 px 8 px 18 px, the button that closes it stands in the top right corner, and the actions stand below the text, 14 px apart.
 - It keeps clear of what is docked below it: on the phone it stands 12 px from the edge on the page of a Graduated Idea, and on the Village 50 px, or above the timeline with 158 px on the desktop and 166 px on the phone.
-- What failed stands where it was started: on the surface color with a 1.5 px outline in the error color, 12 px corners and 10 px 14 px inside, with its icon in the error color. A warning looks the same in rust.
+- What failed stands where it was started: on the surface color with a 1.5 px outline in the error color, 12 px corners and 10 px 14 px inside, with its icon in the error color. A warning looks the same in rust. In a confirmation it has 12 px 14 px inside, and its heading is rust too. On a page, 4 px stand above such a box and 10 px below.
+- Quoted text, such as what someone wrote before a save failed, has a 3 px line at its left and 8 px 14 px inside, and keeps its line breaks.
 
 ### Rows, panels and tags
 
 - A row to choose from in a search inside a form has 9 px 10 px inside, 12 px corners and the hover color under the pointer. With a Building drawing it is at least 48 px tall with 6 px 10 px 6 px 8 px inside, and 12 px between the drawing and the text; in the search on a Problem it keeps the 9 px 10 px. One that can't be chosen is muted, its drawing grey at 60%.
+- The rows of a search inside a form stand 2 px apart and scroll above 282 px. In the merge view they scroll above 340 px and fade out over the last 36 px. A list in a dialog scrolls above 300 px or 40% of the window's height, and fades out over its last 44 px to show that there is more.
 - An Idea in the list has 6 px 12 px inside (5 px 4 px on the phone), 14 px corners, 14 px between its drawing and the text, and the surface color under the pointer. Its second line is 14 px and muted; the mark "new" behind its Title is 13 px in weight 600 and primary, 7 px after it. A Problem in the list is at least 58 px tall, with 8 px 12 px inside, 14 px corners and the hover color.
 - A related Idea is at least 52 px tall with 7 px 8 px inside, 12 px corners and the hover color.
-- While something loads, shapes of the hover color with 12 px corners stand in its place and fade to 45% and back every 1.4 s.
+- While something loads, shapes of the hover color with 12 px corners stand in its place and fade to 45% within 1.4 s and back within another 1.4 s.
 - The card that leads a page, or stands in place of its content, is at least 270 px tall with 24 px corners (22 px on the phone, as tall as its content) and a title of 28 px (21 px on the phone). When it only says something, it has 44 px 32 px inside (24 px 20 px on the phone), and its button stands 16 px below the text.
 - When it shows a drawing, that stands on the building panel color at the left, 392 px wide, with Buildings of 128 px. The text has 20 px 32 px 56 px inside. On the phone the drawing lies above the text, with Buildings of 52 px beside their stage.
 - Where there is nothing, one muted sentence and the way on stand 12 px apart, with 28 px 16 px inside.
@@ -380,12 +416,12 @@ The consent screen has a layout of its own, which is no rule for other screens:
 - Where the Agent comes from and the Account are 19 px in weight 650, line height 1.3, under a muted name of 14 px. Of the address, only the main domain has that weight; the rest is muted in weight 400. A very long name of an Agent is a title of 21 px.
 - A warning beside the buttons is text in rust and weight 550 with a 20 px icon and no outline. With a very long name, the card stands tighter on the desktop, so that both buttons stay on the screen: 12 px between its two halves, 14 px and 8 px between their parts.
 - The headings of the rows are 21 px in weight 700 (18 px on the phone).
-- What the Agent can do is a row with a 1 px line above and 12 px above and below (9 px on the phone): Buildings on a panel of 184 × 76 px with 12 px corners (96 × 52 px on the phone, 104 × 56 px up to 1100 px), then a name in weight 600 above 15 px of muted text. What stays with the person has a 1 px line around the panel instead of its color. A Building that isn't there yet is drawn in muted dashed lines, without its door and windows.
+- What the Agent can do is a row with a 1 px line above and 12 px above and below (9 px on the phone): Buildings on a panel of 184 × 76 px with 12 px corners (96 × 52 px on the phone, 104 × 56 px up to 1100 px), then a name in weight 600 above 15 px of muted text. What stays with the person has a 1 px line around the panel instead of its color. A Building that isn't there yet is drawn in muted dashed lines, 1.8 wide, without its door and windows.
 - The answer's buttons are as wide as the card, one below the other. On the phone they share the width of a bar at the bottom edge, on the page color with 12 px 16 px inside and a 1 px line above. The bar scrolls with the page once it takes up more than 40% of the height, and in a window up to 520 px high.
 
 ## Motion & Micro-interaction
 
-Motion only shows what an action changed, such as a Building growing after a move. It respects reduced motion.
+Motion only shows what an action changed, such as a Building growing after a move. It respects reduced motion. A Building grows from 55% of its height within 0.5 s. What was just laid, such as a brick, drops 14 px within 0.28 s.
 
 The Village can replay how it grew, only when someone starts it or drags the timeline.
 
@@ -423,11 +459,13 @@ The Village can replay how it grew, only when someone starts it or drags the tim
 
 An Idea is drawn as the Building it is now, with its next form as a dashed outline beside it. It is large only where the Idea moves on, with the stage next to it as text. In lists it is small and stands alone; screen readers still get the stage.
 
+Only the walls and the foliage take the color of the Idea Type; the other parts have the building colors above. A dashed outline is 1.6 wide on a drawing 120 wide, with dashes of 4 and gaps of 3, and has no windows. A Shelved or merged Building is grey at 60%. A Building is 40 px wide in a list, and 30 px in a search, in a dialog's list and in a Problem's row. While Ideas are merged, it is 34 px in the search and in the confirmation.
+
 While an Idea is captured, its Spark is laid brick by brick: each of the three required parts turns one dashed brick solid. The bricks are grey until the Idea Type gives them its color. For Other, the parts form the tree.
 
 When Ideas are merged, their Buildings stand as they are now, and the new Spark is a dashed Brick. After the Merge the Brick is solid and the merged Buildings turn grey.
 
-The Graduation Link is the address of the Building: its host stands on a plate below the drawing, on the dashed outline before graduating and on the finished Building afterwards. Lists show it as text.
+The Graduation Link is the address of the Building: its host stands on a plate below the drawing, on the dashed outline before graduating and on the finished Building afterwards. Lists show it as text. The plate has the text color with the page's color on it, 8 px corners, 3 px 10 px inside and 13 px text in weight 600. A host that is too long is cut at its start. While there is no link, the plate is only outlined in the field line color, with muted text.
 
 A Problem is a street: its Ideas stand along it as Buildings, the furthest first, and an empty street shows a dashed Brick. While a Problem is added, the Title makes the street sign and the statement lays the ground.
 
