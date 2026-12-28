@@ -17,7 +17,6 @@ export function buildTestBuilding(
     position: {x, z},
     variationSeed,
     homeProblemId: null,
-    title: ideaId,
-    hoverDetails: 'Software · Spark'
+    title: ideaId
   }
 }

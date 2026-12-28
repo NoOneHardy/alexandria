@@ -14,7 +14,6 @@ export function buildVillageBuilding(
     variationSeed: 0,
     homeProblemId: null,
     title: KETTLE_TITLE,
-    hoverDetails: 'Software · Spark',
     ...building
   }
 }
