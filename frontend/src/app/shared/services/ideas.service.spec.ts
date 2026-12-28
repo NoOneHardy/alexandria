@@ -574,6 +574,23 @@ describe('IdeasService', () => {
     })
   })
 
+  it('removes the Custom Building Set of the version of the Idea it read', async () => {
+    const ideas = TestBed.inject(IdeasService)
+    const removing = ideas.removeBuildingSet({id: 'idea-1', version: 3})
+    flushResponse(
+      TestBed.inject(HttpTestingController).expectOne({
+        method: 'DELETE',
+        url: '/api/ideas/idea-1/building-set?version=3'
+      }),
+      {...SAVED_IDEA, version: 4}
+    )
+
+    expect(await removing).toEqual({
+      status: 'saved',
+      value: {...SAVED_IDEA, version: 4}
+    })
+  })
+
   it('adds a Question to the version of the Idea it read', async () => {
     const ideas = TestBed.inject(IdeasService)
     const adding = ideas.addQuestion(

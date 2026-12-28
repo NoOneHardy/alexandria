@@ -104,6 +104,17 @@
                 }}
               </button>
             }
+            @if (customBuildingSet() !== null && !isMergedOriginal()) {
+              <button
+                cdkMenuItem
+                type="button"
+                class="alx-menu-entry"
+                (cdkMenuItemTriggered)="confirmBuildingSetRemoval()"
+              >
+                <alx-icon name="close" />
+                Remove the Custom Building Set …
+              </button>
+            }
             <button
               cdkMenuItem
               type="button"

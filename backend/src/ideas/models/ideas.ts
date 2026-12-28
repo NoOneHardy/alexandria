@@ -62,11 +62,8 @@ export interface Ideas {
   applyApprovedMerge(actor: Actor, merge: ApprovedMerge): Idea
   /** Records the rejection on every Idea. @throws IdeaNotFoundError, IdeaMergedError */
   recordRejectedMerge(actor: Actor, rejection: RejectedMerge): void
-  /** Records that the Idea got a Custom Building Set or a new one, for the feature that stores it. @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError */
-  recordBuildingSetChange(
-    actor: AgentActor,
-    change: RecordedBuildingSetChange
-  ): Idea
+  /** Records that the Idea got a Custom Building Set or a new one, or lost it, for the feature that stores it. @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError */
+  recordBuildingSetChange(actor: Actor, change: RecordedBuildingSetChange): Idea
   /** Calls the listeners inside the transaction of the change, so one that throws undoes it. Only `afterDeletion` is called once the deletion is committed. */
   subscribe(listeners: Partial<IdeaListeners>): void
   /** @throws IdeaNotFoundError, IdeaMergedError, IdeaVersionConflictError, ProblemNotFoundError */

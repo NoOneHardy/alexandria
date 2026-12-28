@@ -3,7 +3,8 @@ import {Dialog} from '@angular/cdk/dialog'
 import {provideHttpClient} from '@angular/common/http'
 import {
   HttpTestingController,
-  provideHttpClientTesting
+  provideHttpClientTesting,
+  type TestRequest
 } from '@angular/common/http/testing'
 import type {Signal} from '@angular/core'
 import {type ComponentFixture, TestBed} from '@angular/core/testing'
@@ -111,6 +112,7 @@ interface IdeaDetail {
   rejectProposal: (rejection: RejectProposal) => Promise<boolean>
   useWrittenText: (overtaken: OvertakenProposal) => Promise<void>
   delete: (idea: Idea) => Promise<void>
+  confirmBuildingSetRemoval: () => Promise<void>
   moveTo: (idea: Idea, stage: LifecycleStage) => Promise<void>
   newRows: Signal<ReadonlySet<IdeaRow>>
   shelve: (idea: Idea) => Promise<void>
@@ -175,6 +177,12 @@ describe('IdeaDetailComponent', () => {
     }
     await settle()
     TestBed.tick()
+  }
+
+  function expectRemovalRequest(): Promise<TestRequest> {
+    return vi.waitFor(() =>
+      http.expectOne('/api/ideas/kettle/building-set?version=1')
+    )
   }
 
   async function retypeKettleToOther(): Promise<Idea> {
@@ -377,6 +385,94 @@ describe('IdeaDetailComponent', () => {
     goTo(TEAPOT)
 
     expect(detail.customBuildingSet()).toBeNull()
+  })
+
+  it('asks before removing the Custom Building Set, says that it is final, and says afterwards that it is removed', async () => {
+    await answerLoad(KETTLE, [], [], {agentName: 'Claude'})
+
+    const removing = detail.confirmBuildingSetRemoval()
+    const confirmation = TestBed.inject(Dialog).openDialogs[0]
+    expect(confirmation?.componentInstance).toMatchObject({
+      confirmation: {
+        title: 'Remove the Custom Building Set?',
+        message:
+          'Its building models are deleted, and the Idea goes back to the default forms. This can’t be undone.',
+        confirmLabel: 'Remove for good',
+        cancelLabel: 'Keep it',
+        deletes: true
+      }
+    })
+    http.expectNone('/api/ideas/kettle/building-set?version=1')
+    confirmation?.close(true)
+    const removed = {...KETTLE, version: 2}
+    flushResponse(await expectRemovalRequest(), removed)
+    await removing
+
+    expect(detail.idea()).toEqual(removed)
+    expect(detail.customBuildingSet()).toBeNull()
+    expect(messages.message()).toEqual({text: 'Custom Building Set removed'})
+  })
+
+  it('keeps the Custom Building Set when the person keeps it', async () => {
+    await answerLoad(KETTLE, [], [], {agentName: 'Claude'})
+
+    const removing = detail.confirmBuildingSetRemoval()
+    TestBed.inject(Dialog).openDialogs[0]?.close(false)
+    await removing
+
+    http.expectNone('/api/ideas/kettle/building-set?version=1')
+    expect(detail.customBuildingSet()).toEqual({agentName: 'Claude'})
+    expect(messages.message()).toBeNull()
+  })
+
+  it('keeps showing the Custom Building Set when its removal fails', async () => {
+    await answerLoad(KETTLE, [], [], {agentName: 'Claude'})
+
+    const removing = detail.confirmBuildingSetRemoval()
+    TestBed.inject(Dialog).openDialogs[0]?.close(true)
+    flushResponse(await expectRemovalRequest(), null, 500)
+    await removing
+
+    expect(isRefused('failed')).toBe(true)
+    expect(detail.customBuildingSet()).toEqual({agentName: 'Claude'})
+  })
+
+  it('leaves the Custom Building Set removed when a load from before answers later', async () => {
+    await answerLoad(KETTLE, [], [], {agentName: 'Claude'})
+    void detail.reload()
+    const removing = detail.confirmBuildingSetRemoval()
+    TestBed.inject(Dialog).openDialogs[0]?.close(true)
+    const request = await expectRemovalRequest()
+    const olderBuildingSet = http.expectOne('/api/ideas/kettle/building-set')
+    const olderIdea = http.expectOne('/api/ideas/kettle')
+    const olderProposals = http.expectOne('/api/ideas/kettle/proposals')
+    const removed = {...KETTLE, version: 2}
+    flushResponse(request, removed)
+    await removing
+
+    flushResponse(olderIdea, KETTLE)
+    flushResponse(olderProposals, [])
+    flushResponse(olderBuildingSet, {customBuildingSet: {agentName: 'Claude'}})
+    for (const load of http.match('/api/problems')) flushResponse(load, [])
+    for (const load of http.match('/api/ideas')) flushResponse(load, [])
+    await settle()
+
+    expect(detail.customBuildingSet()).toBeNull()
+  })
+
+  it('leaves the next Idea its Custom Building Set when the one left meanwhile loses its own', async () => {
+    await answerLoad(KETTLE, [], [], {agentName: 'Claude'})
+    const removing = detail.confirmBuildingSetRemoval()
+    TestBed.inject(Dialog).openDialogs[0]?.close(true)
+    const request = await expectRemovalRequest()
+    goTo(TEAPOT)
+    await answerLoad(TEAPOT, [], [], {agentName: 'Claude'})
+
+    flushResponse(request, {...KETTLE, version: 2})
+    await removing
+
+    expect(detail.customBuildingSet()).toEqual({agentName: 'Claude'})
+    expect(messages.message()).toBeNull()
   })
 
   it('offers every other Idea to link, by Title', async () => {

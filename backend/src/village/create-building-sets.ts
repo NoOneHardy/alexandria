@@ -19,6 +19,7 @@ import {checkStoredSets} from './check-stored-sets.ts'
 import {createQueue} from './create-queue.ts'
 import {BuildingModelNotFoundError} from './errors/building-model-not-found.error.ts'
 import {BuildingSetNotAllowedError} from './errors/building-set-not-allowed.error.ts'
+import {BuildingSetNotFoundError} from './errors/building-set-not-found.error.ts'
 import {BuildingSetNotStoredError} from './errors/building-set-not-stored.error.ts'
 import {BuildingSetsBusyError} from './errors/building-sets-busy.error.ts'
 import {hashBuildingModels} from './hash-building-models.ts'
@@ -31,7 +32,7 @@ import {refuseUnreadableModels} from './refuse-unreadable-models.ts'
 import {customBuildingSets} from './tables/custom-building-sets.table.ts'
 
 const modelStages = encodedBuildingModelsSchema.keyof().options
-const {attached, replaced} = buildingSetChangeSchema.enum
+const {attached, replaced, removed} = buildingSetChangeSchema.enum
 const {other} = ideaTypeSchema.enum
 const directoryNameSchema = z.uuid()
 const MAX_WAITING_SETS = 3
@@ -174,6 +175,23 @@ export function createBuildingSets({
         deleteUnusedFiles(ideaId)
       }
     },
+    remove(actor, {ideaId, version}) {
+      const idea = db.transaction(() => {
+        const changed = ideas.recordBuildingSetChange(actor, {
+          ideaId,
+          version,
+          change: removed
+        })
+        const {changes} = db
+          .delete(customBuildingSets)
+          .where(eq(customBuildingSets.ideaId, ideaId))
+          .run()
+        if (changes === 0) throw new BuildingSetNotFoundError(ideaId)
+        return changed
+      })
+      deleteUnusedFiles(ideaId)
+      return idea
+    },
     find(ideaId) {
       ideas.get(ideaId)
       const row = findRow(ideaId)
@@ -196,7 +214,7 @@ export function createBuildingSets({
       try {
         return await readFile(file)
       } catch (error) {
-        // Replaced since the look-up, or lost on the disk.
+        // Replaced or removed since the look-up, or lost on the disk.
         if (isMissingFile(error)) {
           throw new BuildingModelNotFoundError(modelHash)
         }

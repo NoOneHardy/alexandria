@@ -79,6 +79,7 @@ import {logInAndCaptureRichIdea} from './log-in-and-capture-rich-idea.ts'
 import {logInAndOpenProposedIdea} from './log-in-and-open-proposed-idea.ts'
 import {logInAndProposeMerge} from './log-in-and-propose-merge.ts'
 import {logInAndProposeOnTwoIdeas} from './log-in-and-propose-on-two-ideas.ts'
+import {attachBuildingSet} from './attach-building-set.ts'
 import {buildVillageBuilding} from './build-village-building.ts'
 import {buildVillageIdea} from './build-village-idea.ts'
 import {buildGrownVillageIdea} from './build-grown-village-idea.ts'
@@ -3124,6 +3125,30 @@ for (const scheme of ['dark', 'light'] as const) {
       await page.getByRole('menuitem', {name: 'Delete …', exact: true}).click()
       await expect(
         page.getByRole('dialog', {name: `Delete “${title}”?`, exact: true})
+      ).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('an Idea with a Custom Building Set, its menu and the dialog that removes it pass the accessibility scan', async ({
+      page
+    }) => {
+      await openNewIdea(page, randomSuffix())
+      await attachBuildingSet(page)
+      await page
+        .getByRole('button', {name: 'More for this Idea', exact: true})
+        .click()
+      const remove = page.getByRole('menuitem', {
+        name: 'Remove the Custom Building Set …',
+        exact: true
+      })
+      await expect(remove).toBeVisible()
+      await expectNoAxeViolations(page)
+      await remove.click()
+      await expect(
+        page.getByRole('dialog', {
+          name: 'Remove the Custom Building Set?',
+          exact: true
+        })
       ).toBeVisible()
       await expectNoAxeViolations(page)
     })

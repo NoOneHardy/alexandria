@@ -800,6 +800,35 @@ export class IdeaDetailComponent {
     this.messages.show({text: `“${idea.title}” deleted`})
   }
 
+  protected async confirmBuildingSetRemoval(): Promise<void> {
+    const moreButton = this.moreButton()?.nativeElement
+    const confirmed = await this.confirmations.confirm({
+      title: 'Remove the Custom Building Set?',
+      message:
+        'Its building models are deleted, and the Idea goes back to the default forms. This can’t be undone.',
+      confirmLabel: 'Remove for good',
+      cancelLabel: 'Keep it',
+      deletes: true,
+      ...(moreButton === undefined ? {} : {returnFocusTo: moreButton})
+    })
+    if (confirmed) await this.removeBuildingSet()
+  }
+
+  private async removeBuildingSet(): Promise<void> {
+    const removed = await this.writes.send(
+      () => this.removeBuildingSet(),
+      () =>
+        this.writes.saveAndOfferUndo(
+          (idea) => this.ideas.removeBuildingSet(idea),
+          'Custom Building Set removed'
+        )
+    )
+    if (!removed) return
+    this.customBuildingSet.set(null)
+    // A load from before the removal would show the set again.
+    void this.refreshAfterSave()
+  }
+
   // The backend can't take a Question or an Assumption away again, so adding
   // one offers no Undo.
   protected readonly addQuestion = (

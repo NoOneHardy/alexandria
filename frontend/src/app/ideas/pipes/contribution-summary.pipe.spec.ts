@@ -359,6 +359,13 @@ const CASES: {contribution: Contribution; summary: string}[] = [
       body: 'replaced'
     }),
     summary: 'Replaced the Custom Building Set'
+  },
+  {
+    contribution: buildContribution({
+      kind: 'building-set-changed',
+      body: 'removed'
+    }),
+    summary: 'Removed the Custom Building Set'
   }
 ]
 
