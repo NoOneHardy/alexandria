@@ -1,5 +1,5 @@
 import type {Signal} from '@angular/core'
-import {TestBed} from '@angular/core/testing'
+import {type ComponentFixture, TestBed} from '@angular/core/testing'
 import type {FieldTree} from '@angular/forms/signals'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {expect, it, vi} from 'vitest'
@@ -25,11 +25,21 @@ interface ProblemSearch {
   choose: (problem: Idea['problems'][number]) => void
 }
 
-it('searches the Titles and statements of the Problems to link', () => {
+function openSearch(
+  problems: Idea['problems'],
+  anyLinked: boolean
+): {fixture: ComponentFixture<ProblemSearchComponent>; search: ProblemSearch} {
   const fixture = TestBed.createComponent(ProblemSearchComponent)
-  fixture.componentRef.setInput('problems', [LOUD_KETTLE, SLOW_KETTLE])
-  fixture.componentRef.setInput('anyLinked', false)
-  const search = fixture.componentInstance as unknown as ProblemSearch
+  fixture.componentRef.setInput('problems', problems)
+  fixture.componentRef.setInput('anyLinked', anyLinked)
+  return {
+    fixture,
+    search: fixture.componentInstance as unknown as ProblemSearch
+  }
+}
+
+it('searches the Titles and statements of the Problems to link', () => {
+  const {search} = openSearch([LOUD_KETTLE, SLOW_KETTLE], false)
   expect(search.matchingProblems()).toEqual([LOUD_KETTLE, SLOW_KETTLE])
 
   search.searchForm.search().value.set('WHISTLE')
@@ -39,11 +49,25 @@ it('searches the Titles and statements of the Problems to link', () => {
   expect(search.matchingProblems()).toEqual([SLOW_KETTLE])
 })
 
+it('finds a Problem by every word, in any order, with or without accents', () => {
+  const cafeQueues = buildIdeaProblem({
+    id: 'cafe-queues',
+    title: 'Café queues are long',
+    statement: 'The line reaches the street at noon'
+  })
+  const {search} = openSearch([LOUD_KETTLE, cafeQueues], false)
+
+  for (const text of ['cafe', 'long queues', 'queues noon']) {
+    search.searchForm.search().value.set(text)
+    expect(search.matchingProblems(), text).toEqual([cafeQueues])
+  }
+
+  search.searchForm.search().value.set('queues whistle')
+  expect(search.matchingProblems()).toEqual([])
+})
+
 it('hands out no other Problem while a choice is saved', () => {
-  const fixture = TestBed.createComponent(ProblemSearchComponent)
-  fixture.componentRef.setInput('problems', [LOUD_KETTLE, SLOW_KETTLE])
-  fixture.componentRef.setInput('anyLinked', false)
-  const search = fixture.componentInstance as unknown as ProblemSearch
+  const {fixture, search} = openSearch([LOUD_KETTLE, SLOW_KETTLE], false)
   const chosen = vi.fn()
   fixture.componentInstance.chosen.subscribe(chosen)
 
@@ -57,13 +81,10 @@ it('hands out no other Problem while a choice is saved', () => {
 })
 
 it('says on an Idea’s page how many Problems a list of more than four holds', () => {
-  const fixture = TestBed.createComponent(ProblemSearchComponent)
   const problems = Array.from({length: 5}, (_, index) =>
     buildIdeaProblem({id: String(index), title: `Problem ${String(index)}`})
   )
-  fixture.componentRef.setInput('problems', problems)
-  fixture.componentRef.setInput('anyLinked', false)
-  const search = fixture.componentInstance as unknown as ProblemSearch
+  const {fixture, search} = openSearch(problems, false)
   expect(search.namedCount()).toBeNull()
 
   fixture.componentRef.setInput('onIdeaPage', true)
@@ -74,10 +95,7 @@ it('says on an Idea’s page how many Problems a list of more than four holds', 
 })
 
 it('offers to add what was typed unless a Problem has that Title, and only where new ones can be added', () => {
-  const fixture = TestBed.createComponent(ProblemSearchComponent)
-  fixture.componentRef.setInput('problems', [SLOW_KETTLE])
-  fixture.componentRef.setInput('anyLinked', true)
-  const search = fixture.componentInstance as unknown as ProblemSearch
+  const {fixture, search} = openSearch([SLOW_KETTLE], true)
   search.searchForm.search().value.set('Kettle')
   expect(search.offersNew()).toBe(false)
 

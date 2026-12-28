@@ -11,7 +11,7 @@ import {
 import {form, FormField} from '@angular/forms/signals'
 import type {Idea} from '@alexandria/common/idea-schema'
 import {isSameTitle} from '@alexandria/common/is-same-title'
-import {textMatchesSearch} from '@alexandria/common/text-matches-search'
+import {problemMatchesSearch} from '@alexandria/common/problem-matches-search'
 import {FieldControlDirective} from '../../directives/field-control.directive'
 import {FieldComponent} from '../field/field.component'
 import {IconComponent} from '../icon/icon.component'
@@ -52,8 +52,8 @@ export class ProblemSearchComponent {
   )
   protected readonly matchingProblems = computed(() => {
     const search = this.searchForm.search().value()
-    return this.problems().filter(({title, statement}) =>
-      textMatchesSearch([title, statement], search)
+    return this.problems().filter((problem) =>
+      problemMatchesSearch(problem, search)
     )
   })
 
