@@ -13,12 +13,18 @@ form {
   margin-inline-end: 8px;
 }
 
-form .alx-swatch {
-  vertical-align: -2px;
+.kind,
+.fixed-type {
+  display: flex;
+  align-items: center;
+}
+
+.fixed-type {
+  flex-wrap: wrap;
 }
 
 .fixed {
-  display: block;
+  flex: 1 0 100%;
   margin-block-start: 2px;
   color: var(--alx-text-muted);
   font: var(--alx-hint);
@@ -30,8 +36,6 @@ form .alx-swatch {
 }
 
 .kind {
-  display: flex;
-  align-items: center;
   margin-block-start: 4px;
   color: var(--alx-text-muted);
   font: var(--alx-inherited);
