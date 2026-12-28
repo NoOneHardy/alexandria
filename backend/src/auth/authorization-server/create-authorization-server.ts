@@ -556,7 +556,7 @@ export function createAuthorizationServer({
       )
     },
 
-    async decide(http, uid, decision) {
+    async decide(http, uid, decision, webSessionToken) {
       const interaction = await findInteraction(http, uid)
       const accountId = findConsentingAccountId(interaction)
       const agentName = await findAgentName(interaction)
@@ -580,6 +580,16 @@ export function createAuthorizationServer({
             error: 'access_denied',
             error_description: 'The person denied the Agent access'
           },
+          {mergeWithLastSubmission: false}
+        )
+      }
+      const loggedInAccountId =
+        auth.resumeWebSession(webSessionToken)?.actor.accountId
+      if (loggedInAccountId !== accountId) {
+        return provider.interactionResult(
+          http.req,
+          http.res,
+          {},
           {mergeWithLastSubmission: false}
         )
       }

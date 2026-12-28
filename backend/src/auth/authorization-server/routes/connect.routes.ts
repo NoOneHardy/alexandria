@@ -43,7 +43,8 @@ export const connectRoutes: FastifyPluginCallback<{
       redirectTo: await authorizationServer.decide(
         {req: request.raw, res: reply.raw},
         paramsSchema.parse(request.params).uid,
-        consentDecisionSchema.parse(request.body).decision
+        consentDecisionSchema.parse(request.body).decision,
+        request.cookies[SESSION_COOKIE_NAME]
       )
     })
   )

@@ -304,6 +304,19 @@ describe('connecting an Agent after another Account used the same browser', () =
     return connectRedirectSchema.parse(answered.json()).redirectTo
   }
 
+  async function findPromptsForAda(
+    client: RegisteredClient
+  ): Promise<string[]> {
+    const browser = createBrowser(app)
+    await logInOnTheWeb(browser, '1', 'Ada')
+    const {prompts} = await authorizeInBrowser(
+      browser,
+      createAuthorizationRequest(client).url,
+      {decision: 'deny'}
+    )
+    return prompts.map(({prompt}) => prompt)
+  }
+
   async function findAccountName(accessToken: string): Promise<string> {
     const agent = await connectMcpClient(app, accessToken)
     const {structuredContent} = await agent.callTool({
@@ -389,6 +402,37 @@ describe('connecting an Agent after another Account used the same browser', () =
         {prompt: 'consent', accountName: 'Grace'}
       ])
     }
+  })
+
+  it('creates no Grant for the first Account when the second allows on its consent screen', async () => {
+    app = buildTestApp({ALLOWED_GITHUB_IDS: '1,2'})
+    const client = await register()
+    const browser = createBrowser(app)
+    await logInOnTheWeb(browser, '1', 'Ada')
+    const adasConsentPage = await openConsentPage(browser, client)
+    await logInOnTheWeb(browser, '2', 'Grace')
+
+    const {prompts} = await answerConnectPages(browser, adasConsentPage)
+
+    expect(prompts).toMatchObject([
+      {prompt: 'consent', accountName: 'Ada'},
+      {prompt: 'login'},
+      {prompt: 'consent', accountName: 'Grace'}
+    ])
+    expect(await findPromptsForAda(client)).toEqual(['login', 'consent'])
+  })
+
+  it('creates no Grant when nobody is logged in any more', async () => {
+    app = buildTestApp()
+    const client = await register()
+    const browser = createBrowser(app)
+    await logInOnTheWeb(browser, '1', 'Ada')
+    const consentPage = await openConsentPage(browser, client)
+    await browser.request('/api/auth/logout', {method: 'POST'})
+
+    await allowWithoutGoingOn(browser, consentPage)
+
+    expect(await findPromptsForAda(client)).toEqual(['login', 'consent'])
   })
 
   it('never goes on for the second Account with an answer of the first', async () => {

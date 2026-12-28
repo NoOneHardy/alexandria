@@ -47,9 +47,16 @@ export interface AuthorizationServer {
   ): Promise<string>
   /**
    * Records the person's consent decision and returns the URL that resumes the
-   * authorization.
+   * authorization. Allowing counts only for the Account that was asked: with
+   * another one or nobody logged in, nothing is recorded and the resumed
+   * authorization asks to log in.
    *
    * @throws {InteractionNotFoundError}
    */
-  decide(http: RawHttp, uid: string, decision: ConsentChoice): Promise<string>
+  decide(
+    http: RawHttp,
+    uid: string,
+    decision: ConsentChoice,
+    webSessionToken: string | undefined
+  ): Promise<string>
 }
