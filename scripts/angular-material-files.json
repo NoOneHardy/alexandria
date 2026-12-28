@@ -1,8 +1,1 @@
-[
-  "eslint.config.ts",
-  "frontend/package.json",
-  "frontend/src/theme/_base.scss",
-  "frontend/src/theme/_theme-colors.scss",
-  "frontend/src/theme/_theme.scss",
-  "stylelint.config.mjs"
-]
+[]

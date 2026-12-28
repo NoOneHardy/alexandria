@@ -245,8 +245,8 @@ const signalFormsTemplateRestrictions: SyntaxRestriction[] = [
       'Bind the form with [formRoot] to a Signal Forms form that defines submission.action; without it, submitting reloads the page.'
   },
   {
-    // Reports `<textarea matInput></textarea>`.
-    selector: `Element[name=/^(input|textarea|mat-select|mat-radio-group)$/]:not(${hasBinding('formField')}):not(:has(> TextAttribute[name='type'][value='checkbox']))`,
+    // Reports `<textarea></textarea>`.
+    selector: `Element[name=/^(input|textarea)$/]:not(${hasBinding('formField')}):not(:has(> TextAttribute[name='type'][value='checkbox']))`,
     message:
       'Bind the control with [formField] to a field of a Signal Forms form, so its value lives in a form model.'
   }

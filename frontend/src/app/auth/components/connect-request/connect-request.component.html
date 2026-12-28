@@ -13,7 +13,7 @@
             Connect {{ consent.agentName }}?
           }
         </h1>
-        <p class="alx-meta">
+        <p class="alx-muted-small">
           @if (consent.agentName === null) {
             Alexandria can’t tell which Agent this is.
           } @else {
@@ -38,7 +38,7 @@
                     }}</span></span
                   >
                 }
-                <span class="alx-meta">
+                <span class="alx-muted-small">
                   @if (nameDoubt() === null) {
                     Check that you know this address.
                   }
@@ -47,14 +47,14 @@
               }
               @case ('device') {
                 <strong class="value">This device</strong>
-                <span class="alx-meta">
+                <span class="alx-muted-small">
                   You go back to a page on this device after you decide, at
                   {{ consent.returnAddress.address }}.
                 </span>
               }
               @case ('app') {
                 <strong class="value">This device</strong>
-                <span class="alx-meta">
+                <span class="alx-muted-small">
                   An app here opens again after you decide, at
                   {{ consent.returnAddress.address }}.
                 </span>
@@ -68,7 +68,7 @@
             <strong class="value">{{
               consent.accountName ?? 'Your Account'
             }}</strong>
-            <span class="alx-meta"
+            <span class="alx-muted-small"
               >What it does is recorded under your name and its own.</span
             >
           </dd>
@@ -229,7 +229,9 @@
           It can read everything and change Ideas and Problems.
           <strong>Graduating one is final.</strong>
         </p>
-        <p class="alx-meta">Access stays, and you won’t be asked again.</p>
+        <p class="alx-muted-small">
+          Access stays, and you won’t be asked again.
+        </p>
       }
       <div class="alx-actions">
         <button

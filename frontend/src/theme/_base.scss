@@ -11,9 +11,9 @@
   body {
     margin: 0;
     min-height: 100vh;
-    background: var(--mat-sys-surface);
-    color: var(--mat-sys-on-surface);
-    font: var(--mat-sys-body-large);
+    background: var(--alx-background);
+    color: var(--alx-text);
+    font: var(--alx-body);
     overflow-wrap: break-word;
   }
 
@@ -34,7 +34,7 @@
   }
 
   h3 {
-    font: var(--mat-sys-title-medium);
+    font: var(--alx-label);
   }
 
   a {
@@ -42,7 +42,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--mat-sys-primary);
+    outline: 2px solid var(--alx-primary);
     outline-offset: 2px;
   }
 
@@ -58,7 +58,7 @@
   legend {
     padding: 0;
     margin-block-end: 8px;
-    font: var(--mat-sys-label-large);
+    font: var(--alx-label);
   }
 
   ul {
@@ -69,10 +69,6 @@
 
   p {
     margin: 0;
-  }
-
-  mat-form-field {
-    width: 100%;
   }
 
   // The colour of an Idea Type as a small mark beside its name:
@@ -106,13 +102,8 @@
     font: var(--alx-tag-strong);
   }
 
-  // Supporting text, such as a hint under a field or the label over a value.
-  .alx-meta {
-    color: var(--mat-sys-on-surface-variant);
-    font: var(--mat-sys-body-medium);
-  }
-
-  // Main text that stands back, such as why something can't be shown.
+  // Main text that stands back, such as why something can't be shown, and small
+  // text that does, such as the label over a value.
   .alx-muted,
   .alx-muted-small {
     color: var(--alx-text-muted);
@@ -129,7 +120,7 @@
     gap: 16px;
     padding: 24px;
     border-radius: var(--alx-shape-section);
-    background: var(--mat-sys-surface-container);
+    background: var(--alx-surface);
   }
 
   // A screen outside the app, which has no header: it fills the window, and
@@ -369,7 +360,7 @@
     display: block;
     block-size: 22px;
     border-radius: var(--alx-shape-control);
-    background: var(--mat-sys-surface-container-high);
+    background: var(--alx-hover);
     animation: alx-placeholder-pulse 1.4s infinite alternate;
   }
 
@@ -513,19 +504,6 @@
     }
   }
 
-  // A form on one line, its button after the field.
-  .alx-inline-form {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0 12px;
-
-    mat-form-field,
-    alx-title-field {
-      flex: 1 1 220px;
-    }
-  }
-
   // The entries of a part of an Idea, such as its Questions, with a line between
   // them.
   .alx-items > li {
@@ -577,7 +555,7 @@
     gap: 8px;
     min-inline-size: 0;
     padding: 14px;
-    border: 1px solid var(--mat-sys-outline-variant);
+    border: 1px solid var(--alx-line);
     margin-block: var(--alx-open-form-margin, 8px);
     border-radius: var(--alx-shape-menu);
     background: var(--alx-surface-inset);
@@ -620,15 +598,6 @@
   .alx-field-error {
     color: var(--alx-error);
     font: var(--alx-hint-error);
-  }
-
-  // The filled button darkens as a whole instead of getting a state layer.
-  .mat-mdc-unelevated-button:not(:disabled, .mat-mdc-button-disabled):hover {
-    --mat-button-filled-container-color: var(--alx-primary-hover);
-  }
-
-  .mat-mdc-outlined-button:not(:disabled, .mat-mdc-button-disabled) {
-    background: var(--mat-sys-surface-container);
   }
 
   // Something that was just laid, such as a Brick: it drops into its place.
