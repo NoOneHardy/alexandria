@@ -13,6 +13,8 @@ export interface ComparedContent {
   otherIdea: string
   /** Has a Hand-off Brief by an Agent, too long to be shown whole. */
   agentBriefIdea: string
+  /** An Agent handed in a Custom Building Set for it. */
+  buildingSetIdea: string
   mergedIdea: string
   /** One that went into `mergedIdea`. */
   mergedOriginal: string

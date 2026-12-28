@@ -5,6 +5,7 @@ import {addNote} from '../../e2e/add-note.ts'
 import {addQuestionOverMcp} from '../../e2e/add-question-over-mcp.ts'
 import {answerQuestion} from '../../e2e/answer-question.ts'
 import {askQuestion} from '../../e2e/ask-question.ts'
+import {attachBuildingSet} from '../../e2e/attach-building-set.ts'
 import {attachHandOffBrief} from '../../e2e/attach-hand-off-brief.ts'
 import {captureIdea} from '../../e2e/capture-idea.ts'
 import {chooseForIdea} from '../../e2e/choose-for-idea.ts'
@@ -37,6 +38,7 @@ export async function captureOtherStates(
     | 'shelvedIdea'
     | 'otherIdea'
     | 'agentBriefIdea'
+    | 'buildingSetIdea'
     | 'mergedIdea'
     | 'mergedOriginal'
   >
@@ -109,6 +111,14 @@ export async function captureOtherStates(
   const agentBriefIdea = page.url()
 
   await page.goto('/ideas')
+  const customBuilt = 'Glass Lighthouse'
+  await captureIdea(page, customBuilt, 'A lamp that shows the weather at sea')
+  await page.getByRole('link', {name: customBuilt, exact: true}).click()
+  await page.waitForURL('**/ideas/*')
+  await attachBuildingSet(page)
+  const buildingSetIdea = page.url()
+
+  await page.goto('/ideas')
   const other = 'Learn the accordion'
   await captureIdea(page, other, 'Three songs by next winter')
   const originals = ['Plant Swap', 'Watering Rota']
@@ -143,6 +153,7 @@ export async function captureOtherStates(
     shelvedIdea,
     otherIdea: buildAddress(otherId),
     agentBriefIdea,
+    buildingSetIdea,
     mergedIdea: page.url(),
     mergedOriginal: buildAddress(originalId)
   }

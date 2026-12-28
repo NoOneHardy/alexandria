@@ -81,6 +81,7 @@ import {capturingScreen} from './screens/capturing.ts'
 import {ideaTitleFormScreen} from './screens/idea-title-form.ts'
 import {ideaCoreStatementFormScreen} from './screens/idea-core-statement-form.ts'
 import {ideaTypeFormScreen} from './screens/idea-type-form.ts'
+import {ideaBuildingSetMenuScreen} from './screens/idea-building-set-menu.ts'
 import {ideaMenuScreen} from './screens/idea-menu.ts'
 import {moveBackMenuScreen} from './screens/move-back-menu.ts'
 import {refutedIdeaScreen} from './screens/refuted-idea.ts'
@@ -196,6 +197,7 @@ export const COMPARED_SCREENS: readonly ComparedScreen[] = [
   ideaCoreStatementFormScreen,
   ideaTypeFormScreen,
   ideaMenuScreen,
+  ideaBuildingSetMenuScreen,
   moveBackMenuScreen,
   refutedIdeaScreen,
   refutedLineScreen,
