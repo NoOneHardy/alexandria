@@ -246,7 +246,7 @@ const signalFormsTemplateRestrictions: SyntaxRestriction[] = [
   },
   {
     // Reports `<textarea></textarea>`.
-    selector: `Element[name=/^(input|textarea)$/]:not(${hasBinding('formField')}):not(:has(> TextAttribute[name='type'][value='checkbox']))`,
+    selector: `Element[name=/^(input|textarea|select)$/]:not(${hasBinding('formField')}):not(:has(> TextAttribute[name='type'][value='checkbox']))`,
     message:
       'Bind the control with [formField] to a field of a Signal Forms form, so its value lives in a form model.'
   }
