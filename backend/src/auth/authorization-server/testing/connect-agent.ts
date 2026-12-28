@@ -1,9 +1,7 @@
 import type {FastifyInstance} from 'fastify'
 import {createBrowser} from '../../../shared/testing/create-browser.ts'
 import {logInOnTheWeb} from '../../testing/log-in-on-the-web.ts'
-import {authorizeInBrowser} from './authorize-in-browser.ts'
-import {createAuthorizationRequest} from './create-authorization-request.ts'
-import {exchangeCode} from './exchange-code.ts'
+import {getTokensInBrowser} from './get-tokens-in-browser.ts'
 import {registerClient} from './register-client.ts'
 import type {RegisteredClient} from './registered-client.ts'
 
@@ -37,20 +35,10 @@ export async function connectAgent(
   const client = registration.json<RegisteredClient>()
   const browser = createBrowser(app)
   await logInOnTheWeb(browser, accountId, displayName)
-  const request = createAuthorizationRequest(client)
-  const {leftFor} = await authorizeInBrowser(browser, request.url)
-  const token = await exchangeCode(
+  const {accessToken, refreshToken} = await getTokensInBrowser(
     app,
-    client,
-    leftFor.searchParams.get('code') ?? '',
-    request.codeVerifier
+    browser,
+    client
   )
-  if (token.statusCode !== 200) {
-    throw new Error(`The token endpoint answered ${token.body}`)
-  }
-  const {access_token, refresh_token} = token.json<{
-    access_token: string
-    refresh_token: string
-  }>()
-  return {client, accessToken: access_token, refreshToken: refresh_token}
+  return {client, accessToken, refreshToken}
 }

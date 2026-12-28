@@ -3,6 +3,7 @@ import {readLocation} from './read-location.ts'
 import {TEST_ORIGIN} from './test-origin.ts'
 
 interface StoredCookie {
+  name: string
   value: string
   path: string
 }
@@ -10,7 +11,6 @@ interface StoredCookie {
 interface BrowserRequest {
   method?: 'GET' | 'POST'
   json?: unknown
-  form?: Record<string, string>
   accept?: string
 }
 
@@ -22,15 +22,15 @@ export function createBrowser(app: FastifyInstance) {
   const jar = new Map<string, StoredCookie>()
 
   function buildCookieHeader(pathname: string): string {
-    return [...jar]
-      .filter(([, {path}]) => pathname.startsWith(path))
-      .map(([name, {value}]) => `${name}=${value}`)
+    return [...jar.values()]
+      .filter(({path}) => pathname.startsWith(path))
+      .map(({name, value}) => `${name}=${value}`)
       .join('; ')
   }
 
   async function request(
     url: string,
-    {method = 'GET', json, form, accept}: BrowserRequest = {}
+    {method = 'GET', json, accept}: BrowserRequest = {}
   ): Promise<LightMyRequestResponse> {
     const target = new URL(url, TEST_ORIGIN)
     if (target.origin !== TEST_ORIGIN) {
@@ -41,15 +41,9 @@ export function createBrowser(app: FastifyInstance) {
       url: target.pathname + target.search,
       headers: {
         cookie: buildCookieHeader(target.pathname),
-        ...(accept === undefined ? {} : {accept}),
-        ...(form === undefined
-          ? {}
-          : {'content-type': 'application/x-www-form-urlencoded'})
+        ...(accept === undefined ? {} : {accept})
       },
-      ...(json === undefined ? {} : {payload: json as object}),
-      ...(form === undefined
-        ? {}
-        : {payload: new URLSearchParams(form).toString()})
+      ...(json === undefined ? {} : {payload: json as object})
     })
     for (const cookie of response.cookies as {
       name: string
@@ -62,8 +56,10 @@ export function createBrowser(app: FastifyInstance) {
         cookie.value === '' ||
         cookie.maxAge === 0 ||
         (cookie.expires !== undefined && cookie.expires.getTime() <= Date.now())
-      if (expired) jar.delete(cookie.name)
-      else jar.set(cookie.name, {value: cookie.value, path: cookie.path ?? '/'})
+      const {name, value, path = '/'} = cookie
+      const key = `${name} ${path}`
+      if (expired) jar.delete(key)
+      else jar.set(key, {name, value, path})
     }
     return response
   }
@@ -74,16 +70,6 @@ export function createBrowser(app: FastifyInstance) {
   ): Promise<URL> {
     let current = response
     for (let hops = 0; hops < 10; hops++) {
-      const autoSubmitted = /<form method="post" action="([^"]+)">/.exec(
-        current.body
-      )
-      if (current.statusCode === 200 && autoSubmitted?.[1] !== undefined) {
-        current = await request(autoSubmitted[1], {
-          method: 'POST',
-          form: readHiddenInputs(current.body)
-        })
-        continue
-      }
       const next = new URL(readLocation(current), TEST_ORIGIN)
       if (stopAt(next)) return next
       current = await request(next.href)
@@ -91,15 +77,12 @@ export function createBrowser(app: FastifyInstance) {
     throw new Error('Too many redirects')
   }
 
-  return {request, follow}
+  // As when a cookie runs out before the others.
+  function forgetCookie(name: string): void {
+    for (const [key, cookie] of jar) if (cookie.name === name) jar.delete(key)
+  }
+
+  return {request, follow, forgetCookie}
 }
 
 export type Browser = ReturnType<typeof createBrowser>
-
-function readHiddenInputs(html: string): Record<string, string> {
-  return Object.fromEntries(
-    [
-      ...html.matchAll(/<input type="hidden" name="([^"]+)" value="([^"]*)"/g)
-    ].map(([, name = '', value = '']) => [name, value])
-  )
-}

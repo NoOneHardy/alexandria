@@ -3,20 +3,31 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import type {ConnectInteraction} from '@alexandria/common/connect-interaction-schema'
 import {connectRedirectSchema} from '@alexandria/common/connect-redirect-schema'
+import {whoamiOutputSchema} from '@alexandria/common/whoami-output-schema'
+import {connectResumeSchema} from '@alexandria/common/connect-resume-schema'
 import type {FastifyInstance} from 'fastify'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {buildTestApp} from '../../app/testing/build-test-app.ts'
+import {connectMcpClient} from '../../mcp/testing/connect-mcp-client.ts'
 import {listToolsOverHttp} from '../../mcp/testing/list-tools-over-http.ts'
-import {createBrowser} from '../../shared/testing/create-browser.ts'
+import {
+  type Browser,
+  createBrowser
+} from '../../shared/testing/create-browser.ts'
 import {captureLogs} from '../../shared/testing/capture-logs.ts'
+import {TEST_ORIGIN} from '../../shared/testing/test-origin.ts'
+import {SESSION_COOKIE_NAME} from '../session-cookie-name.ts'
 import {logInOnTheWeb} from '../testing/log-in-on-the-web.ts'
 import {startWebLogin} from '../testing/start-web-login.ts'
 import {submitFakeLogin} from '../testing/submit-fake-login.ts'
 import {MCP_SCOPE} from './mcp-scope.ts'
+import {answerConnectPages} from './testing/answer-connect-pages.ts'
 import {authorizeInBrowser} from './testing/authorize-in-browser.ts'
+import {CONNECT_PAGE_ACCEPT} from './testing/connect-page-accept.ts'
 import {connectAgent} from './testing/connect-agent.ts'
 import {createAuthorizationRequest} from './testing/create-authorization-request.ts'
 import {exchangeCode} from './testing/exchange-code.ts'
+import {getTokensInBrowser} from './testing/get-tokens-in-browser.ts'
 import {leavesTheApp} from './testing/leaves-the-app.ts'
 import {registerAgent} from './testing/register-agent.ts'
 import {registerClient} from './testing/register-client.ts'
@@ -234,6 +245,207 @@ describe('dynamic client registration', () => {
         201, 201, 429
       ])
     })
+  })
+})
+
+describe('connecting an Agent after another Account used the same browser', () => {
+  // Leaves oidc-provider's own session with Ada, also once she is logged out.
+  async function connectAsAda(
+    browser: Browser,
+    client: RegisteredClient
+  ): Promise<{accessToken: string}> {
+    await logInOnTheWeb(browser, '1', 'Ada')
+    return getTokensInBrowser(app, browser, client)
+  }
+
+  async function openConnectPage(
+    browser: Browser,
+    client: RegisteredClient
+  ): Promise<URL> {
+    return browser.follow(
+      await browser.request(createAuthorizationRequest(client).url),
+      leavesTheApp
+    )
+  }
+
+  async function resumeAsConnectPage(
+    browser: Browser,
+    resumeUrl: string
+  ): Promise<URL> {
+    const resumed = await browser.request(resumeUrl, {
+      accept: CONNECT_PAGE_ACCEPT
+    })
+    const {redirectTo} = connectResumeSchema.parse(resumed.json())
+    return new URL(redirectTo, TEST_ORIGIN)
+  }
+
+  async function openConsentPage(
+    browser: Browser,
+    client: RegisteredClient
+  ): Promise<URL> {
+    const {pathname} = await openConnectPage(browser, client)
+    const login = await browser.request(`${pathname}/api/login`, {
+      method: 'POST'
+    })
+    return resumeAsConnectPage(
+      browser,
+      connectRedirectSchema.parse(login.json()).redirectTo
+    )
+  }
+
+  async function allowWithoutGoingOn(
+    browser: Browser,
+    {pathname}: URL
+  ): Promise<string> {
+    const answered = await browser.request(`${pathname}/api/consent`, {
+      method: 'POST',
+      json: {decision: 'allow'}
+    })
+    return connectRedirectSchema.parse(answered.json()).redirectTo
+  }
+
+  async function findAccountName(accessToken: string): Promise<string> {
+    const agent = await connectMcpClient(app, accessToken)
+    const {structuredContent} = await agent.callTool({
+      name: 'whoami',
+      arguments: {}
+    })
+    return whoamiOutputSchema.parse(structuredContent).account.displayName
+  }
+
+  it('asks the second Account for consent and leaves the Grant of the first alone', async () => {
+    app = buildTestApp({ALLOWED_GITHUB_IDS: '1,2'})
+    const client = await register()
+    const browser = createBrowser(app)
+    const ada = await connectAsAda(browser, client)
+
+    await browser.request('/api/auth/logout', {method: 'POST'})
+    await logInOnTheWeb(browser, '2', 'Grace')
+    const grace = await getTokensInBrowser(app, browser, client)
+
+    expect(grace.prompts).toMatchObject([
+      {prompt: 'login'},
+      {prompt: 'consent', accountName: 'Grace'}
+    ])
+    expect(await findAccountName(grace.accessToken)).toBe('Grace')
+    expect(await findAccountName(ada.accessToken)).toBe('Ada')
+  })
+
+  it('asks the second Account for consent when the login of the first ended without logging out', async () => {
+    app = buildTestApp({ALLOWED_GITHUB_IDS: '1,2'})
+    const client = await register()
+    const browser = createBrowser(app)
+    await connectAsAda(browser, client)
+    browser.forgetCookie(SESSION_COOKIE_NAME)
+
+    const {prompts, leftFor} = await authorizeInBrowser(
+      browser,
+      createAuthorizationRequest(client).url,
+      {fakeLogin: '2'}
+    )
+
+    expect(prompts.map(({prompt}) => prompt)).toEqual([
+      'login',
+      'login',
+      'consent'
+    ])
+    expect(readCodeFrom({leftFor})).not.toBe('')
+  })
+
+  it('asks the second Account for consent on a Connect Request opened before the first connected its Agent', async () => {
+    app = buildTestApp({ALLOWED_GITHUB_IDS: '1,2'})
+    const client = await register()
+    const browser = createBrowser(app)
+    const waitingPage = await openConnectPage(browser, client)
+    await connectAsAda(browser, client)
+    await logInOnTheWeb(browser, '2', 'Grace')
+
+    const {prompts, leftFor} = await answerConnectPages(browser, waitingPage)
+
+    expect(prompts).toMatchObject([
+      {prompt: 'login'},
+      {prompt: 'consent', accountName: 'Grace'}
+    ])
+    expect(readCodeFrom({leftFor})).not.toBe('')
+  })
+
+  it('asks the second Account for consent on every Connect Request that waited for the login', async () => {
+    app = buildTestApp({ALLOWED_GITHUB_IDS: '1,2'})
+    const client = await register()
+    const browser = createBrowser(app)
+    await connectAsAda(browser, client)
+    browser.forgetCookie(SESSION_COOKIE_NAME)
+    const waitingPages = [
+      await openConnectPage(browser, client),
+      await openConnectPage(browser, await register())
+    ]
+
+    await logInOnTheWeb(browser, '2', 'Grace')
+
+    for (const waitingPage of waitingPages) {
+      const {prompts} = await answerConnectPages(browser, waitingPage)
+      expect(prompts).toMatchObject([
+        {prompt: 'login'},
+        {prompt: 'consent', accountName: 'Grace'}
+      ])
+    }
+  })
+
+  it('never goes on for the second Account with an answer of the first', async () => {
+    app = buildTestApp({ALLOWED_GITHUB_IDS: '1,2'})
+    const client = await register()
+    const browser = createBrowser(app)
+    await logInOnTheWeb(browser, '1', 'Ada')
+    const consentPage = await openConsentPage(browser, client)
+    const resumeUrl = await allowWithoutGoingOn(browser, consentPage)
+    await logInOnTheWeb(browser, '2', 'Grace')
+
+    const {prompts, leftFor} = await answerConnectPages(
+      browser,
+      await resumeAsConnectPage(browser, resumeUrl)
+    )
+
+    expect(prompts).toMatchObject([
+      {prompt: 'login'},
+      {prompt: 'consent', accountName: 'Grace'}
+    ])
+    expect(readCodeFrom({leftFor})).not.toBe('')
+  })
+
+  it('keeps an open consent screen when the same Account has to log in for another request', async () => {
+    app = buildTestApp()
+    const client = await register()
+    const browser = createBrowser(app)
+    await logInOnTheWeb(browser, '1', 'Ada')
+    const consentPage = await openConsentPage(browser, client)
+    await authorizeInBrowser(
+      browser,
+      createAuthorizationRequest(await register(), {prompt: 'login'}).url
+    )
+
+    const {leftFor} = await answerConnectPages(browser, consentPage)
+
+    expect(readCodeFrom({leftFor})).not.toBe('')
+  })
+
+  it('asks nothing when the first Account logs in again', async () => {
+    app = buildTestApp({ALLOWED_GITHUB_IDS: '1,2'})
+    const client = await register()
+    const browser = createBrowser(app)
+    await connectAsAda(browser, client)
+    await logInOnTheWeb(browser, '2', 'Grace')
+    await authorizeInBrowser(browser, createAuthorizationRequest(client).url, {
+      decision: 'deny'
+    })
+
+    await logInOnTheWeb(browser, '1', 'Ada')
+    const {prompts, leftFor} = await authorizeInBrowser(
+      browser,
+      createAuthorizationRequest(client).url
+    )
+
+    expect(prompts.map(({prompt}) => prompt)).toEqual(['login'])
+    expect(readCodeFrom({leftFor})).not.toBe('')
   })
 })
 
@@ -521,27 +733,6 @@ describe('authorizing an MCP client', () => {
 
     expect(later.prompts.map(({prompt}) => prompt)).toEqual(['login'])
     expect(readCodeFrom(later)).not.toBe('')
-  })
-
-  it('asks consent again for another Account logged in to the same browser', async () => {
-    app = buildTestApp({ALLOWED_GITHUB_IDS: '1,2'})
-    const client = await register()
-    const browser = createBrowser(app)
-    await logInOnTheWeb(browser, '1')
-    await authorizeInBrowser(browser, createAuthorizationRequest(client).url)
-
-    await browser.request('/api/auth/logout', {method: 'POST'})
-    await logInOnTheWeb(browser, '2')
-    const second = await authorizeInBrowser(
-      browser,
-      createAuthorizationRequest(client).url
-    )
-
-    expect(second.prompts.map(({prompt}) => prompt)).toEqual([
-      'login',
-      'consent'
-    ])
-    expect(readCodeFrom(second)).not.toBe('')
   })
 
   it('ends the flow with an error to the client when the person denies', async () => {
