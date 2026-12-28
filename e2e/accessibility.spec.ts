@@ -1,3 +1,5 @@
+import {addRefutedAssumptionOverApi} from './add-refuted-assumption-over-api.ts'
+import {readShownIdea} from './read-shown-idea.ts'
 import {refusePosts} from './refuse-posts.ts'
 import {showIdeaGroup} from './show-idea-group.ts'
 import {openScreen} from './open-screen.ts'
@@ -5,9 +7,6 @@ import {linkProblem} from './link-problem.ts'
 import {addToMerge} from './add-to-merge.ts'
 import {openMerge} from './open-merge.ts'
 import {addQuestionOverMcp} from './add-question-over-mcp.ts'
-import {KETTLE_REFUTING_NOTE} from './kettle-refuting-note.ts'
-import {markAssumption} from './mark-assumption.ts'
-import {addAssumption} from './add-assumption.ts'
 import {getStage} from './get-stage.ts'
 import {shelveSpark} from './shelve-spark.ts'
 import {getWayBack} from './get-way-back.ts'
@@ -583,6 +582,9 @@ test('the Ideas screens pass the accessibility scan', async ({page}) => {
       exact: true
     })
     .click()
+  await expect(
+    page.getByRole('button', {name: 'Save answer', exact: true})
+  ).toBeVisible()
   await expectNoAxeViolations(page)
   await page.getByRole('button', {name: 'Cancel', exact: true}).click()
   await openRow(page, 'Assumptions')
@@ -591,6 +593,9 @@ test('the Ideas screens pass the accessibility scan', async ({page}) => {
     `${KETTLE_ASSUMPTION} ${run}`,
     'Change state or note'
   )
+  await expect(
+    page.getByRole('button', {name: 'Save state', exact: true})
+  ).toBeVisible()
   await expectNoAxeViolations(page)
 })
 
@@ -2089,8 +2094,7 @@ test('the card with the next decision passes the accessibility scan with a Quest
     idea: `${KETTLE_STATEMENT} ${run}`,
     problem
   })
-  await addAssumption(page, KETTLE_ASSUMPTION)
-  await markAssumption(page, KETTLE_ASSUMPTION, 'Refuted', KETTLE_REFUTING_NOTE)
+  await addRefutedAssumptionOverApi(page, await readShownIdea(page))
   await serveOnlyIdeasTitled(page, [title])
   const card = getNeedsYouCard(page, title)
   await page.goto('/ideas')
@@ -2189,8 +2193,8 @@ test('the card passes the accessibility scan while the Problems load, without th
   const run = randomSuffix()
   const title = `${KETTLE_TITLE} ${run}`
   await openNewIdea(page, run)
-  await addAssumption(page, KETTLE_ASSUMPTION)
-  await markAssumption(page, KETTLE_ASSUMPTION, 'Refuted', KETTLE_REFUTING_NOTE)
+  await addRefutedAssumptionOverApi(page, await readShownIdea(page))
+  await page.reload()
   await askQuestion(page, KETTLE_QUESTION, {blocking: true})
   await serveOnlyIdeasTitled(page, [title])
   await page.goto('/ideas')
@@ -2571,7 +2575,7 @@ test('a Merge by hand passes the accessibility scan while it loads, when it coul
   const problem = `${KETTLE_PROBLEM_TITLE} ${run}`
   const {kettle, teapot} = await logInAndProposeMerge(page, run)
   const cup = `Heated cup ${run}`
-  await captureIdea(page, cup, `${KETTLE_STATEMENT} ${run}`, 'Business')
+  await captureIdea(page, cup, `${KETTLE_STATEMENT} ${run}`, 'business')
   await openScreen(page, 'Problems')
   await addProblem(page, problem)
   await openScreen(page, 'Ideas')
@@ -2582,8 +2586,7 @@ test('a Merge by hand passes the accessibility scan while it loads, when it coul
   await showIdeaGroup(page, 'Spark')
   await page.getByRole('link', {name: kettle, exact: true}).click()
   await linkProblem(page, problem)
-  await addAssumption(page, KETTLE_ASSUMPTION)
-  await markAssumption(page, KETTLE_ASSUMPTION, 'Refuted', KETTLE_REFUTING_NOTE)
+  await addRefutedAssumptionOverApi(page, await readShownIdea(page))
 
   const loadAllowed = Promise.withResolvers<undefined>()
   await openMerge(page)
@@ -2650,7 +2653,7 @@ test('a Merge by hand passes the accessibility scan in its confirmation, while i
   const {kettle, teapot} = await logInAndProposeMerge(page, run)
   const cup = `Heated cup ${run}`
   const merged = `Warm tea set ${run}`
-  await captureIdea(page, cup, `${KETTLE_STATEMENT} ${run}`, 'Business')
+  await captureIdea(page, cup, `${KETTLE_STATEMENT} ${run}`, 'business')
   const cupId = await readIdeaId(page, cup)
   await page.getByRole('link', {name: kettle, exact: true}).click()
   await openMerge(page)
@@ -2750,7 +2753,7 @@ test('a Merge by hand passes the accessibility scan with Ideas of different type
   const cup = `Heated cup ${run}`
   await logInAndOpenIdeas(page)
   await captureIdea(page, kettle, `${KETTLE_STATEMENT} ${run}`)
-  await captureIdea(page, cup, `${KETTLE_STATEMENT} ${run}`, 'Business')
+  await captureIdea(page, cup, `${KETTLE_STATEMENT} ${run}`, 'business')
   const cupId = await readIdeaId(page, cup)
   await page.getByRole('link', {name: kettle, exact: true}).click()
   await openMerge(page)
@@ -2909,8 +2912,8 @@ test('the warning about a Refuted Assumption, in full and as one line, and the m
   page
 }) => {
   await openNewIdea(page, randomSuffix())
-  await addAssumption(page, KETTLE_ASSUMPTION)
-  await markAssumption(page, KETTLE_ASSUMPTION, 'Refuted', KETTLE_REFUTING_NOTE)
+  await addRefutedAssumptionOverApi(page, await readShownIdea(page))
+  await page.reload()
   await expect(
     page.getByRole('heading', {
       name: 'An Assumption is Refuted',

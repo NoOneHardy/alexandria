@@ -1,10 +1,13 @@
 import type {Page} from '@playwright/test'
+import {SHARED_ACCOUNT} from './shared-account.ts'
 
-// Starts on the fake provider's login form. Tests share the Account of id 1,
-// and a login without a display name renames it while other tests run.
+// Starts on the fake provider's login form.
 export async function submitLoginForm(
   page: Page,
-  {id = '1', name = 'Ada Lovelace'}: {id?: string; name?: string} = {}
+  {
+    id = SHARED_ACCOUNT.id,
+    name = SHARED_ACCOUNT.name
+  }: {id?: string; name?: string} = {}
 ): Promise<void> {
   // eslint-disable-next-line no-restricted-syntax -- the one place that fills in the login form
   await page.getByLabel('GitHub user ID', {exact: true}).fill(id)

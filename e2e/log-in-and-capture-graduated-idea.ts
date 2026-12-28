@@ -1,18 +1,20 @@
-import {expect, type Page} from '@playwright/test'
+import type {Page} from '@playwright/test'
+import {changeIdea} from './change-idea.ts'
+import {captureReadyIdeaOverApi} from './capture-ready-idea-over-api.ts'
 import {KETTLE_REPOSITORY_LINK} from './kettle-repository-link.ts'
-import {graduateForGood} from './graduate-for-good.ts'
-import {logInAndCaptureReadyIdea} from './log-in-and-capture-ready-idea.ts'
-import {startGraduating} from './start-graduating.ts'
+import {logInOverApi} from './log-in-over-api.ts'
+import {openIdeaAtStage} from './open-idea-at-stage.ts'
 
 export async function logInAndCaptureGraduatedIdea(
   page: Page,
-  idea: Parameters<typeof logInAndCaptureReadyIdea>[1],
+  idea: Parameters<typeof captureReadyIdeaOverApi>[1],
   link = KETTLE_REPOSITORY_LINK
 ): Promise<void> {
-  await logInAndCaptureReadyIdea(page, idea)
-  await startGraduating(page, link)
-  await graduateForGood(page)
-  await expect(
-    page.getByText('Current stage: Graduated today', {exact: true})
-  ).toBeVisible()
+  await logInOverApi(page)
+  const ready = await captureReadyIdeaOverApi(page, idea)
+  await openIdeaAtStage(
+    page,
+    await changeIdea(page, ready, 'POST', 'graduate', {link}),
+    'Graduated today'
+  )
 }

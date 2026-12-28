@@ -1,16 +1,16 @@
-import {expect, type Page} from '@playwright/test'
-import {captureIdea} from './capture-idea.ts'
-import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
+import type {Page} from '@playwright/test'
+import {captureIdeaOverApi} from './capture-idea-over-api.ts'
+import {logInOverApi} from './log-in-over-api.ts'
 
-// Returns the Idea's ID, which the Village's test hook locates its Building by.
+// Ends on the Idea's page and returns its ID, which the Village's test hook
+// locates its Building by.
 export async function logInAndCaptureIdeaForVillage(
   page: Page,
   title: string,
   coreStatement: string
 ): Promise<string> {
-  await logInAndOpenIdeas(page)
-  await captureIdea(page, title, coreStatement)
-  await page.getByRole('link', {name: title, exact: true}).click()
-  await expect(page).toHaveURL(/\/ideas\/[^/]+$/)
-  return new URL(page.url()).pathname.split('/').at(-1) ?? ''
+  await logInOverApi(page)
+  const {id} = await captureIdeaOverApi(page, title, coreStatement)
+  await page.goto(`/ideas/${id}`)
+  return id
 }

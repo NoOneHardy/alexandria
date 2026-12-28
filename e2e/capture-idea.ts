@@ -1,21 +1,16 @@
-import {expect, type Page} from '@playwright/test'
+import type {Page} from '@playwright/test'
+import type {IdeaType} from '../common/src/idea-type-schema.ts'
+import {captureIdeaOverApi} from './capture-idea-over-api.ts'
 import {expectCapturedIdea} from './expect-captured-idea.ts'
-import {fillCaptureForm} from './fill-capture-form.ts'
-import {getMessage} from './get-message.ts'
-import {openCapture} from './open-capture.ts'
 
-/** Captures an Idea over the list of Ideas and puts the message away. */
+/** Captures an Idea and ends on the list of Ideas, which shows it. */
 export async function captureIdea(
   page: Page,
   title: string,
   coreStatement: string,
-  ideaType = 'Software'
+  ideaType: IdeaType = 'software'
 ): Promise<void> {
-  const form = await openCapture(page)
-  await fillCaptureForm(form, {title, coreStatement, ideaType})
-  await form.getByRole('button', {name: 'Capture', exact: true}).click()
-  await expect(form).toBeHidden()
-  const message = getMessage(page, `“${title}” is captured as a Spark`)
-  await message.getByRole('button', {name: 'Dismiss', exact: true}).click()
+  await captureIdeaOverApi(page, title, coreStatement, ideaType)
+  await page.goto('/ideas')
   await expectCapturedIdea(page, title)
 }
