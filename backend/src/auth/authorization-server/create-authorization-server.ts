@@ -234,7 +234,15 @@ export function createAuthorizationServer({
     },
     interactions: {
       policy,
-      url: (_ctx, interaction) => `/connect/${interaction.uid}`
+      url: async (_ctx, interaction) => {
+        // Whoever logs in replaces the session the request started under, so
+        // the request must not end together with that session.
+        if (interaction.prompt.name === 'login') {
+          interaction.session = undefined
+          await interaction.persist()
+        }
+        return `/connect/${interaction.uid}`
+      }
     },
     // A request that can't go back to the Agent ends on a page of the app. What
     // it shows travels in a cookie, never in the address, which anyone could
@@ -364,6 +372,19 @@ export function createAuthorizationServer({
       )
     }
     return interaction
+  }
+
+  // oidc-provider's own session can outlive the login it was made for. While it
+  // belongs to another Account, a resumed request is answered with an HTML form
+  // that ends it, which the connect page can't read.
+  async function endSessionOfOtherAccount(
+    {req, res}: RawHttp,
+    accountId: string
+  ): Promise<void> {
+    const session = await provider.Session.get(provider.createContext(req, res))
+    if (session.accountId !== undefined && session.accountId !== accountId) {
+      await session.destroy()
+    }
   }
 
   async function findAgentName(interaction: {
@@ -525,15 +546,17 @@ export function createAuthorizationServer({
       if (session === null) {
         return `/login?${new URLSearchParams({returnTo: `/connect/${uid}`}).toString()}`
       }
+      const {accountId} = session.actor
+      await endSessionOfOtherAccount(http, accountId)
       return provider.interactionResult(
         http.req,
         http.res,
-        {login: {accountId: session.actor.accountId}},
+        {login: {accountId}},
         {mergeWithLastSubmission: false}
       )
     },
 
-    async decide(http, uid, decision) {
+    async decide(http, uid, decision, webSessionToken) {
       const interaction = await findInteraction(http, uid)
       const accountId = findConsentingAccountId(interaction)
       const agentName = await findAgentName(interaction)
@@ -557,6 +580,16 @@ export function createAuthorizationServer({
             error: 'access_denied',
             error_description: 'The person denied the Agent access'
           },
+          {mergeWithLastSubmission: false}
+        )
+      }
+      const loggedInAccountId =
+        auth.resumeWebSession(webSessionToken)?.actor.accountId
+      if (loggedInAccountId !== accountId) {
+        return provider.interactionResult(
+          http.req,
+          http.res,
+          {},
           {mergeWithLastSubmission: false}
         )
       }

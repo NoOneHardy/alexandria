@@ -13,6 +13,7 @@ import {
 } from '../../shared/testing/create-browser.ts'
 import {logInOnTheWeb} from '../testing/log-in-on-the-web.ts'
 import {authorizeInBrowser} from './testing/authorize-in-browser.ts'
+import {CONNECT_PAGE_ACCEPT} from './testing/connect-page-accept.ts'
 import {createAuthorizationRequest} from './testing/create-authorization-request.ts'
 import {exchangeCode} from './testing/exchange-code.ts'
 import {leavesTheApp} from './testing/leaves-the-app.ts'
@@ -21,7 +22,6 @@ import {registerClient} from './testing/register-client.ts'
 import type {RegisteredClient} from './testing/registered-client.ts'
 
 const CLAUDE_CALLBACK = 'https://claude.ai/api/mcp/auth_callback'
-const CONNECT_PAGE_ACCEPT = 'application/json, text/plain, */*'
 const BROWSER_ACCEPT = 'text/html,application/xhtml+xml,*/*;q=0.8'
 const BROKEN_REQUEST_PATH = '/api/auth/broken-connect-request'
 const TEN_MINUTES_MS = 10 * 60 * 1000
