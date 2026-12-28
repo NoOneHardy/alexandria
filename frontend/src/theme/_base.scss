@@ -330,10 +330,6 @@
       overflow-wrap: anywhere;
     }
 
-    > .alx-actions {
-      gap: 8px;
-    }
-
     > blockquote {
       box-sizing: border-box;
       flex: 1 1 100%;
@@ -442,7 +438,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px 12px;
+    gap: 8px;
   }
 
   // An open Proposal on the page of an Idea, with its h2.
@@ -487,13 +483,8 @@
   // What ends a long view, such as a Merge, with its buttons: on the phone it is
   // docked at the bottom edge, where they are smaller.
   .alx-docked {
-    .alx-actions {
-      gap: 8px;
-    }
-
     @media (width <= 760px) {
-      .alx-actions,
-      .alx-open-form .alx-actions {
+      .alx-actions {
         gap: 6px;
       }
 
@@ -564,10 +555,6 @@
       margin: 0;
       padding-inline: 2px;
       font: var(--alx-label-small);
-    }
-
-    .alx-actions {
-      gap: 8px;
     }
   }
 
