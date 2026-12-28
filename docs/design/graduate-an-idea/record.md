@@ -1,6 +1,6 @@
 # Record: Graduate an Idea
 
-The approved goals are in [brief.md](brief.md), the design is in [prototype.html](prototype.html), and the rules every screen shares are in [DESIGN.md](../../../DESIGN.md). It extends the designs of [Mature an Idea](../mature-an-idea/record.md) and [Merge Ideas](../merge-ideas/record.md).
+The approved goals are in [brief.md](brief.md), the running app shows the design, and the rules every screen shares are in [DESIGN.md](../../../DESIGN.md). The prototype was deleted once its screens were built. It extends the designs of [Mature an Idea](../mature-an-idea/record.md) and [Merge Ideas](../merge-ideas/record.md).
 
 ## Why this one won
 
@@ -80,7 +80,7 @@ Three detailed reviews by independent reviewers found nothing Blocking. Their Ma
 5. On short phones, the message after Graduation can still cover the first lines of the Hand-off Brief until it is closed.
 6. The type Physical Product is green like the buttons. This belongs to the look of the first run.
 
-**Unverified:** a real screen reader, a real phone with its keyboard, and whether a typed link survives a page reload, because the Prototype keeps nothing.
+**Unverified:** a real screen reader, a real phone with its keyboard, and whether a typed link survives a page reload, because the prototype kept nothing.
 
 ## Departures from the prototype
 
@@ -123,10 +123,8 @@ Three detailed reviews by independent reviewers found nothing Blocking. Their Ma
 
 ## For the implementer
 
-This Prototype shows look and behavior; its code is throwaway.
-
 - #478 comes first: it makes the Hand-off Brief available before Graduation. Everything else here can be derived from data the app already has.
 - The backend accepts any http or https link up to 2000 characters, also `http://nas/wiki`. The field has to accept the same.
 - A Hand-off Brief is text from outside. Rendering it must never load an image, a style or a script.
 - "Changed on the Idea since" compares the stored Hand-off Brief, section by section, with one written from the Idea as it is now. Notes and Links are in neither, so they don't count.
-- This Prototype contains the start page and the Idea page of the earlier runs with small changes. Where they differ, this one counts.
+- For the start page and the Idea page, this record counts over the earlier ones.

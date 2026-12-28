@@ -1,6 +1,6 @@
 # Record: Log in and connect an Agent
 
-The approved goals are in [brief.md](brief.md), the design is in [prototype.html](prototype.html), and the rules every screen shares are in [DESIGN.md](../../../DESIGN.md). It extends the look of the earlier runs, the last of them [Problems](../problems/record.md).
+The approved goals are in [brief.md](brief.md), the running app shows the design, and the rules every screen shares are in [DESIGN.md](../../../DESIGN.md). The prototype was deleted once its screens were built. It extends the look of the earlier runs, the last of them [Problems](../problems/record.md).
 
 ## Why this one won
 
@@ -100,11 +100,9 @@ Independent reviewers did three detailed reviews. The first two each led to a ro
 | connect-other-broken-request | Broken request, other kind                     | shown   | no           | yes               | everywhere | An error that is neither an unknown Agent nor a wrong return address gets a text and details of its own |
 | connect-nothing-known        | Broken request, forgotten                      | shown   | no           | yes               | everywhere | The page opened again later still says that nothing has been connected                                  |
 
-A very long name together with a warning, which the prototype never shows, stands tighter on the desktop (12, 14 and 8 px instead of 20, 20 and 14 px), so that both buttons stay on the screen.
+A very long name together with a warning, which the prototype never showed, stands tighter on the desktop (12, 14 and 8 px instead of 20, 20 and 14 px), so that both buttons stay on the screen.
 
 ## For the implementer
-
-This Prototype shows look and behavior; its code is throwaway.
 
 These need more information from the backend, but no change to who gets in:
 
