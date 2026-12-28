@@ -154,6 +154,7 @@ Every value a person enters, even a search box that submits nothing, lives in a 
 - Build backend features test-first. On the frontend, test first where the code holds real logic.
 - Frontend unit tests cover class logic only (signals, computed state, services). A component's class logic is tested on the `componentInstance` that `TestBed.createComponent` builds, never through its rendered template. Rendering, what the user sees and can do, is tested in the Playwright suite.
 - Use Playwright for the key end-to-end flows and for the rendering behaviour the frontend unit tests leave out, not for every screen.
+- A Playwright test reaches the state it starts from over the API (`captureIdeaOverApi`, `changeIdea`, `logInAndCaptureReadyIdea`) and uses the UI for what it is about: capturing an Idea by hand takes a browser about 50 times as long as the request. Each action has one test at least that does it by hand. A test from before this rule follows it once it is changed.
 - A Playwright locator matches part of its text (`exact: false`) only when the text is huge, such as a long Idea description.
 - There is no coverage threshold. A test exists to pin down behaviour, not to raise a number.
 - A spec sits beside the file it tests and is named after it with `.spec.ts` chained on (`me.routes.spec.ts`). A file needs no spec of its own when its behaviour is covered through a public interface.
