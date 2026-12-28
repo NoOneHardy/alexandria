@@ -225,12 +225,12 @@ test('a person hovers a Building to identify its Idea, and opens the Idea from i
   await expect(page.locator('canvas[aria-hidden="true"]')).toBeVisible()
   await hoverVillageBuilding(page, ideaId)
   const hoverTitle = page.getByText(title, {exact: true})
-  const hoverDetails = page.getByText('Spark, Software', {exact: true})
+  const hoverStageAndType = page.getByText('Spark, Software', {exact: true})
   await expect(hoverTitle).toHaveCSS('font-weight', '600')
-  await expect(hoverDetails).toHaveCSS('font-weight', '400')
+  await expect(hoverStageAndType).toHaveCSS('font-weight', '400')
   const titleBox = await hoverTitle.boundingBox()
-  const detailsBox = await hoverDetails.boundingBox()
-  expect(detailsBox?.y).toBeGreaterThanOrEqual(
+  const stageAndTypeBox = await hoverStageAndType.boundingBox()
+  expect(stageAndTypeBox?.y).toBeGreaterThanOrEqual(
     (titleBox?.y ?? Infinity) + (titleBox?.height ?? 0)
   )
   await expect(page.getByText(statement, {exact: true})).toHaveCount(0)
@@ -303,8 +303,7 @@ test('a person can hover and click trees, a statue and a lamp post alike, also b
         colourKey: 'other',
         position: {x: (variationSeed - 1) * 3, z: 0},
         variationSeed,
-        title: `${KETTLE_TITLE} ${variant}`,
-        hoverDetails: 'Other'
+        title: `${KETTLE_TITLE} ${variant}`
       })
   )
   await serveVillage(page, {

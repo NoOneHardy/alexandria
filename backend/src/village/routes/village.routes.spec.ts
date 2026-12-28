@@ -364,66 +364,15 @@ describe('GET /api/village', () => {
     expect(active?.shelved).toBe(false)
     expect(shelved).toEqual({
       ...active,
-      shelved: true,
-      hoverDetails: 'Software · Shelved from Explored'
+      shelved: true
     })
     expect(await readBuildingOf(kettle)).toEqual(active)
   })
 
-  it('describes a Building by its Title, Idea Type and stage', async () => {
-    const kettle = await advanceIdeaOverHttp(
-      app,
-      cookies,
-      await captureIdeaOverHttp(
-        app,
-        cookies,
-        KETTLE_STATEMENT,
-        undefined,
-        'physical-product'
-      ),
-      'ready'
-    )
+  it('titles a Building with the Title of its Idea', async () => {
+    const kettle = await captureIdea()
 
-    expect(await readBuildingOf(kettle)).toEqual(
-      expect.objectContaining({
-        title: kettle.title,
-        hoverDetails: 'Physical Product · Ready'
-      })
-    )
-  })
-
-  it('names the stage a Shelved Building left in its description', async () => {
-    const kettle = await advanceIdeaOverHttp(
-      app,
-      cookies,
-      await captureIdea(),
-      'explored'
-    )
-    await shelveIdeaOverHttp(app, cookies, kettle)
-
-    expect(await readBuildingOf(kettle)).toEqual(
-      expect.objectContaining({
-        title: kettle.title,
-        hoverDetails: 'Software · Shelved from Explored'
-      })
-    )
-  })
-
-  it('describes an Other Building by its Title and Idea Type alone', async () => {
-    const teapot = await captureIdeaOverHttp(
-      app,
-      cookies,
-      'A teapot that keeps tea warm',
-      undefined,
-      'other'
-    )
-
-    expect(await readBuildingOf(teapot)).toEqual(
-      expect.objectContaining({
-        title: teapot.title,
-        hoverDetails: 'Other'
-      })
-    )
+    expect((await readBuildingOf(kettle))?.title).toBe(kettle.title)
   })
 
   it('shows an Other Idea as scenery', async () => {

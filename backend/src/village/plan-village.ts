@@ -11,7 +11,6 @@ import {chooseBuildingForm} from '@alexandria/common/choose-building-form'
 import {chooseRoadStage} from '@alexandria/common/choose-road-stage'
 import {chooseModelHash} from './choose-model-hash.ts'
 import {deriveVariationSeed} from './derive-variation-seed.ts'
-import {describeTypeAndStage} from './describe-type-and-stage.ts'
 import {compareDatedTitles} from './compare-dated-titles.ts'
 import {findCellNumber} from './find-cell-number.ts'
 import {findFreeNumber} from './find-free-number.ts'
@@ -123,8 +122,7 @@ export function planVillage({
       ),
       variationSeed: deriveVariationSeed(idea.id),
       homeProblemId: home,
-      title: idea.title,
-      hoverDetails: describeTypeAndStage(idea)
+      title: idea.title
     }
   })
   const shownNeighbourhoods = [...locationsByProblem]

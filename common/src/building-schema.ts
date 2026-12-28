@@ -17,7 +17,6 @@ export const buildingSchema = z.object({
   // Chooses the small differences between Buildings of the same form.
   variationSeed: z.uint32(),
   title: titleSchema,
-  hoverDetails: z.string(),
   // The Neighbourhood's Problem, or null for the Brickyard.
   homeProblemId: z.string().nullable()
 })
