@@ -2,9 +2,7 @@ import {execFileSync} from 'node:child_process'
 import {existsSync, readFileSync} from 'node:fs'
 import {extname, resolve} from 'node:path'
 
-// Angular Material is being replaced by controls of our own (ADR-0005). The
-// files that still use it stand on a list that may only shrink.
-const LISTED_FILES_PATH = 'scripts/angular-material-files.json'
+// The app has controls of its own instead of Angular Material (ADR-0005).
 const repoRoot = resolve(import.meta.dirname, '..')
 
 // Its package, its tokens, its elements and classes, attribute selectors for
@@ -22,7 +20,7 @@ const MATERIAL_USE_BY_EXTENSION = new Map([
 ])
 const CHECKED_EXTENSION = /\.(?:[cm]?[jt]s|html|s?css|sass|less|svg|json)$/
 // This check itself, and the prototypes: they are records of the design.
-const EXEMPT = /^(?:scripts\/(?:check-)?angular-material|docs\/design\/)/
+const EXEMPT = /^(?:scripts\/check-angular-material\.ts$|docs\/design\/)/
 
 function usesMaterial(file: string, line: string): boolean {
   return (
@@ -46,37 +44,20 @@ const files = execFileSync(
       existsSync(resolve(repoRoot, file))
   )
 
-const listed = new Set(
-  JSON.parse(
-    readFileSync(resolve(repoRoot, LISTED_FILES_PATH), 'utf8')
-  ) as string[]
-)
-const usesByFile = new Map(
-  files.flatMap((file) => {
-    const lines = readFileSync(resolve(repoRoot, file), 'utf8').split('\n')
-    const uses = lines.flatMap((line, index) =>
+const uses = files.flatMap((file) =>
+  readFileSync(resolve(repoRoot, file), 'utf8')
+    .split('\n')
+    .flatMap((line, index) =>
       usesMaterial(file, line)
         ? [`${file}:${String(index + 1)}: ${line.trim()}`]
         : []
     )
-    return uses.length > 0 ? [[file, uses] as const] : []
-  })
 )
 
-const newUses = [...usesByFile]
-  .filter(([file]) => !listed.has(file))
-  .flatMap(([, uses]) => uses)
-const finished = [...listed].filter((file) => !usesByFile.has(file))
-
-if (newUses.length > 0) {
+if (uses.length > 0) {
   process.stderr.write(
-    `Build controls of our own instead of using Angular Material (docs/adr/0005-own-controls-instead-of-angular-material.md):\n${newUses.join('\n')}\n`
+    `Build controls of our own instead of using Angular Material (docs/adr/0005-own-controls-instead-of-angular-material.md):\n${uses.join('\n')}\n`
   )
+  // `process.exit` would cut off a long list that is still being written.
+  process.exitCode = 1
 }
-if (finished.length > 0) {
-  process.stderr.write(
-    `These files no longer use Angular Material. Take them off ${LISTED_FILES_PATH}:\n${finished.join('\n')}\n`
-  )
-}
-// `process.exit` would cut off a long list that is still being written.
-if (newUses.length > 0 || finished.length > 0) process.exitCode = 1

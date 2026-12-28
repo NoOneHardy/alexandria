@@ -11,4 +11,4 @@ The app's buttons, fields, menus, dialogs, sheets and messages are our own: nati
 
 Material tested the keyboard and screen reader behaviour of its controls. For our own controls we have to do that ourselves: Playwright flows cover opening, moving through and closing a menu with the keyboard, keeping the focus in a dialog and returning it, and errors that a screen reader is told about. Selects, checkboxes and radio buttons are the browser's own, so they look slightly different from browser to browser.
 
-Material leaves the app screen by screen. Until the last one is done, both kinds of control stand side by side, and lint keeps Material out of every file that doesn't use it yet.
+Material left the app screen by screen and is gone with its package. Lint refuses it in every file.

@@ -1,7 +1,4 @@
-@use 'sass:map';
 @use 'sass:string';
-@use '@angular/material' as mat;
-@use 'theme-colors';
 
 $-family: string.unquote("'Figtree Variable', system-ui, sans-serif");
 $-code-family: string.unquote('ui-monospace, Menlo, Consolas, monospace');
@@ -19,152 +16,33 @@ $-no-address-weight: 500;
 $-app-name-weight: 750;
 $-value-weight: 650;
 
-// The colours of DESIGN.md, each written once as light-dark(light, dark) so
-// both modes come from one theme, switched by color-scheme on the root element.
-$-primary: light-dark(#0f6b45, #6fd3a2);
-$-primary-hover: light-dark(#0b5035, #93e2bb);
-$-primary-tint: light-dark(#e0f1e8, #1e3a2d);
-$-on-primary-tint: light-dark(#0b5035, #b5ebd0);
-$-on-primary: light-dark(#fff, #0c1a13);
-$-background: light-dark(#f3f5f3, #121212);
-$-surface: light-dark(#fff, #1f1f1f);
-$-text: light-dark(#171a18, #ededed);
-$-text-muted: light-dark(#58605a, #a8a8a8);
-$-line: light-dark(#dfe4e0, #383838);
-$-field-line: light-dark(#858d87, #7a7a7a);
-$-warning: light-dark(#a14a12, #f0a875);
-$-error: light-dark(#b3261e, #ff9d94);
-
-// What lies under the pointer, and what is set into a surface.
-$-hover: light-dark(#e8ece9, #333);
-$-surface-inset: light-dark(#f3f5f3, #2a2a2a);
-
-// DESIGN.md knows main text (16px), supporting text (13 to 15px) and labels;
-// Material's roles are mapped onto those: name, weight, size, line height.
-$-type-roles: (
-  body-large $-regular 1rem 1.5rem,
-  body-medium $-regular 0.875rem 1.3125rem,
-  body-small $-regular 0.8125rem 1.25rem,
-  label-large $-semibold 1rem 1.3125rem,
-  label-medium $-semibold 0.875rem 1.25rem,
-  label-small $-semibold 0.8125rem 1.25rem,
-  headline-small $-bold 1.25rem 1.5625rem,
-  title-large $-bold 1.25rem 1.5625rem,
-  title-medium $-semibold 1rem 1.3125rem,
-  title-small $-semibold 0.875rem 1.25rem
-);
-
-// Each role as its shorthand and as the parts Material reads singly.
-@function -type-overrides() {
-  $overrides: ();
-
-  @each $name, $weight, $size, $line-height in $-type-roles {
-    $overrides: map.merge(
-      $overrides,
-      (
-        $name: $weight $size string.unquote('/') $line-height $-family,
-        '#{$name}-font': $-family,
-        '#{$name}-weight': $weight,
-        '#{$name}-size': $size,
-        '#{$name}-line-height': $line-height,
-        '#{$name}-tracking': 0
-      )
-    );
-  }
-
-  @return $overrides;
-}
-
 @mixin root {
   color-scheme: light dark;
 
-  @include mat.theme(
-    (
-      color: (
-        primary: theme-colors.$primary-palette,
-        tertiary: theme-colors.$tertiary-palette,
-        theme-type: color-scheme
-      ),
-      typography: (
-        plain-family: $-family,
-        brand-family: $-family,
-        bold-weight: $-bold,
-        medium-weight: $-semibold,
-        regular-weight: $-regular
-      ),
-      density: 0
-    )
-  );
-
-  // Material's roles take the colours of DESIGN.md, so that none of its
-  // generated ones shows: secondary and tertiary are the primary green.
-  @include mat.theme-overrides(
-    map.merge(
-      -type-overrides(),
-      (
-        background: $-background,
-        on-background: $-text,
-        surface: $-background,
-        surface-dim: $-background,
-        surface-bright: $-surface,
-        surface-container-lowest: $-surface,
-        surface-container-low: $-surface,
-        surface-container: $-surface,
-        surface-container-high: $-hover,
-        surface-container-highest: $-hover,
-        surface-variant: $-hover,
-        surface-tint: $-primary,
-        on-surface: $-text,
-        on-surface-variant: $-text-muted,
-        inverse-surface: $-text,
-        inverse-on-surface: $-background,
-        inverse-primary: $-primary-tint,
-        outline: $-field-line,
-        outline-variant: $-line,
-        primary: $-primary,
-        on-primary: $-on-primary,
-        primary-container: $-primary-tint,
-        on-primary-container: $-primary-hover,
-        secondary: $-primary,
-        on-secondary: $-on-primary,
-        secondary-container: $-primary-tint,
-        on-secondary-container: $-primary-hover,
-        tertiary: $-primary,
-        on-tertiary: $-on-primary,
-        tertiary-container: $-primary-tint,
-        on-tertiary-container: $-primary-hover,
-        error: $-error,
-        on-error: $-on-primary,
-        error-container: $-surface,
-        on-error-container: $-error
-      )
-    )
-  );
-
-  // Tokens of our own. Files on the list of the lint check for Angular Material
-  // also use --mat-sys-*; one that leaves the list gets a token here for each.
-  // The warning colour is for Refuted, conflicts and other warnings.
-  --alx-primary: #{$-primary};
-  --alx-primary-hover: #{$-primary-hover};
-  --alx-primary-tint: #{$-primary-tint};
-  --alx-on-primary-tint: #{$-on-primary-tint};
+  // The colours of DESIGN.md, each written once as light-dark(light, dark), so
+  // that color-scheme on the root element switches the mode. The warning colour
+  // is for Refuted, conflicts and other warnings.
+  --alx-primary: light-dark(#0f6b45, #6fd3a2);
+  --alx-primary-hover: light-dark(#0b5035, #93e2bb);
+  --alx-primary-tint: light-dark(#e0f1e8, #1e3a2d);
+  --alx-on-primary-tint: light-dark(#0b5035, #b5ebd0);
 
   // Also the text on the error colour.
-  --alx-on-primary: #{$-on-primary};
-  --alx-background: #{$-background};
-  --alx-surface: #{$-surface};
-  --alx-surface-inset: #{$-surface-inset};
+  --alx-on-primary: light-dark(#fff, #0c1a13);
+  --alx-background: light-dark(#f3f5f3, #121212);
+  --alx-surface: light-dark(#fff, #1f1f1f);
+  --alx-surface-inset: light-dark(#f3f5f3, #2a2a2a);
 
   // What lies under the pointer.
-  --alx-hover: #{$-hover};
-  --alx-text: #{$-text};
-  --alx-text-muted: #{$-text-muted};
+  --alx-hover: light-dark(#e8ece9, #333);
+  --alx-text: light-dark(#171a18, #ededed);
+  --alx-text-muted: light-dark(#58605a, #a8a8a8);
 
   // The line separates, the field line outlines what is pressed or filled in.
-  --alx-line: #{$-line};
-  --alx-field-line: #{$-field-line};
-  --alx-error: #{$-error};
-  --alx-warning: #{$-warning};
+  --alx-line: light-dark(#dfe4e0, #383838);
+  --alx-field-line: light-dark(#858d87, #7a7a7a);
+  --alx-error: light-dark(#b3261e, #ff9d94);
+  --alx-warning: light-dark(#a14a12, #f0a875);
 
   // One colour per Idea Type, for its Buildings and its swatch.
   --alx-idea-software: light-dark(#3f7fae, #6ea9d4);
@@ -513,42 +391,4 @@ $-type-roles: (
   @media (height <= 520px) {
     --alx-title-village-card: #{$-bold} 18px/1.25 var(--alx-font);
   }
-
-  @include mat.form-field-overrides(
-    (
-      outlined-container-shape: var(--alx-shape-control),
-      outlined-outline-color: var(--mat-sys-outline),
-      outlined-hover-outline-color: var(--mat-sys-on-surface-variant)
-    )
-  );
-  @include mat.select-overrides(
-    (
-      container-elevation-shadow: var(--alx-shadow)
-    )
-  );
-  @include mat.button-overrides(
-    (
-      filled-container-shape: var(--alx-shape-control),
-      outlined-container-shape: var(--alx-shape-control),
-      text-container-shape: var(--alx-shape-control),
-      tonal-container-shape: var(--alx-shape-control),
-      filled-container-height: var(--alx-target),
-      outlined-container-height: var(--alx-target),
-      text-container-height: var(--alx-target),
-      tonal-container-height: var(--alx-target),
-      filled-horizontal-padding: 16px,
-      outlined-horizontal-padding: 16px,
-      tonal-horizontal-padding: 16px,
-      filled-hover-state-layer-opacity: 0,
-      outlined-label-text-color: var(--mat-sys-on-surface),
-      outlined-state-layer-color: var(--mat-sys-on-surface),
-      outlined-outline-color: var(--mat-sys-outline)
-    )
-  );
-  @include mat.icon-button-overrides(
-    (
-      state-layer-size: 44px,
-      container-shape: var(--alx-shape-control)
-    )
-  );
 }
