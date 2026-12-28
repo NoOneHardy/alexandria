@@ -8,9 +8,13 @@ Read this before running the Playwright tests. To reproduce or fix a test that f
 - **New or changed specs** run first (`pnpm e2e:fresh e2e/links.spec.ts`), then the whole suite once at the end.
 - **A commit that changes only tests, on an open pull request**, needs just `pnpm check` and the changed specs: CI runs the whole suite on it before the merge.
 
+## The order of the tests
+
+The tests of one file run at the same time too, spread over all workers, so a test can't build on the one before it. Only `village.spec.ts` runs one test after another, because its scenes keep the processor busy.
+
 ## The commands
 
-- `pnpm e2e:fresh` runs Playwright on a fresh database, the way CI runs it. It rebuilds and starts the stack as the Compose project `alexandria-e2e` on `HTTP_PORT` (default 8080), and empties only that project's volume.
+- `pnpm e2e:fresh` runs Playwright on a fresh database, the way CI runs it, except that CI uses every core: here half of them stay free for the other worktrees. It rebuilds and starts the stack as the Compose project `alexandria-e2e` on `HTTP_PORT` (default 8080), and empties only that project's volume.
 - `pnpm e2e` re-runs Playwright against whatever stack is running on `HTTP_PORT`.
 - After editing one workspace, rebuild just its service:
 

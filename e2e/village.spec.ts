@@ -22,6 +22,10 @@ import {trackVillageDrawing} from './track-village-drawing.ts'
 import {trackWebGlResources} from './track-web-gl-resources.ts'
 import {chooseMoveBackOrShelve} from './choose-move-back-or-shelve.ts'
 
+// One after another: the browser draws the scenes on the CPU, and several busy
+// roads at once take longer than a test may.
+test.describe.configure({mode: 'default'})
+
 interface Point {
   x: number
   y: number

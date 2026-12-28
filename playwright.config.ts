@@ -4,6 +4,8 @@ import {e2eOrigin} from './e2e/e2e-origin.ts'
 export default defineConfig({
   testDir: './e2e',
   forbidOnly: true,
+  // Every test brings its own Ideas, so the tests of one file need no order.
+  fullyParallel: true,
   // Many failures mostly share one cause, and each may take its whole timeout.
   // `--max-failures=0` runs every test.
   maxFailures: 10,
