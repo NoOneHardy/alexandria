@@ -80,9 +80,10 @@ Three detailed reviews by independent reviewers found one thing Blocking: closin
 
 ## Departures from the prototype
 
-| Screen                                      | Part               | Measure   | Prototype                                 | App                               | Where      | Why                                                       |
-| ------------------------------------------- | ------------------ | --------- | ----------------------------------------- | --------------------------------- | ---------- | --------------------------------------------------------- |
-| capture-idea-search, capture-problem-search | Area of the search | scrolling | the form stays while the field is visible | the whole area scrolls into sight | everywhere | Otherwise the matches can lie out of sight below the edge |
+| Screen                                      | Part                                      | Measure   | Prototype                                 | App                               | Where      | Why                                                                                       |
+| ------------------------------------------- | ----------------------------------------- | --------- | ----------------------------------------- | --------------------------------- | ---------- | ----------------------------------------------------------------------------------------- |
+| capture-idea-search, capture-problem-search | Area of the search                        | scrolling | the form stays while the field is visible | the whole area scrolls into sight | everywhere | Otherwise the matches can lie out of sight below the edge                                 |
+| related-idea                                | Error of an empty Title behind the dialog | shown     | no                                        | yes                               | everywhere | Every form shows the errors of a field once it is left. The prototype waits for “Capture” |
 
 ## For the implementer
 
