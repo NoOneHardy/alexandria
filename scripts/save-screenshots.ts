@@ -3,6 +3,8 @@ import {chromium, devices} from '@playwright/test'
 import {attachHandOffBrief} from '../e2e/attach-hand-off-brief.ts'
 import {captureIdea} from '../e2e/capture-idea.ts'
 import {e2eOrigin} from '../e2e/e2e-origin.ts'
+import {getApproveMergeButton} from '../e2e/get-approve-merge-button.ts'
+import {getListedMergeProposal} from '../e2e/get-listed-merge-proposal.ts'
 import {KETTLE_HAND_OFF_BRIEF} from '../e2e/kettle-hand-off-brief.ts'
 import {KETTLE_PROBLEM_TITLE} from '../e2e/kettle-problem-title.ts'
 import {KETTLE_STATEMENT} from '../e2e/kettle-statement.ts'
@@ -101,17 +103,16 @@ await save('graduated-idea-generated', page.url(), async () => {
 })
 
 const {merged} = await logInAndProposeMerge(page, 'to merge')
-await save('merge-proposal', '/proposals')
+await save('proposals-with-merge', '/proposals')
+await getListedMergeProposal(page, merged).click()
+await page.waitForURL('**/ideas/merge-proposals/*')
+const mergeProposalUrl = page.url()
+await save('merge-proposal', mergeProposalUrl)
 await page.goto('/ideas')
 await captureIdea(page, merged, 'Another tea set')
-await save('merge-proposal-title-taken', '/proposals', async () => {
-  await page
-    .getByRole('button', {
-      name: `Approve the Merge into ${merged}`,
-      exact: true
-    })
-    .click()
-  await page.getByRole('textbox', {name: 'Edited Title', exact: true}).waitFor()
+await save('merge-proposal-title-taken', mergeProposalUrl, async () => {
+  await getApproveMergeButton(page).click()
+  await page.getByRole('textbox', {name: 'Title', exact: true}).waitFor()
 })
 
 await browser.close()
