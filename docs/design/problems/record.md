@@ -1,6 +1,6 @@
 # Record: Problems
 
-The approved goals are in [brief.md](brief.md), the design is in [prototype.html](prototype.html), and the rules every screen shares are in [DESIGN.md](../../../DESIGN.md). It extends the designs of [Mature an Idea](../mature-an-idea/record.md), [Merge Ideas](../merge-ideas/record.md), [Graduate an Idea](../graduate-an-idea/record.md) and [Capture an Idea](../capture-an-idea/record.md).
+The approved goals are in [brief.md](brief.md), the running app shows the design, and the rules every screen shares are in [DESIGN.md](../../../DESIGN.md). The prototype was deleted once its screens were built. It extends the designs of [Mature an Idea](../mature-an-idea/record.md), [Merge Ideas](../merge-ideas/record.md), [Graduate an Idea](../graduate-an-idea/record.md) and [Capture an Idea](../capture-an-idea/record.md).
 
 ## Why this one won
 
@@ -129,12 +129,10 @@ These changes after the last review were only tested by their author: the messag
 
 ## For the implementer
 
-This Prototype shows look and behavior; its code is throwaway.
-
 - Nothing here needs a backend change. The Ideas of each Problem come from `GET /api/ideas`, which already returns the Problems of every Idea.
 - `GET /api/problems?search=` only finds the exact character sequence. The search described here runs in the frontend over all Problems.
 - A new Problem from the capture form is a request of its own before the Idea is captured. If capturing then fails, the retry must link the Problem that was already added.
 - If the answer to adding a Problem is lost and the retry reports the Title as taken, the Problem may be the one just added. Check that before showing the error.
 - The form for a Problem has an address of its own, like capturing.
-- How the Prototype finds similar Problems, by shared word stems with rare ones counting more, is only an example.
-- This Prototype contains the capture form, the Ideas list and the Idea's page of the earlier runs. Where they differ from [Capture an Idea](../capture-an-idea/record.md) in how Problems are added or linked, this one counts. For everything else, the earlier records do.
+- How the prototype found similar Problems, by shared word stems with rare ones counting more, was only an example.
+- Where this record differs from [Capture an Idea](../capture-an-idea/record.md) in how Problems are added or linked, this one counts. For everything else, the earlier records do.

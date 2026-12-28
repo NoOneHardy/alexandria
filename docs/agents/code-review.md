@@ -7,7 +7,7 @@ How a code review runs in this repo, on top of the `code-review` skill.
    - The Spec prompt carries the spec itself, the issue body with the parent spec's sections it builds on. A reviewer told only an issue number may fetch a partial spec and judge against that, and a ticket's own wording can leave out a field its parent promises, so that the gap surfaces only in a later ticket.
    - A `GLOSSARY.md` definition the change makes untrue, as the Village's "every Idea as a Building" turned untrue once merged originals left it, is settled as asked: issues, tests and UI texts take their wording from the glossary, and the maintainer decides its definitions.
    - Each reviewer works in a copy of its own, so that neither the reviewers nor the author change the code under the other, and grades its own findings, since it has no stake in the code.
-   - The Design reviewer judges the match with the prototype, because the author excuses their own differences. They get the pictures and the list from the comparison and look for what it can't pair up, such as a missing icon or a wrong order. The list itself isn't theirs to judge: a measured difference stands until it is fixed or the maintainer decides. Run this one on Sonnet; the other two keep their model.
+   - The Design reviewer judges the look, because the author excuses their own differences. Without a prototype they compare the screens before and after the change, and the new parts with `DESIGN.md` and the same parts on other screens. While a screen has a prototype, they judge the match with it: they get the pictures and the list from the comparison and look for what it can't pair up, such as a missing icon or a wrong order. The list itself isn't theirs to judge: a measured difference stands until it is fixed or the maintainer decides. Run this one on Sonnet; the other two keep their model.
    - The broken-rule run shows whether the tests can fail at all, which a diff doesn't show. A refactor needs it as much as new behaviour: a dropped `!` in a rewritten condition passes every test that never checked it. A broken rule can loop forever, hence the time limit.
 3. Each reviewer saves its full report in the session scratchpad and returns the path with its numbered findings: a saved report outlasts a context compaction; one held only in the conversation does not.
 4. Settle every finding in all reports. Take each one on its own, even when two look alike, and settle all you can before asking the user about the rest:
@@ -23,13 +23,20 @@ How a code review runs in this repo, on top of the `code-review` skill.
 
 6. Send the final report in the format below.
 
-The review is done when every finding in the saved reports has an outcome in the final report, and every asked finding has the user's answer. For a change to the look, `pnpm prototype:compare` on the final commit also lists no undecided difference for the screens the change touches. A difference that another open ticket of #550 corrects counts as decided once the pull request names that ticket; one the change introduces or its own ticket should correct doesn't. Push and open the pull request only then.
+The review is done when every finding in the saved reports has an outcome in the final report, and every asked finding has the user's answer. For a change to a screen that has a prototype, `pnpm prototype:compare` on the final commit also lists no undecided difference for the screens the change touches. A difference that another open ticket corrects counts as decided once the pull request names that ticket; one the change introduces or its own ticket should correct doesn't. Push and open the pull request only then.
 
 ## Comparing the screens
 
 With the change committed, run `pnpm screenshots:compare <scratchpad>/screens`. It saves the main screens in dark and light mode from the commit the branch started from and from `HEAD`, both at once in stacks and copies of its own, so the worktree stays free. Look at every pair it lists in `before/` and `after/`: a difference the ticket doesn't ask for is a bug to fix before the review. Look at a screen or state the script doesn't open, such as an open dialog, separately.
 
-A change to the look is also compared with the screen's prototype, `docs/design/<screen>/prototype.html`: add the screens and states it touches as in [prototype-comparison.md](prototype-comparison.md) and run `pnpm prototype:compare <scratchpad>/prototype`. The prototype is the source for the look, and `DESIGN.md` covers what it doesn't show. Look at every pair and settle each difference before the review, those in the list and those you see only in the pictures:
+For a change to the look, also take pictures of every screen and state it touches that the script doesn't open, on desktop and phone, in light and dark mode, and save them in `<scratchpad>/screens/states/after/`. For a state that existed before the change, take the same picture at the commit the branch started from, in a copy made with `pnpm review:copy`, and save it under the same name in `states/before/`. Judge them by the sources in `DESIGN.md` § Which source counts:
+
+- **What the ticket doesn't ask to change** looks as before.
+- **What is new** has the values of `DESIGN.md` and looks like the same part on other screens. When neither shows it, or the two differ, ask the maintainer. What becomes part of the shared look goes into `DESIGN.md` in the same pull request.
+
+### A screen with a prototype
+
+Until its screens are built, `docs/design/<screen>/prototype.html` counts before the app and `DESIGN.md`. Add the screens and states the change touches as in [prototype-comparison.md](prototype-comparison.md) and run `pnpm prototype:compare <scratchpad>/prototype`. Look at every pair and settle each difference before the review, those in the list and those you see only in the pictures:
 
 - **Not approved**: fix it, or ask the maintainer. A departure they approve is noted in the screen's record as in [Approving a departure](prototype-comparison.md#approving-a-departure).
 - **In the app but not in the prototype**: it goes, unless the maintainer decides otherwise. Ask before removing something that may have to stay, such as a function that would be lost.

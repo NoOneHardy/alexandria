@@ -292,7 +292,12 @@ describe('IdeaListComponent', () => {
       expect(listShownIdeas()).toEqual([])
     })
 
-    it('has no Title for a Problem it never saw an Idea of', () => {
+    it('has no Title for a Problem it never saw an Idea of', async () => {
+      const tea = {id: 'tea', title: 'Cold tea', statement: 'Tea goes cold'}
+      await reload([{...KETTLE, problems: [tea]}])
+      filter.set({...NO_FILTER, problemId: 'tea'})
+      TestBed.tick()
+
       filter.set({...NO_FILTER, problemId: 'gone'})
 
       expect(list.filteredProblem()).toEqual({id: 'gone', title: null})

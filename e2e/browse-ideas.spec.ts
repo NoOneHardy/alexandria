@@ -7,6 +7,7 @@ import {connectAgent} from './connect-agent.ts'
 import {expectNoSidewaysScroll} from './expect-no-sideways-scroll.ts'
 import {getIdeaGroup} from './get-idea-group.ts'
 import {getIdeaGroupMenu} from './get-idea-group-menu.ts'
+import {getMessage} from './get-message.ts'
 import {KETTLE_NOTE} from './kettle-note.ts'
 import {KETTLE_PROBLEM_TITLE} from './kettle-problem-title.ts'
 import {KETTLE_REPOSITORY_LINK} from './kettle-repository-link.ts'
@@ -19,7 +20,9 @@ import {randomSuffix} from './random-suffix.ts'
 import {readIdeaId} from './read-idea-id.ts'
 import {serveOnlyIdeasTitled} from './serve-only-ideas-titled.ts'
 import {tabUntilFocused} from './tab-until-focused.ts'
+import {openRow} from './open-row.ts'
 import {openScreen} from './open-screen.ts'
+import {unlinkProblem} from './unlink-problem.ts'
 
 function getSearch(page: Page): Locator {
   return page.getByRole('searchbox', {name: 'Search Ideas', exact: true})
@@ -35,6 +38,10 @@ function getIdeaRow(page: Page, title: string): Locator {
 
 function getIdeaTypeFilter(page: Page): Locator {
   return page.getByRole('combobox', {name: 'Filter by Idea Type', exact: true})
+}
+
+function getProblemFilter(page: Page): Locator {
+  return page.getByRole('combobox', {name: 'Filter by Problem', exact: true})
 }
 
 function getSearchSummary(page: Page): Locator {
@@ -185,10 +192,7 @@ test('a person narrows every group by Idea Type and Problem from the keyboard', 
   await getSearch(page).focus()
   await page.keyboard.type(run)
   const ideaType = getIdeaTypeFilter(page)
-  const problemFilter = page.getByRole('combobox', {
-    name: 'Filter by Problem',
-    exact: true
-  })
+  const problemFilter = getProblemFilter(page)
   await page.keyboard.press('Tab')
   await expect(ideaType).toBeFocused()
   await chooseWithTyping(page, ideaType, 'Business')
@@ -216,6 +220,35 @@ test('a person narrows every group by Idea Type and Problem from the keyboard', 
   await expect(getSearchSummary(page)).toHaveText('3 found in all groups')
   await expect(getSearch(page)).toHaveValue(run)
   await expect(getSearch(page)).toBeFocused()
+})
+
+test('the filter keeps the Title of a Problem once its last Idea is unlinked', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const explored = `${KETTLE_TITLE} ${run}`
+  const problem = `${KETTLE_PROBLEM_TITLE} ${run}`
+  await logInAndCaptureExploredIdea(page, {
+    title: explored,
+    idea: `${KETTLE_STATEMENT} ${run}`,
+    problem
+  })
+  await getWayBack(page).click()
+  const problemFilter = getProblemFilter(page)
+  await problemFilter.selectOption({label: problem})
+  await getIdeaLink(page, explored).click()
+
+  await openRow(page, 'Problems')
+  await unlinkProblem(page, problem)
+  await expect(getMessage(page, 'Problem unlinked')).toBeVisible()
+  await getWayBack(page).click()
+
+  await expect(
+    page.getByText(`No Idea is linked to “${problem}” any more.`, {exact: true})
+  ).toBeVisible()
+  await expect(problemFilter.getByRole('option', {selected: true})).toHaveText(
+    problem
+  )
 })
 
 test('a search finds a Graduated Idea by its link', async ({page}) => {

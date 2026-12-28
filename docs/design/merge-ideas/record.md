@@ -1,6 +1,6 @@
 # Record: Merge Ideas
 
-The approved goals are in [brief.md](brief.md), the design is in [prototype.html](prototype.html), and the rules every screen shares are in [DESIGN.md](../../../DESIGN.md). It extends the design of [Mature an Idea](../mature-an-idea/record.md).
+The approved goals are in [brief.md](brief.md), the running app shows the design, and the rules every screen shares are in [DESIGN.md](../../../DESIGN.md). The prototype was deleted once its screens were built. It extends the design of [Mature an Idea](../mature-an-idea/record.md).
 
 ## Why this one won
 
@@ -76,16 +76,14 @@ Three detailed reviews by independent reviewers led to three rounds of fixes, an
 4. The Ideas in the merge view have a line between them, although `DESIGN.md` wants lists without borders. Each one is a block of several lines, and the line shows where it ends.
 5. The start page doesn't mention an unfinished Merge. The Ideas in it do.
 
-**Unverified:** a real screen reader, a real phone with its keyboard, text-only enlargement, and whether a draft survives a page reload, because the Prototype keeps nothing.
+**Unverified:** a real screen reader, a real phone with its keyboard, text-only enlargement, and whether a draft survives a page reload, because the prototype kept nothing.
 
 ## For the implementer
-
-This Prototype shows look and behavior; its code is throwaway.
 
 - Nothing here needs a backend change. The likely Ideas, what goes along, what stays behind and the Proposals that turn stale can all be derived from the Ideas and the open Proposals.
 - A Merge by hand sends the version of every Idea, so the backend refuses it when one has changed. Approving a Proposal sends no versions and merges the Ideas as they are. "Approve Merge …" therefore fetches the Ideas again and compares them with the ones shown. A change made while the confirmation is open still goes through unnoticed; closing that gap would need a backend change.
 - Drafts have to outlive the page they were written on, also when their Proposal turns stale.
-- This Prototype contains the start page and the Idea page of the first run with small changes: "Merged from" at the top of an Idea, the filled button on an Idea with an open Proposal, and entries in "Needs you" that open the merge view. Where the two differ, this one counts.
+- This design changed the start page and the Idea page of the first run a little: "Merged from" at the top of an Idea, the filled button on an Idea with an open Proposal, and entries in "Needs you" that open the merge view. Where the two records differ, this one counts.
 
 ## Departures from the prototype
 

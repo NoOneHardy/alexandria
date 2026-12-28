@@ -44,13 +44,14 @@
   grid-column: 1;
 }
 
-// The card follows down the page only where a window is high enough to show
-// all of it: a sticky card that is cut off keeps its last buttons out of
-// reach.
-.alx-failure {
+alx-idea-refresh-failure {
+  display: block;
   margin: 4px 0 10px;
 }
 
+// The card follows down the page only where a window is high enough to show
+// all of it: a sticky card that is cut off keeps its last buttons out of
+// reach.
 @media (height >= 720px) {
   .stage {
     position: sticky;

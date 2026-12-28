@@ -1,6 +1,6 @@
 # Record: Mature an Idea
 
-The approved goals are in [brief.md](brief.md), the design is in [prototype.html](prototype.html), and the rules every screen shares are in [DESIGN.md](../../../DESIGN.md).
+The approved goals are in [brief.md](brief.md), the running app shows the design, and the rules every screen shares are in [DESIGN.md](../../../DESIGN.md). The prototype was deleted once its screens were built.
 
 ## Why this one won
 
@@ -79,8 +79,6 @@ The closing review was followed by a third round of fixes. That round and the 14
 **Unverified:** a real screen reader, a real phone, text-only enlargement, and how smooth the motion is.
 
 ## For the implementer
-
-This Prototype shows look and behavior; its code is throwaway.
 
 - The web list (`GET /api/ideas`) already returns every Idea with its requirements, Questions, Assumptions and Contributions, so nothing here needs a backend change.
 - "New" compares the agents' Contributions with a last visit that is stored per browser.

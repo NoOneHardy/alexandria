@@ -26,6 +26,11 @@ const VIEWPORTS = {
 
 const [directory = '', ...names] = process.argv.slice(2)
 const known = COMPARED_SCREENS.map(({name}) => name)
+if (known.length === 0) {
+  stopWith(
+    'There is no screen to compare. Add one as in docs/agents/prototype-comparison.md § Adding a screen or a state.'
+  )
+}
 if (directory === '') {
   stopWith(
     `Usage: pnpm prototype:compare <directory> [screen …]\nScreens: ${known.join(', ')}`

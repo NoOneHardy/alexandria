@@ -1,6 +1,6 @@
 # Record: The Village
 
-The approved goals are in [brief.md](brief.md), the design is in [prototype.html](prototype.html), and the rules every screen shares are in [DESIGN.md](../../../DESIGN.md). It extends the design of [Problems](../problems/record.md).
+The approved goals are in [brief.md](brief.md), the running app shows the design, and the rules every screen shares are in [DESIGN.md](../../../DESIGN.md). The prototype was deleted once its screens were built. It extends the design of [Problems](../problems/record.md).
 
 ## Why this one won
 
@@ -22,7 +22,7 @@ The user's words: "I love the animation of building the village over time. And I
 - **Evening light in dark mode**, which changes today's rule that the scene is lit the same in both modes.
 - **Today's Plots in the past:** the timeline shows every Building where it stands today, even if it stood elsewhere then. Ideas that were merged later don't appear.
 
-## What the timeline shows where the prototype has no example
+## What the timeline shows where the prototype had no example
 
 - **Contributions without a date** count as made before the first day. Such an Idea stands there from the start, in the form they had led to. If none has a date, there is no timeline.
 - **A Building before its Scale was chosen** is Small. After that it has the Scale it had on that day.
@@ -101,12 +101,10 @@ A detailed review by an independent reviewer found nothing Blocking, five Major 
 
 ## For the implementer
 
-This Prototype shows look and behavior; its code is throwaway.
-
-- The scene is the running app's own: the Prototype bundles `frontend/src/app/village/scene` and the planner of `backend/src/village`. Only colors, light, camera, pins and signs are new.
+- The scene is the running app's own: the prototype bundled `frontend/src/app/village/scene` and the planner of `backend/src/village`. Only colors, light, camera, pins and signs were new.
 - The timeline needs no backend change. `GET /api/ideas` returns each Idea's Contributions, and `captured`, `merged`, `stage-changed` and `graduated` say when it reached a stage. An Idea from a Merge starts with `merged`.
 - `createdAt` of a Contribution can be null for old entries. Decide what the timeline shows for them; the sample data has none.
-- In the Prototype, Graduated Ideas have a `stage-changed` entry instead of `graduated`, and changes between the first and the last stage have invented dates.
+- In the prototype, Graduated Ideas had a `stage-changed` entry instead of `graduated`, and changes between the first and the last stage had invented dates.
 - Buildings before their Scale was chosen are shown as Small.
 - Shelved Buildings are placed separately, so that their windows stay dark.
 - `CODING_STANDARDS.md` (Styles) says that the scene is lit the same in both modes, and `GLOSSARY.md` calls the Village "the main view". Both change with the implementation.

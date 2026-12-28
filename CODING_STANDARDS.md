@@ -85,7 +85,7 @@ Mechanical rules live only in tool config and are not repeated here: `tsconfig` 
 
 ### Styles
 
-How the app looks is decided by the prototypes and [DESIGN.md](DESIGN.md), which says in which order they count. These are the rules for writing styles and shared controls. Stylelint already enforces the mechanical ones: no raw colours, colour functions, font families or single font properties (`font-size`, `font-weight`, `line-height`) outside `frontend/src/theme/`, no `::ng-deep` and no `!important`.
+How the app looks is decided by the running app and [DESIGN.md](DESIGN.md), which also says when a prototype counts first. These are the rules for writing styles and shared controls. Stylelint already enforces the mechanical ones: no raw colours, colour functions, font families or single font properties (`font-size`, `font-weight`, `line-height`) outside `frontend/src/theme/`, no `::ng-deep` and no `!important`.
 
 - Controls are native elements styled by the theme, with a small shared component or directive only where behaviour is needed, such as a menu or a dialog. A button that switches something on or chooses one of a group carries its state in `aria-pressed`. The CDK helps with focus, overlays, dialogs, live announcements and copying. See [ADR-0005](docs/adr/0005-own-controls-instead-of-angular-material.md).
 - `frontend/src/theme/` owns every design token: components take colours, fonts and shapes only from tokens. A new one goes into the theme first, with a comment where its name doesn't say what it is for.

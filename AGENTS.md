@@ -16,7 +16,8 @@ Use the Node version in `.nvmrc` and the pnpm version in `package.json` (`packag
 - One test file: `npx vitest run <file>` in `backend/`, `npx ng test --watch=false --include <file>` in `frontend/`
 - `pnpm build`: build every workspace
 - `pnpm --filter @alexandria/backend db:generate --name <what_changed>`: generate a named Drizzle migration in `backend/drizzle` from the Drizzle tables in `backend/src/**/*.table.ts`; the backend applies pending migrations on startup. A migration over a table that may hold rows: read `docs/agents/migrations.md` first
-- `pnpm prototype:compare <new directory> [screen …]`: the app beside its prototypes, with every measured difference. Before changing how a screen looks, read `docs/agents/prototype-comparison.md`
+- `pnpm screenshots:compare <new directory>`: the main screens before and after the branch's changes. Use it for a change that touches styles or moves markup
+- `pnpm prototype:compare <new directory> [screen …]`: the app beside a prototype whose screens are being built, with every measured difference. Before building a screen that has a prototype, read `docs/agents/prototype-comparison.md`
 - `pnpm e2e:fresh`: Playwright on a fresh database, the way CI runs it. Before running the e2e tests, and before pushing a change to text the UI shows or copies, read `docs/agents/e2e.md`
 
 Change code with the Edit and Write tools. For replacements across several files, `pnpm replace:text <edits.json>` takes a list of `{"file", "old", "new"}` and writes only when every `old` is found exactly once, so a miss leaves no file changed.
@@ -47,10 +48,11 @@ How code should be written in this repo. See `CODING_STANDARDS.md`.
 
 ### Look
 
-For how a screen looks, its prototype in `docs/design/<screen>/prototype.html` is the source; `DESIGN.md` covers what no prototype shows. Before changing how a screen looks, read `DESIGN.md` § Which source counts, the screen's prototype and its record.
+The running app and `DESIGN.md` are the sources for how a screen looks. A new prototype, `docs/design/<screen>/prototype.html`, counts before both until its screens are built. Before changing how a screen looks, read `DESIGN.md` § Which source counts and the screen's record in `docs/design/`.
 
-- Build it like the prototype. A departure needs the maintainer's approval first, and is then noted in the screen's record under "Departures from the prototype".
-- What the app shows and the prototype doesn't goes, unless the maintainer decides otherwise: ask before removing something that may have to stay.
+- Without a prototype: a built screen keeps its look unless the issue or the maintainer asks for a change. What is new follows `DESIGN.md` and looks like the same part on other screens. Ask the maintainer when neither shows it.
+- With a prototype: build it like the prototype. A departure needs the maintainer's approval first, and is then noted in the screen's record under "Departures from the prototype". Ask before removing something the app shows and the prototype doesn't.
+- A new or changed rule of the shared look goes into `DESIGN.md` with the change that brings it.
 
 ### Idea parts and actions
 

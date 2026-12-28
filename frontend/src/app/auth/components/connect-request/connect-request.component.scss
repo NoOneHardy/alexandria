@@ -203,8 +203,8 @@
   font: var(--alx-supporting);
 }
 
-// A very long name with a warning, which no prototype shows: tighter, so that
-// the buttons stay on the screen.
+// A very long name with a warning: tighter, so that the buttons stay on the
+// screen.
 @media (width > 760px) {
   .crowded {
     row-gap: 12px;

@@ -13,7 +13,7 @@ export interface Confirmation {
   /** Names the result and says that it is final, such as "Delete for good". */
   confirmLabel: string
   cancelLabel: string
-  /** A class on top of `alx-dialog`, where a prototype draws the dialog another way. */
+  /** A class on top of `alx-dialog`, for a dialog that looks another way. */
   panelClass?: string
   /** A confirmation that deletes has a red button. */
   deletes: boolean

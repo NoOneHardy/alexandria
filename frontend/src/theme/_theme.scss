@@ -357,7 +357,6 @@ $-value-weight: 650;
   --alx-page-width: 1240px;
   --alx-page-padding: 24px;
 
-  // The phone, as wide as in the prototypes.
   @media (width <= 760px) {
     --alx-title-page: #{$-title-page-weight} 27px/1.15 var(--alx-font);
     --alx-statement: #{$-regular} 17px/1.5 var(--alx-font);

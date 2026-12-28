@@ -19,25 +19,25 @@ describe('ProblemFilterOptionsPipe', () => {
           buildIdea({id: 'unlinked'}),
           buildIdea({id: 'lamp', problems: [LIGHT_PROBLEM, TEA_PROBLEM]})
         ],
-        ''
+        null
       )
     ).toEqual([TEA_OPTION, LIGHT_OPTION])
   })
 
-  it('keeps offering the chosen Problem once no Idea links it, without a Title', () => {
+  it('keeps offering the chosen Problem once no Idea links it', () => {
     expect(
       pipe.transform(
         [buildIdea({id: 'lamp', problems: [LIGHT_PROBLEM]})],
-        'tea'
+        TEA_OPTION
       )
-    ).toEqual([LIGHT_OPTION, {id: 'tea', title: null}])
+    ).toEqual([LIGHT_OPTION, TEA_OPTION])
   })
 
   it('offers the chosen Problem only once while an Idea still links it', () => {
     expect(
       pipe.transform(
         [buildIdea({id: 'kettle', problems: [TEA_PROBLEM]})],
-        'tea'
+        TEA_OPTION
       )
     ).toEqual([TEA_OPTION])
   })

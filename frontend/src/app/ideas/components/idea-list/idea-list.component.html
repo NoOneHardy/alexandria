@@ -171,8 +171,7 @@
             >
               <option value="">Any Problem</option>
               @for (
-                problem of ideaList()
-                  | problemFilterOptions: filter().problemId;
+                problem of ideaList() | problemFilterOptions: filteredProblem();
                 track problem.id
               ) {
                 <option [value]="problem.id">

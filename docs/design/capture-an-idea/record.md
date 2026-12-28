@@ -1,6 +1,6 @@
 # Record: Capture an Idea
 
-The approved goals are in [brief.md](brief.md), the design is in [prototype.html](prototype.html), and the rules every screen shares are in [DESIGN.md](../../../DESIGN.md). It extends the designs of [Mature an Idea](../mature-an-idea/record.md), [Merge Ideas](../merge-ideas/record.md) and [Graduate an Idea](../graduate-an-idea/record.md).
+The approved goals are in [brief.md](brief.md), the running app shows the design, and the rules every screen shares are in [DESIGN.md](../../../DESIGN.md). The prototype was deleted once its screens were built. It extends the designs of [Mature an Idea](../mature-an-idea/record.md), [Merge Ideas](../merge-ideas/record.md) and [Graduate an Idea](../graduate-an-idea/record.md).
 
 ## Why this one won
 
@@ -80,17 +80,16 @@ Three detailed reviews by independent reviewers found one thing Blocking: closin
 
 ## Departures from the prototype
 
-| Screen                                      | Part               | Measure   | Prototype                                 | App                               | Where      | Why                                                       |
-| ------------------------------------------- | ------------------ | --------- | ----------------------------------------- | --------------------------------- | ---------- | --------------------------------------------------------- |
-| capture-idea-search, capture-problem-search | Area of the search | scrolling | the form stays while the field is visible | the whole area scrolls into sight | everywhere | Otherwise the matches can lie out of sight below the edge |
+| Screen                                      | Part                                      | Measure   | Prototype                                 | App                               | Where      | Why                                                                                       |
+| ------------------------------------------- | ----------------------------------------- | --------- | ----------------------------------------- | --------------------------------- | ---------- | ----------------------------------------------------------------------------------------- |
+| capture-idea-search, capture-problem-search | Area of the search                        | scrolling | the form stays while the field is visible | the whole area scrolls into sight | everywhere | Otherwise the matches can lie out of sight below the edge                                 |
+| related-idea                                | Error of an empty Title behind the dialog | shown     | no                                        | yes                               | everywhere | Every form shows the errors of a field once it is left. The prototype waits for “Capture” |
 
 ## For the implementer
-
-This Prototype shows look and behavior; its code is throwaway.
 
 - The form has an address of its own, so that it can be put on the home screen. The browser's Back closes a related Idea first and then the form.
 - A Link is a second request after the Idea is saved, through the existing endpoint for Links. The domain model, the backend and the MCP tools stay as they are.
 - If the answer to a capture is lost and the retry reports the Title as taken, the Idea may be the one just captured. Check that before showing the error, so that nobody captures it twice under another Title.
-- The Prototype asks the browser to shrink the page for the on-screen keyboard (`interactive-widget=resizes-content`). Safari may not do that, so "Capture" has to stay above the keyboard there in another way.
-- How the Prototype finds related Ideas, by shared words with rare ones counting more, is only an example.
-- This Prototype contains the start page and the Idea page of the first run. Where they differ from [Graduate an Idea](../graduate-an-idea/record.md), that one counts.
+- The prototype asked the browser to shrink the page for the on-screen keyboard (`interactive-widget=resizes-content`). Safari may not do that, so "Capture" has to stay above the keyboard there in another way.
+- How the prototype found related Ideas, by shared words with rare ones counting more, was only an example.
+- For the start page and the Idea page, [Graduate an Idea](../graduate-an-idea/record.md) counts.
