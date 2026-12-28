@@ -200,15 +200,20 @@ Alexandria feels friendly, steady and hopeful. A screen shows what needs the per
 
 How a screen looks is decided in this order:
 
-1. **Its prototype**, `docs/design/<screen>/prototype.html`: sizes, spacing, weights, icons, layout, order and wording, on desktop and phone, in light and dark mode. Only its example content and its "Prototype: show a state" bar don't count.
-2. **This file**, where no prototype shows something, and for future prototypes.
+1. **Its prototype**, `docs/design/<screen>/prototype.html`, from the maintainer's choice until its screens are built: sizes, spacing, weights, icons, layout, order and wording, on desktop and phone, in light and dark mode. Only its example content and its "Prototype: show a state" bar don't count.
+2. **The running app**, for a screen that is built. Its look was approved, so it changes only when an issue or the maintainer asks for it.
+3. **This file**, for everything new that no prototype shows. It holds the shared look; values that only one screen has are in the app alone.
 
-The record beside the prototype decides how the screen behaves.
+Where the app and this file differ, ask the maintainer which one is right, then correct the other.
 
-- **Where prototypes differ**, Merge Ideas counts over Mature an Idea, Graduate an Idea over both, and Problems over Capture an Idea for how Problems are added and linked. Log in and connect has buttons of its own, as its screens stand outside the app.
-- **A departure from a prototype** needs the maintainer's approval first, also where the prototype breaks a rule of ours or fails the accessibility scan. Once approved, it is noted in the screen's record under "Departures from the prototype", with what differs and why, as [the comparison](docs/agents/prototype-comparison.md#approving-a-departure) reads it.
-- **Something the app shows and its prototype doesn't** goes, unless the maintainer decides otherwise. When it may have to stay, such as a function that would be lost, ask before removing it.
+The record in `docs/design/<screen>/record.md` decides how the screen behaves and says why it looks as it does. Its table "Departures from the prototype" is what the maintainer approved.
+
+While a screen has a prototype:
+
+- **A departure from it** needs the maintainer's approval first, also where the prototype breaks a rule of ours or fails the accessibility scan. Once approved, it is noted in the screen's record under "Departures from the prototype", with what differs and why, as [the comparison](docs/agents/prototype-comparison.md#approving-a-departure) reads it.
+- **Something the app shows and the prototype doesn't** goes, unless the maintainer decides otherwise. When it may have to stay, such as a function that would be lost, ask before removing it.
 - **Something the prototype shows and an open issue builds** is not a difference until that issue.
+- **Once all its screens are built**, it is deleted as in [Deleting a prototype](docs/agents/prototype-comparison.md#deleting-a-prototype). From then on the app and this file count.
 
 ## Colors
 
@@ -258,7 +263,7 @@ Main surfaces have 20 to 24 px corners, buttons and fields 12 px, small marks su
 
 ## Shared controls
 
-These are the values of the prototypes. "Line" and "field line" are the colors of that name, and text is 16 px with a line height of 1.5 unless a size is given.
+"Line" and "field line" are the colors of that name, and text is 16 px with a line height of 1.5 unless a size is given.
 
 ### Buttons and links
 
@@ -286,7 +291,7 @@ These are the values of the prototypes. "Line" and "field line" are the colors o
 - "Capture" and the arrow beside it are one button in two parts: 12 px corners only at the outside and one line between them. The arrow's part is at least 40 px wide, 36 px on the phone.
 - On the phone, the final action of a long view is docked at the bottom edge: a button at least 48 px tall and as wide as the window, on the surface color with 10 px 16 px around it and a 1 px line above. Where several buttons are docked, as for a Merge, they stay 40 px tall, with 15 px text, 10 px at each side and 6 px between them.
 - "Skip to content" appears with the focus, 12 px from the top left corner: the surface color, 8 px corners, 10 px 14 px inside.
-- A control that no prototype shows is at least 40 px tall.
+- Any other control is at least 40 px tall.
 - A button that is saving is dimmed to 65% and says so ("Saving …").
 - The screens outside the app have buttons of their own: at least 44 px tall, 8 px 18 px, weight 600, 10 px to the icon. They stand 12 px apart, and 10 px where they wrap. Their border turns to the text color under the pointer.
 - What has the keyboard's focus has a 2 px outline in primary, 2 px away from it, in both modes.

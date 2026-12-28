@@ -1,6 +1,6 @@
 # Own controls instead of Angular Material
 
-The app's buttons, fields, menus, dialogs, sheets and messages are our own: native elements styled by the theme, with small shared components or directives where behaviour is needed. Angular Material was a placeholder that gave the app some structure before it had a design. Since then every screen has a prototype the maintainer chose, and the screens built with Material didn't look like them: taller fields with the label inside, Material's selects, heavier button text. The CDK has no look of its own and stays for focus, overlays, dialogs, live announcements and copying.
+The app's buttons, fields, menus, dialogs, sheets and messages are our own: native elements styled by the theme, with small shared components or directives where behaviour is needed. Angular Material was a placeholder that gave the app some structure before it had a design. Then the maintainer chose a prototype for every screen, and the screens built with Material didn't look like them: taller fields with the label inside, Material's selects, heavier button text. The CDK has no look of its own and stays for focus, overlays, dialogs, live announcements and copying.
 
 ## Considered Options
 
