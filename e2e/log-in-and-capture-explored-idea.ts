@@ -1,30 +1,16 @@
-import {expect, type Page} from '@playwright/test'
-import {addProblem} from './add-problem.ts'
-import {captureIdea} from './capture-idea.ts'
-import {linkProblem} from './link-problem.ts'
-import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
-import {openScreen} from './open-screen.ts'
+import type {Page} from '@playwright/test'
+import {captureExploredIdeaOverApi} from './capture-explored-idea-over-api.ts'
+import {logInOverApi} from './log-in-over-api.ts'
+import {openIdeaAtStage} from './open-idea-at-stage.ts'
 
 export async function logInAndCaptureExploredIdea(
   page: Page,
-  {title, idea, problem}: {title: string; idea: string; problem: string}
+  idea: Parameters<typeof captureExploredIdeaOverApi>[1]
 ): Promise<void> {
-  await logInAndOpenIdeas(page)
-  await captureIdea(page, title, idea)
-  await openScreen(page, 'Problems')
-  await addProblem(page, problem)
-  await expect(
-    page
-      .getByRole('list', {name: 'Problems', exact: true})
-      .getByRole('link', {name: problem, exact: true})
-  ).toBeVisible()
-  await openScreen(page, 'Ideas')
-  await page.getByRole('link', {name: title, exact: true}).click()
-  await linkProblem(page, problem)
-  await page
-    .getByRole('button', {name: 'Move to Explored', exact: true})
-    .click()
-  await expect(
-    page.getByText('Current stage: Explored', {exact: true})
-  ).toBeVisible()
+  await logInOverApi(page)
+  await openIdeaAtStage(
+    page,
+    await captureExploredIdeaOverApi(page, idea),
+    'Explored'
+  )
 }

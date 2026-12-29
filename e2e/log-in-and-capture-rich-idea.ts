@@ -1,25 +1,36 @@
 import type {Page} from '@playwright/test'
-import {addAssumption} from './add-assumption.ts'
-import {answerQuestion} from './answer-question.ts'
-import {askQuestion} from './ask-question.ts'
-import {markAssumption} from './mark-assumption.ts'
+import {addRefutedAssumptionOverApi} from './add-refuted-assumption-over-api.ts'
+import {changeIdea} from './change-idea.ts'
+import {captureReadyIdeaOverApi} from './capture-ready-idea-over-api.ts'
 import {KETTLE_ANSWER} from './kettle-answer.ts'
-import {KETTLE_ASSUMPTION} from './kettle-assumption.ts'
 import {KETTLE_QUESTION} from './kettle-question.ts'
-import {KETTLE_REFUTING_NOTE} from './kettle-refuting-note.ts'
-import {logInAndCaptureReadyIdea} from './log-in-and-capture-ready-idea.ts'
+import {logInOverApi} from './log-in-over-api.ts'
 import {LONG_KETTLE_QUESTION} from './long-kettle-question.ts'
+import {openIdeaAtStage} from './open-idea-at-stage.ts'
 
 // A Ready Idea with something in every panel: an answered Blocking Question,
 // an open one and a Refuted Assumption with its note.
 export async function logInAndCaptureRichIdea(
   page: Page,
-  idea: Parameters<typeof logInAndCaptureReadyIdea>[1]
+  idea: Parameters<typeof captureReadyIdeaOverApi>[1]
 ): Promise<void> {
-  await logInAndCaptureReadyIdea(page, idea)
-  await askQuestion(page, KETTLE_QUESTION, {blocking: true})
-  await answerQuestion(page, KETTLE_QUESTION, KETTLE_ANSWER)
-  await askQuestion(page, LONG_KETTLE_QUESTION)
-  await addAssumption(page, KETTLE_ASSUMPTION)
-  await markAssumption(page, KETTLE_ASSUMPTION, 'Refuted', KETTLE_REFUTING_NOTE)
+  await logInOverApi(page)
+  let changed = await captureReadyIdeaOverApi(page, idea)
+  changed = await changeIdea(page, changed, 'POST', 'questions', {
+    text: KETTLE_QUESTION,
+    blocking: true
+  })
+  const question = changed.questions.find(({text}) => text === KETTLE_QUESTION)
+  changed = await changeIdea(
+    page,
+    changed,
+    'PUT',
+    `questions/${question?.id ?? ''}/answer`,
+    {answer: KETTLE_ANSWER}
+  )
+  changed = await changeIdea(page, changed, 'POST', 'questions', {
+    text: LONG_KETTLE_QUESTION
+  })
+  changed = await addRefutedAssumptionOverApi(page, changed)
+  await openIdeaAtStage(page, changed, 'Ready')
 }

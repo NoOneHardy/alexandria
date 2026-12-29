@@ -76,8 +76,9 @@ jobs:
       - name: Install Playwright browser
         run: pnpm exec playwright install --with-deps chromium
 
+      # By default Playwright leaves half the cores idle.
       - name: E2E
-        run: pnpm run e2e
+        run: pnpm run e2e --workers=100%
 
       # The tested images reach `publish` through the Actions cache, not as an
       # artifact: a full artifact storage blocks every build, while the cache

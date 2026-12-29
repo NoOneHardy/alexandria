@@ -1,22 +1,16 @@
-import {expect, type Page} from '@playwright/test'
-import {KETTLE_FIRST_STEP} from './kettle-first-step.ts'
-import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
-import {chooseScale} from './choose-scale.ts'
-import {saveFirstStep} from './save-first-step.ts'
+import type {Page} from '@playwright/test'
+import {captureReadyIdeaOverApi} from './capture-ready-idea-over-api.ts'
+import {logInOverApi} from './log-in-over-api.ts'
+import {openIdeaAtStage} from './open-idea-at-stage.ts'
 
 export async function logInAndCaptureReadyIdea(
   page: Page,
-  idea: Parameters<typeof logInAndCaptureExploredIdea>[1]
+  idea: Parameters<typeof captureReadyIdeaOverApi>[1]
 ): Promise<void> {
-  await logInAndCaptureExploredIdea(page, idea)
-  await chooseScale(page, 'Small')
-  await page.getByRole('button', {name: 'Move to Shaped', exact: true}).click()
-  await expect(
-    page.getByText('Current stage: Shaped', {exact: true})
-  ).toBeVisible()
-  await saveFirstStep(page, KETTLE_FIRST_STEP)
-  await page.getByRole('button', {name: 'Move to Ready', exact: true}).click()
-  await expect(
-    page.getByText('Current stage: Ready', {exact: true})
-  ).toBeVisible()
+  await logInOverApi(page)
+  await openIdeaAtStage(
+    page,
+    await captureReadyIdeaOverApi(page, idea),
+    'Ready'
+  )
 }

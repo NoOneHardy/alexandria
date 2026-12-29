@@ -3,6 +3,7 @@ import {answerConnectRequest} from './answer-connect-request.ts'
 import {e2eOrigin} from './e2e-origin.ts'
 import {createAuthorizationRequest} from './create-authorization-request.ts'
 import {expectNoSidewaysScroll} from './expect-no-sideways-scroll.ts'
+import {fetchAccessToken} from './fetch-access-token.ts'
 import {logInThroughFake} from './log-in.ts'
 
 const LONG_AGENT_NAME =
@@ -20,8 +21,12 @@ function getRefuseButton(page: Page) {
   return page.getByRole('button', {name: 'Don’t connect', exact: true})
 }
 
-test('a person logs in and connects an Agent', async ({page, request}) => {
-  await page.goto((await createAuthorizationRequest(request)).url)
+test('a person logs in and connects an Agent, which then gets its token', async ({
+  page,
+  request
+}) => {
+  const authorization = await createAuthorizationRequest(request)
+  await page.goto(authorization.url)
 
   await expect(
     page.getByText(
@@ -51,6 +56,7 @@ test('a person logs in and connects an Agent', async ({page, request}) => {
   const callback = await answerConnectRequest(page, 'Connect E2E Agent')
 
   expect(callback.search).toMatch(/^\?code=[^&]+&state=e2e/)
+  expect(await fetchAccessToken(request, authorization, callback)).not.toBe('')
 })
 
 test('a person refuses an Agent and it gets an error', async ({

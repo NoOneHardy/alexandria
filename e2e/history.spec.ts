@@ -1,8 +1,5 @@
 import {expect, type Locator, type Page, test} from '@playwright/test'
 import {chooseScale} from './choose-scale.ts'
-import {addProblem} from './add-problem.ts'
-import {openScreen} from './open-screen.ts'
-import {linkProblem} from './link-problem.ts'
 import {answerQuestion} from './answer-question.ts'
 import {KETTLE_ANSWER} from './kettle-answer.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
@@ -12,6 +9,7 @@ import {expectNoSidewaysScroll} from './expect-no-sideways-scroll.ts'
 import {KETTLE_NOTE} from './kettle-note.ts'
 import {KETTLE_QUESTION} from './kettle-question.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'
+import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
 import {openHistory} from './open-history.ts'
 import {openNewIdea} from './open-new-idea.ts'
 import {randomSuffix} from './random-suffix.ts'
@@ -175,15 +173,12 @@ test('an opened answer names its Question, and on the phone who changed somethin
   page
 }) => {
   const run = randomSuffix()
-  await openNewIdea(page, run)
   const problem = `Tea is cold before anyone drinks it ${run}`
-  await openScreen(page, 'Problems')
-  await addProblem(page, problem)
-  await openScreen(page, 'Ideas')
-  await page
-    .getByRole('link', {name: `${KETTLE_TITLE} ${run}`, exact: true})
-    .click()
-  await linkProblem(page, problem)
+  await logInAndCaptureExploredIdea(page, {
+    title: `${KETTLE_TITLE} ${run}`,
+    idea: `${KETTLE_STATEMENT} ${run}`,
+    problem
+  })
   await askQuestion(page, KETTLE_QUESTION)
   await answerQuestion(page, KETTLE_QUESTION, KETTLE_ANSWER)
   await page.setViewportSize({width: 320, height: 700})

@@ -38,7 +38,8 @@ test('a person links an Idea to a Problem, goes from its street to the Idea and 
     problem: problemTitle
   })
 
-  await page
+  const problems = await openRow(page, 'Problems')
+  await problems
     .getByRole('list', {name: 'Problems', exact: true})
     .getByRole('link', {name: problemTitle, exact: true})
     .click()

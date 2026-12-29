@@ -1,7 +1,10 @@
+import {captureIdea} from './capture-idea.ts'
 import {getIdeaList} from './get-idea-list.ts'
 import {expect, type Locator, type Page, test} from '@playwright/test'
 import {fillCaptureForm} from './fill-capture-form.ts'
 import {getMessage} from './get-message.ts'
+import {KETTLE_STATEMENT} from './kettle-statement.ts'
+import {KETTLE_TITLE} from './kettle-title.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {openCapture} from './open-capture.ts'
 import {openHistory} from './open-history.ts'
@@ -21,10 +24,21 @@ async function expectTabToStayInside(
   await expect(first).toBeFocused()
 }
 
+// Back then leads to the list, without loading the app again.
+async function openNewIdeaFromList(page: Page): Promise<void> {
+  const title = `${KETTLE_TITLE} ${randomSuffix()}`
+  await logInAndOpenIdeas(page)
+  await captureIdea(page, title, KETTLE_STATEMENT)
+  await page.getByRole('link', {name: title, exact: true}).click()
+  await expect(
+    page.getByRole('heading', {level: 1, name: title, exact: true})
+  ).toBeVisible()
+}
+
 test('a confirmation starts on the button that changes nothing, keeps the focus and gives it back', async ({
   page
 }) => {
-  await openNewIdea(page, randomSuffix())
+  await openNewIdeaFromList(page)
   const more = page.getByRole('button', {
     name: 'More for this Idea',
     exact: true
@@ -59,7 +73,7 @@ test('a confirmation starts on the button that changes nothing, keeps the focus 
 test('the History keeps the focus, and Back closes it with its page', async ({
   page
 }) => {
-  await openNewIdea(page, randomSuffix())
+  await openNewIdeaFromList(page)
   const title = page.getByRole('heading', {level: 1})
   await expect(title).toBeVisible()
   const history = await openHistory(page)

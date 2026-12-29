@@ -14,6 +14,8 @@ import {buildVillageBuilding} from './build-village-building.ts'
 import {holdBackFailingVillage} from './hold-back-failing-village.ts'
 import {logInThroughFake} from './log-in.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
+import {locateVillageBuilding} from './locate-village-building.ts'
+import {openVillageWithParkedCars} from './open-village-with-parked-cars.ts'
 import {openIdeaFromVillage} from './open-idea-from-village.ts'
 import {openVillageWithOnlyBuilding} from './open-village-with-only-building.ts'
 import {randomSuffix} from './random-suffix.ts'
@@ -21,6 +23,10 @@ import {serveVillage} from './serve-village.ts'
 import {trackVillageDrawing} from './track-village-drawing.ts'
 import {trackWebGlResources} from './track-web-gl-resources.ts'
 import {chooseMoveBackOrShelve} from './choose-move-back-or-shelve.ts'
+
+// One after another: the browser draws the scenes on the CPU, and several busy
+// roads at once take longer than a test may.
+test.describe.configure({mode: 'default'})
 
 interface Point {
   x: number
@@ -78,6 +84,33 @@ test('a person opens the Village, which fills the screen below the header, and f
     .getByRole('link', {name: 'Ideas', exact: true})
     .click()
   await expect(page).toHaveURL('/ideas')
+})
+
+test('the Village is drawn in the colours of the mode, also when a person switches it', async ({
+  page
+}) => {
+  const building = buildVillageBuilding({title: KETTLE_TITLE})
+  await serveVillage(page, {buildings: [building]})
+  await page.emulateMedia({colorScheme: 'dark'})
+  await logInAndOpenIdeas(page)
+  await openVillageWithParkedCars(page)
+  await expect
+    .poll(() => locateVillageBuilding(page, building.ideaId))
+    .not.toBeNull()
+  // Only the scene: what lies over and under it changes its colours by itself.
+  const takeScene = () =>
+    page.locator('canvas').screenshot({
+      style:
+        '* {visibility: hidden; background: none !important} canvas {visibility: visible}'
+    })
+  const dark = await takeScene()
+  expect((await takeScene()).equals(dark)).toBe(true)
+
+  await page
+    .getByRole('button', {name: 'Switch to light mode', exact: true})
+    .click()
+
+  await expect.poll(async () => (await takeScene()).equals(dark)).toBe(false)
 })
 
 test('a person drags, scrolls and presses the buttons to move and zoom the Village, and gets the whole of it back', async ({

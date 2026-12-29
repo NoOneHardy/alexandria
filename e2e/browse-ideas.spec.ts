@@ -185,7 +185,7 @@ test('a person narrows every group by Idea Type and Problem from the keyboard', 
     page,
     business,
     `A shop that sells warm kettles ${run}`,
-    'Business'
+    'business'
   )
   await expect(getIdeaLink(page, business)).toBeVisible()
 

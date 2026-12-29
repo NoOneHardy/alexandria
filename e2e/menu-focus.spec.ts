@@ -83,8 +83,9 @@ test('every menu keeps the focus on its button when it closes before it has rend
   const title = `${KETTLE_TITLE} ${run}`
   const problem = `${KETTLE_PROBLEM_TITLE} ${run}`
   await logInAndCaptureRichIdea(page, {title, idea: KETTLE_STATEMENT, problem})
-  await openRow(page, 'Problems')
-  await openRow(page, 'First Step')
+  for (const row of ['Problems', 'Questions', 'Assumptions', 'First Step']) {
+    await openRow(page, row)
+  }
   for (const name of [
     `More for “${KETTLE_QUESTION}”`,
     `More for “${KETTLE_ASSUMPTION}”`,
