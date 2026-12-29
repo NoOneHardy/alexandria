@@ -1,3 +1,4 @@
+import {getApproveMergeButton} from './get-approve-merge-button.ts'
 import {expect, type Locator, type Page, test} from '@playwright/test'
 import {addAssumption} from './add-assumption.ts'
 import {askQuestion} from './ask-question.ts'
@@ -258,7 +259,7 @@ test('a proposed Merge is one entry that names its Ideas, is approved in the car
     page.getByText(`Merge with ${teapot} to decide`, {exact: true})
   ).toBeVisible()
 
-  await card.getByRole('button', {name: 'Approve Merge …', exact: true}).click()
+  await getApproveMergeButton(card).click()
   await page
     .getByRole('dialog')
     .getByRole('button', {name: 'Approve for good', exact: true})

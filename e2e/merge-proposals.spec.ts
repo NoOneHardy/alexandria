@@ -1,5 +1,7 @@
 import {serveOnlyProposalsNaming} from './serve-only-proposals-naming.ts'
 import {showIdeaGroup} from './show-idea-group.ts'
+import {getApproveMergeButton} from './get-approve-merge-button.ts'
+import {getListedMergeProposal} from './get-listed-merge-proposal.ts'
 import {getMessage} from './get-message.ts'
 import {expectBelow} from './expect-below.ts'
 import {expectNoSidewaysScroll} from './expect-no-sideways-scroll.ts'
@@ -21,10 +23,6 @@ function getDecisionLink(page: Page, merged: string): Locator {
     name: `Compare and decide the Merge into “${merged}”`,
     exact: true
   })
-}
-
-function getApproveButton(page: Page): Locator {
-  return page.getByRole('button', {name: 'Approve Merge …', exact: true})
 }
 
 // From the page of one of its Ideas.
@@ -76,10 +74,7 @@ test('a person finds a proposed Merge on the Proposals page and approves it with
     .getByRole('navigation', {name: 'Main', exact: true})
     .getByRole('link', {name: 'Proposals', exact: true})
     .click()
-  const proposal = page
-    .getByRole('list', {name: 'Proposals', exact: true})
-    .getByRole('link')
-    .filter({has: page.getByText(`Merge into “${merged}”`, {exact: true})})
+  const proposal = getListedMergeProposal(page, merged)
   await expect(
     proposal.getByText(`${kettle} and ${teapot}`, {exact: true})
   ).toBeVisible()
@@ -95,7 +90,7 @@ test('a person finds a proposed Merge on the Proposals page and approves it with
   await expect(
     page.getByRole('main').getByRole('link', {name: 'Proposals', exact: true})
   ).toBeVisible()
-  await tabUntilFocused(page, getApproveButton(page))
+  await tabUntilFocused(page, getApproveMergeButton(page))
   await page.keyboard.press('Enter')
   await tabUntilFocused(
     page,
@@ -130,7 +125,7 @@ test('a person approves a Merge whose Title was taken after giving it another', 
   await captureIdea(page, merged, `Another tea set ${run}`)
   await openMergeProposal(page, kettle, teapot, merged)
 
-  await tabUntilFocused(page, getApproveButton(page))
+  await tabUntilFocused(page, getApproveMergeButton(page))
   await page.keyboard.press('Enter')
 
   const title = page.getByRole('textbox', {name: 'Title', exact: true})
@@ -280,7 +275,7 @@ test('a change since the Ideas were shown is named before the Merge is confirmed
   })
   expect(asked.ok()).toBe(true)
 
-  await getApproveButton(page).click()
+  await getApproveMergeButton(page).click()
 
   await expect(page.getByRole('alert')).toContainText(
     `on “${teapot}” since you opened this. It goes along too, and the numbers are up to date now. Nothing is merged yet.`
@@ -292,7 +287,7 @@ test('a change since the Ideas were shown is named before the Merge is confirmed
   ).toHaveText(['0 Problems', '1 open Question 1 Blocking', '0 Assumptions'])
   await expect(page.getByRole('dialog')).toHaveCount(0)
 
-  await getApproveButton(page).click()
+  await getApproveMergeButton(page).click()
   await expect(page.getByRole('dialog')).toBeVisible()
 })
 
@@ -339,13 +334,13 @@ test('a proposed Merge says that nothing was saved while Alexandria can not be r
 
   await page.getByRole('button', {name: 'Cancel', exact: true}).click()
   await page.route('**/api/ideas', (route) => route.abort())
-  await getApproveButton(page).click()
+  await getApproveMergeButton(page).click()
   const tryAgain = page.getByRole('button', {name: 'Try again', exact: true})
   await expect(tryAgain).toBeVisible()
   await page.unroute('**/api/ideas')
   await tryAgain.click()
   await page.getByRole('button', {name: 'Not yet', exact: true}).click()
-  await expect(getApproveButton(page)).toBeFocused()
+  await expect(getApproveMergeButton(page)).toBeFocused()
 })
 
 test('on the phone the new Spark stands above the Ideas and its decision stays in sight', async ({
@@ -358,7 +353,7 @@ test('on the phone the new Spark stands above the Ideas and its decision stays i
   )
   await openMergeProposal(page, kettle, teapot, merged)
 
-  await expect(getApproveButton(page)).toBeInViewport({ratio: 1})
+  await expect(getApproveMergeButton(page)).toBeInViewport({ratio: 1})
   await expectBelow(
     page.getByRole('heading', {name: '2 Ideas to merge', exact: true}),
     page.getByRole('heading', {name: merged, exact: true})
