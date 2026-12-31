@@ -36,11 +36,12 @@ Before running a code review or reporting its findings, read `docs/agents/code-r
 
 ### Triage labels
 
-Before labelling an issue, also one you create, read `docs/agents/triage-labels.md`: an issue with an open decision gets `needs-info`.
+The labels are named as in the skills. `ready-for-agent` means every decision in the issue is settled: an issue that still calls something open or undecided, also one you create, gets `needs-info` until the maintainer decides it and writes the answer into the issue.
 
-### Domain docs
+### Domain words and decisions
 
-Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+- Name a domain concept as `GLOSSARY.md` does in everything you write, issue titles and test names included, and never by a synonym it avoids. If it lacks the concept, either reconsider the word or note the gap for `/domain-modeling`.
+- Before working in an area, read the ADRs in `docs/adr/` that touch it. When your output contradicts one, say so, with why it is worth reopening.
 
 ### Coding standards
 
