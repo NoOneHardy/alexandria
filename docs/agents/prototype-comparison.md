@@ -1,6 +1,16 @@
-# Comparison with the prototype
+# Screens with a prototype
 
-A new prototype counts before the running app and `DESIGN.md` until its screens are built. This comparison is for that time. Without a prototype nothing is compared here, and `code-review.md` § Comparing the screens says how the look is judged.
+This doc holds every rule for a screen while its `docs/design/<screen>/prototype.html` exists and counts before the app, as `DESIGN.md` § Which source counts says. A screen without a prototype needs none of it.
+
+- **Build the screen like its prototype.** `DESIGN.md` § Which source counts says what in it counts.
+- **A departure from it** needs the maintainer's approval first, also where the prototype breaks a rule of ours or fails the accessibility scan. Once approved, note it as in [Approving a departure](#approving-a-departure).
+- **Something the app shows and the prototype doesn't** goes, unless the maintainer decides otherwise. When it may have to stay, such as a function that would be lost, ask before removing it.
+- **Something the prototype shows and an open issue builds** is not a difference until that issue.
+- **Before the review**, add the screens and states the change touches as in [Adding a screen or a state](#adding-a-screen-or-a-state) and run `pnpm prototype:compare <scratchpad>/prototype` on the committed change. Look at every pair and settle each difference, those in the list and those you see only in the pictures: fix it, or ask the maintainer.
+- **Before the push**, the comparison of the final commit lists no undecided difference for the screens the change touches. A difference that another open ticket corrects counts as decided once the pull request names that ticket; one the change introduces or its own ticket should correct doesn't.
+- **Once all its screens are built**, it is deleted as in [Deleting a prototype](#deleting-a-prototype). From then on the app and `DESIGN.md` count.
+
+## The comparison
 
 `pnpm prototype:compare <new directory> [screen …]` opens the app and the prototypes in matching states, at desktop and phone size, in light and dark mode. It takes a few seconds for each screen after the stack has started, compares the worktree as it is, also uncommitted, and starts the worktree's e2e stack on a fresh database. Without a screen it compares all of them; a wrong name lists them. When no screen is listed, the command says so and ends.
 

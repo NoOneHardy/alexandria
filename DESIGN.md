@@ -208,12 +208,7 @@ Where the app and this file differ, ask the maintainer which one is right, then 
 
 The record in `docs/design/<screen>/record.md` decides how the screen behaves and says why it looks as it does. Its table "Departures from the prototype" is what the maintainer approved.
 
-While a screen has a prototype:
-
-- **A departure from it** needs the maintainer's approval first, also where the prototype breaks a rule of ours or fails the accessibility scan. Once approved, it is noted in the screen's record under "Departures from the prototype", with what differs and why, as [the comparison](docs/agents/prototype-comparison.md#approving-a-departure) reads it.
-- **Something the app shows and the prototype doesn't** goes, unless the maintainer decides otherwise. When it may have to stay, such as a function that would be lost, ask before removing it.
-- **Something the prototype shows and an open issue builds** is not a difference until that issue.
-- **Once all its screens are built**, it is deleted as in [Deleting a prototype](docs/agents/prototype-comparison.md#deleting-a-prototype). From then on the app and this file count.
+While a screen has a prototype, [Screens with a prototype](docs/agents/prototype-comparison.md) holds the rules for building it, departing from it and deleting it.
 
 ## Colors
 

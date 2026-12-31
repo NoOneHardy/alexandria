@@ -23,7 +23,7 @@ How a code review runs in this repo, on top of the `code-review` skill.
 
 6. Send the final report in the format below.
 
-The review is done when every finding in the saved reports has an outcome in the final report, and every asked finding has the user's answer. For a change to a screen that has a prototype, `pnpm prototype:compare` on the final commit also lists no undecided difference for the screens the change touches. A difference that another open ticket corrects counts as decided once the pull request names that ticket; one the change introduces or its own ticket should correct doesn't. Push and open the pull request only then.
+The review is done when every finding in the saved reports has an outcome in the final report, and every asked finding has the user's answer. For a screen that has a prototype, the comparison on the final commit is settled too, as in [prototype-comparison.md](prototype-comparison.md). Push and open the pull request only then.
 
 ## Comparing the screens
 
@@ -36,10 +36,7 @@ For a change to the look, also take pictures of every screen and state it touche
 
 ### A screen with a prototype
 
-Until its screens are built, `docs/design/<screen>/prototype.html` counts before the app and `DESIGN.md`. Add the screens and states the change touches as in [prototype-comparison.md](prototype-comparison.md) and run `pnpm prototype:compare <scratchpad>/prototype`. Look at every pair and settle each difference before the review, those in the list and those you see only in the pictures:
-
-- **Not approved**: fix it, or ask the maintainer. A departure they approve is noted in the screen's record as in [Approving a departure](prototype-comparison.md#approving-a-departure).
-- **In the app but not in the prototype**: it goes, unless the maintainer decides otherwise. Ask before removing something that may have to stay, such as a function that would be lost.
+While `docs/design/<screen>/prototype.html` exists, also compare the app with it and settle each difference before the review, by the rules in [prototype-comparison.md](prototype-comparison.md).
 
 ## The final report
 

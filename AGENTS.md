@@ -49,10 +49,10 @@ How code should be written in this repo. See `CODING_STANDARDS.md`.
 
 ### Look
 
-The running app and `DESIGN.md` are the sources for how a screen looks. A new prototype, `docs/design/<screen>/prototype.html`, counts before both until its screens are built. Before changing how a screen looks, read `DESIGN.md` § Which source counts and the screen's record in `docs/design/`.
+Before changing how a screen looks, read `DESIGN.md` § Which source counts and the screen's record in `docs/design/`.
 
-- Without a prototype: a built screen keeps its look unless the issue or the maintainer asks for a change. What is new follows `DESIGN.md` and looks like the same part on other screens. Ask the maintainer when neither shows it.
-- With a prototype: build it like the prototype. A departure needs the maintainer's approval first, and is then noted in the screen's record under "Departures from the prototype". Ask before removing something the app shows and the prototype doesn't.
+- A built screen keeps its look unless the issue or the maintainer asks for a change. What is new follows `DESIGN.md` and looks like the same part on other screens. Ask the maintainer when neither shows it.
+- A screen that has a `docs/design/<screen>/prototype.html` is built like it instead: read `docs/agents/prototype-comparison.md`.
 - A new or changed rule of the shared look goes into `DESIGN.md` with the change that brings it.
 
 ### Idea parts and actions
