@@ -36,11 +36,12 @@ Before running a code review or reporting its findings, read `docs/agents/code-r
 
 ### Triage labels
 
-Before labelling an issue, also one you create, read `docs/agents/triage-labels.md`: an issue with an open decision gets `needs-info`.
+The labels are named as in the skills. `ready-for-agent` means every decision in the issue is settled: an issue that still calls something open or undecided, also one you create, gets `needs-info` until the maintainer decides it and writes the answer into the issue.
 
-### Domain docs
+### Domain words and decisions
 
-Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+- Name a domain concept as `GLOSSARY.md` does in everything you write, issue titles and test names included, and never by a synonym it avoids. If it lacks the concept, either reconsider the word or note the gap for `/domain-modeling`.
+- Before working in an area, read the ADRs in `docs/adr/` that touch it. When your output contradicts one, say so, with why it is worth reopening.
 
 ### Coding standards
 
@@ -48,10 +49,10 @@ How code should be written in this repo. See `CODING_STANDARDS.md`.
 
 ### Look
 
-The running app and `DESIGN.md` are the sources for how a screen looks. A new prototype, `docs/design/<screen>/prototype.html`, counts before both until its screens are built. Before changing how a screen looks, read `DESIGN.md` § Which source counts and the screen's record in `docs/design/`.
+Before changing how a screen looks, read `DESIGN.md` § Which source counts and the screen's record in `docs/design/`.
 
-- Without a prototype: a built screen keeps its look unless the issue or the maintainer asks for a change. What is new follows `DESIGN.md` and looks like the same part on other screens. Ask the maintainer when neither shows it.
-- With a prototype: build it like the prototype. A departure needs the maintainer's approval first, and is then noted in the screen's record under "Departures from the prototype". Ask before removing something the app shows and the prototype doesn't.
+- A built screen keeps its look unless the issue or the maintainer asks for a change. What is new follows `DESIGN.md` and looks like the same part on other screens. Ask the maintainer when neither shows it.
+- A screen that has a `docs/design/<screen>/prototype.html` is built like it instead: read `docs/agents/prototype-comparison.md`.
 - A new or changed rule of the shared look goes into `DESIGN.md` with the change that brings it.
 
 ### Idea parts and actions

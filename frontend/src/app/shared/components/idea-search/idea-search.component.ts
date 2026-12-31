@@ -29,8 +29,9 @@ interface IdeaSearchRow {
 
 /**
  * Finds the Idea that something is about to be done with, such as linking it.
- * It takes the focus when it opens. What an `ng-template` in it holds stands
- * below the expanded Idea.
+ * It takes the focus when it opens, offers the likely Ideas first and disables
+ * those that can't be chosen, with the reason. What an `ng-template` in it
+ * holds stands below the expanded Idea.
  */
 @Component({
   selector: 'alx-idea-search',

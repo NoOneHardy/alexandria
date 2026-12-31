@@ -68,7 +68,9 @@ const POSITIONS = {
 /**
  * Opens the menu in the given template below its button, aligned to the
  * button's right edge. The menu is a `cdkMenu` with the class `alx-menu`, which
- * brings the keyboard and gives the focus back to the button.
+ * brings the keyboard and gives the focus back to the button. Its entries are
+ * buttons, also those that open a page: on a link the CDK closes the menu at
+ * Space without following it.
  */
 @Directive({
   selector: '[alxMenuTrigger]',

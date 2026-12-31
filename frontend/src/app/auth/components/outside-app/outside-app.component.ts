@@ -46,7 +46,11 @@ const DEAD_END_STREET: readonly InventedBuilding[] = [
   {form: 'scenery', ideaType: ideaTypeSchema.enum.other, widthPx: 90}
 ]
 
-// A screen outside the app, such as Log in.
+/**
+ * A screen outside the app, such as Log in. The consent screen for an Agent has
+ * a layout of its own and takes only the classes `alx-outside` and
+ * `alx-app-name`.
+ */
 @Component({
   selector: 'alx-outside-app',
   imports: [BuildingComponent],

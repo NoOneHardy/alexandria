@@ -10,11 +10,9 @@ A feature with records of its own that concern Ideas and outlive them, like Prop
 - **Keeping files**: what no transaction can undo, such as deleting files, waits for `afterDeletion`, which is called once the deletion is committed (`deleteUnusedFiles` in `backend/src/village/create-building-sets.ts`).
 - **Concerning several Ideas**: a table with one row per Idea, such as `proposal-originals.table.ts` for a Merge Proposal (#325), which keeps the Titles of deleted Ideas the same way. The record is a union of one schema per kind (`proposal-schema.ts`).
 
-Its files are:
+Easily missed, besides what copying `backend/src/proposals` and its frontend shows:
 
-- `common/src`: the record (`proposal-schema.ts`), its kind and state, and the body and query schemas of each route and tool.
-- `backend/src/proposals`: `create-proposals.ts`, `models/`, `errors/`, `routes/`, `tables/`, `tools/` and `testing/`, with the public interface in `index.ts` and the flow in `proposals.spec.ts` and `merge-proposals.spec.ts`.
-- Wiring: `backend/src/app/build-app.ts`, `register-problem-details.ts` beside it, and `build-mcp-server.ts`, its spec and `routes/mcp.routes.ts` in `backend/src/mcp/`. A tool that takes an `ideaId` goes into `ARGUMENTS_BESIDE_THE_IDEA` in `backend/src/ideas/testing/arguments-beside-the-idea.ts`.
-- `frontend/src/app/ideas`: the cards that `components/idea-proposals/` puts together (`core-statement-proposal/` with its decision, `idea-merge-proposal/` with the way to the merge view) and the load in `components/idea-detail/`. The start page decides both kinds in `components/needs-you-card/`. What a page of its own outside `ideas` needs too lives in `frontend/src/app/shared`, such as `services/proposals.service.ts`.
-- `frontend/src/app/proposals`: the list of every open Proposal, a feature of its own in the main navigation. It has no forms: each entry leads to the place of its decision. The Idea list marks the Ideas with an open Proposal in their row.
-- `e2e`: `proposals.spec.ts` and `merge-proposals.spec.ts`. Records that only an agent can create are seeded over MCP with `connect-agent.ts`, as `propose-core-statement.ts` does.
+- **Wiring**: `backend/src/app/build-app.ts`, `register-problem-details.ts` beside it, and `build-mcp-server.ts`, its spec and `routes/mcp.routes.ts` in `backend/src/mcp/`. A tool that takes an `ideaId` goes into `ARGUMENTS_BESIDE_THE_IDEA` in `backend/src/ideas/testing/arguments-beside-the-idea.ts`.
+- **Where a person decides**: on the Idea's page (`components/idea-proposals/` in `frontend/src/app/ideas`) and on the start page (`components/needs-you-card/`). The list of every open Proposal is a feature of its own in the main navigation, `frontend/src/app/proposals`. It has no forms: each entry leads to the place of its decision. The Idea list marks the Ideas with an open Proposal in their row.
+- **Shared code**: what a page outside `ideas` needs too lives in `frontend/src/app/shared`, such as `services/proposals.service.ts`.
+- **e2e**: records that only an agent can create are seeded over MCP with `connect-agent.ts`, as `propose-core-statement.ts` does.

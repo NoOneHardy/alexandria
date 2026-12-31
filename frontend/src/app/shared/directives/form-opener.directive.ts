@@ -3,7 +3,8 @@ import {FormsService} from '../services/forms.service'
 
 /**
  * A button that opens a form of the record shown. The form gives the focus back
- * to it when it closes.
+ * to it when it closes. An entry of a menu calls `open` of `FormsService` with
+ * the ID of the menu's button instead.
  */
 @Directive({
   selector: '[alxFormOpener]',
