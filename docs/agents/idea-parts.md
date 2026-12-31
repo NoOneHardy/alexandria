@@ -1,6 +1,6 @@
 # Changes to what an Idea holds or does
 
-Walk the two points under [Before you start](#before-you-start), then read the one file that fits the change. It names the prior art to copy, file by file. A change that covers several cases needs each of their files.
+Walk the two points under [Before you start](#before-you-start), then read the one file that fits the change. It names the prior art to copy. A change that covers several cases needs each of their files.
 
 | The change                                                                            | Read                                                                                          |
 | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
