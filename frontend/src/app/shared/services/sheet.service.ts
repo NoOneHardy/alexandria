@@ -15,6 +15,11 @@ import {SHEET_OUTLET} from './sheet-outlet'
  * screen stays as it is, and the browser's Back closes the sheet. What opens
  * inside a sheet, such as a related Idea, has an address below that of the
  * sheet, so Back leaves it first.
+ *
+ * An open sheet stays over `router.navigate(['/…'])`: a navigation that must
+ * close it names its outlet, as `ExpiredSessionService` does. What a sheet
+ * starts with travels in a service that hands it out once, such as
+ * `CaptureForProblemService`.
  */
 @Injectable({providedIn: 'root'})
 export class SheetService {

@@ -18,8 +18,9 @@ import {SheetService} from '../../services/sheet.service'
 
 /**
  * A short task over the current screen: a sheet on the phone, a dialog on the
- * desktop. It stands open as long as it exists. Its content is laid out with
- * the `alx-sheet-*` classes.
+ * desktop. It stands open as long as it exists: it is a route in the shell's
+ * outlet `sheet`, which `SheetService` opens and closes. Its content is laid
+ * out with the `alx-sheet-*` classes.
  */
 @Component({
   selector: 'alx-sheet',

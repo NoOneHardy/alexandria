@@ -15,7 +15,8 @@ const GAP_ABOVE_MESSAGE = 12
 
 /**
  * Shows the message of `MessageService` at the bottom of the screen, once for
- * the whole app.
+ * the whole app. Ctrl+Z presses its Undo, and it keeps clear of the elements
+ * `MessageService` lists.
  */
 @Component({
   selector: 'alx-message',

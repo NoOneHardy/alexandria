@@ -4,6 +4,10 @@ import type {ThemeMode} from '../models/theme-mode'
 
 const THEME_STORAGE_KEY = 'alexandria-theme'
 
+/**
+ * Holds whether the app is light or dark and sets it as the `color-scheme` of
+ * the root element, which every `light-dark()` colour follows.
+ */
 @Injectable({providedIn: 'root'})
 export class ThemeService {
   private readonly document = inject(DOCUMENT)
