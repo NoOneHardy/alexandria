@@ -55,6 +55,18 @@ const MATCH_WITHOUT_REGEX =
   'A regular expression matches part of the text. Pass the text as a string with `exact: true`.'
 const ONE_LOGIN_FORM =
   'Fill in the login form with `submitLoginForm`, which always sets a display name: without one, the login renames the Account other tests share.'
+const STEADY_TEST =
+  'Import `test` from `./test.ts`, which keeps a test from failing now and then (docs/agents/flaky-e2e.md).'
+const NO_NETWORK_IDLE =
+  '`networkidle` stays reached after the first load, so this waits for nothing. Wait for what the page shows, or end the session with `endSession`.'
+const ONE_END_OF_SESSION =
+  'End the session with the fixture `endSession`: an answer still on its way would set the session cookie again.'
+const NO_FIXED_WAIT =
+  'A fixed wait is too short on a busy machine. Wait for what the page shows.'
+const RETRY_THE_READ =
+  'This reads the page once, maybe too early. Use an assertion that retries, such as `toBeVisible`, `toHaveCount`, `toHaveText` or `expect.poll`.'
+const READ_ONCE =
+  '/^(is(Visible|Hidden|Enabled|Disabled|Editable|Checked)|count|textContent|innerText|inputValue|getAttribute|all(InnerTexts|TextContents))$/'
 const TEXT_LOCATOR = '/^getBy(Text|Label|Placeholder|AltText|Title)$/'
 
 const processEnvImports: RestrictedPath[] = ['node:process', 'process'].map(
@@ -606,6 +618,28 @@ export default defineConfig(
           // Reports `getByText(/^Note:/)`.
           selector: `CallExpression[callee.property.name=${TEXT_LOCATOR}] > Literal.arguments[regex]`,
           message: MATCH_WITHOUT_REGEX
+        },
+        {
+          selector: "Literal[value='networkidle']",
+          message: NO_NETWORK_IDLE
+        },
+        {
+          selector: "CallExpression[callee.property.name='waitForTimeout']",
+          message: NO_FIXED_WAIT
+        },
+        {
+          // Reports `expect(await row.isVisible())`.
+          selector: `CallExpression[callee.name='expect'] > AwaitExpression > CallExpression[callee.property.name=${READ_ONCE}]`,
+          message: RETRY_THE_READ
+        },
+        {
+          // Reports `expect((await row.textContent())?.trim())`.
+          selector: `CallExpression[callee.name='expect'] > :not(ArrowFunctionExpression).arguments AwaitExpression > CallExpression[callee.property.name=${READ_ONCE}]`,
+          message: RETRY_THE_READ
+        },
+        {
+          selector: "CallExpression[callee.property.name='clearCookies']",
+          message: ONE_END_OF_SESSION
         }
       ]
     }
@@ -638,6 +672,15 @@ export default defineConfig(
     }
   },
   restrictImports({files: ['**/*.ts'], patterns: []}),
+  restrictImports({
+    files: ['e2e/**/*.ts'],
+    patterns: [],
+    ignores: ['e2e/test.ts'],
+    paths: [
+      ...processEnvImports,
+      {name: '@playwright/test', importNames: ['test'], message: STEADY_TEST}
+    ]
+  }),
   restrictImports({
     files: ['frontend/**/*.ts'],
     patterns: [noBackend],
