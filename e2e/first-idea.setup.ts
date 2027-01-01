@@ -1,4 +1,4 @@
-import {test} from '@playwright/test'
+import {test} from './test.ts'
 import {captureIdea} from './capture-idea.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {randomSuffix} from './random-suffix.ts'

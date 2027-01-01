@@ -1,5 +1,6 @@
 import {showIdeaGroup} from './show-idea-group.ts'
-import {expect, type Page, test} from '@playwright/test'
+import {expect, type Page} from '@playwright/test'
+import {test} from './test.ts'
 import {addProblem} from './add-problem.ts'
 import {captureIdea} from './capture-idea.ts'
 import {expectCapturedIdea} from './expect-captured-idea.ts'
@@ -447,7 +448,7 @@ test('a Question that is too long takes the focus, also when "Add more" is close
   await logInAndOpenIdeas(page)
   const form = await openCapture(page)
   await fillCaptureForm(form, {
-    title: KETTLE_TITLE,
+    title: `${KETTLE_TITLE} ${randomSuffix()}`,
     coreStatement: KETTLE_STATEMENT
   })
   const more = getAddMore(form)
@@ -588,7 +589,7 @@ test('an Idea whose answer was lost is not captured twice', async ({page}) => {
 
 test('the text of an open form outlives a session that ended', async ({
   page,
-  context
+  endSession
 }) => {
   const run = randomSuffix()
   const title = `${KETTLE_TITLE} ${run}`
@@ -596,9 +597,7 @@ test('the text of an open form outlives a session that ended', async ({
   await page.goto('/problems')
   const form = await openCapture(page)
   await fillCaptureForm(form, {title, coreStatement: KETTLE_STATEMENT})
-  // Every answer to a logged-in request sets the session cookie again.
-  await page.waitForLoadState('networkidle')
-  await context.clearCookies()
+  await endSession()
   await form.getByRole('button', {name: 'Capture', exact: true}).click()
 
   await expect(page.getByRole('status')).toHaveText(

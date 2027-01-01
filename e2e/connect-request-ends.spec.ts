@@ -1,4 +1,6 @@
-import {expect, test, type Page} from '@playwright/test'
+import {expect, type Page} from '@playwright/test'
+import {test} from './test.ts'
+import {waitForDrawnFrame} from './wait-for-drawn-frame.ts'
 import {answerConnectRequest} from './answer-connect-request.ts'
 import {createAuthorizationRequest} from './create-authorization-request.ts'
 import {e2eOrigin} from './e2e-origin.ts'
@@ -26,6 +28,75 @@ async function openConsent(
   await page.goto(url)
   await logInThroughFake(page)
   await expect(getHeading(page, heading)).toBeVisible()
+}
+
+for (const {pointer, press} of [
+  {
+    pointer: 'the mouse',
+    press: async (page: Page, {x, y}: {x: number; y: number}) => {
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      return () => page.mouse.up()
+    }
+  },
+  {
+    pointer: 'a finger',
+    press: async (page: Page, place: {x: number; y: number}) => {
+      const cdp = await page.context().newCDPSession(page)
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [place]
+      })
+      return async () => {
+        await cdp.send('Input.dispatchTouchEvent', {
+          type: 'touchEnd',
+          touchPoints: []
+        })
+      }
+    }
+  }
+]) {
+  test.describe(`with ${pointer}`, () => {
+    test.use({hasTouch: pointer === 'a finger'})
+
+    test('a press on the login button counts, although the Agent is named above it in the meantime', async ({
+      page,
+      request
+    }) => {
+      const answerAllowed = Promise.withResolvers<undefined>()
+      await page.goto((await createAuthorizationRequest(request)).url)
+      const named = page.getByText('Log in first, then you decide.', {
+        exact: false
+      })
+      await expect(named).toBeVisible()
+      await page.route('**/api/interaction', async (route) => {
+        await answerAllowed.promise
+        await route.continue()
+      })
+      await page.reload()
+      const logIn = page.getByRole('link', {
+        name: 'Log in with GitHub',
+        exact: true
+      })
+      await expect(logIn).toBeVisible()
+      const box = await logIn.boundingBox()
+      if (box === null) throw new Error('The login button is not on the page')
+      const release = await press(page, {
+        x: box.x + box.width / 2,
+        y: box.y + 4
+      })
+      const answered = page.waitForResponse('**/api/interaction')
+      answerAllowed.resolve(undefined)
+      await (await answered).finished()
+      await waitForDrawnFrame(page)
+      await expect(named).toBeHidden()
+      await release()
+
+      await expect(page).toHaveURL(
+        ({pathname}) => pathname === '/api/auth/fake/login'
+      )
+    })
+  })
 }
 
 test('a person who isn’t logged in sees which Agent waits before going to GitHub', async ({
@@ -305,6 +376,7 @@ test('an Agent that is already connected goes back without a second question', a
   )
   // Only the login to Alexandria stays, as on a later day.
   const cookies = await context.cookies()
+  // eslint-disable-next-line no-restricted-syntax -- the login to Alexandria comes back in the next line
   await context.clearCookies()
   await context.addCookies(cookies.filter(({name}) => !name.startsWith('_')))
   await keepAgentFromAnswering(page)

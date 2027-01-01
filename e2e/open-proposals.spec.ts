@@ -1,4 +1,6 @@
-import {expect, type Locator, type Page, test} from '@playwright/test'
+import {expect, type Locator, type Page} from '@playwright/test'
+import {test} from './test.ts'
+import {openScreen} from './open-screen.ts'
 import {getCoreStatementProposal} from './get-core-statement-proposal.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {logInAndProposeOnTwoIdeas} from './log-in-and-propose-on-two-ideas.ts'
@@ -66,10 +68,7 @@ test('a person finds the open Proposals of two Ideas, marked in the list, newest
     .click()
   await expect(page.getByText(kettle.proposed, {exact: true})).toBeVisible()
 
-  await page
-    .getByRole('navigation', {name: 'Main', exact: true})
-    .getByRole('link', {name: 'Proposals', exact: true})
-    .click()
+  await openScreen(page, 'Proposals')
   await expect(locateProposal(page, teapot.title)).toBeVisible()
   await expect(locateProposal(page, kettle.title)).toHaveCount(0)
   await page.goto('/ideas')

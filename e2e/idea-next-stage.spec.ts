@@ -1,6 +1,7 @@
 import {getIdeaList} from './get-idea-list.ts'
 import {getWayBack} from './get-way-back.ts'
-import {expect, test, type Page} from '@playwright/test'
+import {expect, type Page} from '@playwright/test'
+import {test} from './test.ts'
 import {buildKettle} from './build-kettle.ts'
 import {chooseScale} from './choose-scale.ts'
 import {saveFirstStep} from './save-first-step.ts'

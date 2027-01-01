@@ -1,4 +1,6 @@
-import {expect, type Locator, type Page, test} from '@playwright/test'
+import {expect, type Locator, type Page} from '@playwright/test'
+import {test} from './test.ts'
+import {waitForDrawnFrame} from './wait-for-drawn-frame.ts'
 import {addProblem} from './add-problem.ts'
 import {expectNoSidewaysScroll} from './expect-no-sideways-scroll.ts'
 import {getMessage} from './get-message.ts'
@@ -302,6 +304,31 @@ test('a Title that an Agent took meanwhile is explained at its field', async ({
   ).toBeVisible()
 })
 
+test('a press on "Add Problem" counts, although the similar Problems load in the meantime', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const title = `${KETTLE_PROBLEM_TITLE} ${run}`
+  await logInAndOpenIdeas(page)
+  await addProblem(page, `Similar ${title}`)
+  const loadAllowed = Promise.withResolvers<undefined>()
+  await page.route(PROBLEMS_ROUTE, async (route) => {
+    if (route.request().method() === 'GET') await loadAllowed.promise
+    await route.continue()
+  })
+  const form = await openAddProblem(page)
+  await fillForm(form, title)
+  await form.getByRole('button', {name: 'Add Problem', exact: true}).hover()
+  await page.mouse.down()
+  const loaded = page.waitForResponse(PROBLEMS_ROUTE)
+  loadAllowed.resolve(undefined)
+  await (await loaded).finished()
+  await waitForDrawnFrame(page)
+  await page.mouse.up()
+
+  await expect(getMessage(page, `“${title}” is added`)).toBeVisible()
+})
+
 test('a Problem whose answer was lost is not added twice', async ({page}) => {
   const title = `${KETTLE_PROBLEM_TITLE} ${randomSuffix()}`
   await logInAndOpenIdeas(page)
@@ -329,15 +356,13 @@ test('a Problem whose answer was lost is not added twice', async ({page}) => {
 
 test('the text of an open form outlives a session that ended', async ({
   page,
-  context
+  endSession
 }) => {
   const title = `${KETTLE_PROBLEM_TITLE} ${randomSuffix()}`
   await logInAndOpenIdeas(page)
   const form = await openAddProblem(page)
   await fillForm(form, title)
-  // Every answer to a logged-in request sets the session cookie again.
-  await page.waitForLoadState('networkidle')
-  await context.clearCookies()
+  await endSession()
   await pressAdd(form)
   await logInThroughFake(page)
 

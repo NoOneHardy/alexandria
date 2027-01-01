@@ -1,5 +1,6 @@
 import {healthResponseSchema} from '@alexandria/common/health-response-schema'
-import {expect, test} from '@playwright/test'
+import {expect} from '@playwright/test'
+import {test} from './test.ts'
 import {logInThroughFake} from './log-in.ts'
 
 test.beforeEach(async ({page}) => {
@@ -9,11 +10,14 @@ test.beforeEach(async ({page}) => {
 })
 
 test('the proxy serves the app shell and a healthy backend', async ({page}) => {
+  // Otherwise the page before could still be answered, and its answer can't be
+  // read any more.
+  await page.goto('about:blank')
   const healthResponse = page.waitForResponse((response) =>
     response.url().endsWith('/api/health')
   )
 
-  await page.reload()
+  await page.goto('/ideas')
 
   await expect(page).toHaveTitle('Ideas · Alexandria')
   await expect(

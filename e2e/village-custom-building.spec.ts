@@ -1,4 +1,6 @@
-import {expect, type Page, test} from '@playwright/test'
+import {expect, type Page} from '@playwright/test'
+import {test} from './test.ts'
+import {openScreen} from './open-screen.ts'
 import {attachBuildingSet} from './attach-building-set.ts'
 import {hoverVillageBuilding} from './hover-village-building.ts'
 import {openIdeaFromVillage} from './open-idea-from-village.ts'
@@ -70,10 +72,7 @@ test('leaving a Village with a Custom Building Set frees what it was drawn with'
   await openVillageWithOnlyBuilding(page, ideaId)
   await hoverVillageBuilding(page, ideaId)
   expect((await countWebGlResources())?.geometryBuffers).toBeGreaterThan(0)
-  await page
-    .getByRole('navigation', {name: 'Main', exact: true})
-    .getByRole('link', {name: 'Problems', exact: true})
-    .click()
+  await openScreen(page, 'Problems')
 
   await expect(page).toHaveURL('/problems')
   await expect

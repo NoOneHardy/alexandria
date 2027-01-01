@@ -1,4 +1,5 @@
-import {expect, type Locator, type Page, test} from '@playwright/test'
+import {expect, type Locator, type Page} from '@playwright/test'
+import {test} from './test.ts'
 import {chooseScale} from './choose-scale.ts'
 import {answerQuestion} from './answer-question.ts'
 import {KETTLE_ANSWER} from './kettle-answer.ts'
@@ -166,6 +167,7 @@ test('a change that says no more than its line can’t be opened, and one by an 
   const contributor = history.getByText('You through E2E Agent', {exact: true})
   await expect(contributor).toBeVisible()
   // getByText ignores a line break, which must not show either.
+  // eslint-disable-next-line no-restricted-syntax -- every assertion that retries ignores the line break too
   expect(await contributor.innerText()).toBe('You through E2E Agent')
 })
 

@@ -1,5 +1,6 @@
 import {showIdeaGroup} from './show-idea-group.ts'
-import {expect, type Page, test} from '@playwright/test'
+import {expect, type Page} from '@playwright/test'
+import {test} from './test.ts'
 import {getLink} from './get-link.ts'
 import {addLink} from './add-link.ts'
 import {getMessage} from './get-message.ts'

@@ -18,7 +18,7 @@ Use the Node version in `.nvmrc` and the pnpm version in `package.json` (`packag
 - `pnpm --filter @alexandria/backend db:generate --name <what_changed>`: generate a named Drizzle migration in `backend/drizzle` from the Drizzle tables in `backend/src/**/*.table.ts`; the backend applies pending migrations on startup. A migration over a table that may hold rows: read `docs/agents/migrations.md` first
 - `pnpm screenshots:compare <new directory>`: the main screens before and after the branch's changes. Use it for a change that touches styles or moves markup
 - `pnpm prototype:compare <new directory> [screen …]`: the app beside a prototype whose screens are being built, with every measured difference. Before building a screen that has a prototype, read `docs/agents/prototype-comparison.md`
-- `pnpm e2e:fresh`: Playwright on a fresh database, the way CI runs it. Before running the e2e tests, and before pushing a change to text the UI shows or copies, read `docs/agents/e2e.md`
+- `pnpm e2e:fresh`: Playwright on a fresh database, the way CI runs it. Before writing, changing or running e2e tests, and before pushing a change to text the UI shows or copies, read `docs/agents/e2e.md`
 
 Change code with the Edit and Write tools. For replacements across several files, `pnpm replace:text <edits.json>` takes a list of `{"file", "old", "new"}` and writes only when every `old` is found exactly once, so a miss leaves no file changed.
 

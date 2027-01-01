@@ -1,4 +1,5 @@
-import {type Page, expect, test} from '@playwright/test'
+import {type Page, expect} from '@playwright/test'
+import {test} from './test.ts'
 import {buildGrownVillageIdea} from './build-grown-village-idea.ts'
 import {buildVillageBuilding} from './build-village-building.ts'
 import {buildVillageContribution} from './build-village-contribution.ts'
@@ -112,8 +113,10 @@ test('a person goes back day by day with the arrow keys, sees what stood then, a
   await page.mouse.move(0, 0)
   await goBackDays(page, 10)
   await expect(getVillageSign(page, COLD_TEA.title)).toHaveCount(0)
-  expect(await locateVillageBuilding(page, KETTLE.ideaId)).toBeNull()
-  expect(await locateVillageBuilding(page, TEAPOT.ideaId)).not.toBeNull()
+  await expect.poll(() => locateVillageBuilding(page, KETTLE.ideaId)).toBeNull()
+  await expect
+    .poll(() => locateVillageBuilding(page, TEAPOT.ideaId))
+    .not.toBeNull()
 
   await page.keyboard.press('Home')
   await expect(
@@ -140,10 +143,10 @@ test('the days go by only once a person plays them, and stop when paused', async
   await expect.poll(readDay).toBeGreaterThan(early)
   await getButton(page, 'Pause').click()
 
-  const paused = await readDay()
   await expect(getButton(page, 'Watch the Village grow')).toBeVisible()
+  const paused = await readDay()
   await expect(timeline.getByText('Today', {exact: true})).toHaveCount(0)
-  // Longer than a day takes to go by.
+  // eslint-disable-next-line no-restricted-syntax -- nothing may happen for longer than a day takes to go by
   await page.waitForTimeout(700)
   expect(await readDay()).toBe(paused)
 })
@@ -204,16 +207,16 @@ test('on the phone the card stands above the timeline, which gives way on little
   await openGrownVillage(page)
   const card = await selectVillageBuilding(page, TEAPOT)
 
-  const [cardBox, timelineBox] = [
-    await card.boundingBox(),
-    await getVillageTimeline(page).boundingBox()
-  ]
-  expect((cardBox?.y ?? 0) + (cardBox?.height ?? 0)).toBe(
-    (timelineBox?.y ?? 0) - 8
-  )
-  expect((timelineBox?.y ?? 0) + (timelineBox?.height ?? 0)).toBe(
-    PHONE.height - 10
-  )
+  await expect(async () => {
+    const cardBox = await card.boundingBox()
+    const timelineBox = await getVillageTimeline(page).boundingBox()
+    expect((cardBox?.y ?? 0) + (cardBox?.height ?? 0)).toBe(
+      (timelineBox?.y ?? 0) - 8
+    )
+    expect((timelineBox?.y ?? 0) + (timelineBox?.height ?? 0)).toBe(
+      PHONE.height - 10
+    )
+  }).toPass()
 
   await page.setViewportSize(PHONE_HELD_SIDEWAYS)
   await expect(getVillageTimeline(page)).toBeHidden()

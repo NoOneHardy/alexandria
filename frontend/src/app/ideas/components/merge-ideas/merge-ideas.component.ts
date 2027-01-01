@@ -29,6 +29,7 @@ import {mergeIdeasSchema} from '@alexandria/common/merge-ideas-schema'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
 import {RadioChoiceDirective} from '../../../shared/directives/radio-choice.directive'
+import {holdWhilePressed} from '../../../shared/services/hold-while-pressed'
 import {countNoun} from '../../../shared/services/count-noun'
 import {IdeasService} from '../../../shared/services/ideas.service'
 import {MessageService} from '../../../shared/services/message.service'
@@ -106,6 +107,10 @@ export class MergeIdeasComponent {
   protected readonly startedFromOpenProposal = signal(false)
   protected readonly ideaTypes = ideaTypeFieldSchema.options
   protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
+  protected readonly ideaTypeErrorShown = holdWhilePressed(() => {
+    const ideaType = this.form.ideaType()
+    return ideaType.touched() && ideaType.invalid()
+  })
   protected readonly describeLeftOut = describeLeftOut
   protected readonly allIdeas = this.ideas.ideas
   protected readonly state = signal<
@@ -161,7 +166,7 @@ export class MergeIdeasComponent {
       ? null
       : `${describeLeftOut(titles)}.`
   })
-  protected readonly tooFewError = computed(() => {
+  protected readonly tooFewError = holdWhilePressed(() => {
     const ideas = this.form.ideas()
     return ideas.touched() ? (ideas.errors()[0]?.message ?? null) : null
   })

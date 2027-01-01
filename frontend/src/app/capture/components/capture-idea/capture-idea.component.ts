@@ -36,6 +36,7 @@ import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {SheetComponent} from '../../../shared/components/sheet/sheet.component'
 import {TitleFieldComponent} from '../../../shared/components/title-field/title-field.component'
 import {RadioChoiceDirective} from '../../../shared/directives/radio-choice.directive'
+import {holdWhilePressed} from '../../../shared/services/hold-while-pressed'
 import {countNoun} from '../../../shared/services/count-noun'
 import {CaptureForProblemService} from '../../../shared/services/capture-for-problem.service'
 import {MessageService} from '../../../shared/services/message.service'
@@ -136,6 +137,10 @@ export class CaptureIdeaComponent {
   private readonly injector = inject(Injector)
   protected readonly ideaTypes = ideaTypeSchema.options
   protected readonly ideaTypeLabels = IDEA_TYPE_LABELS
+  protected readonly ideaTypeErrorShown = holdWhilePressed(() => {
+    const ideaType = this.form.ideaType()
+    return ideaType.touched() && ideaType.invalid()
+  })
   protected readonly ideaTypeHints = IDEA_TYPE_HINTS
   protected readonly scales = scaleSchema.options
   protected readonly scaleLabels = SCALE_LABELS

@@ -1,8 +1,10 @@
 import {showIdeaGroup} from './show-idea-group.ts'
 import {getWayBack} from './get-way-back.ts'
-import {expect, type Locator, type Page, test} from '@playwright/test'
+import {expect, type Locator, type Page} from '@playwright/test'
+import {test} from './test.ts'
 import {callMcpTool} from './call-mcp-tool.ts'
 import {captureIdea} from './capture-idea.ts'
+import {captureIdeaOverApi} from './capture-idea-over-api.ts'
 import {connectAgent} from './connect-agent.ts'
 import {expectNoSidewaysScroll} from './expect-no-sideways-scroll.ts'
 import {getIdeaGroup} from './get-idea-group.ts'
@@ -15,6 +17,7 @@ import {KETTLE_STATEMENT} from './kettle-statement.ts'
 import {KETTLE_TITLE} from './kettle-title.ts'
 import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
 import {logInAndCaptureGraduatedIdea} from './log-in-and-capture-graduated-idea.ts'
+import {logInOverApi} from './log-in-over-api.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {randomSuffix} from './random-suffix.ts'
 import {readIdeaId} from './read-idea-id.ts'
@@ -23,6 +26,7 @@ import {tabUntilFocused} from './tab-until-focused.ts'
 import {openRow} from './open-row.ts'
 import {openScreen} from './open-screen.ts'
 import {unlinkProblem} from './unlink-problem.ts'
+import {waitForDrawnFrame} from './wait-for-drawn-frame.ts'
 
 function getSearch(page: Page): Locator {
   return page.getByRole('searchbox', {name: 'Search Ideas', exact: true})
@@ -607,3 +611,42 @@ for (const width of [320, 1280]) {
     )
   })
 }
+
+test('a press on an Idea counts, although what needs the person loads in the meantime', async ({
+  page
+}) => {
+  const run = randomSuffix()
+  const title = `${KETTLE_TITLE} ${run}`
+  await logInOverApi(page)
+  await captureIdeaOverApi(page, title, KETTLE_STATEMENT)
+  await serveOnlyIdeasTitled(page, [title])
+  await page.goto('/ideas')
+  await showIdeaGroup(page, 'Spark')
+  const idea = getIdeaRow(page, title)
+  await expect(idea).toBeVisible()
+  const problemsLoaded = page.waitForResponse('**/api/proposals?*')
+  await openScreen(page, 'Problems')
+  await (await problemsLoaded).finished()
+  await expect(idea).toBeHidden()
+  const loadAllowed = Promise.withResolvers<undefined>()
+  await page.route('**/api/proposals?*', async (route) => {
+    await loadAllowed.promise
+    await route.continue()
+  })
+  // The list is there again at once. What needs the person loads above it and
+  // moves it up by half a row, so the press is near the row's lower edge.
+  const ideasLoaded = page.waitForResponse('**/api/ideas')
+  await openScreen(page, 'Ideas')
+  await (await ideasLoaded).finished()
+  await idea.hover({position: {x: 200, y: 46}})
+  await page.mouse.down()
+  const loaded = page.waitForResponse('**/api/proposals?*')
+  loadAllowed.resolve(undefined)
+  await (await loaded).finished()
+  await waitForDrawnFrame(page)
+  await page.mouse.up()
+
+  await expect(
+    page.getByRole('heading', {name: title, level: 1, exact: true})
+  ).toBeVisible()
+})

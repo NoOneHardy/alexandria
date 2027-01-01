@@ -1,6 +1,7 @@
 import {getIdeaList} from './get-idea-list.ts'
 import {getWayBack} from './get-way-back.ts'
-import {expect, test} from '@playwright/test'
+import {expect} from '@playwright/test'
+import {test} from './test.ts'
 import {addProblem} from './add-problem.ts'
 import {captureIdea} from './capture-idea.ts'
 import {KETTLE_FIRST_STEP} from './kettle-first-step.ts'

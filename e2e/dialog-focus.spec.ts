@@ -1,6 +1,7 @@
 import {captureIdea} from './capture-idea.ts'
 import {getIdeaList} from './get-idea-list.ts'
-import {expect, type Locator, type Page, test} from '@playwright/test'
+import {expect, type Locator, type Page} from '@playwright/test'
+import {test} from './test.ts'
 import {fillCaptureForm} from './fill-capture-form.ts'
 import {getMessage} from './get-message.ts'
 import {KETTLE_STATEMENT} from './kettle-statement.ts'

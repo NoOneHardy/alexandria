@@ -9,6 +9,7 @@ import {
 import {provideRouter, withComponentInputBinding} from '@angular/router'
 import {routes} from './app.routes'
 import {ExpiredSessionService} from './shared/services/expired-session.service'
+import {PressService} from './shared/services/press.service'
 import {ThemeService} from './shared/services/theme.service'
 
 export const appConfig: ApplicationConfig = {
@@ -21,7 +22,8 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(
       withInterceptors([
         (request, next) =>
-          inject(ExpiredSessionService).watchRequest(request, next)
+          inject(ExpiredSessionService).watchRequest(request, next),
+        (request, next) => inject(PressService).holdAnswer(next(request))
       ])
     ),
     provideRouter(routes, withComponentInputBinding())

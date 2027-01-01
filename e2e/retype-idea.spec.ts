@@ -1,6 +1,7 @@
 import {getWayBack} from './get-way-back.ts'
 import {getIdeaGroup} from './get-idea-group.ts'
-import {expect, type Page, test} from '@playwright/test'
+import {expect, type Page} from '@playwright/test'
+import {test} from './test.ts'
 import {chooseForIdea} from './choose-for-idea.ts'
 import {getMessage} from './get-message.ts'
 import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'

@@ -1,6 +1,8 @@
 import {getIdeaList} from './get-idea-list.ts'
 import {chooseForIdea} from './choose-for-idea.ts'
-import {expect, test} from '@playwright/test'
+import {expect} from '@playwright/test'
+import {test} from './test.ts'
+import {openScreen} from './open-screen.ts'
 import {captureIdea} from './capture-idea.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
@@ -52,10 +54,7 @@ test('a person cancels deleting an Idea, then deletes it and its Problem is left
   ).toHaveCount(0)
   await expect(page.getByRole('link', {name: title, exact: true})).toBeHidden()
 
-  await page
-    .getByRole('navigation', {name: 'Main', exact: true})
-    .getByRole('link', {name: 'Problems', exact: true})
-    .click()
+  await openScreen(page, 'Problems')
   await page.getByRole('link', {name: problem, exact: true}).click()
   await expect(
     page.getByText('No Ideas yet. The first one starts this street.', {

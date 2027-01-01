@@ -1,4 +1,5 @@
-import {expect, test} from '@playwright/test'
+import {expect} from '@playwright/test'
+import {test} from './test.ts'
 import {getAccountButton} from './get-account-button.ts'
 import {getLogOutEntry} from './get-log-out-entry.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'

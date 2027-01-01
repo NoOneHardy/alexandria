@@ -1,5 +1,6 @@
 import {FIRST_STEP_MAX_LENGTH} from '@alexandria/common/first-step-max-length'
-import {expect, test} from '@playwright/test'
+import {expect} from '@playwright/test'
+import {test} from './test.ts'
 import {chooseForFirstStep} from './choose-for-first-step.ts'
 import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
 import {openNewIdea} from './open-new-idea.ts'

@@ -1,5 +1,6 @@
 import {getIdeaList} from './get-idea-list.ts'
-import {expect, test} from '@playwright/test'
+import {expect} from '@playwright/test'
+import {test} from './test.ts'
 import {createAuthorizationRequest} from './create-authorization-request.ts'
 import {expectNoSidewaysScroll} from './expect-no-sideways-scroll.ts'
 import {getAddMore} from './get-add-more.ts'

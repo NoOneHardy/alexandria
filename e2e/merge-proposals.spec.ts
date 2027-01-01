@@ -6,7 +6,9 @@ import {getMessage} from './get-message.ts'
 import {expectBelow} from './expect-below.ts'
 import {expectNoSidewaysScroll} from './expect-no-sideways-scroll.ts'
 import {readIdeaId} from './read-idea-id.ts'
-import {expect, type Locator, type Page, test} from '@playwright/test'
+import {expect, type Locator, type Page} from '@playwright/test'
+import {test} from './test.ts'
+import {openScreen} from './open-screen.ts'
 import {captureIdea} from './capture-idea.ts'
 import {logInAndProposeMerge} from './log-in-and-propose-merge.ts'
 import {MERGE_PROPOSAL_REASON} from './merge-proposal-reason.ts'
@@ -70,10 +72,7 @@ test('a person finds a proposed Merge on the Proposals page and approves it with
     ).toBeVisible()
   }
 
-  await page
-    .getByRole('navigation', {name: 'Main', exact: true})
-    .getByRole('link', {name: 'Proposals', exact: true})
-    .click()
+  await openScreen(page, 'Proposals')
   const proposal = getListedMergeProposal(page, merged)
   await expect(
     proposal.getByText(`${kettle} and ${teapot}`, {exact: true})

@@ -1,5 +1,6 @@
 import {getWayBack} from './get-way-back.ts'
-import {expect, test} from '@playwright/test'
+import {expect} from '@playwright/test'
+import {test} from './test.ts'
 import {attachBuildingSet} from './attach-building-set.ts'
 import {captureIdea} from './capture-idea.ts'
 import {chooseForIdea} from './choose-for-idea.ts'

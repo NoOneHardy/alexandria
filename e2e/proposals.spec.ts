@@ -1,5 +1,6 @@
 import {chooseForIdea} from './choose-for-idea.ts'
-import {expect, type Page, test} from '@playwright/test'
+import {expect, type Page} from '@playwright/test'
+import {test} from './test.ts'
 import {expectInHistory} from './expect-in-history.ts'
 import {getCoreStatementProposal} from './get-core-statement-proposal.ts'
 import {getMessage} from './get-message.ts'

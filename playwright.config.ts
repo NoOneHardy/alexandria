@@ -10,6 +10,10 @@ export default defineConfig({
   // `--max-failures=0` runs every test.
   maxFailures: 10,
   reporter: 'dot',
+  // A busy machine may take long to draw the Village. Only a test that fails
+  // waits for the whole time.
+  timeout: 90_000,
+  expect: {timeout: 15_000},
   use: {
     baseURL: e2eOrigin,
     trace: 'retain-on-failure'

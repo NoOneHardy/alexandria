@@ -10,7 +10,8 @@ import {addQuestionOverMcp} from './add-question-over-mcp.ts'
 import {getStage} from './get-stage.ts'
 import {shelveSpark} from './shelve-spark.ts'
 import {getWayBack} from './get-way-back.ts'
-import {expect, test} from '@playwright/test'
+import {expect} from '@playwright/test'
+import {test} from './test.ts'
 import {getLink} from './get-link.ts'
 import {chooseForFirstStep} from './choose-for-first-step.ts'
 import {unlinkProblem} from './unlink-problem.ts'
@@ -474,6 +475,7 @@ test('every end of a Connect Request passes the accessibility scan', async ({
     ['/village', '/ideas'].includes(pathname)
   )
   const cookies = await context.cookies()
+  // eslint-disable-next-line no-restricted-syntax -- the login to Alexandria comes back in the next line
   await context.clearCookies()
   await context.addCookies(cookies.filter(({name}) => !name.startsWith('_')))
   await keepAgentFromAnswering(page)
@@ -685,7 +687,7 @@ test('the message while a closed form is captured and the form on a very low scr
 
 test('the capture form passes the accessibility scan with a linked Problem, without the Problems, after an ended session and when a lost try was saved', async ({
   page,
-  context
+  endSession
 }) => {
   const run = randomSuffix()
   const problem = `${KETTLE_PROBLEM_TITLE} ${run}`
@@ -724,9 +726,7 @@ test('the capture form passes the accessibility scan with a linked Problem, with
     title: `${KETTLE_TITLE} ${run}`,
     coreStatement: KETTLE_STATEMENT
   })
-  // Every answer to a logged-in request sets the session cookie again.
-  await page.waitForLoadState('networkidle')
-  await context.clearCookies()
+  await endSession()
   await form.getByRole('button', {name: 'Capture', exact: true}).click()
   await logInThroughFake(page)
   await expect(form.getByRole('alert')).toBeVisible()
@@ -3266,7 +3266,7 @@ test('the menu beside "Capture", the form for a new Problem and similar Problems
 
 test('the form for a new Problem passes the accessibility scan while it saves, when it failed, on the phone and after an ended session', async ({
   page,
-  context
+  endSession
 }) => {
   const run = randomSuffix()
   await logInAndOpenIdeas(page)
@@ -3300,9 +3300,7 @@ test('the form for a new Problem passes the accessibility scan while it saves, w
   )
   await expectNoAxeViolations(page)
 
-  // Every answer to a logged-in request sets the session cookie again.
-  await page.waitForLoadState('networkidle')
-  await context.clearCookies()
+  await endSession()
   await add.click()
   await logInThroughFake(page)
   await expect(form.getByRole('alert')).toBeVisible()

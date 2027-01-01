@@ -1,5 +1,6 @@
 import {showIdeaGroup} from './show-idea-group.ts'
-import {expect, test} from '@playwright/test'
+import {expect} from '@playwright/test'
+import {test} from './test.ts'
 import {addQuestionOverMcp} from './add-question-over-mcp.ts'
 import {captureIdea} from './capture-idea.ts'
 import {KETTLE_QUESTION} from './kettle-question.ts'
