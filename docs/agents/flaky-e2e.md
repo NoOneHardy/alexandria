@@ -1,6 +1,25 @@
 # Flaky e2e tests
 
-Read this to reproduce an e2e test that fails only now and then, and to prove its fix. The worked example is #447, where a `page.goto` collided with a redirect that was still loading.
+Read this to write an e2e test that doesn't fail now and then, to reproduce one that does, and to prove its fix.
+
+## What already prevents it
+
+Every spec takes `test` from `e2e/test.ts`, which
+
+- **holds every `click` for 50 ms**, as a person does. If a button moves away when it is pressed, the press is lost on every run instead of now and then. That is a bug in the app: fix it there;
+- **drops the route handlers** when a test ends, so that none of them fails it afterwards;
+- **offers `endSession`**, which waits for the answers still on their way before it clears the cookies;
+- **slows the test's first page down** when `E2E_SHAKEN=1` is set: a slower processor and a network delay that depends on the test's title. CI does this on every branch but `develop`, so a race shows up in the pull request that brings it.
+
+ESLint reports fixed waits, `networkidle` and `expect(await locator.isVisible())`. What is left to the test:
+
+- **Wait for the result of a step before the next one.** A press on a second link calls off the navigation of the first. A helper that opens something waits until it is there (`openScreen`).
+- **Save under a Title of the test's own**, with `randomSuffix()`: all tests share one database, where a Title is taken once.
+- **Measure positions in `expect.poll` or `toPass`**, and Buildings with `hoverVillageBuilding` and `expectVillageBuildingAt`, which wait until the view stands still.
+
+Each repetition of `pnpm e2e:shaken <file> --repeat-each=5` has another network delay.
+
+A failure is never settled by running the job again. Find its cause from the trace, in the app as well as in the test. The worked example is #447, where a `page.goto` collided with a redirect that was still loading.
 
 ## Provoke the failure
 
