@@ -3,13 +3,9 @@ import type {CreateProblem} from '@alexandria/common/create-problem-schema'
 import type {Problem} from '@alexandria/common/problem-schema'
 import type {CloseMatch} from '../models/close-match'
 import {createSimilarProblemsFinder} from './create-similar-problems-finder'
-import {holdWhilePressed} from './hold-while-pressed'
 import {keepOrderOfCloseCalls} from './keep-order-of-close-calls'
 
-/**
- * The Problems that resemble the one being written, the closest first. Called in an
- * injection context.
- */
+/** The Problems that resemble the one being written, the closest first. */
 export function followSimilarProblems(
   written: Signal<CreateProblem>,
   problems: Signal<readonly Problem[]>
@@ -20,5 +16,5 @@ export function followSimilarProblems(
     computation: (found, previous) =>
       keepOrderOfCloseCalls(found, previous?.value)
   })
-  return holdWhilePressed(() => matches().map(({entry}) => entry))
+  return computed(() => matches().map(({entry}) => entry))
 }

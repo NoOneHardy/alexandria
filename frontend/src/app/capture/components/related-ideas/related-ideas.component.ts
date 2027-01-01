@@ -13,7 +13,6 @@ import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {IdeaBuildingPipe} from '../../../shared/pipes/idea-building.pipe'
 import {CaptureDraftService} from '../../services/capture-draft.service'
 import {OtherIdeasService} from '../../../shared/services/other-ideas.service'
-import {holdWhilePressed} from '../../../shared/services/hold-while-pressed'
 import {watchBelowSight} from '../../../shared/services/watch-below-sight'
 import {RelatedIdeasService} from '../../services/related-ideas.service'
 
@@ -28,8 +27,8 @@ import {RelatedIdeasService} from '../../services/related-ideas.service'
 export class RelatedIdeasComponent {
   private readonly related = inject(RelatedIdeasService)
   protected readonly drafts = inject(CaptureDraftService)
-  protected readonly state = holdWhilePressed(inject(OtherIdeasService).state)
-  protected readonly relatedIdeas = holdWhilePressed(this.related.relatedIdeas)
+  protected readonly state = inject(OtherIdeasService).state
+  protected readonly relatedIdeas = this.related.relatedIdeas
   /** While the Idea is captured, no Link can be chosen any more. */
   readonly disabled = input.required<boolean>()
   /** The part of the form that scrolls, with this list in it. */

@@ -159,21 +159,6 @@ describe('LoginComponent', () => {
       expect(login.waitingAgentDoubt()).toBeNull()
     })
 
-    it('names the Agent only once a press that began before is over', async () => {
-      expect(login.waitingAgent()).toBeNull()
-      document.dispatchEvent(new PointerEvent('pointerdown'))
-      await waitFor('Claude', {
-        kind: 'website',
-        address: 'app.claude.ai',
-        mainDomain: 'claude.ai'
-      })
-      expect(login.waitingAgent()).toBeNull()
-
-      document.dispatchEvent(new PointerEvent('pointerup'))
-
-      await expect.poll(() => login.waitingAgent()?.name).toBe('Claude')
-    })
-
     it('marks an Agent whose name doesn’t fit its address', async () => {
       await waitFor('Claude', {
         kind: 'website',
