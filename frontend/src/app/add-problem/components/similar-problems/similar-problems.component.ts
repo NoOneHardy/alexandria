@@ -13,6 +13,7 @@ import type {Problem} from '@alexandria/common/problem-schema'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {countNoun} from '../../../shared/services/count-noun'
 import {followSimilarProblems} from '../../../shared/services/follow-similar-problems'
+import {holdWhilePressed} from '../../../shared/services/hold-while-pressed'
 import {watchBelowSight} from '../../../shared/services/watch-below-sight'
 import {OtherProblemsService} from '../../services/other-problems.service'
 
@@ -33,7 +34,7 @@ export class SimilarProblemsComponent {
   readonly scrollArea = input.required<HTMLElement>()
   /** The ID of the Problem to open over the form. */
   readonly opened = output<string>()
-  protected readonly state = computed(() => {
+  protected readonly state = holdWhilePressed(() => {
     const {title, statement} = this.written()
     return title === '' && statement === ''
       ? 'nothing-typed'

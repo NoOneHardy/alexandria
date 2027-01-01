@@ -73,7 +73,7 @@
             [coreStatementField]="form.coreStatement"
           />
           @let ideaType = form.ideaType();
-          @let ideaTypeInvalid = ideaType.touched() && ideaType.invalid();
+          @let ideaTypeInvalid = ideaTypeErrorShown();
           <fieldset
             role="radiogroup"
             aria-required="true"

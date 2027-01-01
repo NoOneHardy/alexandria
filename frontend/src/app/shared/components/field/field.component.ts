@@ -1,7 +1,14 @@
 import {booleanAttribute, Component, computed, input} from '@angular/core'
-import type {FieldTree} from '@angular/forms/signals'
+import type {FieldTree, ValidationError} from '@angular/forms/signals'
+import {holdWhilePressed} from '../../services/hold-while-pressed'
 
 const COUNT_SHOWN_ABOVE = 0.7
+
+interface FieldNote {
+  invalid: boolean
+  errors: ValidationError[]
+  hint: string
+}
 
 let lastFieldNumber = 0
 
@@ -26,13 +33,12 @@ export class FieldComponent<T> {
   readonly limit = input<number>()
   readonly controlId = `alx-field-${String(++lastFieldNumber)}`
   protected readonly noteId = `${this.controlId}-note`
-  readonly invalid = computed(() => {
-    const state = this.field()()
-    return state.touched() && state.invalid()
-  })
-  protected readonly errors = computed(() =>
-    this.invalid() ? this.field()().errors() : []
-  )
+  // Pressing a button leaves the field, which may show its error or another
+  // hint.
+  private readonly note = holdWhilePressed(() => this.readNote())
+  readonly invalid = computed(() => this.note().invalid)
+  protected readonly errors = computed(() => this.note().errors)
+  protected readonly shownHint = computed(() => this.note().hint)
   protected readonly length = computed(() => {
     const value: unknown = this.field()().value()
     return typeof value === 'string' ? value.trim().length : 0
@@ -45,7 +51,13 @@ export class FieldComponent<T> {
     () => this.length() > (this.limit() ?? Infinity)
   )
   private readonly noteShown = computed(
-    () => this.hint() !== '' || this.invalid() || this.countShown()
+    () => this.shownHint() !== '' || this.invalid() || this.countShown()
   )
   readonly describedBy = computed(() => (this.noteShown() ? this.noteId : null))
+
+  private readNote(): FieldNote {
+    const state = this.field()()
+    const invalid = state.touched() && state.invalid()
+    return {invalid, errors: invalid ? state.errors() : [], hint: this.hint()}
+  }
 }

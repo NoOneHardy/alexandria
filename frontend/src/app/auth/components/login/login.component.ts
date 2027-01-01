@@ -5,6 +5,7 @@ import {
 } from '@alexandria/common/login-reason-schema'
 import {IconComponent} from '../../../shared/components/icon/icon.component'
 import {PageFocusDirective} from '../../../shared/directives/page-focus.directive'
+import {holdWhilePressed} from '../../../shared/services/hold-while-pressed'
 import type {IconName} from '../../../shared/models/icon-name'
 import type {RequestBehindLogin} from '../../models/request-behind-login'
 import {AgentNameService} from '../../services/agent-name.service'
@@ -58,7 +59,9 @@ export class LoginComponent {
   readonly reason = input<string>()
   private readonly connectRequest = inject(ConnectRequestService)
   private readonly agentNames = inject(AgentNameService)
-  private readonly requestBehindLogin = signal<RequestBehindLogin | null>(null)
+  private readonly foundRequest = signal<RequestBehindLogin | null>(null)
+  // It is found after the button is there, and shows above it.
+  private readonly requestBehindLogin = holdWhilePressed(this.foundRequest)
 
   constructor() {
     effect((onCleanup) => {
@@ -67,11 +70,11 @@ export class LoginComponent {
       onCleanup(() => {
         current = false
       })
-      this.requestBehindLogin.set(null)
+      this.foundRequest.set(null)
       void this.connectRequest
         .openRequestBehindLogin(returnTo)
         .then((found) => {
-          if (current) this.requestBehindLogin.set(found)
+          if (current) this.foundRequest.set(found)
         })
     })
   }
