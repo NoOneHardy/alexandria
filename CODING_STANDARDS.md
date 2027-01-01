@@ -94,6 +94,7 @@ Every value a person enters, even a search box that submits nothing, lives in a 
 - Each validation message is written beside its rule in a `validation/` file, and templates print the field's errors rather than test error kinds one by one.
 - Text is judged trimmed, as it will be saved. Text of only spaces counts as empty.
 - Errors show only on a field that is touched and invalid. Submitting touches every field, and an invalid form does not submit.
+- What comes or goes by itself above a button, such as the error of the field a press leaves or a text that loads later, goes through `holdWhilePressed`. It would otherwise move the button away from under the pointer, and the press would be lost. `alx-field` does so for its hint and error.
 - Every length-limited text field shows its count (`limit` of `alx-field`), except where a count doesn't help, such as a pasted link.
 - Text that isn't saved yet is kept as a draft. Capturing and adding a Problem keep none: closing the form discards the text, and only the end of the session carries it over the login page (`KeptCaptureService`, `KeptProblemService`).
 - On the page of an Idea or a Problem no form is open until it is asked for, and Escape closes it with the draft kept. A save that the end of the session interrupted has its form open again when the person is back from logging in. The one form that always stands open is `alx-graduation-form`, on the page of a Ready Idea and in the card, because its link is the decision itself.
