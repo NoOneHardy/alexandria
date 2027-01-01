@@ -1,14 +1,12 @@
-import {expect, type Page} from '@playwright/test'
-import {locateVillageBuilding} from './locate-village-building.ts'
+import type {Page} from '@playwright/test'
+import {waitForVillageBuilding} from './wait-for-village-building.ts'
 
+/** Points at the Building of an Idea and returns where it is on the screen. */
 export async function hoverVillageBuilding(
   page: Page,
   ideaId: string
 ): Promise<{x: number; y: number}> {
-  const locate = () => locateVillageBuilding(page, ideaId)
-  await expect.poll(locate).not.toBeNull()
-  const building = await locate()
-  if (building === null) throw new Error(`Building ${ideaId} is not on screen`)
+  const building = await waitForVillageBuilding(page, ideaId)
   await page.mouse.move(building.x, building.y)
   return building
 }

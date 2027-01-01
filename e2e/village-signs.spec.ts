@@ -1,4 +1,5 @@
-import {type Locator, type Page, expect, test} from '@playwright/test'
+import {type Locator, type Page, expect} from '@playwright/test'
+import {test} from './test.ts'
 import {TITLE_MAX_LENGTH} from '../common/src/title-max-length.ts'
 import {buildCrowdedVillage} from './build-crowded-village.ts'
 import {buildVillageBuilding} from './build-village-building.ts'

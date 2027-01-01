@@ -1,5 +1,6 @@
 import {getApproveMergeButton} from './get-approve-merge-button.ts'
-import {expect, type Locator, type Page, test} from '@playwright/test'
+import {expect, type Locator, type Page} from '@playwright/test'
+import {test} from './test.ts'
 import {addAssumption} from './add-assumption.ts'
 import {askQuestion} from './ask-question.ts'
 import {captureIdea} from './capture-idea.ts'

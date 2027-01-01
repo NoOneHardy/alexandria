@@ -1,4 +1,5 @@
-import {expect, test} from '@playwright/test'
+import {expect} from '@playwright/test'
+import {test} from './test.ts'
 import {answerQuestion} from './answer-question.ts'
 import {askQuestion} from './ask-question.ts'
 import {captureIdea} from './capture-idea.ts'

@@ -1,4 +1,5 @@
-import {expect, test, type Page} from '@playwright/test'
+import {expect, type Page} from '@playwright/test'
+import {test} from './test.ts'
 import {answerConnectRequest} from './answer-connect-request.ts'
 import {e2eOrigin} from './e2e-origin.ts'
 import {createAuthorizationRequest} from './create-authorization-request.ts'

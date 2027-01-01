@@ -1,4 +1,5 @@
-import {expect, test} from '@playwright/test'
+import {expect} from '@playwright/test'
+import {test} from './test.ts'
 import {logInThroughFake} from './log-in.ts'
 
 for (const [scheme, other] of [

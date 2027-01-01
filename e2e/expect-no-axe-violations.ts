@@ -1,5 +1,6 @@
 import {expect, type Page} from '@playwright/test'
 import axe from 'axe-core'
+import {waitForDrawnFrame} from './wait-for-drawn-frame.ts'
 
 const ALL_RULES = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
@@ -13,16 +14,9 @@ export async function expectNoAxeViolations(page: Page): Promise<void> {
   if (!(await page.evaluate(() => 'axe' in window))) {
     await page.evaluate(axe.source)
   }
+  await waitForDrawnFrame(page)
   const violations = await page.evaluate(
     async ({allRules, colorRules}) => {
-      // What the last press changed is on the page once a frame was drawn.
-      await new Promise<void>((resolve) => {
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            resolve()
-          })
-        })
-      })
       const {axe: injectedAxe} = window as unknown as {axe: typeof axe}
       const {style} = document.documentElement
       const shownMode = style.colorScheme

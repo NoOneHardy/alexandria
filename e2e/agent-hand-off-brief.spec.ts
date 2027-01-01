@@ -1,5 +1,6 @@
 import {openHistory} from './open-history.ts'
-import {expect, type Locator, type Page, test} from '@playwright/test'
+import {expect, type Locator, type Page} from '@playwright/test'
+import {test} from './test.ts'
 import {attachHandOffBrief} from './attach-hand-off-brief.ts'
 import {blockCopying} from './block-copying.ts'
 import {expectNoSidewaysScroll} from './expect-no-sideways-scroll.ts'

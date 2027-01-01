@@ -1,6 +1,7 @@
 import {showIdeaGroup} from './show-idea-group.ts'
 import {getWayBack} from './get-way-back.ts'
-import {expect, type Locator, type Page, test} from '@playwright/test'
+import {expect, type Locator, type Page} from '@playwright/test'
+import {test} from './test.ts'
 import {callMcpTool} from './call-mcp-tool.ts'
 import {captureIdea} from './capture-idea.ts'
 import {connectAgent} from './connect-agent.ts'

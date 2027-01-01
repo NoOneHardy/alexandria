@@ -3,7 +3,9 @@ import {expectNoAxeViolations} from './expect-no-axe-violations.ts'
 import {expectNoSidewaysScroll} from './expect-no-sideways-scroll.ts'
 import {logInAndCaptureExploredIdea} from './log-in-and-capture-explored-idea.ts'
 import {openRow} from './open-row.ts'
-import {expect, test} from '@playwright/test'
+import {expect} from '@playwright/test'
+import {test} from './test.ts'
+import {openScreen} from './open-screen.ts'
 import {unlinkProblem} from './unlink-problem.ts'
 import {addProblem} from './add-problem.ts'
 import {captureIdea} from './capture-idea.ts'
@@ -24,15 +26,9 @@ test('a person links a Problem to a Spark, moves it to Explored and back', async
   const title = `${KETTLE_TITLE} ${run}`
   await logInAndOpenIdeas(page)
   await captureIdea(page, title, idea)
-  await page
-    .getByRole('navigation', {name: 'Main', exact: true})
-    .getByRole('link', {name: 'Problems', exact: true})
-    .click()
+  await openScreen(page, 'Problems')
   await addProblem(page, problem)
-  await page
-    .getByRole('navigation', {name: 'Main', exact: true})
-    .getByRole('link', {name: 'Ideas', exact: true})
-    .click()
+  await openScreen(page, 'Ideas')
   await page.getByRole('link', {name: title, exact: true}).click()
 
   await expect(

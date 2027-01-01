@@ -1,4 +1,6 @@
-import {type Page, expect, test} from '@playwright/test'
+import {type Page, expect} from '@playwright/test'
+import {test} from './test.ts'
+import {expectVillageBuildingAt} from './expect-village-building-at.ts'
 import {TITLE_MAX_LENGTH} from '../common/src/title-max-length.ts'
 import {buildRefutedVillageIdea} from './build-refuted-village-idea.ts'
 import {buildVillageBuilding} from './build-village-building.ts'
@@ -62,7 +64,7 @@ test('a person presses a Building, opens its Problem and its Idea from the card,
   await expect(page).toHaveURL(/\/problems\/[^/]+$/)
   await page.goBack()
   await expect(card).toBeVisible()
-  expect(await hoverVillageBuilding(page, ideaId)).toEqual(expectAt(seen))
+  await expectVillageBuildingAt(page, ideaId, seen)
 
   await card.getByRole('link', {name: 'Open the Idea', exact: true}).click()
   await expect(
@@ -74,7 +76,7 @@ test('a person presses a Building, opens its Problem and its Idea from the card,
     .click()
   await expect(page).toHaveURL('/village')
   await expect(card).toBeVisible()
-  expect(await hoverVillageBuilding(page, ideaId)).toEqual(expectAt(seen))
+  await expectVillageBuildingAt(page, ideaId, seen)
 
   await card.getByRole('button', {name: 'Close', exact: true}).press('Enter')
   await expect(card).toBeHidden()
@@ -111,9 +113,7 @@ for (const {way, close} of [
     }
 
     const middleCard = await selectVillageBuilding(page, MIDDLE)
-    expect(await hoverVillageBuilding(page, MIDDLE.ideaId)).toEqual(
-      expectAt(before.middle)
-    )
+    await expectVillageBuildingAt(page, MIDDLE.ideaId, before.middle)
     await close(page)
     await expect(middleCard).toBeHidden()
 
@@ -268,7 +268,6 @@ test('the card closes with a note once an Agent has deleted the selected Idea', 
   await openInventedVillage(page)
   const card = await selectVillageBuilding(page, MIDDLE)
   await openScreen(page, 'Problems')
-  await expect(page).toHaveURL('/problems')
   await serveVillage(page, {buildings: [FAR_LEFT, FAR_RIGHT]})
 
   await openScreen(page, 'Village')
@@ -302,15 +301,8 @@ test('an Idea captured over the Village stands there as its Brick, and the view 
   await expect(form).toBeHidden()
   await hoverVillageBuilding(page, brick.ideaId)
   await expect(page.getByText(title, {exact: true}).first()).toBeVisible()
-  expect(await hoverVillageBuilding(page, MIDDLE.ideaId)).toEqual(
-    expectAt(before)
-  )
+  await expectVillageBuildingAt(page, MIDDLE.ideaId, before)
 })
-
-// The same view may put a Building a rounding error away from where it stood.
-function expectAt({x, y}: {x: number; y: number}) {
-  return {x: expect.closeTo(x), y: expect.closeTo(y)}
-}
 
 async function openInventedVillage(
   page: Page,

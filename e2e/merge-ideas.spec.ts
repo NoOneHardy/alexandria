@@ -1,5 +1,6 @@
 import {showIdeaGroup} from './show-idea-group.ts'
-import {expect, type Page, test} from '@playwright/test'
+import {expect, type Page} from '@playwright/test'
+import {test} from './test.ts'
 import {addToMerge} from './add-to-merge.ts'
 import {captureIdea} from './capture-idea.ts'
 import {chooseForIdea} from './choose-for-idea.ts'
@@ -472,7 +473,8 @@ test('a Merge names an Idea that changed while another one was captured over it'
 })
 
 test('a Merge whose session has ended leads to the login page and comes back with the text', async ({
-  page
+  page,
+  endSession
 }) => {
   const {run, titles} = await logInAndCaptureIdeas(page, [
     'Tea-minded kettle',
@@ -485,7 +487,7 @@ test('a Merge whose session has ended leads to the login page and comes back wit
   await addToMerge(page, teapot)
   await getTitle(page).fill(merged)
   await getCoreStatement(page).fill(`Tea things that stay warm ${run}`)
-  await page.context().clearCookies()
+  await endSession()
   await getMergeButton(page, 'Merge 2 Ideas …').click()
 
   await expect(

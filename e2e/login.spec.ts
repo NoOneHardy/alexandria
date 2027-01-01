@@ -1,5 +1,6 @@
 import {getIdeaList} from './get-idea-list.ts'
-import {expect, type Page, test} from '@playwright/test'
+import {expect, type Page} from '@playwright/test'
+import {test} from './test.ts'
 import {logInAndOpenIdeas} from './log-in-and-open-ideas.ts'
 import {logInThroughFake} from './log-in.ts'
 import {submitLoginForm} from './submit-login-form.ts'
@@ -42,14 +43,14 @@ test('a logged-out person on an unknown URL logs in and lands on the start page'
 
 test('a person whose session ended is told so and gets back to their page', async ({
   page,
-  context
+  endSession
 }) => {
   await page.goto('/problems')
   await logInThroughFake(page)
   await expect(
     page.getByRole('heading', {name: 'Problems', exact: true})
   ).toBeVisible()
-  await context.clearCookies()
+  await endSession()
 
   await page.goto('/problems')
 
@@ -69,6 +70,7 @@ test('a login finished in another browser leads back to the login page, and tryi
   await page
     .getByRole('link', {name: 'Log in with GitHub', exact: true})
     .click()
+  // eslint-disable-next-line no-restricted-syntax -- nobody is logged in yet
   await context.clearCookies()
 
   await submitLoginForm(page)
@@ -117,15 +119,11 @@ test('the login page shows no text that its address made up', async ({
 
 test('a session that runs out while the page stays open leads to the login page and back', async ({
   page,
-  context
+  endSession
 }) => {
   await logInAndOpenIdeas(page)
   await expect(getIdeaList(page)).toBeVisible()
-  // Every answer to a logged-in request sets the session cookie again, so an
-  // answer that arrives after the cookies were cleared would log the page
-  // back in.
-  await page.waitForLoadState('networkidle')
-  await context.clearCookies()
+  await endSession()
 
   await page
     .getByRole('navigation', {name: 'Main', exact: true})

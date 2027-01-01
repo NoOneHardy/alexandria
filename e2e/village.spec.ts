@@ -1,6 +1,8 @@
 import {fillCaptureForm} from './fill-capture-form.ts'
 import {chooseForIdea} from './choose-for-idea.ts'
-import {type Page, expect, test} from '@playwright/test'
+import {type Page, expect} from '@playwright/test'
+import {test} from './test.ts'
+import {openScreen} from './open-screen.ts'
 import type {RoadStage} from '../common/src/road-stage-schema.ts'
 import {TITLE_MAX_LENGTH} from '../common/src/title-max-length.ts'
 import {getVillageSign} from './get-village-sign.ts'
@@ -44,10 +46,7 @@ test('a person opens the Village, which fills the screen below the header, and f
   await serveVillage(page, {buildings: [buildVillageBuilding()]})
   await logInAndOpenIdeas(page)
 
-  await page
-    .getByRole('navigation', {name: 'Main', exact: true})
-    .getByRole('link', {name: 'Village', exact: true})
-    .click()
+  await openScreen(page, 'Village')
 
   await expect(page).toHaveURL('/village')
   await expect(
@@ -79,10 +78,7 @@ test('a person opens the Village, which fills the screen below the header, and f
   ).toHaveCount(0)
   await expect(page.getByRole('main').getByRole('link')).toHaveCount(0)
 
-  await page
-    .getByRole('navigation', {name: 'Main', exact: true})
-    .getByRole('link', {name: 'Ideas', exact: true})
-    .click()
+  await openScreen(page, 'Ideas')
   await expect(page).toHaveURL('/ideas')
 })
 
@@ -348,10 +344,7 @@ test('a person can hover and click trees, a statue and a lamp post alike, also b
   await logInAndOpenIdeas(page)
 
   for (const {ideaId, title} of scenery) {
-    await page
-      .getByRole('navigation', {name: 'Main', exact: true})
-      .getByRole('link', {name: 'Village', exact: true})
-      .click()
+    await openScreen(page, 'Village')
     await hoverVillageBuilding(page, ideaId)
     await expect(page.getByText(title, {exact: true})).toBeVisible()
     const {draws} = await countDraws()
@@ -390,10 +383,7 @@ test('nothing is drawn any more once a person leaves a Village with driving cars
     'busy-road'
   )
 
-  await page
-    .getByRole('navigation', {name: 'Main', exact: true})
-    .getByRole('link', {name: 'Problems', exact: true})
-    .click()
+  await openScreen(page, 'Problems')
   await expect(page).toHaveURL('/problems')
   await expect(page.locator('canvas')).toHaveCount(0)
   const {draws} = await countDraws()

@@ -1,5 +1,6 @@
 import {showIdeaGroup} from './show-idea-group.ts'
-import {expect, type Locator, test} from '@playwright/test'
+import {expect, type Locator} from '@playwright/test'
+import {test} from './test.ts'
 import {openRow} from './open-row.ts'
 import {captureIdea} from './capture-idea.ts'
 import {getAccountButton} from './get-account-button.ts'

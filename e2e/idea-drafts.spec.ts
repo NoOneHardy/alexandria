@@ -2,7 +2,8 @@ import {showIdeaGroup} from './show-idea-group.ts'
 import {KETTLE_NOTE} from './kettle-note.ts'
 import {addNote} from './add-note.ts'
 import {getWayBack} from './get-way-back.ts'
-import {expect, type Locator, type Page, test} from '@playwright/test'
+import {expect, type Locator, type Page} from '@playwright/test'
+import {test} from './test.ts'
 import {chooseForEntry} from './choose-for-entry.ts'
 import {askQuestion} from './ask-question.ts'
 import {chooseForIdea} from './choose-for-idea.ts'
@@ -131,7 +132,7 @@ test('Cancel discards a draft and offers to bring it back', async ({page}) => {
 
 test('a save that an ended session interrupted is one press away after logging in again', async ({
   page,
-  context
+  endSession
 }) => {
   const run = randomSuffix()
   const renamed = `Remembering kettle ${run}`
@@ -139,11 +140,7 @@ test('a save that an ended session interrupted is one press away after logging i
   await chooseForIdea(page, 'Rename')
   const title = page.getByRole('textbox', {name: 'Title', exact: true})
   await title.fill(renamed)
-  // Every answer to a logged-in request sets the session cookie again, so an
-  // answer that arrives after the cookies were cleared would log the page
-  // back in.
-  await page.waitForLoadState('networkidle')
-  await context.clearCookies()
+  await endSession()
 
   await page.getByRole('button', {name: 'Rename', exact: true}).click()
 
@@ -162,7 +159,7 @@ test('a save that an ended session interrupted is one press away after logging i
 
 test('a draft outlives a session that ended, and logging out on purpose removes it', async ({
   page,
-  context
+  endSession
 }) => {
   const run = randomSuffix()
   await openNewIdea(page, run)
@@ -174,11 +171,7 @@ test('a draft outlives a session that ended, and logging out on purpose removes 
   const firstStep = row.getByRole('textbox', {name: 'First Step', exact: true})
   await write.click()
   await firstStep.fill(KETTLE_FIRST_STEP)
-  // Every answer to a logged-in request sets the session cookie again, so an
-  // answer that arrives after the cookies were cleared would log the page
-  // back in.
-  await page.waitForLoadState('networkidle')
-  await context.clearCookies()
+  await endSession()
 
   await row.getByRole('button', {name: 'Save First Step', exact: true}).click()
 

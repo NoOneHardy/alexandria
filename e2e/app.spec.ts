@@ -1,5 +1,6 @@
 import {healthResponseSchema} from '@alexandria/common/health-response-schema'
-import {expect, test} from '@playwright/test'
+import {expect} from '@playwright/test'
+import {test} from './test.ts'
 import {logInThroughFake} from './log-in.ts'
 
 test.beforeEach(async ({page}) => {

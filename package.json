@@ -19,6 +19,7 @@
     "test": "pnpm -r --if-present run test",
     "build": "pnpm -r --if-present run build",
     "e2e": "playwright install chromium && node --env-file-if-exists=.env node_modules/@playwright/test/cli.js test",
+    "e2e:shaken": "E2E_SHAKEN=1 pnpm run e2e",
     "e2e:fresh": "node --env-file-if-exists=.env scripts/run-e2e-fresh.ts",
     "worktree:add": "node scripts/add-worktree.ts",
     "screenshots": "playwright install chromium && node --env-file-if-exists=.env scripts/save-screenshots.ts",

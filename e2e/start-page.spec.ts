@@ -1,6 +1,7 @@
 import {tabUntilFocused} from './tab-until-focused.ts'
 import {getIdeaList} from './get-idea-list.ts'
-import {expect, test} from '@playwright/test'
+import {expect} from '@playwright/test'
+import {test} from './test.ts'
 import {buildVillageBuilding} from './build-village-building.ts'
 import {disableWebGl} from './disable-web-gl.ts'
 import {logInThroughFake} from './log-in.ts'
