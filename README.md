@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.svg">
-  <img alt="Alexandria banner: an Idea grows from a loose brick through a construction site, a supermarket and a skyscraper into a tower complex" src="docs/images/banner-light.svg" width="100%">
+  <img alt="Alexandria, every idea deserves to be remembered: a street with a tree and the Buildings of a Large Idea at every stage: Brick, Construction Site, supermarket, skyscraper and tower complex" src="docs/images/banner-light.svg" width="100%">
 </picture>
 
 # Alexandria
@@ -11,11 +11,11 @@
 
 [![CI](https://github.com/NoOneHardy/alexandria/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/NoOneHardy/alexandria/actions/workflows/ci.yml?query=branch%3Adevelop) [![Licence: GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-0f6b45)](LICENSE) [![MCP server](https://img.shields.io/badge/MCP-server-0b5035)](#-connecting-an-agent)
 
-[Self-hosting](#-self-hosting) · [Connect an Agent](#-connecting-an-agent) · [Development](#-development)
+[Features](#-features) · [Self-hosting](#-self-hosting) · [Connect an Agent](#-connecting-an-agent) · [Development](#-development)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/village-dark.png">
-  <img alt="The Village: Ideas stand as Buildings, grouped by the Problem they address, with loose bricks and a few trees beside them" src="docs/images/village-light.png" width="100%">
+  <img alt="The Village: Ideas stand as Buildings along the roads, each group named after the Problem it addresses. Pins mark the ones that need you, and the Timeline runs along the bottom" src="docs/images/village-light.png" width="100%">
 </picture>
 
 </div>
@@ -24,10 +24,33 @@
 
 Ideas arrive at bad moments. They end up in a notes app, stay as vague as they were on the first day, and are forgotten. Alexandria gives each one a place and shows what it needs next: which Problem does it address, what is still unknown, what does it take for granted, and what would be the First Step?
 
-You can do all of that by hand in the web UI. You can also connect an AI Agent such as Claude, which saves ideas from a conversation, adds Questions and Assumptions, and moves Ideas along. Alexandria never calls an AI model itself, so it needs no API key, and you choose which Agent you use.
+You can do all of that by hand in the web UI. You can also connect an AI Agent such as Claude, which saves ideas from a conversation, adds Questions and Assumptions, and moves Ideas along. When it wants to rewrite what an Idea says or merge several Ideas, it makes a Proposal, and you decide. Alexandria never calls an AI model itself, so it needs no API key, and you choose which Agent you use.
 
 > [!NOTE]
 > Alexandria is a personal project in active development, and there are no official releases yet. The `develop` branch is updated regularly and is always in a hostable state, but it may contain bugs. For a stable instance, [pin a `sha-…` tag](#-updating-and-backups).
+
+## ✨ Features
+
+### The next decision comes first
+
+The start page leads with what **needs you**: a Proposal to decide, a Blocking Question without an answer, an Idea that can move on, or an Assumption that was just Refuted. You can handle most of it right there and go on to the next one.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/start-page-dark.png">
+  <img alt="The start page: an Agent proposes a new Core Statement for an Idea, with the changed words marked and buttons to approve, edit or reject it. Below are a search, filters and the group Needs you" src="docs/images/start-page-light.png" width="100%">
+</picture>
+
+### From a Spark to a First Step
+
+- **Capture from any screen.** A Title, a sentence or two and an Idea Type are enough. Related Ideas appear while you type, so you notice when you captured something like it before.
+- **See what is missing.** An Idea's page shows its Building now, the one it can become next, and what it takes to get there.
+- **Keep the thinking with the Idea.** Questions, Assumptions and Notes stay on its page, and its History says what changed and who changed it, you or an Agent.
+- **Connect Ideas.** Group them by the Problems they address, and link those that build on each other, are alternatives or conflict.
+- **Merge Ideas.** Combine several into a new Spark, which inherits their Problems, unanswered Questions and Assumptions. The originals stay, linked to it.
+
+### A Village that grows with your Ideas
+
+Ideas that address the same Problem stand side by side as Buildings. A Sign names each Problem and opens it. Press a Building for a card that says which Idea it is and what it needs, or play the Timeline to watch the Village grow from its first day. In dark mode it is evening and the windows are lit. An Agent can even design a Custom Building Set, models made for one Idea.
 
 ## 🧱 How it works
 
@@ -45,7 +68,7 @@ A Ready Idea already shows its Hand-off Brief, a summary to take along to wherev
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/idea-dark.png">
-  <img alt="An Idea page with its Title, Core Statement, Idea Type and current stage" src="docs/images/idea-light.png" width="100%">
+  <img alt="An Idea's page: its Building is a hut and can become a house once the First Step is written. Beside it are the Title, the Core Statement and the Idea's Problems, Scale, Questions and Assumptions" src="docs/images/idea-light.png" width="100%">
 </picture>
 
 ## 🏠 Self-hosting
@@ -128,6 +151,9 @@ Any other Agent that supports remote MCP servers with OAuth should work the same
 - _"Which of my Ideas are closest to Ready, and what are they missing?"_
 - _"Look at my Sparks and suggest which Problems they address."_
 - _"Challenge the Assumptions of my Focus Lantern idea."_
+- _"Are there Ideas that belong together? Propose a Merge."_
+
+An Agent can do nearly everything you can, and even Graduate an Idea, which is final. Only its Proposals wait for your approval, and it can't delete an Idea.
 
 ## 🔄 Updating and backups
 
